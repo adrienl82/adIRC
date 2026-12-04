@@ -1,0 +1,198 @@
+import QtQuick
+import QtQuick.Controls
+import AdIrc
+
+Rectangle {
+    id: root
+
+    property Buffer buffer
+    signal addServerRequested()
+
+    color: Theme.bg
+
+    ListView {
+        id: list
+
+        // Follow new messages only when the user is at the bottom
+        property bool stick: true
+
+        function scrollToEnd() {
+            positionViewAtEnd()
+            stick = true
+        }
+
+        anchors.fill: parent
+        clip: true
+        model: root.buffer ? root.buffer.messages : null
+        topMargin: 10
+        bottomMargin: 10
+        reuseItems: true
+        boundsBehavior: Flickable.StopAtBounds
+        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+
+        onModelChanged: Qt.callLater(scrollToEnd)
+        onCountChanged: if (stick) Qt.callLater(scrollToEnd)
+        onContentYChanged: stick = atYEnd || (contentY + height >= contentHeight + originY + bottomMargin - 24)
+        onHeightChanged: if (stick) Qt.callLater(scrollToEnd)
+
+        delegate: Item {
+            id: line
+
+            required property string timeText
+            required property int kind
+            required property string sender
+            required property string senderColor
+            required property string html
+            required property bool highlight
+            required property bool self
+
+            readonly property bool isEvent: kind !== MessageModel.Message
+                                            && kind !== MessageModel.Action
+                                            && kind !== MessageModel.Notice
+            readonly property int nickColumn: 150
+
+            width: ListView.view.width
+            height: Math.max(body.implicitHeight, 20) + (isEvent ? 2 : 6)
+
+            Rectangle {
+                anchors.fill: parent
+                color: line.highlight ? Theme.mentionBg : (hover.hovered ? Theme.hover : "transparent")
+
+                Rectangle {
+                    visible: line.highlight
+                    width: 3
+                    height: parent.height
+                    color: Theme.mention
+                }
+            }
+
+            HoverHandler { id: hover }
+
+            Text {
+                id: time
+                x: 16
+                anchors.baseline: body.baseline
+                text: line.timeText
+                color: Theme.textMuted
+                font.family: Theme.monoFamily
+                font.pixelSize: Theme.smallFontSize
+            }
+
+            Text {
+                id: nick
+                x: 62
+                width: line.nickColumn
+                anchors.baseline: body.baseline
+                horizontalAlignment: Text.AlignRight
+                elide: Text.ElideLeft
+                font.weight: Font.DemiBold
+                text: {
+                    switch (line.kind) {
+                    case MessageModel.Message: return line.sender
+                    case MessageModel.Action: return "•"
+                    case MessageModel.Notice: return "-" + line.sender + "-"
+                    case MessageModel.Join: return "→"
+                    case MessageModel.Part:
+                    case MessageModel.Quit:
+                    case MessageModel.Kick: return "←"
+                    case MessageModel.Error: return "!"
+                    }
+                    return "•"
+                }
+                color: {
+                    switch (line.kind) {
+                    case MessageModel.Message:
+                    case MessageModel.Notice:
+                    case MessageModel.Action: return line.senderColor
+                    case MessageModel.Join: return Theme.join
+                    case MessageModel.Part:
+                    case MessageModel.Quit:
+                    case MessageModel.Kick: return Theme.part
+                    case MessageModel.Error: return Theme.error
+                    }
+                    return Theme.textMuted
+                }
+            }
+
+            TextEdit {
+                id: body
+                x: nick.x + line.nickColumn + 14
+                y: line.isEvent ? 1 : 3
+                width: line.width - x - 20
+                readOnly: true
+                selectByMouse: true
+                wrapMode: TextEdit.Wrap
+                textFormat: TextEdit.RichText
+                selectionColor: Theme.accent
+                selectedTextColor: Theme.accentText
+                font.pixelSize: line.isEvent ? Theme.smallFontSize + 1 : Theme.fontSize
+                font.family: line.kind === MessageModel.Motd ? Theme.monoFamily : Qt.application.font.family
+                font.italic: line.kind === MessageModel.Action
+                color: line.kind === MessageModel.Error ? Theme.error
+                     : line.isEvent ? Theme.textMuted
+                     : Theme.text
+                text: line.kind === MessageModel.Action
+                      ? "<span style=\"color:" + line.senderColor + "; font-weight:600\">"
+                        + line.sender + "</span> " + line.html
+                      : line.html
+
+                onLinkActivated: link => Qt.openUrlExternally(link)
+
+                HoverHandler {
+                    cursorShape: body.hoveredLink.length > 0 ? Qt.PointingHandCursor : Qt.IBeamCursor
+                }
+            }
+        }
+    }
+
+    // Jump to the latest messages
+    RoundButton {
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: 18
+        visible: !list.stick && list.count > 0
+        width: 40
+        height: 40
+        text: "↓"
+        font.pixelSize: 18
+        onClicked: list.scrollToEnd()
+        background: Rectangle {
+            radius: 20
+            color: parent.hovered ? Theme.accent : Theme.surface
+            border.color: Theme.border
+        }
+        contentItem: Label {
+            text: parent.text
+            font: parent.font
+            color: Theme.text
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+        }
+    }
+
+    // Empty state
+    Column {
+        anchors.centerIn: parent
+        visible: !root.buffer
+        spacing: 12
+
+        Label {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: qsTr("Welcome to adIRC")
+            color: Theme.text
+            font.pixelSize: 22
+            font.weight: Font.DemiBold
+        }
+        Label {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: qsTr("Connect to a network to start chatting.")
+            color: Theme.textSecondary
+        }
+        AppButton {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: qsTr("Add a server")
+            primary: true
+            onClicked: root.addServerRequested()
+        }
+    }
+}

@@ -1,0 +1,108 @@
+cmake_minimum_required(VERSION 3.21)
+
+project(adIRC
+    VERSION 0.1.0
+    DESCRIPTION "A modern IRC client"
+    LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+find_package(Qt6 6.5 REQUIRED COMPONENTS Core Network Gui Qml Quick QuickControls2)
+qt_standard_project_setup(REQUIRES 6.5)
+if(QT_KNOWN_POLICY_QTP0004)
+    qt_policy(SET QTP0004 NEW) # qmldir for QML files in subdirectories
+endif()
+
+include(GNUInstallDirs)
+
+option(ADIRC_BUILD_TESTS "Build the unit tests" ON)
+
+# ---------------------------------------------------------------------------
+# Core: IRC protocol, no GUI dependency (unit-testable)
+# ---------------------------------------------------------------------------
+add_library(adirc_core STATIC
+    src/core/ircmessage.h        src/core/ircmessage.cpp
+    src/core/ircconnection.h     src/core/ircconnection.cpp
+    src/core/ircformatter.h      src/core/ircformatter.cpp
+)
+target_include_directories(adirc_core PUBLIC src/core)
+target_link_libraries(adirc_core PUBLIC Qt6::Core Qt6::Network)
+
+# ---------------------------------------------------------------------------
+# Application
+# ---------------------------------------------------------------------------
+qt_add_executable(adirc src/app/main.cpp)
+
+set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+
+qt_add_qml_module(adirc
+    URI AdIrc
+    VERSION 1.0
+    QML_FILES
+        qml/Main.qml
+        qml/Theme.qml
+        qml/AppTextField.qml
+        qml/AppButton.qml
+        qml/Sidebar.qml
+        qml/TopicBar.qml
+        qml/MessageView.qml
+        qml/InputBar.qml
+        qml/NickList.qml
+        qml/ConnectDialog.qml
+        qml/QuickSwitcher.qml
+    SOURCES
+        src/app/nickcolor.h
+        src/app/messagemodel.h       src/app/messagemodel.cpp
+        src/app/userlistmodel.h      src/app/userlistmodel.cpp
+        src/app/buffer.h             src/app/buffer.cpp
+        src/app/ircsession.h         src/app/ircsession.cpp
+        src/app/bufferlistmodel.h    src/app/bufferlistmodel.cpp
+        src/app/clientcontroller.h   src/app/clientcontroller.cpp
+)
+
+target_include_directories(adirc PRIVATE src/app)
+target_compile_definitions(adirc PRIVATE ADIRC_VERSION="${PROJECT_VERSION}")
+target_link_libraries(adirc PRIVATE
+    adirc_core
+    Qt6::Gui
+    Qt6::Qml
+    Qt6::Quick
+    Qt6::QuickControls2
+)
+
+set_target_properties(adirc PROPERTIES
+    OUTPUT_NAME adIRC
+    WIN32_EXECUTABLE ON
+    MACOSX_BUNDLE ON
+    MACOSX_BUNDLE_BUNDLE_NAME adIRC
+    MACOSX_BUNDLE_GUI_IDENTIFIER io.github.adirc
+    MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
+    MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION}
+)
+
+# ---------------------------------------------------------------------------
+# Install / deployment
+# ---------------------------------------------------------------------------
+install(TARGETS adirc
+    BUNDLE DESTINATION .
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+)
+
+if(WIN32 OR APPLE)
+    # Copies Qt libraries, plugins and QML modules next to the app (windeployqt / macdeployqt)
+    qt_generate_deploy_qml_app_script(TARGET adirc OUTPUT_SCRIPT deploy_script)
+    install(SCRIPT ${deploy_script})
+else()
+    # On Linux the AppImage is produced by linuxdeploy (see the CI workflow)
+    install(FILES packaging/linux/adirc.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+    install(FILES packaging/adirc.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
+endif()
+
+# ---------------------------------------------------------------------------
+# Tests
+# ---------------------------------------------------------------------------
+if(ADIRC_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()

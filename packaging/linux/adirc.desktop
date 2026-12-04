@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=adIRC
+GenericName=IRC Client
+Comment=A modern IRC client
+Exec=adIRC
+Icon=adirc
+Terminal=false
+Categories=Network;Chat;IRCClient;
+Keywords=irc;chat;

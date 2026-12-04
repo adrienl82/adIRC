@@ -1,0 +1,752 @@
+#include "ircsession.h"
+
+#include <QCoreApplication>
+#include <QSysInfo>
+
+namespace {
+
+bool sameName(const QString &a, const QString &b)
+{
+    return a.compare(b, Qt::CaseInsensitive) == 0;
+}
+
+int utf8Width(QChar c)
+{
+    const char16_t u = c.unicode();
+    return u < 0x80 ? 1 : (u < 0x800 ? 2 : 3);
+}
+
+// Splits text into chunks of at most maxBytes UTF-8 bytes, on spaces when possible.
+QStringList splitUtf8(const QString &text, int maxBytes)
+{
+    QStringList out;
+    QString rest = text;
+    while (rest.toUtf8().size() > maxBytes) {
+        int bytes = 0;
+        qsizetype cut = 0;
+        qsizetype lastSpace = -1;
+        for (qsizetype i = 0; i < rest.size(); ++i) {
+            const QChar c = rest.at(i);
+            const bool pair = c.isHighSurrogate() && i + 1 < rest.size();
+            const int w = pair ? 4 : utf8Width(c);
+            if (bytes + w > maxBytes)
+                break;
+            bytes += w;
+            if (pair)
+                ++i;
+            cut = i + 1;
+            if (c == u' ')
+                lastSpace = i;
+        }
+        if (cut == 0)
+            break;
+        if (lastSpace > cut / 2) {
+            out << rest.left(lastSpace);
+            rest = rest.mid(lastSpace + 1);
+        } else {
+            out << rest.left(cut);
+            rest = rest.mid(cut);
+        }
+    }
+    if (!rest.isEmpty())
+        out << rest;
+    return out;
+}
+
+const QChar kCtcp(0x01);
+
+} // namespace
+
+IrcSession::IrcSession(const IrcConnection::Settings &settings, QObject *parent)
+    : QObject(parent)
+    , m_conn(new IrcConnection(this))
+    , m_server(new Buffer(settings.host, Buffer::Server, this, this))
+    , m_name(settings.host)
+{
+    m_conn->setSettings(settings);
+
+    connect(m_conn, &IrcConnection::messageReceived, this, &IrcSession::handleMessage);
+    connect(m_conn, &IrcConnection::stateChanged, this, &IrcSession::onStateChanged);
+    connect(m_conn, &IrcConnection::registered, this, &IrcSession::onRegistered);
+    connect(m_conn, &IrcConnection::nickChanged, this, [this] {
+        updateNickPattern();
+        emit nickChanged();
+    });
+    connect(m_conn, &IrcConnection::statusMessage, this, [this](const QString &text, bool isError) {
+        m_server->addMessage(line(isError ? MessageModel::Error : MessageModel::Info, text));
+    });
+}
+
+Buffer *IrcSession::findBuffer(const QString &name) const
+{
+    for (Buffer *b : m_buffers) {
+        if (sameName(b->name(), name))
+            return b;
+    }
+    return nullptr;
+}
+
+Buffer *IrcSession::ensureBuffer(const QString &name, Buffer::Type type)
+{
+    if (Buffer *b = findBuffer(name))
+        return b;
+    auto *b = new Buffer(name, type, this, this);
+    b->users()->setPrefixOrder(m_prefixSymbols);
+    if (type == Buffer::Query)
+        b->setActive(true);
+    m_buffers.append(b);
+    emit buffersChanged();
+    return b;
+}
+
+void IrcSession::closeBuffer(Buffer *buffer)
+{
+    if (!buffer || buffer == m_server || !m_buffers.contains(buffer))
+        return;
+    if (buffer->type() == Buffer::Channel && buffer->isActive() && isConnected())
+        m_conn->send(IrcMessage::make(QStringLiteral("PART"), {buffer->name()}));
+    emit bufferAboutToBeRemoved(buffer);
+    m_buffers.removeAll(buffer);
+    m_rejoin.removeIf([buffer](const QString &c) { return sameName(c, buffer->name()); });
+    emit buffersChanged();
+    buffer->deleteLater();
+}
+
+bool IrcSession::isChannel(const QString &name) const
+{
+    return !name.isEmpty() && m_chanTypes.contains(name.at(0));
+}
+
+QStringList IrcSession::channelsToRestore() const
+{
+    QStringList out;
+    for (Buffer *b : m_buffers) {
+        if (b->type() == Buffer::Channel && (b->isActive() || m_rejoin.contains(b->name())))
+            out << b->name();
+    }
+    if (out.isEmpty() && m_firstRegistration)
+        out = m_conn->settings().autojoin;
+    return out;
+}
+
+// ---------------------------------------------------------------------------
+// Incoming
+// ---------------------------------------------------------------------------
+
+MessageLine IrcSession::line(int kind, const QString &text, const QString &sender, const QDateTime &time) const
+{
+    MessageLine l;
+    l.time = time.isValid() ? time : QDateTime::currentDateTime();
+    l.kind = kind;
+    l.sender = sender;
+    l.text = text;
+    return l;
+}
+
+void IrcSession::info(Buffer *buffer, const QString &text)
+{
+    buffer->addMessage(line(MessageModel::Info, text));
+}
+
+void IrcSession::error(Buffer *buffer, const QString &text)
+{
+    buffer->addMessage(line(MessageModel::Error, text));
+}
+
+void IrcSession::updateNickPattern()
+{
+    const QString nick = m_conn->nick();
+    if (nick.isEmpty()) {
+        m_nickPattern = QRegularExpression();
+        return;
+    }
+    m_nickPattern = QRegularExpression(
+        QStringLiteral("(?<![A-Za-z0-9_\\-\\[\\]\\\\`^{}|])%1(?![A-Za-z0-9_\\-\\[\\]\\\\`^{}|])")
+            .arg(QRegularExpression::escape(nick)),
+        QRegularExpression::CaseInsensitiveOption);
+}
+
+bool IrcSession::mentionsMe(const QString &text) const
+{
+    return m_nickPattern.isValid() && !m_nickPattern.pattern().isEmpty() && m_nickPattern.match(text).hasMatch();
+}
+
+void IrcSession::onStateChanged(IrcConnection::State state)
+{
+    m_server->setActive(state == IrcConnection::Connected);
+    if (state == IrcConnection::Disconnected) {
+        for (Buffer *b : std::as_const(m_buffers)) {
+            if (b->type() == Buffer::Channel && b->isActive()) {
+                if (!m_rejoin.contains(b->name()))
+                    m_rejoin << b->name();
+                b->setActive(false);
+                b->users()->clear();
+                info(b, tr("Disconnected"));
+            }
+        }
+    }
+    emit stateChanged();
+}
+
+void IrcSession::onRegistered()
+{
+    QStringList channels = m_rejoin;
+    if (m_firstRegistration) {
+        for (const QString &c : m_conn->settings().autojoin) {
+            if (!channels.contains(c, Qt::CaseInsensitive))
+                channels << c;
+        }
+        // Show the first channel rather than the server console on startup
+        m_focusNextJoin = !channels.isEmpty();
+    }
+    m_firstRegistration = false;
+    m_rejoin.clear();
+    joinChannels(channels);
+}
+
+void IrcSession::joinChannels(const QStringList &channels)
+{
+    // Batch to stay well under the 512 bytes line limit
+    QStringList batch;
+    int length = 0;
+    for (const QString &c : channels) {
+        if (length + c.size() > 400) {
+            m_conn->send(IrcMessage::make(QStringLiteral("JOIN"), {batch.join(u',')}));
+            batch.clear();
+            length = 0;
+        }
+        batch << c;
+        length += int(c.size()) + 1;
+    }
+    if (!batch.isEmpty())
+        m_conn->send(IrcMessage::make(QStringLiteral("JOIN"), {batch.join(u',')}));
+}
+
+void IrcSession::handleIsupport(const IrcMessage &m)
+{
+    for (qsizetype i = 1; i < m.params.size() - 1; ++i) {
+        const QString &token = m.params.at(i);
+        const QString key = token.section(u'=', 0, 0);
+        const QString value = token.section(u'=', 1);
+
+        if (key == QLatin1String("NETWORK") && !value.isEmpty()) {
+            m_name = value;
+            m_server->setName(value);
+            emit nameChanged();
+        } else if (key == QLatin1String("PREFIX")) {
+            const qsizetype close = value.indexOf(u')');
+            if (value.startsWith(u'(') && close > 0) {
+                m_prefixModes = value.mid(1, close - 1);
+                m_prefixSymbols = value.mid(close + 1);
+                for (Buffer *b : std::as_const(m_buffers))
+                    b->users()->setPrefixOrder(m_prefixSymbols);
+            }
+        } else if (key == QLatin1String("CHANTYPES")) {
+            m_chanTypes = value;
+        } else if (key == QLatin1String("CHANMODES")) {
+            const QStringList groups = value.split(u',');
+            m_chanModesA = groups.value(0);
+            m_chanModesB = groups.value(1);
+            m_chanModesC = groups.value(2);
+        }
+    }
+}
+
+void IrcSession::applyChannelModes(Buffer *buffer, const QStringList &args)
+{
+    if (args.isEmpty())
+        return;
+    bool adding = true;
+    int paramIndex = 1;
+    for (QChar c : args.at(0)) {
+        if (c == u'+') {
+            adding = true;
+        } else if (c == u'-') {
+            adding = false;
+        } else if (const qsizetype p = m_prefixModes.indexOf(c); p >= 0) {
+            const QString nick = args.value(paramIndex++);
+            if (p < m_prefixSymbols.size())
+                buffer->users()->setPrefix(nick, m_prefixSymbols.at(p), adding);
+        } else if (m_chanModesA.contains(c) || m_chanModesB.contains(c) || (adding && m_chanModesC.contains(c))) {
+            ++paramIndex;
+        }
+    }
+}
+
+void IrcSession::handleMessage(const IrcMessage &m)
+{
+    const QString &cmd = m.command;
+    const QString nick = m.nick();
+    const bool self = sameName(nick, m_conn->nick());
+    const QDateTime time = m.time();
+
+    if (cmd == QLatin1String("PRIVMSG") || cmd == QLatin1String("NOTICE")) {
+        handleTextMessage(m, cmd == QLatin1String("NOTICE"));
+        return;
+    }
+
+    if (cmd == QLatin1String("JOIN")) {
+        const QString channel = m.param(0);
+        Buffer *b = ensureBuffer(channel, Buffer::Channel);
+        if (self) {
+            b->users()->clear();
+            b->setActive(true);
+            b->addMessage(line(MessageModel::Join, tr("You have joined %1").arg(channel), nick, time));
+            const qsizetype idx = m_focusOnJoin.indexOf(channel.toLower());
+            if (idx >= 0 || m_focusNextJoin) {
+                if (idx >= 0)
+                    m_focusOnJoin.removeAt(idx);
+                m_focusNextJoin = false;
+                emit bufferActivated(b);
+            }
+        } else {
+            b->users()->add(nick);
+            b->addMessage(line(MessageModel::Join,
+                               tr("%1 (%2@%3) has joined").arg(nick, m.ident(), m.host()), nick, time));
+        }
+        return;
+    }
+
+    if (cmd == QLatin1String("PART")) {
+        Buffer *b = findBuffer(m.param(0));
+        if (!b)
+            return;
+        const QString reason = m.param(1);
+        if (self) {
+            b->setActive(false);
+            b->users()->clear();
+            b->addMessage(line(MessageModel::Part, tr("You have left %1").arg(b->name()), nick, time));
+        } else {
+            b->users()->remove(nick);
+            const QString text = reason.isEmpty() ? tr("%1 has left").arg(nick)
+                                                  : tr("%1 has left (%2)").arg(nick, reason);
+            b->addMessage(line(MessageModel::Part, text, nick, time));
+        }
+        return;
+    }
+
+    if (cmd == QLatin1String("QUIT")) {
+        const QString reason = m.param(0);
+        const QString text = reason.isEmpty() ? tr("%1 has quit").arg(nick) : tr("%1 has quit (%2)").arg(nick, reason);
+        for (Buffer *b : std::as_const(m_buffers)) {
+            const bool inChannel = b->type() == Buffer::Channel && b->users()->remove(nick);
+            const bool isQuery = b->type() == Buffer::Query && sameName(b->name(), nick);
+            if (inChannel || isQuery)
+                b->addMessage(line(MessageModel::Quit, text, nick, time));
+        }
+        return;
+    }
+
+    if (cmd == QLatin1String("NICK")) {
+        const QString newNick = m.param(0);
+        const QString text = self ? tr("You are now known as %1").arg(newNick)
+                                  : tr("%1 is now known as %2").arg(nick, newNick);
+        bool renamedQuery = false;
+        for (Buffer *b : std::as_const(m_buffers)) {
+            if (b->type() == Buffer::Channel && b->users()->rename(nick, newNick)) {
+                b->addMessage(line(MessageModel::Nick, text, newNick, time));
+            } else if (b->type() == Buffer::Query && sameName(b->name(), nick)) {
+                b->setName(newNick);
+                b->addMessage(line(MessageModel::Nick, text, newNick, time));
+                renamedQuery = true;
+            }
+        }
+        if (self)
+            m_server->addMessage(line(MessageModel::Nick, text, newNick, time));
+        if (renamedQuery)
+            emit buffersChanged();
+        return;
+    }
+
+    if (cmd == QLatin1String("KICK")) {
+        Buffer *b = findBuffer(m.param(0));
+        if (!b)
+            return;
+        const QString victim = m.param(1);
+        const QString reason = m.param(2);
+        if (sameName(victim, m_conn->nick())) {
+            b->setActive(false);
+            b->users()->clear();
+            b->addMessage(line(MessageModel::Kick,
+                               tr("You were kicked from %1 by %2 (%3)").arg(b->name(), nick, reason), nick, time));
+        } else {
+            b->users()->remove(victim);
+            b->addMessage(line(MessageModel::Kick, tr("%1 was kicked by %2 (%3)").arg(victim, nick, reason), nick, time));
+        }
+        return;
+    }
+
+    if (cmd == QLatin1String("TOPIC")) {
+        if (Buffer *b = findBuffer(m.param(0))) {
+            b->setTopic(m.param(1));
+            b->addMessage(line(MessageModel::Topic, tr("%1 changed the topic to: %2").arg(nick, m.param(1)), nick, time));
+        }
+        return;
+    }
+
+    if (cmd == QLatin1String("MODE")) {
+        const QString target = m.param(0);
+        const QString modes = m.params.mid(1).join(u' ');
+        if (isChannel(target)) {
+            if (Buffer *b = findBuffer(target)) {
+                applyChannelModes(b, m.params.mid(1));
+                b->addMessage(line(MessageModel::Mode, tr("%1 sets mode %2").arg(nick, modes), nick, time));
+            }
+        } else {
+            m_server->addMessage(line(MessageModel::Mode, tr("%1 sets mode %2 on %3").arg(nick, modes, target), nick, time));
+        }
+        return;
+    }
+
+    if (cmd == QLatin1String("INVITE")) {
+        info(m_server, tr("%1 invites you to %2").arg(nick, m.param(1)));
+        return;
+    }
+
+    if (cmd == QLatin1String("005")) {
+        handleIsupport(m);
+        return;
+    }
+
+    if (cmd == QLatin1String("332")) { // RPL_TOPIC
+        if (Buffer *b = findBuffer(m.param(1))) {
+            b->setTopic(m.param(2));
+            b->addMessage(line(MessageModel::Topic, tr("Topic: %1").arg(m.param(2)), {}, time));
+        }
+        return;
+    }
+
+    if (cmd == QLatin1String("353")) { // RPL_NAMREPLY
+        if (Buffer *b = findBuffer(m.param(2)); b && b->isActive()) {
+            b->users()->addNames(m.param(3).split(u' ', Qt::SkipEmptyParts));
+            return;
+        }
+        info(m_server, m.params.mid(2).join(u' '));
+        return;
+    }
+
+    if (cmd == QLatin1String("366")) { // RPL_ENDOFNAMES
+        if (Buffer *b = findBuffer(m.param(1)))
+            b->users()->endNames();
+        return;
+    }
+
+    static const QStringList silent = {
+        QStringLiteral("PING"),   QStringLiteral("PONG"),    QStringLiteral("CAP"),
+        QStringLiteral("AUTHENTICATE"), QStringLiteral("AWAY"), QStringLiteral("ACCOUNT"),
+        QStringLiteral("CHGHOST"), QStringLiteral("SETNAME"), QStringLiteral("BATCH"),
+        QStringLiteral("333"),    QStringLiteral("ERROR"),
+    };
+    if (silent.contains(cmd))
+        return;
+
+    if (m.isNumeric()) {
+        const int code = cmd.toInt();
+        const QString text = m.params.mid(1).join(u' ');
+        int kind = MessageModel::Info;
+        if (code >= 400 && code < 600)
+            kind = MessageModel::Error;
+        else if (code == 372 || code == 375 || code == 376)
+            kind = MessageModel::Motd;
+        m_server->addMessage(line(kind, text, {}, time));
+        // Errors about a channel/nick are also shown where the user is looking
+        if (kind == MessageModel::Error) {
+            if (Buffer *b = findBuffer(m.param(1)))
+                b->addMessage(line(kind, m.params.mid(2).join(u' '), {}, time));
+        }
+        return;
+    }
+
+    info(m_server, cmd + u' ' + m.params.join(u' '));
+}
+
+void IrcSession::handleTextMessage(const IrcMessage &m, bool notice)
+{
+    QString target = m.param(0);
+    QString text = m.param(1);
+    const QString nick = m.nick();
+    const bool self = sameName(nick, m_conn->nick());
+    int kind = notice ? MessageModel::Notice : MessageModel::Message;
+
+    // STATUSMSG: "@#channel"
+    while (target.size() > 1 && m_prefixSymbols.contains(target.at(0)) && !isChannel(target))
+        target.remove(0, 1);
+
+    // CTCP
+    if (text.size() > 1 && text.startsWith(kCtcp)) {
+        QString body = text.mid(1);
+        if (body.endsWith(kCtcp))
+            body.chop(1);
+        const QString ctcp = body.section(u' ', 0, 0).toUpper();
+        const QString arg = body.section(u' ', 1);
+        if (ctcp == QLatin1String("ACTION")) {
+            kind = MessageModel::Action;
+            text = arg;
+        } else {
+            if (notice) {
+                info(m_server, tr("CTCP %1 reply from %2: %3").arg(ctcp, nick, arg));
+            } else if (!self) {
+                info(m_server, tr("CTCP %1 request from %2").arg(ctcp, nick));
+                replyCtcp(nick, ctcp, arg);
+            }
+            return;
+        }
+    }
+
+    Buffer *b = nullptr;
+    const bool fromServer = !m.source.contains(u'!');
+    if (isChannel(target)) {
+        b = ensureBuffer(target, Buffer::Channel);
+    } else if (notice) {
+        if (!fromServer && isConnected())
+            b = findBuffer(self ? target : nick);
+        if (!b)
+            b = m_server;
+    } else {
+        b = ensureBuffer(self ? target : nick, Buffer::Query);
+    }
+
+    MessageLine l = line(kind, text, nick.isEmpty() ? m.source : nick, m.time());
+    l.self = self;
+    l.highlight = !self && b->type() != Buffer::Server && mentionsMe(text);
+    b->addMessage(l);
+}
+
+void IrcSession::replyCtcp(const QString &nick, const QString &command, const QString &arg)
+{
+    QString reply;
+    if (command == QLatin1String("VERSION"))
+        reply = QStringLiteral("adIRC %1 (Qt %2, %3)")
+                    .arg(QCoreApplication::applicationVersion(), QString::fromLatin1(qVersion()), QSysInfo::prettyProductName());
+    else if (command == QLatin1String("PING"))
+        reply = arg;
+    else if (command == QLatin1String("TIME"))
+        reply = QDateTime::currentDateTime().toString(Qt::RFC2822Date);
+    else if (command == QLatin1String("CLIENTINFO"))
+        reply = QStringLiteral("ACTION CLIENTINFO PING TIME VERSION");
+    else
+        return;
+
+    const QString payload = kCtcp + command + (reply.isEmpty() ? QString() : u' ' + reply) + kCtcp;
+    m_conn->send(IrcMessage::make(QStringLiteral("NOTICE"), {nick, payload}));
+}
+
+// ---------------------------------------------------------------------------
+// Outgoing
+// ---------------------------------------------------------------------------
+
+void IrcSession::sendInput(Buffer *buffer, const QString &text)
+{
+    static const QRegularExpression newlines(QStringLiteral("[\r\n]+"));
+    const QStringList lines = text.split(newlines, Qt::SkipEmptyParts);
+    for (const QString &l : lines)
+        processLine(buffer, l);
+}
+
+void IrcSession::processLine(Buffer *buffer, const QString &text)
+{
+    if (text.startsWith(u'/') && !text.startsWith(QLatin1String("//"))) {
+        const QString command = text.section(u' ', 0, 0).mid(1).toLower();
+        const QString args = text.section(u' ', 1);
+        processCommand(buffer, command, args);
+        return;
+    }
+
+    const QString message = text.startsWith(QLatin1String("//")) ? text.mid(1) : text;
+    if (buffer->type() == Buffer::Server) {
+        error(buffer, tr("This is the server console: use /quote to send raw commands, or /join a channel."));
+        return;
+    }
+    if (!isConnected()) {
+        error(buffer, tr("Not connected."));
+        return;
+    }
+    sendText(buffer->name(), message, false);
+}
+
+void IrcSession::sendText(const QString &target, const QString &text, bool action)
+{
+    // 512 bytes - CRLF - ":nick!user@host " (worst case) - "PRIVMSG target :"
+    const int maxBytes = qMax(100, 400 - int(target.toUtf8().size()) - (action ? 9 : 0));
+    const bool echo = m_conn->hasCap(QStringLiteral("echo-message"));
+
+    for (const QString &chunk : splitUtf8(text, maxBytes)) {
+        const QString payload = action ? kCtcp + QStringLiteral("ACTION ") + chunk + kCtcp : chunk;
+        m_conn->send(IrcMessage::make(QStringLiteral("PRIVMSG"), {target, payload}));
+        if (echo)
+            continue; // the server sends it back to us
+        Buffer *b = isChannel(target) ? findBuffer(target) : ensureBuffer(target, Buffer::Query);
+        if (!b)
+            continue;
+        MessageLine l = line(action ? MessageModel::Action : MessageModel::Message, chunk, m_conn->nick());
+        l.self = true;
+        b->addMessage(l);
+    }
+}
+
+void IrcSession::processCommand(Buffer *buffer, const QString &command, const QString &args)
+{
+    const QStringList argv = args.split(u' ', Qt::SkipEmptyParts);
+    const QString current = buffer->type() == Buffer::Server ? QString() : buffer->name();
+    const QString currentChannel = buffer->type() == Buffer::Channel ? buffer->name() : QString();
+    auto send = [this](const QString &cmd, const QStringList &params) {
+        m_conn->send(IrcMessage::make(cmd, params));
+    };
+    auto requireConnection = [&] {
+        if (isConnected())
+            return true;
+        error(buffer, tr("Not connected."));
+        return false;
+    };
+    auto usage = [&](const QString &text) { error(buffer, tr("Usage: %1").arg(text)); };
+
+    if (command == QLatin1String("join") || command == QLatin1String("j")) {
+        if (argv.isEmpty())
+            return usage(QStringLiteral("/join #channel [key]"));
+        if (!requireConnection())
+            return;
+        QStringList channels = argv.at(0).split(u',', Qt::SkipEmptyParts);
+        for (QString &c : channels) {
+            if (!isChannel(c))
+                c.prepend(u'#');
+            m_focusOnJoin << c.toLower();
+            if (Buffer *existing = findBuffer(c); existing && existing->isActive())
+                emit bufferActivated(existing);
+        }
+        QStringList params{channels.join(u',')};
+        if (argv.size() > 1)
+            params << argv.at(1);
+        send(QStringLiteral("JOIN"), params);
+    } else if (command == QLatin1String("part") || command == QLatin1String("leave")) {
+        QString channel = currentChannel;
+        QString reason = args;
+        if (!argv.isEmpty() && isChannel(argv.at(0))) {
+            channel = argv.at(0);
+            reason = args.section(u' ', 1);
+        }
+        if (channel.isEmpty())
+            return usage(QStringLiteral("/part [#channel] [reason]"));
+        QStringList params{channel};
+        if (!reason.isEmpty())
+            params << reason;
+        send(QStringLiteral("PART"), params);
+    } else if (command == QLatin1String("msg")) {
+        if (argv.size() < 2)
+            return usage(QStringLiteral("/msg <target> <message>"));
+        if (requireConnection())
+            sendText(argv.at(0), args.section(u' ', 1), false);
+    } else if (command == QLatin1String("query") || command == QLatin1String("q")) {
+        if (argv.isEmpty())
+            return usage(QStringLiteral("/query <nick> [message]"));
+        Buffer *q = ensureBuffer(argv.at(0), Buffer::Query);
+        emit bufferActivated(q);
+        if (argv.size() > 1 && requireConnection())
+            sendText(argv.at(0), args.section(u' ', 1), false);
+    } else if (command == QLatin1String("me")) {
+        if (current.isEmpty())
+            return error(buffer, tr("/me only works in a channel or a query."));
+        if (requireConnection())
+            sendText(current, args, true);
+    } else if (command == QLatin1String("notice")) {
+        if (argv.size() < 2)
+            return usage(QStringLiteral("/notice <target> <message>"));
+        if (!requireConnection())
+            return;
+        send(QStringLiteral("NOTICE"), {argv.at(0), args.section(u' ', 1)});
+        if (!m_conn->hasCap(QStringLiteral("echo-message"))) {
+            MessageLine l = line(MessageModel::Notice, tr("→ %1: %2").arg(argv.at(0), args.section(u' ', 1)), m_conn->nick());
+            l.self = true;
+            buffer->addMessage(l);
+        }
+    } else if (command == QLatin1String("nick")) {
+        if (argv.isEmpty())
+            return usage(QStringLiteral("/nick <newnick>"));
+        if (isConnected()) {
+            send(QStringLiteral("NICK"), {argv.at(0)});
+        } else {
+            IrcConnection::Settings s = m_conn->settings();
+            s.nick = argv.at(0);
+            m_conn->setSettings(s);
+            info(buffer, tr("Nickname will be %1 on next connection.").arg(argv.at(0)));
+        }
+    } else if (command == QLatin1String("quit") || command == QLatin1String("disconnect")) {
+        m_conn->close(args);
+    } else if (command == QLatin1String("connect") || command == QLatin1String("reconnect")
+               || command == QLatin1String("server")) {
+        m_conn->reconnect();
+    } else if (command == QLatin1String("topic")) {
+        QString channel = currentChannel;
+        QString topic = args;
+        if (!argv.isEmpty() && isChannel(argv.at(0))) {
+            channel = argv.at(0);
+            topic = args.section(u' ', 1);
+        }
+        if (channel.isEmpty())
+            return usage(QStringLiteral("/topic [#channel] [new topic]"));
+        send(QStringLiteral("TOPIC"), topic.isEmpty() ? QStringList{channel} : QStringList{channel, topic});
+    } else if (command == QLatin1String("whois") || command == QLatin1String("wi")) {
+        if (argv.isEmpty() && buffer->type() != Buffer::Query)
+            return usage(QStringLiteral("/whois <nick>"));
+        send(QStringLiteral("WHOIS"), {argv.isEmpty() ? buffer->name() : argv.at(0)});
+    } else if (command == QLatin1String("away")) {
+        send(QStringLiteral("AWAY"), args.isEmpty() ? QStringList{} : QStringList{args});
+    } else if (command == QLatin1String("back")) {
+        send(QStringLiteral("AWAY"), {});
+    } else if (command == QLatin1String("mode")) {
+        if (argv.isEmpty())
+            return usage(QStringLiteral("/mode [target] <modes> [params]"));
+        QStringList params = argv;
+        if ((argv.at(0).startsWith(u'+') || argv.at(0).startsWith(u'-')) && !current.isEmpty())
+            params.prepend(current);
+        send(QStringLiteral("MODE"), params);
+    } else if (command == QLatin1String("op") || command == QLatin1String("deop") || command == QLatin1String("voice")
+               || command == QLatin1String("devoice")) {
+        if (currentChannel.isEmpty() || argv.isEmpty())
+            return usage(QStringLiteral("/%1 <nick> [nick...] (in a channel)").arg(command));
+        const QString flag = (command.startsWith(QLatin1String("de")) ? QStringLiteral("-") : QStringLiteral("+"))
+                             + (command.endsWith(QLatin1String("op")) ? QStringLiteral("o") : QStringLiteral("v"));
+        for (const QString &n : argv)
+            send(QStringLiteral("MODE"), {currentChannel, flag, n});
+    } else if (command == QLatin1String("kick")) {
+        if (currentChannel.isEmpty() || argv.isEmpty())
+            return usage(QStringLiteral("/kick <nick> [reason] (in a channel)"));
+        QStringList params{currentChannel, argv.at(0)};
+        if (argv.size() > 1)
+            params << args.section(u' ', 1);
+        send(QStringLiteral("KICK"), params);
+    } else if (command == QLatin1String("invite")) {
+        if (argv.isEmpty())
+            return usage(QStringLiteral("/invite <nick> [#channel]"));
+        const QString channel = argv.size() > 1 ? argv.at(1) : currentChannel;
+        if (channel.isEmpty())
+            return usage(QStringLiteral("/invite <nick> [#channel]"));
+        send(QStringLiteral("INVITE"), {argv.at(0), channel});
+    } else if (command == QLatin1String("names")) {
+        const QString channel = argv.isEmpty() ? currentChannel : argv.at(0);
+        if (!channel.isEmpty())
+            send(QStringLiteral("NAMES"), {channel});
+    } else if (command == QLatin1String("ctcp")) {
+        if (argv.size() < 2)
+            return usage(QStringLiteral("/ctcp <target> <command> [args]"));
+        const QString rest = args.section(u' ', 1);
+        send(QStringLiteral("PRIVMSG"), {argv.at(0), kCtcp + rest.section(u' ', 0, 0).toUpper()
+                                                         + (rest.contains(u' ') ? u' ' + rest.section(u' ', 1) : QString())
+                                                         + kCtcp});
+    } else if (command == QLatin1String("raw") || command == QLatin1String("quote")) {
+        if (requireConnection())
+            m_conn->sendRaw(args);
+    } else if (command == QLatin1String("close")) {
+        emit closeRequested(buffer);
+    } else if (command == QLatin1String("clear")) {
+        buffer->messages()->clear();
+    } else if (command == QLatin1String("help")) {
+        info(buffer, tr("Commands: /join /part /msg /query /me /notice /nick /topic /whois /away /back /mode "
+                        "/op /deop /voice /devoice /kick /invite /names /ctcp /quote /close /clear /reconnect /quit"));
+        info(buffer, tr("Shortcuts: Ctrl+K quick switcher · Alt+↑/↓ previous/next buffer · Alt+A next unread · "
+                        "Ctrl+N new server · Ctrl+W close buffer · Tab nick completion"));
+    } else {
+        // Unknown command: send it as-is (e.g. /list, /motd, /who, services aliases...)
+        if (requireConnection())
+            m_conn->sendRaw(command.toUpper() + (args.isEmpty() ? QString() : u' ' + args));
+    }
+}

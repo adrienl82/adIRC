@@ -1,0 +1,21 @@
+# Build output
+build/
+build-*/
+out/
+dist/
+AppDir/
+*.AppImage
+*.dmg
+*.zip
+
+# IDEs
+.vs/
+.idea/
+*.user
+*.user.*
+CMakeUserPresets.json
+.qtcreator/
+
+# OS
+.DS_Store
+Thumbs.db
