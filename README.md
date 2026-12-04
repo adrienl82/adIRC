@@ -86,3 +86,12 @@ tests/      Tests unitaires (Qt Test)
 - [ ] Scripting (QJSEngine)
 - [ ] Liste des canaux (`/list`) avec filtre, fenêtre de whois
 - [ ] Traductions (fr, en)
+
+## Licence
+
+adIRC est un logiciel libre : vous pouvez le redistribuer et le modifier selon les termes de la
+[GNU General Public License](LICENSE) publiée par la Free Software Foundation, version 3 ou
+(à votre choix) toute version ultérieure (`GPL-3.0-or-later`).
+
+Les paquets distribués embarquent les bibliothèques Qt, sous licence LGPL-3.0 ; leur code source
+est disponible sur <https://download.qt.io/>.
