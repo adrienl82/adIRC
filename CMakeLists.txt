@@ -16,6 +16,17 @@ endif()
 
 include(GNUInstallDirs)
 
+# Qt 6.8.3 links the AGL framework on macOS, but AGL was removed from the
+# macOS 26 SDK (Xcode 26): "ld: framework 'AGL' not found". Nothing uses it,
+# so drop it from Qt's OpenGL wrapper target.
+if(APPLE AND TARGET WrapOpenGL::WrapOpenGL)
+    get_target_property(_adirc_gl_libs WrapOpenGL::WrapOpenGL INTERFACE_LINK_LIBRARIES)
+    if(_adirc_gl_libs)
+        list(FILTER _adirc_gl_libs EXCLUDE REGEX "AGL")
+        set_target_properties(WrapOpenGL::WrapOpenGL PROPERTIES INTERFACE_LINK_LIBRARIES "${_adirc_gl_libs}")
+    endif()
+endif()
+
 option(ADIRC_BUILD_TESTS "Build the unit tests" ON)
 
 # ---------------------------------------------------------------------------
