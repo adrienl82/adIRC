@@ -40,6 +40,7 @@ add_library(adirc_core STATIC
     src/core/logstore.h          src/core/logstore.cpp
     src/core/hexchatlog.h        src/core/hexchatlog.cpp
     src/core/ignorelist.h        src/core/ignorelist.cpp
+    src/core/highlighter.h       src/core/highlighter.cpp
     src/core/dcc.h               src/core/dcc.cpp
     src/core/clientcertificate.h src/core/clientcertificate.cpp
 )
@@ -130,6 +131,7 @@ qt_add_qml_module(adirc
         qml/PreferencesDialog.qml
         qml/TransfersPanel.qml
         qml/CertificateDialog.qml
+        qml/FriendsDialog.qml
         qml/emoji.js
     SOURCES
         src/app/nickcolor.h

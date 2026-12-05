@@ -3,6 +3,7 @@
 
 #include "certificateinfo.h"
 #include "channellistmodel.h"
+#include "highlighter.h"
 #include "ircformatter.h"
 #include "messagelog.h"
 
@@ -100,6 +101,14 @@ IrcSession::IrcSession(const ServerConfig &config, MessageLog *log, QObject *par
     });
     connect(m_conn, &IrcConnection::statusMessage, this, [this](const QString &text, bool isError) {
         m_server->addMessage(line(isError ? MessageModel::Error : MessageModel::Info, text));
+    });
+    connect(m_conn, &IrcConnection::presenceChanged, this, &IrcSession::onPresenceChanged);
+    m_friendsFoundTimer.setSingleShot(true);
+    m_friendsFoundTimer.setInterval(1500);
+    connect(&m_friendsFoundTimer, &QTimer::timeout, this, [this] {
+        if (!m_friendsFound.isEmpty())
+            info(m_server, tr("Friends online: %1").arg(m_friendsFound.join(QStringLiteral(", "))));
+        m_friendsFound.clear();
     });
     connect(m_conn, &IrcConnection::certificateRejected, this,
             [this](const QSslCertificate &certificate, const QList<QSslError> &errors) {
@@ -503,6 +512,109 @@ bool IrcSession::mentionsMe(const QString &text) const
     return m_nickPattern.isValid() && !m_nickPattern.pattern().isEmpty() && m_nickPattern.match(text).hasMatch();
 }
 
+// Our nick, or one of the words to highlight, from someone who is not one of
+// those who never highlight (bots)
+bool IrcSession::isHighlight(const QString &address, const QString &text) const
+{
+    const QString plain = IrcFormatter::strip(text);
+    if (!mentionsMe(plain) && !(m_highlighter && m_highlighter->matches(plain)))
+        return false;
+    return !(m_highlighter && m_highlighter->isExempt(address));
+}
+
+// ---------------------------------------------------------------------------
+// Friends
+// ---------------------------------------------------------------------------
+
+void IrcSession::setFriends(const QStringList &nicks)
+{
+    m_conn->setWatchedNicks(nicks);
+    emit presenceChanged();
+}
+
+int IrcSession::presenceOf(const QString &nick) const
+{
+    return m_conn->presence(nick);
+}
+
+// In the console: who is online once connected, then who comes and goes
+// (in the conversation with them too)
+void IrcSession::onPresenceChanged(const QStringList &nicks, bool online, bool initial)
+{
+    emit presenceChanged();
+    if (initial) {
+        if (online) {
+            m_friendsFound += nicks;
+            if (!m_friendsFoundTimer.isActive())
+                m_friendsFoundTimer.start();
+        }
+        return;
+    }
+    for (const QString &nick : nicks) {
+        const QString text = online ? tr("%1 is online").arg(nick) : tr("%1 is offline").arg(nick);
+        info(m_server, text);
+        Buffer *query = findBuffer(nick);
+        if (query && query->type() == Buffer::Query && !query->isDirectChat())
+            info(query, text);
+    }
+    if (online)
+        emit friendsCameOnline(nicks);
+}
+
+// /notify: the friends, and whether they are online here. /notify nick...
+// adds them, /notify -nick removes; /unnotify nick... removes them.
+void IrcSession::notifyCommand(Buffer *buffer, const QString &args, bool remove)
+{
+    const QStringList argv = args.split(u' ', Qt::SkipEmptyParts);
+    if (argv.isEmpty()) {
+        if (remove)
+            return error(buffer, tr("Usage: %1").arg(QStringLiteral("/unnotify <nick>…")));
+        const QStringList friends = m_conn->watchedNicks();
+        if (friends.isEmpty())
+            return info(buffer, tr("No friends yet: /notify nick adds someone, and adIRC tells you when they come "
+                                   "online."));
+        QStringList described;
+        for (const QString &nick : friends) {
+            switch (m_conn->presence(nick)) {
+            case IrcConnection::Online:
+                described << tr("%1 (online)").arg(nick);
+                break;
+            case IrcConnection::Offline:
+                described << tr("%1 (offline)").arg(nick);
+                break;
+            default:
+                described << nick;
+            }
+        }
+        return info(buffer, tr("Friends: %1").arg(described.join(QStringLiteral(", "))));
+    }
+    for (QString nick : argv) {
+        bool removing = remove;
+        if (nick.size() > 1 && nick.startsWith(u'-')) {
+            removing = true;
+            nick.remove(0, 1);
+        }
+        if (!IrcConnection::isWatchable(nick)) {
+            error(buffer, tr("%1 is not a nick.").arg(nick));
+            continue;
+        }
+        const bool known = m_conn->isWatched(nick);
+        if (removing) {
+            if (!known) {
+                error(buffer, tr("%1 is not one of your friends.").arg(nick));
+                continue;
+            }
+            emit friendEdited(nick, false);
+            info(buffer, tr("%1 is no longer one of your friends.").arg(nick));
+        } else if (known) {
+            info(buffer, tr("%1 is already one of your friends.").arg(nick));
+        } else {
+            emit friendEdited(nick, true);
+            info(buffer, tr("%1 is now one of your friends: adIRC tells you when they come online.").arg(nick));
+        }
+    }
+}
+
 void IrcSession::onStateChanged(IrcConnection::State state)
 {
     m_server->setActive(state == IrcConnection::Connected);
@@ -520,6 +632,9 @@ void IrcSession::onStateChanged(IrcConnection::State state)
         m_whox = false;
         if (m_channelList->isLoading())
             m_channelList->fail(tr("The connection was lost."));
+        m_friendsFound.clear();
+        m_friendsFoundTimer.stop();
+        emit presenceChanged(); // unknown now
     }
     emit stateChanged();
 }
@@ -1211,7 +1326,8 @@ void IrcSession::handleTextMessage(const IrcMessage &m, bool notice)
 
     MessageLine l = line(kind, text, nick.isEmpty() ? m.source : nick, m.time());
     l.self = self;
-    l.highlight = !self && b->type() != Buffer::Server && mentionsMe(text);
+    l.highlight = !self && b->type() != Buffer::Server
+                  && isHighlight(m.source.contains(u'!') ? m.source : addressOf(nick), text);
     // Server notices ("*** Looking up your hostname...") are not worth keeping
     l.persist = !(notice && fromServer) && !(self && isSensitive(text));
     b->addMessage(l);
@@ -1573,10 +1689,16 @@ void IrcSession::processCommand(Buffer *buffer, const QString &command, const QS
         ignoreCommand(buffer, args);
     } else if (command == QLatin1String("unignore")) {
         unignoreCommand(buffer, args);
+    } else if (command == QLatin1String("notify")) {
+        notifyCommand(buffer, args, false);
+    } else if (command == QLatin1String("unnotify")) {
+        notifyCommand(buffer, args, true);
+    } else if (command == QLatin1String("friends")) {
+        emit friendsRequested();
     } else if (command == QLatin1String("help")) {
         info(buffer, tr("Commands: /join /part /msg /query /me /notice /nick /topic /whois /away /back /mode "
                         "/op /deop /voice /devoice /kick /invite /names /ctcp /dcc /quote /list /motd /who /ignore "
-                        "/unignore /close /clear /reconnect /quit"));
+                        "/unignore /notify /unnotify /friends /close /clear /reconnect /quit"));
         info(buffer, tr("Shortcuts: Ctrl+K quick switcher · Alt+↑/↓ previous/next buffer · Alt+A next unread · "
                         "Ctrl+F search this buffer · Ctrl+Shift+F search all logs · Ctrl+J join a channel · Ctrl+L channel list · "
                         "Ctrl+T transfers · Ctrl+, servers and channels · Ctrl+P preferences · Ctrl+N new server · Ctrl+W close buffer · "

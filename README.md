@@ -22,7 +22,7 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 - **Préférences** (*adIRC › Preferences…*, **Ctrl+P**) : tous les réglages de l'interface au même endroit, appliqués tout de suite.
   - *Window* : zone de notification, canaux en liste à gauche ou en onglets, liste des membres.
   - *Messages* : taille du texte, police à chasse fixe, heure sur 24 heures (avec ou sans secondes), sur 12 heures ou cachée, pseudos colorés ou non, arrivées et départs, avec un aperçu.
-  - *Notifications* : quand et comment alerter, et l'essai.
+  - *Notifications* : quand et comment alerter, et l'essai ; les mots à surligner et les pseudos qui ne surlignent jamais.
   - *Transfers* : dossier des fichiers reçus, adresse et ports pour le DCC, DCC passif.
   - *Logs* : les garder ou non, dossier du profil.
 
@@ -38,11 +38,12 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 - **Suggestions pendant la saisie** : `/` liste les commandes avec leur syntaxe, puis leurs arguments (canaux, membres avec leurs infos, modes avec leur sens, requêtes CTCP) ; `@` propose les membres, `:` et deux lettres les emoji (`:smil`). **↑/↓** pour choisir, **Tab** ou **Entrée** pour compléter, **Échap** pour fermer.
 - **Emoji** : bouton 🙂 dans la barre de saisie, par catégorie, récents ou recherche par nom (en anglais) ; un clic insère l'emoji et laisse la boîte ouverte.
 - **Ligne « New messages »** : quand tu quittes un canal ou la fenêtre d'adIRC, ce qui arrive ensuite est précédé d'une ligne rouge, qui reste en place jusqu'à ce que tu repartes. Si elle est plus haut que l'écran, un bouton « ↑ N new messages » y ramène.
-- **Notifications** : quand on mentionne ton pseudo ou qu'on t'écrit en privé dans une conversation que tu n'as pas sous les yeux. Fenêtre en arrière-plan : notification du système, bouton d'adIRC qui clignote dans la barre des tâches et son ; fenêtre au premier plan (une autre conversation est affichée) : le son seulement. Un clic sur la notification ouvre la conversation. L'historique rejoué par un bouncer ne déclenche rien, et une même conversation n'alerte pas plus d'une fois toutes les 5 secondes. Réglages dans *adIRC › Notifications* (*Try them* pour essayer).
+- **Notifications** : quand on mentionne ton pseudo (ou un de tes [mots à surligner](#mots-surlignés-et-amis)) ou qu'on t'écrit en privé dans une conversation que tu n'as pas sous les yeux, et quand un ami se connecte. Fenêtre en arrière-plan : notification du système, bouton d'adIRC qui clignote dans la barre des tâches et son ; fenêtre au premier plan (une autre conversation est affichée) : le son seulement. Un clic sur la notification ouvre la conversation. L'historique rejoué par un bouncer ne déclenche rien, et une même conversation n'alerte pas plus d'une fois toutes les 5 secondes. Réglages dans *adIRC › Notifications* (*Try them* pour essayer).
   - Windows : les notifications jouent elles-mêmes le son du système, réglable dans *Paramètres › Système › Notifications › adIRC* ; le son d'adIRC est « Notification de message instantané » du thème sonore de Windows. Aucun son pendant un jeu, une vidéo ou une présentation en plein écran.
   - Linux : les notifications passent par l'icône de la zone de notification (StatusNotifierItem) ; sous GNOME, il faut l'extension *AppIndicator*. Le son est celui du thème (`canberra-gtk-play`, sinon `pw-play` ou `paplay`).
 - **Zone de notification** : la croix ferme la fenêtre, mais adIRC reste connecté, avec son icône dans la zone de notification (à côté de l'horloge). Un clic sur l'icône rouvre la fenêtre ; clic droit, *Quit* pour quitter, comme *adIRC › Quit* (**Ctrl+Q**). Pour que la croix quitte adIRC, décocher *adIRC › Close to the notification area*. Sous macOS, adIRC reste dans le Dock (*Keep running when the window is closed*) ; sans zone de notification (Linux sans StatusNotifierItem), la croix quitte.
 - **Ignorer quelqu'un** : `/ignore pseudo` ou `/ignore *!*@hôte` (jokers `*` et `?`), suivi si besoin de ce qu'il faut ignorer : `channel private notice ctcp invite dcc` (tout, sinon). `/ignore` seul affiche la liste, `/unignore` retire. Aussi dans le menu d'un membre (*Ignore*, par son hôte quand il est connu, ou *Stop ignoring*) et dans *Servers and channels* (section *Ignored*, une ligne par masque). Une liste par réseau. Ce qui est ignoré n'est ni affiché, ni enregistré, ni notifié, et les requêtes CTCP restent sans réponse.
+- **Mots surlignés et amis** : des mots, des jokers ou des expressions régulières qui surlignent un message comme ton pseudo, des bots qui ne surlignent jamais ; une liste d'amis, suivis sur tous les réseaux, avec une alerte quand ils se connectent. Voir [Mots surlignés et amis](#mots-surlignés-et-amis).
 - **Arrivées et départs** (*View › Joins and departures*) : tous, seulement ceux des personnes qui ont parlé dans les 10 dernières minutes (arrivées, départs, déconnexions et changements de pseudo), ou aucun. Les tiens restent toujours affichés, et le réglage s'applique aussi à l'historique.
 - Survoler l'heure d'un message affiche la date complète. La ligne entre les pseudos et le texte, visible au survol, se déplace pour régler la largeur de la colonne des pseudos (double-clic : largeur par défaut).
 - Palette de navigation rapide (**Ctrl+K**), complétion des pseudos et canaux (**Tab**), historique de saisie (**↑/↓**)
@@ -83,7 +84,7 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 | `Tab` / `Shift+Tab` | Complétion (avec les suggestions ouvertes : compléter / suggestion précédente) |
 | `Échap` | Fermer les suggestions |
 
-Commandes : `/join /part /msg /query /me /notice /nick /topic /whois /away /back /mode /op /deop /voice /devoice /kick /invite /names /ctcp /quote /list /motd /who /ignore /unignore /dcc /close /clear /reconnect /quit /help` ; taper `/` les liste avec leur syntaxe. Toute commande inconnue est envoyée telle quelle au serveur.
+Commandes : `/join /part /msg /query /me /notice /nick /topic /whois /away /back /mode /op /deop /voice /devoice /kick /invite /names /ctcp /quote /list /motd /who /ignore /unignore /notify /unnotify /friends /dcc /close /clear /reconnect /quit /help` ; taper `/` les liste avec leur syntaxe. Toute commande inconnue est envoyée telle quelle au serveur.
 
 ### Profil : réglages et logs
 
@@ -124,6 +125,24 @@ openssl req -x509 -new -newkey rsa:4096 -sha256 -days 1096 -nodes -keyout moi.pe
 
 Avec une connexion TLS, adIRC le présente au serveur et s'identifie avec lui (SASL EXTERNAL) quand le réseau le permet, avant le compte et le mot de passe SASL, qui servent alors de repli. Une fois connecté, `/msg NickServ CERT ADD` l'associe à votre compte. Le fichier est relu à chaque connexion ; s'il ne peut pas servir, adIRC ne se connecte pas et dit pourquoi (dans la console, et sous le champ du dialogue). Les clés RSA marchent partout ; les clés EC seulement avec OpenSSL, c'est-à-dire sous Linux. Une clé protégée par une phrase de passe n'est pas prise en charge.
 
+### Mots surlignés et amis
+
+**Mots à surligner** (*Preferences › Notifications › Highlight*) : en plus de ton pseudo, un message qui contient l'un de ces mots est surligné, compte comme une mention dans la liste des canaux et alerte comme elle. Un mot par ligne :
+
+- des mots entiers, sans tenir compte de la casse : `adIRC` surligne « j'utilise ADIRC » mais pas « adircd » ;
+- des jokers : `*` pour n'importe quels caractères d'un même mot, `?` pour un seul (`release*` trouve « releases ») ;
+- plusieurs mots sur une ligne se suivent (`bonne nuit`) ;
+- une ligne écrite `/comme ceci/` est une expression régulière, trouvée n'importe où dans le message (`/build (failed|broken)/`) ; celles qui ne sont pas valables sont signalées sous la liste, et ignorées.
+
+Les codes de couleur et de mise en forme ne gênent pas : un pseudo ou un mot en couleur est trouvé. *Never from* : des pseudos ou des masques `pseudo!ident@hôte` (jokers `*` et `?`), un par ligne, dont les messages ne surlignent jamais, même avec ton pseudo : bots, services, flux RSS. Le tout est gardé dans `adIRC.ini` (`[highlights]`).
+
+**Amis** : `/notify pseudo` en ajoute un (plusieurs à la fois si besoin), `/unnotify pseudo` ou `/notify -pseudo` en retire, `/notify` seul les liste avec leur présence sur ce réseau. Aussi dans le menu d'un membre (*Add to friends*, *Remove from friends*) et dans la fenêtre *View › Friends* (ou `/friends`), qui montre sur quels réseaux chacun est connecté ; un double-clic ou *Message* ouvre une conversation avec lui.
+
+- La liste est la même pour tous les réseaux (`[friends]` dans `adIRC.ini`).
+- adIRC les suit avec `MONITOR` quand le serveur le permet (le serveur prévient aussitôt), sinon avec `ISON` chaque minute ; ce qu'ils font dans tes canaux (arrivée, départ, changement de pseudo) compte aussi, tout de suite.
+- Une fois connecté, la console du serveur dit en une ligne lesquels sont là. Ensuite, chaque arrivée et chaque départ y est écrit, et aussi dans la conversation privée avec cette personne si elle est ouverte.
+- **Alerte** quand un ami se connecte (*Preferences › Notifications › When a friend comes online*) : une notification si la fenêtre est en arrière-plan, et le son. Pas pour ceux déjà là à la connexion, et une seule pour plusieurs arrivées rapprochées (le retour de tout le monde après un netsplit).
+
 ## Compiler
 
 Prérequis : **Qt 6.5+** (testé avec 6.8 LTS), **CMake 3.21+**, un compilateur C++20 (MSVC 2022, Clang, GCC 11+), Ninja recommandé.
@@ -163,12 +182,14 @@ Pousser un tag `v*` (ex. `git tag v0.1.0 && git push --tags`) crée une release 
 ```
 src/core/   Protocole IRC, sans dépendance GUI (testable)
   ircmessage      Parsing / sérialisation, tags IRCv3
-  ircconnection   Socket TLS, certificats acceptés, enregistrement, CAP, SASL, anti-flood, reconnexion
+  ircconnection   Socket TLS, certificats acceptés, enregistrement, CAP, SASL, anti-flood, reconnexion,
+                  présence des amis et du pseudo à reprendre (MONITOR, ISON)
   clientcertificate  Certificat client (CertFP) : le fichier PEM, sa clé RSA ou EC
   ircformatter    Codes mIRC → HTML, détection des liens
   logstore        Base SQLite des logs, recherche FTS5 (repli sur LIKE)
   hexchatlog      Import des logs HexChat
   ignorelist      Masques ignorés (nick!user@host, jokers) et ce qu'ils couvrent
+  highlighter     Mots à surligner (jokers, expressions régulières) et pseudos qui ne surlignent jamais
   dcc             Requêtes DCC (lecture, écriture), adresses, noms de fichiers sans danger
 src/app/    Modèles exposés au QML
   ircsession      Un réseau : messages → buffers, saisie → commandes, réglages
@@ -177,7 +198,7 @@ src/app/    Modèles exposés au QML
   messagefilter   Le scrollback affiché, sans les arrivées et départs masqués
   messagelog      logstore dans un thread dédié, écritures groupées
   logsearch       Recherche dans les logs et contexte d'un résultat
-  notifier        Notifications : quand alerter, son du système
+  notifier        Notifications : quand alerter, son du système ; mots à surligner
   channellist*    Canaux du réseau (LIST) reçus par lots, recherche et tri
   dcctransfer     Un fichier ou un chat direct : connexion, accusés de réception, reprise
   dccmanager      Les transferts : offres, réponses, dossier, réglages [dcc]
@@ -207,6 +228,7 @@ tests/      Tests unitaires (Qt Test)
 - [x] Liste des canaux (`/list`) avec recherche et tri
 - [x] DCC : fichiers (reprise, DCC passif) et chats directs
 - [x] Certificats TLS : auto-signé accepté par son empreinte, certificat client (CertFP, SASL EXTERNAL)
+- [x] Mots à surligner (jokers, expressions régulières), liste d'amis avec alerte à leur connexion
 - [ ] Fenêtre de whois
 - [ ] Traductions (fr, en)
 

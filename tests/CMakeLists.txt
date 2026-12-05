@@ -26,6 +26,10 @@ qt_add_executable(tst_ignorelist tst_ignorelist.cpp)
 target_link_libraries(tst_ignorelist PRIVATE adirc_core Qt6::Test)
 add_test(NAME tst_ignorelist COMMAND tst_ignorelist)
 
+qt_add_executable(tst_highlighter tst_highlighter.cpp)
+target_link_libraries(tst_highlighter PRIVATE adirc_core Qt6::Test)
+add_test(NAME tst_highlighter COMMAND tst_highlighter)
+
 # The scrollback model of the application and its filter, alone
 qt_add_executable(tst_messagemodel tst_messagemodel.cpp
     ${CMAKE_SOURCE_DIR}/src/app/messagemodel.h ${CMAKE_SOURCE_DIR}/src/app/messagemodel.cpp

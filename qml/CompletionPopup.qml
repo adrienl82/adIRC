@@ -39,6 +39,8 @@ Popup {
           text: qsTr("Send a file, or chat directly; alone: the transfers"), args: ["dcc", "nick"] },
         { name: "deop", usage: "<nick>…", text: qsTr("Remove operator status (-o)"), args: ["nick*"], required: true },
         { name: "devoice", usage: "<nick>…", text: qsTr("Remove voice (-v)"), args: ["nick*"], required: true },
+        { name: "friends", usage: "", text: qsTr("Your friends, and the networks where they are online"),
+          args: [] },
         { name: "help", usage: "", text: qsTr("Commands and shortcuts"), args: [] },
         { name: "ignore", usage: "[nick|mask] [channel|private|notice|ctcp|invite|dcc]…",
           text: qsTr("Hide someone's messages; alone: the ignore list"), args: ["nick", "ignoretype*"] },
@@ -58,6 +60,8 @@ Popup {
         { name: "names", usage: "[#channel]", text: qsTr("List the members of a channel"), args: ["channel"] },
         { name: "nick", usage: "<nickname>", text: qsTr("Change your nickname"), args: [], required: true },
         { name: "notice", usage: "<target> <message>", text: qsTr("Send a notice"), args: ["target"], required: true },
+        { name: "notify", usage: "[nick]…",
+          text: qsTr("Add a friend: adIRC tells you when they come online; alone: your friends"), args: ["nick*"] },
         { name: "op", usage: "<nick>…", text: qsTr("Make operator (+o)"), args: ["nick*"], required: true },
         { name: "part", usage: "[#channel] [reason]", text: qsTr("Leave a channel"), args: ["channel"],
           aliases: ["leave"] },
@@ -72,6 +76,7 @@ Popup {
         { name: "topic", usage: "[#channel] [new topic]", text: qsTr("Show or change the topic"), args: ["channel"] },
         { name: "unignore", usage: "<nick|mask>", text: qsTr("Stop ignoring someone"), args: ["ignored"],
           required: true },
+        { name: "unnotify", usage: "<nick>…", text: qsTr("Remove a friend"), args: ["friend*"], required: true },
         { name: "voice", usage: "<nick>…", text: qsTr("Give voice (+v)"), args: ["nick*"], required: true },
         { name: "who", usage: "<mask>", text: qsTr("Look for people"), args: ["target"], required: true },
         { name: "whois", usage: "<nick>", text: qsTr("Who is it?"), args: ["nick"], required: true, aliases: ["wi"] },
@@ -176,6 +181,8 @@ Popup {
             return { heading: qsTr("What to ignore (all of it if none)"), items: ignoreTypeItems(word) }
         case "ignored":
             return { heading: qsTr("Ignored"), items: ignoredItems(word) }
+        case "friend":
+            return { heading: qsTr("Friends"), items: friendItems(word) }
         case "mode":
             // /mode [#channel] +o nick, /mode +b mask, /mode nick +i
             if (/^[+-]/.test(word))
@@ -291,6 +298,13 @@ Popup {
         return buffer.session.ignoreEntries()
             .filter(e => e.mask.toLowerCase().startsWith(typed))
             .map(e => ({ label: e.mask, hint: "", detail: e.types, insert: e.mask, suffix: "", final: true }))
+    }
+
+    function friendItems(word) {
+        const typed = word.toLowerCase()
+        return Client.friends
+            .filter(nick => nick.toLowerCase().startsWith(typed))
+            .map(nick => ({ label: nick, hint: "", detail: "", insert: nick, suffix: " ", final: true }))
     }
 
     // Names that start with the words typed first, then names that contain them

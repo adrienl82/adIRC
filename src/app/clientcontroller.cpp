@@ -384,6 +384,20 @@ IrcSession *ClientController::createSession(const ServerConfig &config, bool con
     });
     connect(s, &IrcSession::closeRequested, this, &ClientController::closeBuffer);
     m_dcc->addSession(s);
+    s->setHighlighter(&m_notifier->highlighter());
+    s->setFriends(m_friends);
+    connect(s, &IrcSession::friendEdited, this, [this](const QString &nick, bool add) {
+        if (add)
+            addFriend(nick);
+        else
+            removeFriend(nick);
+    });
+    connect(s, &IrcSession::friendsRequested, this, &ClientController::friendsRequested);
+    connect(s, &IrcSession::presenceChanged, this, &ClientController::friendPresenceChanged);
+    connect(s, &IrcSession::friendsCameOnline, this, [this, s](const QStringList &nicks) {
+        m_notifier->notifyFriends(s->serverBuffer(), nicks, s->name(),
+                                  QGuiApplication::applicationState() == Qt::ApplicationActive);
+    });
     connect(s, &IrcSession::channelListRequested, this, [this, s] { emit channelListRequested(s); });
     connect(s, &IrcSession::certificateRejected, this, [this, s] { emit certificateRejected(s); });
     connect(s, &IrcSession::bufferAboutToBeRemoved, this, [this, s](Buffer *b) {
@@ -497,6 +511,68 @@ void ClientController::openQuery(const QString &nick)
     setCurrentBuffer(m_current->session()->ensureBuffer(nick, Buffer::Query));
 }
 
+void ClientController::openQueryOn(IrcSession *session, const QString &nick)
+{
+    if (!session || !m_sessions.contains(session) || nick.isEmpty())
+        return;
+    setCurrentBuffer(session->ensureBuffer(nick, Buffer::Query));
+}
+
+bool ClientController::isFriend(const QString &nick) const
+{
+    return m_friends.contains(nick.trimmed(), Qt::CaseInsensitive);
+}
+
+bool ClientController::addFriend(const QString &nick)
+{
+    const QString friendNick = nick.trimmed();
+    if (!IrcConnection::isWatchable(friendNick) || isFriend(friendNick))
+        return false;
+    m_friends.append(friendNick);
+    for (IrcSession *s : std::as_const(m_sessions))
+        s->setFriends(m_friends);
+    emit friendsChanged();
+    scheduleSave();
+    return true;
+}
+
+bool ClientController::removeFriend(const QString &nick)
+{
+    if (m_friends.removeIf([&](const QString &n) { return n.compare(nick.trimmed(), Qt::CaseInsensitive) == 0; }) == 0)
+        return false;
+    for (IrcSession *s : std::as_const(m_sessions))
+        s->setFriends(m_friends);
+    emit friendsChanged();
+    scheduleSave();
+    return true;
+}
+
+QVariantList ClientController::friendList() const
+{
+    QVariantList list;
+    for (const QString &nick : m_friends) {
+        QStringList online, offline;
+        IrcSession *where = nullptr;
+        for (IrcSession *s : m_sessions) {
+            const int presence = s->presenceOf(nick);
+            if (presence == IrcConnection::Online) {
+                online << s->name();
+                if (!where)
+                    where = s;
+            } else if (presence == IrcConnection::Offline) {
+                offline << s->name();
+            }
+        }
+        list.append(QVariantMap{
+            {QStringLiteral("nick"), nick},
+            {QStringLiteral("online"), online},
+            {QStringLiteral("offline"), offline},
+            {QStringLiteral("session"), QVariant::fromValue(where)},
+        });
+    }
+    return list;
+}
+
 void ClientController::openLogBuffer(const QString &network, const QString &name)
 {
     IrcSession *s = sessionForLogKey(network);
@@ -574,6 +650,14 @@ QVariantList ClientController::searchBuffers(const QString &query) const
 void ClientController::loadSettings()
 {
     QSettings settings(settingsFile(), QSettings::IniFormat);
+    // Before the sessions, which follow them. Written "alice,bob"; a list
+    // edited by hand (alice, bob) reads as several values
+    for (const QString &value : settings.value(QStringLiteral("friends/nicks")).toStringList()) {
+        for (const QString &nick : value.split(u',', Qt::SkipEmptyParts)) {
+            if (IrcConnection::isWatchable(nick.trimmed()) && !isFriend(nick))
+                m_friends.append(nick.trimmed());
+        }
+    }
     const int count = settings.beginReadArray(QStringLiteral("servers"));
     QList<QVariantMap> configs;
     for (int i = 0; i < count; ++i) {
@@ -691,6 +775,10 @@ void ClientController::saveSettings() const
         settings.setValue(QStringLiteral("collapsed"), config.collapsed);
     }
     settings.endArray();
+    if (m_friends.isEmpty())
+        settings.remove(QStringLiteral("friends"));
+    else
+        settings.setValue(QStringLiteral("friends/nicks"), m_friends.join(u','));
 }
 
 void ClientController::shutdown()

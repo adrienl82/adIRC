@@ -149,7 +149,7 @@ ApplicationWindow {
     function popupOpen() {
         return connectDialog.visible || serverDialog.visible || switcher.visible || confirmDialog.visible
                || aboutDialog.visible || bufferMenu.visible || channelListDialog.visible || preferencesDialog.visible
-               || sendFileDialog.visible || certificateDialog.visible
+               || sendFileDialog.visible || certificateDialog.visible || friendsDialog.visible
     }
 
     menuBar: AppMenuBar {
@@ -182,6 +182,11 @@ ApplicationWindow {
                     text: qsTr("On private messages")
                     target: Client.notifier
                     setting: "privateMessages"
+                }
+                SettingAction {
+                    text: qsTr("When a friend comes online")
+                    target: Client.notifier
+                    setting: "friends"
                 }
                 AppMenuSeparator {}
                 SettingAction {
@@ -331,6 +336,10 @@ ApplicationWindow {
                     window.toggleTransfers()
                     checked = Qt.binding(() => window.transfersOpen)
                 }
+            }
+            AppAction {
+                text: qsTr("Friends")
+                onTriggered: friendsDialog.open()
             }
             AppMenuSeparator {}
             AppAction {
@@ -527,6 +536,9 @@ ApplicationWindow {
 
     CertificateDialog { id: certificateDialog }
 
+    // /friends, View › Friends
+    FriendsDialog { id: friendsDialog }
+
     // /dcc send nick, Send a file… in the menus
     FileDialog {
         id: sendFileDialog
@@ -665,6 +677,9 @@ ApplicationWindow {
         }
         function onCertificateRejected(session) {
             certificateDialog.review(session)
+        }
+        function onFriendsRequested() {
+            friendsDialog.open()
         }
         function onCurrentBufferChanged() {
             if (!window.popupOpen() && !searchPanel.searchFocused)

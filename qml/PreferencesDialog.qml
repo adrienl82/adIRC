@@ -28,6 +28,13 @@ Dialog {
         return Qt.formatTime(new Date(), format)
     }
 
+    // The words to highlight as typed: kept a moment after the last key
+    function saveHighlights() {
+        highlightTimer.stop()
+        notifier.highlightWords = highlightWords.text
+        notifier.highlightExceptions = highlightExceptions.text
+    }
+
     parent: Overlay.overlay
     anchors.centerIn: parent
     width: Math.min(800, parent.width - 40)
@@ -35,6 +42,19 @@ Dialog {
     modal: true
     focus: true
     padding: 0
+
+    onAboutToShow: {
+        highlightWords.text = notifier.highlightWords
+        highlightExceptions.text = notifier.highlightExceptions
+        highlightTimer.stop()
+    }
+    onClosed: saveHighlights()
+
+    Timer {
+        id: highlightTimer
+        interval: 500
+        onTriggered: dialog.saveHighlights()
+    }
 
     Overlay.modal: Rectangle { color: "#a0000000" }
 
@@ -418,6 +438,53 @@ Dialog {
                     setting: "privateMessages"
                 }
                 Hint { text: qsTr("Only in the conversations you are not looking at.") }
+                SettingSwitch {
+                    text: qsTr("When a friend comes online")
+                    target: dialog.notifier
+                    setting: "friends"
+                }
+                Hint { text: qsTr("Friends: /notify nick, or View › Friends.") }
+
+                Heading { text: qsTr("Highlight") }
+                Hint {
+                    text: qsTr("Besides your nick, the messages with these words, one per line: whole words, in any "
+                               + "case, with * and ? as wildcards. A line written /like this/ is a regular "
+                               + "expression, found anywhere in the message.")
+                }
+                AppTextArea {
+                    id: highlightWords
+                    Layout.fillWidth: true
+                    implicitHeight: 100
+                    placeholderText: "adIRC\nrelease*\n/build (failed|broken)/"
+                    onTextChanged: highlightTimer.restart()
+                }
+                Repeater {
+                    model: dialog.notifier.highlightErrors
+                    Label {
+                        required property string modelData
+                        Layout.fillWidth: true
+                        text: qsTr("Not used: %1").arg(modelData)
+                        color: Theme.error
+                        font.pixelSize: Theme.smallFontSize
+                        wrapMode: Text.Wrap
+                    }
+                }
+                Label {
+                    Layout.topMargin: 4
+                    text: qsTr("Never from")
+                    color: Theme.textSecondary
+                }
+                AppTextArea {
+                    id: highlightExceptions
+                    Layout.fillWidth: true
+                    implicitHeight: 76
+                    placeholderText: "ChanServ\n*!*@bots.example.org"
+                    onTextChanged: highlightTimer.restart()
+                }
+                Hint {
+                    text: qsTr("Bots, services: their nicks, or nick!user@host masks with * and ?, one per line. "
+                               + "Their messages never highlight, even with your nick.")
+                }
 
                 Heading { text: qsTr("How") }
                 SettingSwitch {

@@ -26,6 +26,8 @@
 namespace {
 
 const QString settingsGroup = QStringLiteral("notifications/");
+const QString highlightWordsKey = QStringLiteral("highlights/words");
+const QString highlightExceptionsKey = QStringLiteral("highlights/exceptions");
 
 // At most `max` characters (UTF-16), without cutting a character in two
 QString shortened(QString text, int max)
@@ -82,9 +84,42 @@ Notifier::Notifier(const QString &settingsFile, QObject *parent)
     const QSettings settings(m_settingsFile, QSettings::IniFormat);
     m_mentions = settings.value(settingsGroup + QStringLiteral("mentions"), true).toBool();
     m_privateMessages = settings.value(settingsGroup + QStringLiteral("privateMessages"), true).toBool();
+    m_friends = settings.value(settingsGroup + QStringLiteral("friends"), true).toBool();
     m_popups = settings.value(settingsGroup + QStringLiteral("popups"), true).toBool();
     m_sound = settings.value(settingsGroup + QStringLiteral("sound"), true).toBool();
     m_flash = settings.value(settingsGroup + QStringLiteral("flash"), true).toBool();
+    m_highlightWords = settings.value(highlightWordsKey).toString();
+    m_highlightExceptions = settings.value(highlightExceptionsKey).toString();
+    m_highlighter.setWords(m_highlightWords.split(u'\n'));
+    m_highlighter.setExceptions(m_highlightExceptions.split(u'\n'));
+}
+
+void Notifier::setHighlightWords(const QString &text)
+{
+    if (text == m_highlightWords)
+        return;
+    m_highlightWords = text;
+    m_highlighter.setWords(text.split(u'\n'));
+    QSettings settings(m_settingsFile, QSettings::IniFormat);
+    if (m_highlighter.words().isEmpty())
+        settings.remove(highlightWordsKey);
+    else
+        settings.setValue(highlightWordsKey, text);
+    emit highlightsChanged();
+}
+
+void Notifier::setHighlightExceptions(const QString &text)
+{
+    if (text == m_highlightExceptions)
+        return;
+    m_highlightExceptions = text;
+    m_highlighter.setExceptions(text.split(u'\n'));
+    QSettings settings(m_settingsFile, QSettings::IniFormat);
+    if (m_highlighter.exceptions().isEmpty())
+        settings.remove(highlightExceptionsKey);
+    else
+        settings.setValue(highlightExceptionsKey, text);
+    emit highlightsChanged();
 }
 
 void Notifier::set(bool &setting, bool on, const char *key)
@@ -175,6 +210,37 @@ void Notifier::notifyEvent(QObject *buffer, const QString &title, const QString 
     if (flash)
         emit flashRequested();
     if (sound && !userIsBusy())
+        playSound();
+}
+
+Notifier::Alert Notifier::decideFriends(const QStringList &nicks, const QString &network, bool windowActive,
+                                        const QDateTime &now)
+{
+    Alert alert;
+    if (!m_friends || nicks.isEmpty())
+        return alert;
+    alert.popup = m_popups && !windowActive;
+    alert.sound = m_sound && !(alert.popup && popupsHaveSound());
+    if (alert.isEmpty())
+        return alert;
+    if (m_lastFriendAlert.isValid()) {
+        const qint64 elapsed = m_lastFriendAlert.msecsTo(now);
+        if (elapsed >= 0 && elapsed < CooldownSeconds * 1000)
+            return {};
+    }
+    m_lastFriendAlert = now;
+    alert.title = shortened(nicks.join(QStringLiteral(", ")), 63);
+    alert.text = shortened(nicks.size() == 1 ? tr("is online on %1").arg(network) : tr("are online on %1").arg(network),
+                           255);
+    return alert;
+}
+
+void Notifier::notifyFriends(QObject *buffer, const QStringList &nicks, const QString &network, bool windowActive)
+{
+    const Alert alert = decideFriends(nicks, network, windowActive, QDateTime::currentDateTimeUtc());
+    if (alert.popup)
+        emit popupRequested(buffer, alert.title, alert.text);
+    if (alert.sound && !userIsBusy())
         playSound();
 }
 

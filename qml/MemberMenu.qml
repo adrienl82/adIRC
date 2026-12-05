@@ -21,6 +21,7 @@ AppMenu {
     property int ownRank: -1
     // The ignore masks that match them
     property var ignoredBy: []
+    property bool isFriend: false
 
     readonly property IrcSession session: buffer ? buffer.session : null
     readonly property bool online: session !== null && session.connected && buffer.active
@@ -38,6 +39,7 @@ AppMenu {
         ownModes = target.users.member(target.session.nick).modes || ""
         ownRank = ranks.findIndex(r => ownModes.indexOf(r.mode) >= 0)
         ignoredBy = target.session.ignoresOf(who)
+        isFriend = Client.isFriend(who)
         popup(x, y)
     }
 
@@ -89,6 +91,11 @@ AppMenu {
             else
                 menu.run("/ignore " + menu.banMask())
         }
+    }
+    AppMenuItem {
+        visible: !menu.isSelf
+        text: menu.isFriend ? qsTr("Remove from friends") : qsTr("Add to friends")
+        onTriggered: menu.run((menu.isFriend ? "/unnotify " : "/notify ") + menu.nick)
     }
 
     AppMenuSeparator { visible: menu.moderator }

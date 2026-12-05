@@ -11,11 +11,13 @@
 #include <QPointer>
 #include <QRegularExpression>
 #include <QSet>
+#include <QTimer>
 #include <QtQml/qqmlregistration.h>
 
 #include <functional>
 
 class ChannelListModel;
+class Highlighter;
 class MessageLog;
 Q_MOC_INCLUDE("channellistmodel.h")
 
@@ -116,6 +118,15 @@ public:
     // A line in the server's console
     void serverLine(const QString &text, bool isError = false);
 
+    // What makes a message a highlight besides the nick (the notifier's), or
+    // nothing
+    void setHighlighter(const Highlighter *highlighter) { m_highlighter = highlighter; }
+
+    // The friends, whose presence is followed on this network
+    void setFriends(const QStringList &nicks);
+    // What is known of a friend here: IrcConnection::Presence
+    Q_INVOKABLE int presenceOf(const QString &nick) const;
+
     QVariantMap rejectedCertificate() const { return m_rejectedCertificate; }
     // The user trusts this certificate of the server (by its fingerprint),
     // or none any more
@@ -158,6 +169,14 @@ signals:
     // The certificate of the server cannot be verified: not connected
     void certificateRejected();
     void rejectedCertificateChanged();
+    // /notify nick, /unnotify nick: the friends list is to change
+    void friendEdited(const QString &nick, bool add);
+    // /friends: the friends are to be shown
+    void friendsRequested();
+    // Friends came online here (not those found online when connecting)
+    void friendsCameOnline(const QStringList &nicks);
+    // What is known of the friends here changed (presenceOf)
+    void presenceChanged();
 
 private:
     Buffer *createBuffer(const QString &name, Buffer::Type type);
@@ -178,6 +197,8 @@ private:
     // nick!user@host as far as it is known ("nick!@" otherwise)
     QString addressOf(const QString &nick) const;
     void ignoreCommand(Buffer *buffer, const QString &args);
+    void notifyCommand(Buffer *buffer, const QString &args, bool remove);
+    void onPresenceChanged(const QStringList &nicks, bool online, bool initial);
     void unignoreCommand(Buffer *buffer, const QString &args);
     void forgetUser(const QString &nick);
     void forgetAbsentUsers();
@@ -198,6 +219,7 @@ private:
     void info(Buffer *buffer, const QString &text);
     void error(Buffer *buffer, const QString &text);
     bool mentionsMe(const QString &text) const;
+    bool isHighlight(const QString &address, const QString &text) const;
     void updateNickPattern();
 
     IrcConnection *m_conn;
@@ -217,9 +239,13 @@ private:
     QVariantMap m_rejectedCertificate;
     bool m_collapsed = false;
     QRegularExpression m_nickPattern;
+    const Highlighter *m_highlighter = nullptr;
     QStringList m_focusOnJoin;
     bool m_firstRegistration = true;
     bool m_focusNextJoin = false;
+    // Friends found online once connected (MONITOR, then ISON), told in one line
+    QStringList m_friendsFound;
+    QTimer m_friendsFoundTimer;
 
     // ISUPPORT
     QString m_chanTypes = QStringLiteral("#&");

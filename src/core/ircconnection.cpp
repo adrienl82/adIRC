@@ -20,12 +20,41 @@ constexpr int kPingIntervalMs = 60'000;  // keepalive
 constexpr int kMaxRetryDelay = 60;       // seconds
 constexpr qsizetype kMaxLineBuffer = 64 * 1024;
 constexpr int kMaxNickAttempts = 8;      // fallback nicks tried at registration
-constexpr int kFirstReclaimCheckMs = 2000; // once ISUPPORT (MONITOR, NICKLEN) is known
+constexpr int kFirstCheckMs = 2000;     // presence, once ISUPPORT (MONITOR, NICKLEN) is known
 constexpr int kReclaimIntervalMs = 60'000;
+constexpr int kWatchIntervalMs = 60'000; // ISON, where MONITOR cannot tell
+constexpr qsizetype kMaxTargetsLength = 400; // nicks on one MONITOR or ISON line
+constexpr qsizetype kMaxIsonAsked = 16;  // ISON not answered, remembered
 
 bool sameNick(const QString &a, const QString &b)
 {
     return !a.isEmpty() && a.compare(b, Qt::CaseInsensitive) == 0;
+}
+
+// Nicks in groups that fit on a line
+QList<QStringList> inLines(const QStringList &nicks)
+{
+    QList<QStringList> lines;
+    qsizetype length = 0;
+    for (const QString &nick : nicks) {
+        const qsizetype size = nick.toUtf8().size() + 1;
+        if (lines.isEmpty() || length + size > kMaxTargetsLength) {
+            lines.append(QStringList());
+            length = 0;
+        }
+        lines.last().append(nick);
+        length += size;
+    }
+    return lines;
+}
+
+// A nick, not a mask, a channel or a list
+bool isWatchableNick(const QString &nick)
+{
+    if (nick.isEmpty() || QStringLiteral("#&:$").contains(nick.front()))
+        return false;
+    return std::none_of(nick.cbegin(), nick.cend(),
+                        [](QChar c) { return c.isSpace() || QStringLiteral(",*?!@").contains(c); });
 }
 
 // IRCv3 capabilities we understand.
@@ -106,6 +135,8 @@ IrcConnection::IrcConnection(QObject *parent)
 
     m_reclaimTimer.setSingleShot(true);
     connect(&m_reclaimTimer, &QTimer::timeout, this, &IrcConnection::checkReclaim);
+    m_watchTimer.setSingleShot(true);
+    connect(&m_watchTimer, &QTimer::timeout, this, &IrcConnection::checkWatched);
 }
 
 void IrcConnection::setSettings(const Settings &settings)
@@ -240,6 +271,7 @@ void IrcConnection::reconnect()
 
 void IrcConnection::send(const IrcMessage &message)
 {
+    noteUserCommand(message);
     enqueue(message.serialize());
 }
 
@@ -248,8 +280,10 @@ void IrcConnection::sendRaw(const QString &line)
     QString clean = line;
     clean.remove(u'\r');
     clean.remove(u'\n');
-    if (!clean.isEmpty())
-        enqueue(clean.toUtf8() + "\r\n");
+    if (clean.isEmpty())
+        return;
+    noteUserCommand(IrcMessage::parse(clean.toUtf8()));
+    enqueue(clean.toUtf8() + "\r\n");
 }
 
 void IrcConnection::setState(State state)
@@ -336,9 +370,13 @@ void IrcConnection::handleClosed()
     m_saslNext.clear();
     m_reclaiming = false;
     m_reclaimAttempt = false;
-    m_monitoring = false;
-    m_monitorTarget.clear();
-    m_pendingIson = 0;
+    m_watchTimer.stop();
+    m_watchStarted = false;
+    m_polled.clear();
+    m_presence.clear();
+    m_monitored.clear();
+    m_monitorFull = false;
+    m_isonAsked.clear();
     m_requestedNick.clear();
     setState(Disconnected);
     emit statusMessage(tr("Disconnected"), false);
@@ -388,6 +426,7 @@ void IrcConnection::handleInternal(const IrcMessage &m)
             startReclaim();
         else
             m_reclaiming = false;
+        m_watchTimer.start(kFirstCheckMs); // or at the end of the welcome
         emit registered();
     } else if (cmd == QLatin1String("005")) {
         for (qsizetype i = 1; i < m.params.size() - 1; ++i) {
@@ -400,35 +439,65 @@ void IrcConnection::handleInternal(const IrcMessage &m)
             else
                 m_isupport.insert(token.left(eq), token.mid(eq + 1));
         }
+    } else if (cmd == QLatin1String("376") || cmd == QLatin1String("422")) {
+        // The end of the welcome (MOTD): ISUPPORT is known
+        if (m_state == Connected && !m_watchStarted)
+            checkWatched();
     } else if (cmd == QLatin1String("433") || cmd == QLatin1String("432") || cmd == QLatin1String("437")) {
         handleNickRefused(m);
     } else if (cmd == QLatin1String("NICK")) {
         if (sameNick(m.nick(), m_nick)) {
             setNick(m.param(0));
             onOwnNickChanged(m.param(0));
-        } else if (m_reclaiming && sameNick(m.nick(), fitNick(m_wantedNick))) {
-            attemptReclaim(); // its holder took another nick
+        } else {
+            if (m_reclaiming && sameNick(m.nick(), fitNick(m_wantedNick)))
+                attemptReclaim(); // its holder took another nick
+            if (nickKey(m.nick()) != nickKey(m.param(0))) {
+                updatePresence({m.nick()}, false);
+                updatePresence({m.param(0)}, true);
+            }
         }
     } else if (cmd == QLatin1String("QUIT")) {
         if (m_reclaiming && sameNick(m.nick(), fitNick(m_wantedNick)))
             attemptReclaim(); // typically our ghost timing out
-    } else if (cmd == QLatin1String("303")) { // RPL_ISON: the nicks online
-        if (m_pendingIson > 0) {
-            --m_pendingIson;
-            const QStringList online = m.param(1).split(u' ', Qt::SkipEmptyParts);
-            const QString target = fitNick(m_wantedNick);
-            if (std::none_of(online.cbegin(), online.cend(), [&](const QString &n) { return sameNick(n, target); }))
-                attemptReclaim();
+        updatePresence({m.nick()}, false);
+    } else if (cmd == QLatin1String("JOIN")) {
+        if (!sameNick(m.nick(), m_nick))
+            updatePresence({m.nick()}, true);
+    } else if (cmd == QLatin1String("303")) { // RPL_ISON: those online, of the nicks asked
+        const qsizetype asked = isonQueryOf(m);
+        if (asked >= 0) {
+            const IsonQuery query = m_isonAsked.at(asked);
+            m_isonAsked.remove(0, asked + 1); // those before it got no reply
+            if (query.ours)
+                handleIsonReply(query.nicks, m.param(1).split(u' ', Qt::SkipEmptyParts));
         }
-    } else if (cmd == QLatin1String("731")) { // RPL_MONOFFLINE
-        const QStringList gone = m.param(1).split(u',', Qt::SkipEmptyParts);
-        const QString target = fitNick(m_wantedNick);
-        if (m_reclaiming && std::any_of(gone.cbegin(), gone.cend(), [&](const QString &n) {
-                return sameNick(n.section(u'!', 0, 0), target);
-            }))
+    } else if (cmd == QLatin1String("730") || cmd == QLatin1String("731")) { // RPL_MONONLINE, RPL_MONOFFLINE
+        QStringList nicks;
+        for (const QString &target : m.param(1).split(u',', Qt::SkipEmptyParts))
+            nicks.append(target.section(u'!', 0, 0)); // nick!user@host when online
+        const bool online = cmd == QLatin1String("730");
+        const QString wanted = fitNick(m_wantedNick);
+        if (!online && m_reclaiming
+            && std::any_of(nicks.cbegin(), nicks.cend(), [&](const QString &n) { return sameNick(n, wanted); }))
             attemptReclaim();
-    } else if (cmd == QLatin1String("734")) { // ERR_MONLISTFULL: ISON alone will do
-        m_monitoring = false;
+        updatePresence(nicks, online);
+    } else if (cmd == QLatin1String("734")) { // ERR_MONLISTFULL: ISON for those left out
+        m_monitorFull = true;
+        QStringList refused;
+        for (const QString &nick : m.param(2).split(u',', Qt::SkipEmptyParts)) {
+            m_monitored.remove(nickKey(nick));
+            if (isWatched(nick) && std::none_of(m_polled.cbegin(), m_polled.cend(), [&](const QString &n) {
+                    return nickKey(n) == nickKey(nick);
+                }))
+                refused.append(nick);
+        }
+        if (!refused.isEmpty()) {
+            m_polled += refused;
+            ison(refused);
+            if (!m_watchTimer.isActive())
+                m_watchTimer.start(kWatchIntervalMs);
+        }
     } else if (cmd == QLatin1String("903") || cmd == QLatin1String("907")) {
         m_saslMechanism.clear();
         m_saslNext.clear();
@@ -524,18 +593,17 @@ void IrcConnection::startReclaim()
                            .arg(fitNick(m_wantedNick), m_nick),
                        false);
     m_reclaimAttempt = false;
-    m_reclaimTimer.start(kFirstReclaimCheckMs);
+    m_reclaimTimer.start(kFirstCheckMs);
 }
 
 void IrcConnection::stopReclaim()
 {
+    const QString target = fitNick(m_wantedNick);
     m_reclaiming = false;
     m_reclaimAttempt = false;
     m_reclaimTimer.stop();
-    if (m_monitoring) {
-        m_monitoring = false;
-        send(IrcMessage::make(QStringLiteral("MONITOR"), {QStringLiteral("-"), m_monitorTarget}));
-    }
+    if (!isWatched(target))
+        monitorRemove({target});
 }
 
 // Every minute while a nick is to be taken back. Where the server has MONITOR,
@@ -550,13 +618,8 @@ void IrcConnection::checkReclaim()
         return;
     }
     m_reclaimAttempt = false; // an unanswered attempt must not block the next ones
-    if (m_monitorTarget.isEmpty() && m_isupport.contains(QStringLiteral("MONITOR"))) {
-        m_monitoring = true;
-        m_monitorTarget = target;
-        send(IrcMessage::make(QStringLiteral("MONITOR"), {QStringLiteral("+"), target}));
-    }
-    ++m_pendingIson;
-    send(IrcMessage::make(QStringLiteral("ISON"), {target}));
+    monitorAdd({target});      // where the server can, as soon as it is free
+    ison({target});
     m_reclaimTimer.start(kReclaimIntervalMs);
 }
 
@@ -575,24 +638,251 @@ QString IrcConnection::fitNick(const QString &nick) const
     return length > 0 ? nick.left(length) : nick;
 }
 
-// The answers to our own nick checks and attempts, not shown to the user
+// The answers to our own presence checks and nick attempts, not shown to
+// the user
 bool IrcConnection::isOwnQueryReply(const IrcMessage &m) const
 {
     const QString &cmd = m.command;
-    if (cmd == QLatin1String("303"))
-        return m_pendingIson > 0;
-    if (cmd == QLatin1String("730") || cmd == QLatin1String("731")) {
-        const QStringList nicks = m.param(1).split(u',', Qt::SkipEmptyParts);
-        return !m_monitorTarget.isEmpty() && !nicks.isEmpty()
-               && std::all_of(nicks.cbegin(), nicks.cend(), [this](const QString &n) {
-                      return sameNick(n.section(u'!', 0, 0), m_monitorTarget);
-                  });
+    if (cmd == QLatin1String("303")) {
+        const qsizetype asked = isonQueryOf(m);
+        return asked >= 0 && m_isonAsked.at(asked).ours;
     }
+    if (cmd == QLatin1String("730") || cmd == QLatin1String("731"))
+        return areMonitored(m.param(1));
     if (cmd == QLatin1String("734"))
-        return m_monitoring;
+        return areMonitored(m.param(2));
     if (cmd == QLatin1String("433") || cmd == QLatin1String("432") || cmd == QLatin1String("437"))
         return m_state == Connected && m_reclaimAttempt && sameNick(m.param(1), fitNick(m_wantedNick));
     return false;
+}
+
+// ---------------------------------------------------------------------------
+// Presence: friends, and the nick to take back
+// ---------------------------------------------------------------------------
+
+void IrcConnection::setWatchedNicks(const QStringList &nicks)
+{
+    QStringList watched;
+    QSet<QString> keys;
+    for (const QString &raw : nicks) {
+        const QString nick = raw.trimmed();
+        if (isWatchableNick(nick) && !keys.contains(nickKey(nick))) {
+            keys.insert(nickKey(nick));
+            watched.append(nick);
+        }
+    }
+    QStringList added, removed;
+    for (const QString &nick : std::as_const(watched)) {
+        if (!isWatched(nick))
+            added.append(nick);
+    }
+    for (const QString &nick : std::as_const(m_watched)) {
+        if (!keys.contains(nickKey(nick)))
+            removed.append(nick);
+    }
+    m_watched = watched;
+
+    for (const QString &nick : std::as_const(removed)) {
+        const QString key = nickKey(nick);
+        m_presence.remove(key);
+        m_polled.removeIf([&](const QString &n) { return nickKey(n) == key; });
+    }
+    if (m_state != Connected || !m_watchStarted)
+        return; // all checked once connected
+    // The nick to take back stays followed
+    const QString reclaimed = m_reclaiming ? nickKey(fitNick(m_wantedNick)) : QString();
+    removed.removeIf([&](const QString &n) { return nickKey(n) == reclaimed; });
+    monitorRemove(removed);
+    const QStringList rest = monitorAdd(added);
+    if (!rest.isEmpty()) {
+        m_polled += rest;
+        ison(rest);
+        if (!m_watchTimer.isActive())
+            m_watchTimer.start(kWatchIntervalMs);
+    }
+}
+
+bool IrcConnection::isWatchable(const QString &nick)
+{
+    return isWatchableNick(nick);
+}
+
+IrcConnection::Presence IrcConnection::presence(const QString &nick) const
+{
+    const auto it = m_presence.constFind(nickKey(nick));
+    if (m_state != Connected || it == m_presence.cend())
+        return Unknown;
+    return it.value() ? Online : Offline;
+}
+
+// The first time after connecting: MONITOR for as many watched nicks as the
+// server allows, ISON for the others; then ISON every minute for those
+void IrcConnection::checkWatched()
+{
+    if (m_state != Connected)
+        return;
+    m_watchTimer.stop();
+    if (!m_watchStarted) {
+        m_watchStarted = true;
+        m_polled = monitorAdd(m_watched);
+    }
+    if (!m_polled.isEmpty()) {
+        ison(m_polled);
+        m_watchTimer.start(kWatchIntervalMs);
+    }
+}
+
+// What the server says of nicks: the watched ones whose presence was not
+// known, or changed, are announced
+void IrcConnection::updatePresence(const QStringList &nicks, bool online)
+{
+    QStringList first, changed;
+    for (const QString &nick : nicks) {
+        if (nick.isEmpty() || !isWatched(nick))
+            continue;
+        const QString key = nickKey(nick);
+        const auto it = m_presence.constFind(key);
+        const bool known = it != m_presence.cend();
+        if (known && it.value() == online)
+            continue;
+        (known ? changed : first).append(nick);
+        m_presence.insert(key, online);
+    }
+    if (!first.isEmpty())
+        emit presenceChanged(first, online, true);
+    if (!changed.isEmpty())
+        emit presenceChanged(changed, online, false);
+}
+
+// MONITOR + for as many of these nicks as the server allows: the others are
+// returned, to be checked with ISON
+QStringList IrcConnection::monitorAdd(const QStringList &nicks)
+{
+    if (!m_isupport.contains(QStringLiteral("MONITOR")) || m_monitorFull)
+        return nicks;
+    const qsizetype limit = m_isupport.value(QStringLiteral("MONITOR")).toInt(); // none: 0
+    QStringList added, rest;
+    for (const QString &nick : nicks) {
+        const QString key = nickKey(nick);
+        if (m_monitored.contains(key))
+            continue;
+        if (limit > 0 && m_monitored.size() >= limit) {
+            rest.append(nick);
+            continue;
+        }
+        m_monitored.insert(key);
+        added.append(nick);
+    }
+    for (const QStringList &line : inLines(added))
+        send(IrcMessage::make(QStringLiteral("MONITOR"), {QStringLiteral("+"), line.join(u',')}));
+    return rest;
+}
+
+void IrcConnection::monitorRemove(const QStringList &nicks)
+{
+    QStringList removed;
+    for (const QString &nick : nicks) {
+        if (m_monitored.remove(nickKey(nick)))
+            removed.append(nick);
+    }
+    for (const QStringList &line : inLines(removed))
+        send(IrcMessage::make(QStringLiteral("MONITOR"), {QStringLiteral("-"), line.join(u',')}));
+}
+
+// Whether all these targets of a MONITOR reply ("nick!user@host,nick2") are
+// followed by us, not by the user
+bool IrcConnection::areMonitored(const QString &targets) const
+{
+    const QStringList list = targets.split(u',', Qt::SkipEmptyParts);
+    return !list.isEmpty() && std::all_of(list.cbegin(), list.cend(), [this](const QString &target) {
+        return m_monitored.contains(nickKey(target.section(u'!', 0, 0)));
+    });
+}
+
+void IrcConnection::ison(const QStringList &nicks)
+{
+    for (const QStringList &line : inLines(nicks)) {
+        m_isonAsked.append({line, true});
+        if (m_isonAsked.size() > kMaxIsonAsked)
+            m_isonAsked.removeFirst();
+        enqueue(IrcMessage::make(QStringLiteral("ISON"), line).serialize());
+    }
+}
+
+// An ISON the user sends: its reply is theirs to see
+void IrcConnection::noteUserCommand(const IrcMessage &message)
+{
+    if (m_state != Connected || message.command.compare(QLatin1String("ISON"), Qt::CaseInsensitive) != 0)
+        return;
+    QStringList nicks;
+    for (const QString &param : message.params)
+        nicks += param.split(u' ', Qt::SkipEmptyParts);
+    if (nicks.isEmpty())
+        return;
+    m_isonAsked.append({nicks, false});
+    if (m_isonAsked.size() > kMaxIsonAsked)
+        m_isonAsked.removeFirst();
+}
+
+// The ISON that a reply answers: the oldest one that asked for all the nicks
+// the reply says online (any before it got no reply). -1: none of ours.
+qsizetype IrcConnection::isonQueryOf(const IrcMessage &reply) const
+{
+    QSet<QString> online;
+    for (const QString &nick : reply.param(1).split(u' ', Qt::SkipEmptyParts))
+        online.insert(nickKey(nick));
+    for (qsizetype i = 0; i < m_isonAsked.size(); ++i) {
+        QSet<QString> asked;
+        for (const QString &nick : m_isonAsked.at(i).nicks)
+            asked.insert(nickKey(nick));
+        if (asked.contains(online))
+            return i;
+    }
+    return -1;
+}
+
+void IrcConnection::handleIsonReply(const QStringList &asked, const QStringList &online)
+{
+    QSet<QString> onlineKeys;
+    for (const QString &nick : online)
+        onlineKeys.insert(nickKey(nick));
+    const QString wanted = fitNick(m_wantedNick);
+    if (m_reclaiming && !onlineKeys.contains(nickKey(wanted))
+        && std::any_of(asked.cbegin(), asked.cend(), [&](const QString &n) { return sameNick(n, wanted); }))
+        attemptReclaim();
+    QStringList offline;
+    std::copy_if(asked.cbegin(), asked.cend(), std::back_inserter(offline),
+                 [&](const QString &n) { return !onlineKeys.contains(nickKey(n)); });
+    updatePresence(online, true);
+    updatePresence(offline, false);
+}
+
+// A nick as the server compares them (ISUPPORT CASEMAPPING): in rfc1459,
+// {}|^ are the lower case of []\~
+QString IrcConnection::nickKey(const QString &nick) const
+{
+    QString key = nick.toLower();
+    const QString mapping = m_isupport.value(QStringLiteral("CASEMAPPING"), QStringLiteral("rfc1459"));
+    const bool strict = mapping == QLatin1String("strict-rfc1459") || mapping == QLatin1String("rfc1459-strict");
+    if (mapping != QLatin1String("rfc1459") && !strict)
+        return key;
+    for (QChar &c : key) {
+        if (c == u'[')
+            c = u'{';
+        else if (c == u']')
+            c = u'}';
+        else if (c == u'\\')
+            c = u'|';
+        else if (c == u'~' && !strict)
+            c = u'^';
+    }
+    return key;
+}
+
+bool IrcConnection::isWatched(const QString &nick) const
+{
+    const QString key = nickKey(nick);
+    return std::any_of(m_watched.cbegin(), m_watched.cend(), [&](const QString &w) { return nickKey(w) == key; });
 }
 
 bool IrcConnection::wantsCap(const QString &cap) const

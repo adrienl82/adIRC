@@ -28,6 +28,11 @@ class QSslSocket;
 // nick__...) and the wanted nick is taken back as soon as it is free: when
 // its holder quits or changes nick, or when a check (MONITOR, ISON every
 // minute) finds it offline. A nick the user chooses stops this.
+//
+// Friends: the presence of watched nicks is followed while connected, with
+// MONITOR where the server has it (as many as it allows), otherwise with
+// ISON every minute, and from what they do in our channels (JOIN, NICK,
+// QUIT). presenceChanged() tells when they come and go.
 class IrcConnection : public QObject
 {
     Q_OBJECT
@@ -35,6 +40,8 @@ class IrcConnection : public QObject
 public:
     enum State { Disconnected, Connecting, Registering, Connected };
     Q_ENUM(State)
+    enum Presence { Unknown, Online, Offline };
+    Q_ENUM(Presence)
 
     struct Settings
     {
@@ -76,6 +83,17 @@ public:
     // Our end of the connection (null when not connected)
     QHostAddress localAddress() const;
 
+    // The nicks whose presence is followed (friends): kept from one
+    // connection to the next. Masks, channels and the like are left out.
+    void setWatchedNicks(const QStringList &nicks);
+    QStringList watchedNicks() const { return m_watched; }
+    // What is known of a watched nick: Unknown when not connected, or not
+    // checked yet
+    Presence presence(const QString &nick) const;
+    bool isWatched(const QString &nick) const;
+    // Whether this can be watched: a nick, not a mask, a channel or a list
+    static bool isWatchable(const QString &nick);
+
     // How a certificate is trusted: its SHA-256, in lowercase hex
     static QString fingerprint(const QSslCertificate &certificate);
 
@@ -98,6 +116,11 @@ signals:
     // The certificate of the server cannot be verified, and the user did not
     // trust it: not connected, and not tried again until asked
     void certificateRejected(const QSslCertificate &certificate, const QList<QSslError> &errors);
+    // Watched nicks found online, or offline, by a reply of the server or
+    // what they did in a channel. initial: their presence was not known
+    // (the first check after connecting, or after they were added);
+    // otherwise they just came, or left.
+    void presenceChanged(const QStringList &nicks, bool online, bool initial);
 
 private:
     void setState(State state);
@@ -115,6 +138,16 @@ private:
     void attemptReclaim();
     QString fitNick(const QString &nick) const;
     bool isOwnQueryReply(const IrcMessage &m) const;
+    void checkWatched();
+    void updatePresence(const QStringList &nicks, bool online);
+    QStringList monitorAdd(const QStringList &nicks);
+    void monitorRemove(const QStringList &nicks);
+    bool areMonitored(const QString &targets) const;
+    void ison(const QStringList &nicks);
+    void noteUserCommand(const IrcMessage &message);
+    qsizetype isonQueryOf(const IrcMessage &reply) const;
+    void handleIsonReply(const QStringList &asked, const QStringList &online);
+    QString nickKey(const QString &nick) const;
     void handleCap(const IrcMessage &m);
     bool wantsCap(const QString &cap) const;
     void endCapNegotiation();
@@ -132,9 +165,21 @@ private:
     int m_nickAttempts = 0;   // fallback nicks tried during registration
     bool m_reclaiming = false;
     bool m_reclaimAttempt = false; // NICK sent to take the nick back
-    bool m_monitoring = false;
-    QString m_monitorTarget;
-    int m_pendingIson = 0;
+
+    // Presence checks, of friends and of the nick to take back
+    struct IsonQuery
+    {
+        QStringList nicks;
+        bool ours = true; // false: the user's, whose reply is shown
+    };
+    QList<IsonQuery> m_isonAsked;    // not answered yet, oldest first
+    QSet<QString> m_monitored;       // nickKey(): added with MONITOR +
+    bool m_monitorFull = false;      // 734: no room for more
+    QStringList m_watched;
+    QStringList m_polled;            // watched, and checked with ISON
+    QHash<QString, bool> m_presence; // nickKey(): online
+    bool m_watchStarted = false;
+
     QByteArray m_readBuffer;
     QSet<QString> m_availableCaps;
     QHash<QString, QString> m_capValues; // sasl=PLAIN,EXTERNAL...
@@ -156,4 +201,5 @@ private:
     QTimer m_reconnectTimer;
     QTimer m_pingTimer;
     QTimer m_reclaimTimer;
+    QTimer m_watchTimer;
 };

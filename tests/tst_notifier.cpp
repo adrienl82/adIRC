@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "notifier.h"
 
+#include <QSettings>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -172,6 +173,79 @@ private slots:
         QVERIFY(!again.flash());
         QVERIFY(!again.privateMessages());
         QVERIFY(again.mentions());
+    }
+
+    void friends()
+    {
+        Notifier n(settingsFile());
+        QVERIFY(n.friends());
+        const QStringList alice{u"alice"_s};
+
+        // In the background: a notification, and no taskbar
+        const Notifier::Alert alert = n.decideFriends(alice, u"Libera"_s, false, m_now);
+        QVERIFY(alert.popup);
+        QVERIFY(!alert.flash);
+        QCOMPARE(alert.sound, !Notifier::popupsHaveSound());
+        QCOMPARE(alert.title, u"alice"_s);
+        QCOMPARE(alert.text, u"is online on Libera"_s);
+
+        // The others who come back with them, after a netsplit: not each one
+        QVERIFY(n.decideFriends({u"bob"_s}, u"Libera"_s, false, m_now.addSecs(2)).isEmpty());
+        const Notifier::Alert later =
+            n.decideFriends({u"bob"_s, u"carol"_s}, u"OFTC"_s, false, m_now.addSecs(Notifier::CooldownSeconds + 3));
+        QCOMPARE(later.title, u"bob, carol"_s);
+        QCOMPARE(later.text, u"are online on OFTC"_s);
+
+        // In front: the sound only
+        const Notifier::Alert front = n.decideFriends(alice, u"Libera"_s, true, m_now.addSecs(60));
+        QVERIFY(!front.popup);
+        QVERIFY(front.sound);
+
+        n.setFriends(false);
+        QVERIFY(n.decideFriends(alice, u"Libera"_s, false, m_now.addSecs(120)).isEmpty());
+        QVERIFY(!Notifier(settingsFile()).friends());
+
+        // The sound only, and it is off: nothing, and no cooldown
+        Notifier quiet(settingsFile() + u"2"_s);
+        quiet.setPopups(false);
+        quiet.setSound(false);
+        QVERIFY(quiet.decideFriends(alice, u"Libera"_s, false, m_now).isEmpty());
+        quiet.setSound(true);
+        QVERIFY(!quiet.decideFriends(alice, u"Libera"_s, false, m_now).isEmpty());
+    }
+
+    void highlights()
+    {
+        {
+            Notifier n(settingsFile());
+            QVERIFY(n.highlightWords().isEmpty());
+            QVERIFY(!n.highlighter().matches(u"adirc"_s));
+            QSignalSpy changed(&n, &Notifier::highlightsChanged);
+            n.setHighlightWords(u"adIRC\n\n/[oops/\nrelease*"_s);
+            n.setHighlightWords(u"adIRC\n\n/[oops/\nrelease*"_s);
+            n.setHighlightExceptions(u"ChanServ\n*!*@bots.example"_s);
+            QCOMPARE(changed.count(), 2);
+            QVERIFY(n.highlighter().matches(u"I like adirc"_s));
+            QVERIFY(n.highlighter().matches(u"releases"_s));
+            QCOMPARE(n.highlightErrors().size(), 1);
+            QVERIFY(n.highlighter().isExempt(u"ChanServ!s@services."_s));
+        }
+
+        // Kept in the profile as typed
+        {
+            Notifier again(settingsFile());
+            QCOMPARE(again.highlightWords(), u"adIRC\n\n/[oops/\nrelease*"_s);
+            QCOMPARE(again.highlightExceptions(), u"ChanServ\n*!*@bots.example"_s);
+            QVERIFY(again.highlighter().matches(u"ADIRC"_s));
+            QVERIFY(again.highlighter().isExempt(u"x!y@bots.example"_s));
+            again.setHighlightWords(u"  \n"_s);
+            again.setHighlightExceptions(QString());
+        }
+
+        // Nothing left: nothing kept
+        const QSettings settings(settingsFile(), QSettings::IniFormat);
+        QVERIFY(!settings.contains(u"highlights/words"_s));
+        QVERIFY(!settings.contains(u"highlights/exceptions"_s));
     }
 
     void notifyAndPreview()

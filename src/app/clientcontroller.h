@@ -54,6 +54,8 @@ class ClientController : public QObject
     Q_PROPERTY(QUrl settingsUrl READ settingsUrl CONSTANT)
     Q_PROPERTY(QString version READ version CONSTANT)
     Q_PROPERTY(QString qtVersion READ qtVersion CONSTANT)
+    // The friends: their presence is followed on every network
+    Q_PROPERTY(QStringList friends READ friends NOTIFY friendsChanged)
     // adIRC is quitting (Quit, the system's logoff): Qt closes the window
     // first, which must then close for good rather than hide
     Q_PROPERTY(bool quitting READ quitting NOTIFY quittingChanged)
@@ -81,6 +83,16 @@ public:
     QString version() const;
     QString qtVersion() const;
     bool quitting() const { return m_quitting; }
+
+    QStringList friends() const { return m_friends; }
+    Q_INVOKABLE bool isFriend(const QString &nick) const;
+    // False when there is nothing to change, or it is not a nick
+    Q_INVOKABLE bool addFriend(const QString &nick);
+    Q_INVOKABLE bool removeFriend(const QString &nick);
+    // For the friends window, a friend: {nick, online (the names of the
+    // networks where they are), offline (where they are not), session (the
+    // first where they are online, or null)}
+    Q_INVOKABLE QVariantList friendList() const;
 
     // Server configuration, as maps: name, host, port, tls, nick, user, realName,
     // password, saslUser, saslPassword, channels, commands, ignores, autoConnect;
@@ -112,6 +124,8 @@ public:
     Q_INVOKABLE void runCommand(Buffer *buffer, const QString &text);
     Q_INVOKABLE void closeBuffer(Buffer *buffer);
     Q_INVOKABLE void openQuery(const QString &nick);
+    // On that network
+    Q_INVOKABLE void openQueryOn(IrcSession *session, const QString &nick);
     Q_INVOKABLE void openLogBuffer(const QString &network, const QString &buffer);
 
     // skipFolded: ignore the buffers of collapsed servers (sidebar layout)
@@ -128,6 +142,11 @@ signals:
     void channelListRequested(IrcSession *session);
     // The certificate of a server cannot be verified: the user is to decide
     void certificateRejected(IrcSession *session);
+    void friendsChanged();
+    // Friends came or went somewhere (friendList)
+    void friendPresenceChanged();
+    // /friends: the friends window is to be shown
+    void friendsRequested();
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
@@ -154,6 +173,7 @@ private:
     ServerSecrets *m_secrets = nullptr;
     // Servers to connect once their secrets are read from the keychain
     QSet<QString> m_connectWhenLoaded;
+    QStringList m_friends;
     QList<IrcSession *> m_sessions;
     QPointer<Buffer> m_current;
     QTimer m_saveTimer;

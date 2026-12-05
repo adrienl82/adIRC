@@ -119,6 +119,33 @@ class TestIrcConnection : public QObject
     IrcConnection *conn = nullptr;
     QStringList shown;    // commands passed on to the session
     QStringList statuses; // status messages
+    QList<QVariantList> presences; // presenceChanged: nicks, online, initial
+
+    // Registered as adrien, with this ISUPPORT, to the end of the welcome
+    void welcome(const QByteArray &isupport = {})
+    {
+        start();
+        if (QTest::currentTestFailed())
+            return;
+        server->send(":srv 001 adrien :Welcome");
+        if (!isupport.isEmpty())
+            server->send(":srv 005 adrien " + isupport + " :are supported by this server");
+        server->send(":srv 376 adrien :End of /MOTD command.");
+        QTRY_COMPARE(conn->state(), IrcConnection::Connected);
+    }
+
+    QStringList sentStarting(const char *start) const
+    {
+        QStringList out;
+        std::copy_if(server->lines.cbegin(), server->lines.cend(), std::back_inserter(out),
+                     [start](const QString &l) { return l.startsWith(QLatin1String(start)); });
+        return out;
+    }
+
+    static QVariantList presence(const QStringList &nicks, bool online, bool initial)
+    {
+        return {nicks, online, initial};
+    }
 
     void start()
     {
@@ -199,8 +226,13 @@ private slots:
         conn = new IrcConnection;
         shown.clear();
         statuses.clear();
+        presences.clear();
         connect(conn, &IrcConnection::messageReceived, conn, [this](const IrcMessage &m) { shown << m.command; });
         connect(conn, &IrcConnection::statusMessage, conn, [this](const QString &text) { statuses << text; });
+        connect(conn, &IrcConnection::presenceChanged, conn,
+                [this](const QStringList &nicks, bool online, bool initial) {
+                    presences << presence(nicks, online, initial);
+                });
     }
 
     void cleanup()
@@ -287,6 +319,177 @@ private slots:
         QVERIFY(!shown.contains(QStringLiteral("730")));
         QVERIFY(!shown.contains(QStringLiteral("731")));
         QVERIFY(!shown.contains(QStringLiteral("303")));
+    }
+
+    void watchWithMonitor()
+    {
+        conn->setWatchedNicks({QStringLiteral("alice"), QStringLiteral(" Bob "), QStringLiteral("#chan"),
+                               QStringLiteral("*!*@host"), QStringLiteral("two nicks"), QStringLiteral("ALICE"),
+                               QString()});
+        QCOMPARE(conn->watchedNicks(), (QStringList{QStringLiteral("alice"), QStringLiteral("Bob")}));
+        welcome("MONITOR=100");
+        if (QTest::currentTestFailed())
+            return;
+        // At the end of the welcome, without waiting
+        QTRY_VERIFY_WITH_TIMEOUT(server->sent("MONITOR + alice,Bob"), 1000);
+        QCOMPARE(conn->presence(QStringLiteral("alice")), IrcConnection::Unknown);
+
+        server->send(":srv 730 adrien :alice!a@home.example");
+        server->send(":srv 731 adrien :bob");
+        QTRY_COMPARE(presences.size(), 2);
+        QCOMPARE(presences.at(0), presence({QStringLiteral("alice")}, true, true));
+        QCOMPARE(presences.at(1), presence({QStringLiteral("bob")}, false, true));
+        QCOMPARE(conn->presence(QStringLiteral("ALICE")), IrcConnection::Online);
+        QCOMPARE(conn->presence(QStringLiteral("Bob")), IrcConnection::Offline);
+
+        // They come and go
+        server->send(":srv 730 adrien :Bob!b@work.example");
+        server->send(":srv 731 adrien :alice");
+        server->send(":srv 731 adrien :alice"); // nothing new
+        QTRY_COMPARE(presences.size(), 4);
+        QCOMPARE(presences.at(2), presence({QStringLiteral("Bob")}, true, false));
+        QCOMPARE(presences.at(3), presence({QStringLiteral("alice")}, false, false));
+        QVERIFY(!shown.contains(QStringLiteral("730")));
+        QVERIFY(!shown.contains(QStringLiteral("731")));
+        QVERIFY(sentStarting("ISON").isEmpty()); // MONITOR tells
+
+        // alice is no longer watched, carol is
+        conn->setWatchedNicks({QStringLiteral("Bob"), QStringLiteral("carol")});
+        QTRY_VERIFY(server->sent("MONITOR - alice"));
+        QTRY_VERIFY(server->sent("MONITOR + carol"));
+        QCOMPARE(conn->presence(QStringLiteral("alice")), IrcConnection::Unknown);
+        server->send(":srv 730 adrien :carol!c@home.example");
+        QTRY_COMPARE(presences.size(), 5);
+        QCOMPARE(presences.at(4), presence({QStringLiteral("carol")}, true, true));
+
+        // What the user follows himself is shown
+        server->send(":srv 730 adrien :dave!d@home.example");
+        QTRY_VERIFY(shown.contains(QStringLiteral("730")));
+        QCOMPARE(presences.size(), 5);
+
+        // Not connected: unknown
+        conn->close();
+        QCOMPARE(conn->presence(QStringLiteral("Bob")), IrcConnection::Unknown);
+    }
+
+    void watchWithIson()
+    {
+        conn->setWatchedNicks({QStringLiteral("alice"), QStringLiteral("bob")});
+        start();
+        server->send(":srv 001 adrien :Welcome");
+        server->send(":srv 422 adrien :MOTD File is missing");
+        QTRY_VERIFY_WITH_TIMEOUT(server->sent("ISON alice bob"), 1000);
+        QVERIFY(sentStarting("MONITOR").isEmpty());
+        server->send(":srv 303 adrien :Alice");
+        QTRY_COMPARE(presences.size(), 2);
+        QCOMPARE(presences.at(0), presence({QStringLiteral("Alice")}, true, true));
+        QCOMPARE(presences.at(1), presence({QStringLiteral("bob")}, false, true));
+        QVERIFY(!shown.contains(QStringLiteral("303")));
+
+        // What they do in our channels tells at once
+        server->send(":bob!b@home.example JOIN #adirc");
+        QTRY_COMPARE(presences.size(), 3);
+        QCOMPARE(presences.at(2), presence({QStringLiteral("bob")}, true, false));
+        server->send(":Alice!a@home.example QUIT :Bye");
+        QTRY_COMPARE(presences.size(), 4);
+        QCOMPARE(presences.at(3), presence({QStringLiteral("Alice")}, false, false));
+        server->send(":bob!b@home.example NICK :Bob"); // the same nick
+        server->send(":bob!b@home.example NICK :bob_away");
+        QTRY_COMPARE(presences.size(), 5);
+        QCOMPARE(presences.at(4), presence({QStringLiteral("bob")}, false, false));
+        server->send(":carol!c@home.example NICK :alice");
+        QTRY_COMPARE(presences.size(), 6);
+        QCOMPARE(presences.at(5), presence({QStringLiteral("alice")}, true, false));
+
+        // Added while connected: asked at once
+        conn->setWatchedNicks({QStringLiteral("alice"), QStringLiteral("bob"), QStringLiteral("dave")});
+        QTRY_VERIFY(server->sent("ISON dave"));
+        server->send(":srv 303 adrien :");
+        QTRY_COMPARE(presences.size(), 7);
+        QCOMPARE(presences.at(6), presence({QStringLiteral("dave")}, false, true));
+    }
+
+    void isonOfTheUser()
+    {
+        conn->setWatchedNicks({QStringLiteral("alice")});
+        welcome();
+        if (QTest::currentTestFailed())
+            return;
+        QTRY_VERIFY_WITH_TIMEOUT(server->sent("ISON alice"), 1000);
+        conn->sendRaw(QStringLiteral("ison zed"));
+        QTRY_VERIFY(server->sent("ison zed"));
+        server->send(":srv 303 adrien :alice");
+        server->send(":srv 303 adrien :zed");
+        QTRY_COMPARE(shown.count(QStringLiteral("303")), 1); // the user's
+        QCOMPARE(conn->presence(QStringLiteral("alice")), IrcConnection::Online);
+
+        // A reply to nothing we asked
+        server->send(":srv 303 adrien :someone");
+        QTRY_COMPARE(shown.count(QStringLiteral("303")), 2);
+        QCOMPARE(conn->presence(QStringLiteral("alice")), IrcConnection::Online);
+    }
+
+    void monitorLimit()
+    {
+        conn->setWatchedNicks({QStringLiteral("alice"), QStringLiteral("bob"), QStringLiteral("carol")});
+        welcome("MONITOR=2");
+        if (QTest::currentTestFailed())
+            return;
+        QTRY_VERIFY_WITH_TIMEOUT(server->sent("MONITOR + alice,bob"), 1000);
+        QTRY_VERIFY(server->sent("ISON carol"));
+        // The server has less room than it said
+        server->send(":srv 734 adrien 2 bob :Monitor list is full.");
+        QTRY_VERIFY(server->sent("ISON bob"));
+        QVERIFY(!shown.contains(QStringLiteral("734")));
+        server->send(":srv 730 adrien :alice!a@home.example");
+        server->send(":srv 303 adrien :carol");
+        server->send(":srv 303 adrien :");
+        QTRY_COMPARE(conn->presence(QStringLiteral("bob")), IrcConnection::Offline);
+        QCOMPARE(conn->presence(QStringLiteral("alice")), IrcConnection::Online);
+        QCOMPARE(conn->presence(QStringLiteral("carol")), IrcConnection::Online);
+        QVERIFY(!shown.contains(QStringLiteral("303")));
+    }
+
+    void watchedNicksInLines()
+    {
+        QStringList many;
+        for (int i = 0; i < 60; ++i)
+            many << QStringLiteral("friend_number_%1").arg(i);
+        conn->setWatchedNicks(many);
+        welcome("MONITOR");
+        if (QTest::currentTestFailed())
+            return;
+        QTRY_COMPARE_WITH_TIMEOUT(sentStarting("MONITOR + ").size(), 3, 1000);
+        QStringList all;
+        for (const QString &line : sentStarting("MONITOR + ")) {
+            QVERIFY(line.toUtf8().size() < 510);
+            all += line.mid(10).split(u',');
+        }
+        QCOMPARE(all, many);
+    }
+
+    void reclaimAndFriends()
+    {
+        conn->setWatchedNicks({QStringLiteral("alice")});
+        registerWithFallback("MONITOR=100 NICKLEN=15");
+        if (QTest::currentTestFailed())
+            return;
+        QTRY_VERIFY_WITH_TIMEOUT(server->sent("MONITOR + adrien"), 5000);
+        QTRY_VERIFY(server->sent("MONITOR + alice"));
+        QTRY_VERIFY(server->sent("ISON adrien"));
+        server->send(":srv 303 adrien_ :adrien");
+        server->send(":srv 731 adrien_ :alice");
+        QTRY_COMPARE(conn->presence(QStringLiteral("alice")), IrcConnection::Offline);
+        QCOMPARE(server->count("NICK adrien"), 1); // alice is not the nick to take back
+
+        server->send(":srv 731 adrien_ :adrien");
+        QTRY_COMPARE(server->count("NICK adrien"), 2);
+        QCOMPARE(presences.size(), 1); // adrien is not a friend
+        server->send(":adrien_!u@here NICK :adrien");
+        QTRY_VERIFY(server->sent("MONITOR - adrien"));
+        QVERIFY(!server->sent("MONITOR - alice")); // still followed
+        QVERIFY(!shown.contains(QStringLiteral("303")));
+        QVERIFY(!shown.contains(QStringLiteral("731")));
     }
 
     void chosenNickStopsReclaim()
