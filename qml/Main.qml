@@ -149,7 +149,7 @@ ApplicationWindow {
     function popupOpen() {
         return connectDialog.visible || serverDialog.visible || switcher.visible || confirmDialog.visible
                || aboutDialog.visible || bufferMenu.visible || channelListDialog.visible || preferencesDialog.visible
-               || sendFileDialog.visible
+               || sendFileDialog.visible || certificateDialog.visible
     }
 
     menuBar: AppMenuBar {
@@ -525,6 +525,8 @@ ApplicationWindow {
 
     ChannelListDialog { id: channelListDialog }
 
+    CertificateDialog { id: certificateDialog }
+
     // /dcc send nick, Send a file… in the menus
     FileDialog {
         id: sendFileDialog
@@ -661,6 +663,9 @@ ApplicationWindow {
         function onChannelListRequested(session) {
             channelListDialog.openFor(session)
         }
+        function onCertificateRejected(session) {
+            certificateDialog.review(session)
+        }
         function onCurrentBufferChanged() {
             if (!window.popupOpen() && !searchPanel.searchFocused)
                 inputBar.focusInput()
@@ -672,5 +677,9 @@ ApplicationWindow {
             connectDialog.open()
         else
             inputBar.focusInput()
+        // Refused before the window was there
+        const sessions = Client.sessions
+        for (let i = 0; i < sessions.length; ++i)
+            certificateDialog.review(sessions[i])
     }
 }

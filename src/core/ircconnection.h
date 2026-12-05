@@ -7,13 +7,21 @@
 #include <QHostAddress>
 #include <QObject>
 #include <QSet>
+#include <QSslCertificate>
+#include <QSslError>
 #include <QTimer>
 
 class QSslSocket;
 
 // One connection to an IRC server: TLS transport, registration,
-// IRCv3 capability negotiation, SASL PLAIN, keepalive, flood control and
-// automatic reconnection.
+// IRCv3 capability negotiation, SASL (EXTERNAL with our certificate, PLAIN
+// with an account and password), keepalive, flood control and automatic
+// reconnection.
+//
+// Certificates: a server whose certificate cannot be verified (self-signed,
+// made for another name, expired) is connected to only if the user trusted
+// that very certificate, by its fingerprint. Otherwise certificateRejected()
+// says so, and the connection is not tried again until asked.
 //
 // Nicks: registration tries the wanted nick first. If it is taken (often by
 // our own ghost after a reconnection), a fallback nick is used (nick_,
@@ -41,6 +49,13 @@ public:
         QString saslPassword;
         QStringList autojoin;
         bool autoReconnect = true;
+        // Server certificates trusted although they cannot be verified:
+        // their fingerprints (see fingerprint())
+        QStringList trustedCertificates;
+        // Our own certificate (CertFP), a PEM file with its private key:
+        // shown to the server with TLS, and used to sign in (SASL EXTERNAL).
+        // Read at each connection; not connecting when it cannot be used.
+        QString clientCertificate;
     };
 
     explicit IrcConnection(QObject *parent = nullptr);
@@ -61,6 +76,9 @@ public:
     // Our end of the connection (null when not connected)
     QHostAddress localAddress() const;
 
+    // How a certificate is trusted: its SHA-256, in lowercase hex
+    static QString fingerprint(const QSslCertificate &certificate);
+
 public slots:
     void open();
     void close(const QString &quitMessage = QString());
@@ -77,6 +95,9 @@ signals:
     void messageReceived(const IrcMessage &message);
     void registered();
     void statusMessage(const QString &text, bool isError);
+    // The certificate of the server cannot be verified, and the user did not
+    // trust it: not connected, and not tried again until asked
+    void certificateRejected(const QSslCertificate &certificate, const QList<QSslError> &errors);
 
 private:
     void setState(State state);
@@ -97,6 +118,8 @@ private:
     void handleCap(const IrcMessage &m);
     bool wantsCap(const QString &cap) const;
     void endCapNegotiation();
+    QStringList saslMechanisms() const;
+    void nextSaslMechanism();
     void enqueue(const QByteArray &line);
     void flushQueue();
 
@@ -114,9 +137,14 @@ private:
     int m_pendingIson = 0;
     QByteArray m_readBuffer;
     QSet<QString> m_availableCaps;
+    QHash<QString, QString> m_capValues; // sasl=PLAIN,EXTERNAL...
     QSet<QString> m_enabledCaps;
     QHash<QString, QString> m_isupport;
     bool m_capNegotiating = false;
+    QString m_saslMechanism;     // being tried
+    QStringList m_saslNext;      // to try if it fails
+    bool m_clientCertificateInUse = false;
+    bool m_certificateRejected = false; // this attempt: not to be tried again by itself
     bool m_userClosed = false;
     bool m_reconnectAfterClose = false;
     bool m_awaitingPong = false;

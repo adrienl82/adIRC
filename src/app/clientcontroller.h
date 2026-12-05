@@ -94,6 +94,15 @@ public:
     Q_INVOKABLE void removeServer(IrcSession *session);
     // Gives up the passwords and commands that could not be read
     Q_INVOKABLE void forgetSecrets(IrcSession *session);
+    // Trusts this certificate of the server (IrcSession::rejectedCertificate),
+    // and connects; or no certificate any more
+    Q_INVOKABLE void trustCertificate(IrcSession *session, const QString &fingerprint);
+    Q_INVOKABLE void forgetCertificates(IrcSession *session);
+    // A client certificate file, for the server dialog: CertificateInfo,
+    // and error (why it cannot be used, "" when it can)
+    Q_INVOKABLE QVariantMap clientCertificateInfo(const QString &path) const;
+    // The path of a file chosen in a file dialog
+    Q_INVOKABLE QString localPath(const QUrl &url) const;
     Q_INVOKABLE void connectServer(IrcSession *session);
     Q_INVOKABLE void disconnectServer(IrcSession *session);
     Q_INVOKABLE void reconnectServer(IrcSession *session);
@@ -117,6 +126,8 @@ signals:
     void loggingEnabledChanged();
     // /list: the channel list of a network is to be shown
     void channelListRequested(IrcSession *session);
+    // The certificate of a server cannot be verified: the user is to decide
+    void certificateRejected(IrcSession *session);
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;

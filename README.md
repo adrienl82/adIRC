@@ -8,7 +8,8 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 
 **Protocole**
 - Connexion TLS, multi-serveurs, reconnexion automatique avec backoff, keepalive
-- IRCv3 : `CAP LS 302`, SASL PLAIN, `server-time`, `message-tags`, `multi-prefix`, `echo-message`, `away-notify`, `account-notify`, `extended-join`, `chghost`, `cap-notify`, `batch`, `setname`, `userhost-in-names`
+- Certificats TLS : un certificat que l'on ne peut pas vérifier (auto-signé…) est montré, et accepté par son empreinte ; certificat client (CertFP). Voir [Certificats TLS](#certificats-tls)
+- IRCv3 : `CAP LS 302`, SASL PLAIN et EXTERNAL, `server-time`, `message-tags`, `multi-prefix`, `echo-message`, `away-notify`, `account-notify`, `extended-join`, `chghost`, `cap-notify`, `batch`, `setname`, `userhost-in-names`
 - ISUPPORT (`NETWORK`, `PREFIX`, `CHANTYPES`, `CHANMODES`, `WHOX`), CTCP (`ACTION`, `VERSION`, `PING`, `TIME`)
 - Ce que le réseau dit des membres (ident@hôte, nom réel, compte, absence) : `WHO`/`WHOX` discret en arrivant sur un canal (jusqu'à 500 membres), puis `userhost-in-names`, `extended-join`, `away-notify`, `account-notify`, `chghost`, `setname` et les réponses de `/whois`
 - Anti-flood (token bucket), découpage automatique des messages longs (UTF-8)
@@ -29,7 +30,7 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 - Deux dispositions, au choix dans le menu *View* :
   - **liste à gauche** : arbre repliable par serveur (chevron ou double-clic) ; les serveurs ont leur propre fond, et un serveur replié affiche le total des non-lus et mentions de ses canaux ;
   - **onglets en bas**, groupés par serveur.
-- Dialogue *Servers and channels* (**Ctrl+,**, ou menu *adIRC*) : nom, adresse, port, TLS, connexion au démarrage, pseudo, canaux, **commandes à la connexion** (ex. `msg NickServ IDENTIFY …`, envoyées avant de rejoindre les canaux, ni affichées ni enregistrées), SASL, mot de passe serveur, gardés dans le trousseau du système (voir [Mots de passe](#mots-de-passe)). Les changements s'appliquent tout de suite : canaux rejoints ou quittés, reconnexion proposée si l'adresse ou l'identité change.
+- Dialogue *Servers and channels* (**Ctrl+,**, ou menu *adIRC*) : nom, adresse, port, TLS, connexion au démarrage, pseudo, canaux, **commandes à la connexion** (ex. `msg NickServ IDENTIFY …`, envoyées avant de rejoindre les canaux, ni affichées ni enregistrées), SASL, mot de passe serveur (gardés dans le trousseau du système, voir [Mots de passe](#mots-de-passe)), certificat client. Les changements s'appliquent tout de suite : canaux rejoints ou quittés, reconnexion proposée si l'adresse ou l'identité change.
 - La liste des canaux se tient à jour : rejoindre ou quitter un canal l'ajoute ou le retire des canaux rejoints à la connexion.
 - **Canaux du réseau** (*Server › Channel list…*, **Ctrl+L**, `/list` ou clic droit sur un serveur) : tous les canaux, avec leur nombre de membres et leur sujet, triés par membres ou par nom (clic sur le titre de la colonne). On cherche dans les noms et les sujets (tous les mots tapés), avec un minimum de membres ; double-clic ou **Entrée** pour rejoindre, et les canaux où l'on est déjà sont cochés. La liste arrive au fur et à mesure, même avec des dizaines de milliers de canaux, puis reste en mémoire : *Refresh* la redemande, et si le serveur refuse (trop tôt après la précédente), la liste affichée reste. `/list` accepte les filtres du serveur (`/list >100`, `/list #linux*`).
 - Compteurs de non-lus et mentions, liste des membres triée par rang, séparateurs de jour
@@ -107,6 +108,22 @@ Les mots de passe des serveurs (serveur, SASL) et les commandes à la connexion,
 - **Introuvables** (profil copié sur un autre ordinateur, entrée effacée, accès au trousseau refusé) : adIRC ne se connecte pas à ce serveur sans eux, ce qu'un bouncer ou un réseau qui exige SASL refuserait de toute façon, et le dit dans sa console. Le dialogue *Servers and channels* permet de les saisir à nouveau ou de les oublier ; *Connect* se connecte sans eux.
 - Retirer un serveur efface aussi son entrée du trousseau.
 
+### Certificats TLS
+
+**Un certificat que l'on ne peut pas vérifier** (auto-signé, fait pour un autre nom, expiré) : adIRC ne se connecte pas, et ouvre une fenêtre qui montre ce certificat (pour qui et par qui il a été délivré, ses dates, les noms qu'il couvre, son empreinte SHA-256) et pourquoi il n'a pas pu être vérifié. *Trust and connect* l'accepte pour ce serveur : ce certificat précis, et aucun autre, ce qui vaut mieux que d'accepter tous les certificats non vérifiés. Son empreinte est gardée dans `adIRC.ini` (`trustedCertificates`).
+
+- Si le serveur en présente un autre plus tard, la fenêtre revient, avec un avertissement : il a pu être renouvelé, mais quelqu'un peut aussi intercepter la connexion.
+- En attendant la réponse, adIRC n'essaie pas de se reconnecter : le certificat serait refusé à chaque fois. *Connect* refait un essai, et la fenêtre revient.
+- Le dialogue *Servers and channels* dit si des certificats ont été acceptés ainsi pour un serveur ; *Forget* les oublie.
+
+**Certificat client (CertFP)** : dans *Servers and channels › Authentication*, un fichier PEM qui contient le certificat et sa clé privée, fait par exemple ainsi :
+
+```bash
+openssl req -x509 -new -newkey rsa:4096 -sha256 -days 1096 -nodes -keyout moi.pem -out moi.pem
+```
+
+Avec une connexion TLS, adIRC le présente au serveur et s'identifie avec lui (SASL EXTERNAL) quand le réseau le permet, avant le compte et le mot de passe SASL, qui servent alors de repli. Une fois connecté, `/msg NickServ CERT ADD` l'associe à votre compte. Le fichier est relu à chaque connexion ; s'il ne peut pas servir, adIRC ne se connecte pas et dit pourquoi (dans la console, et sous le champ du dialogue). Les clés RSA marchent partout ; les clés EC seulement avec OpenSSL, c'est-à-dire sous Linux. Une clé protégée par une phrase de passe n'est pas prise en charge.
+
 ## Compiler
 
 Prérequis : **Qt 6.5+** (testé avec 6.8 LTS), **CMake 3.21+**, un compilateur C++20 (MSVC 2022, Clang, GCC 11+), Ninja recommandé.
@@ -146,7 +163,8 @@ Pousser un tag `v*` (ex. `git tag v0.1.0 && git push --tags`) crée une release 
 ```
 src/core/   Protocole IRC, sans dépendance GUI (testable)
   ircmessage      Parsing / sérialisation, tags IRCv3
-  ircconnection   Socket TLS, enregistrement, CAP, SASL, anti-flood, reconnexion
+  ircconnection   Socket TLS, certificats acceptés, enregistrement, CAP, SASL, anti-flood, reconnexion
+  clientcertificate  Certificat client (CertFP) : le fichier PEM, sa clé RSA ou EC
   ircformatter    Codes mIRC → HTML, détection des liens
   logstore        Base SQLite des logs, recherche FTS5 (repli sur LIKE)
   hexchatlog      Import des logs HexChat
@@ -166,6 +184,7 @@ src/app/    Modèles exposés au QML
   singleinstance  Un adIRC par profil : le relancer ramène sa fenêtre
   secretstore     Le trousseau du système (QtKeychain) : lire, écrire, effacer une entrée
   serversecrets   Mots de passe et commandes à la connexion : trousseau, à défaut adIRC.ini
+  certificateinfo Un certificat tel que les fenêtres le montrent
   clientcontroller  Singleton « Client » côté QML, persistance
 qml/        Interface (Qt Quick Controls, style Basic personnalisé)
 tests/      Tests unitaires (Qt Test)
@@ -187,6 +206,7 @@ tests/      Tests unitaires (Qt Test)
 - [ ] Scripting (QJSEngine)
 - [x] Liste des canaux (`/list`) avec recherche et tri
 - [x] DCC : fichiers (reprise, DCC passif) et chats directs
+- [x] Certificats TLS : auto-signé accepté par son empreinte, certificat client (CertFP, SASL EXTERNAL)
 - [ ] Fenêtre de whois
 - [ ] Traductions (fr, en)
 

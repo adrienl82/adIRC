@@ -11,6 +11,11 @@ add_test(NAME tst_logstore COMMAND tst_logstore)
 
 qt_add_executable(tst_ircconnection tst_ircconnection.cpp)
 target_link_libraries(tst_ircconnection PRIVATE adirc_core Qt6::Network Qt6::Test)
+# Self-signed certificates and keys made for the tests (data/tls/README.md)
+qt_add_resources(tst_ircconnection "tls" PREFIX "/tls" BASE data/tls FILES
+    data/tls/server-a.pem data/tls/server-b.pem
+    data/tls/client.pem data/tls/client-pkcs1.pem data/tls/client-ec.pem data/tls/client-ec-sec1.pem
+    data/tls/client-locked.pem data/tls/client-nokey.pem)
 add_test(NAME tst_ircconnection COMMAND tst_ircconnection)
 
 qt_add_executable(tst_hexchatlog tst_hexchatlog.cpp)

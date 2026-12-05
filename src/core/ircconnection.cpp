@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ircconnection.h"
 
+#include "clientcertificate.h"
+
+#include <QCryptographicHash>
+#include <QDir>
 #include <QRandomGenerator>
+#include <QSslConfiguration>
+#include <QSslKey>
 #include <QSslSocket>
 
 #include <algorithm>
@@ -54,11 +60,22 @@ IrcConnection::IrcConnection(QObject *parent)
     connect(m_socket, &QSslSocket::readyRead, this, &IrcConnection::onReadyRead);
     connect(m_socket, &QSslSocket::disconnected, this, &IrcConnection::handleClosed);
     connect(m_socket, &QSslSocket::sslErrors, this, [this](const QList<QSslError> &errors) {
+        const QSslCertificate certificate = m_socket->peerCertificate();
+        if (!certificate.isNull()
+            && m_settings.trustedCertificates.contains(fingerprint(certificate), Qt::CaseInsensitive)) {
+            m_socket->ignoreSslErrors(); // the user trusted this very certificate
+            return;
+        }
+        if (m_certificateRejected)
+            return; // some TLS backends report the errors more than once
+        m_certificateRejected = true;
         for (const QSslError &e : errors)
             emit statusMessage(tr("TLS error: %1").arg(e.errorString()), true);
+        emit certificateRejected(certificate, errors);
     });
     connect(m_socket, &QAbstractSocket::errorOccurred, this, [this](QAbstractSocket::SocketError) {
-        emit statusMessage(m_socket->errorString(), true);
+        if (!m_certificateRejected) // the refused certificate was told already
+            emit statusMessage(m_socket->errorString(), true);
         if (m_socket->state() == QAbstractSocket::UnconnectedState)
             handleClosed();
     });
@@ -134,6 +151,11 @@ QHostAddress IrcConnection::localAddress() const
     return m_socket->localAddress();
 }
 
+QString IrcConnection::fingerprint(const QSslCertificate &certificate)
+{
+    return QString::fromLatin1(certificate.digest(QCryptographicHash::Sha256).toHex());
+}
+
 void IrcConnection::open()
 {
     if (m_settings.host.isEmpty() || m_socket->state() != QAbstractSocket::UnconnectedState)
@@ -141,6 +163,28 @@ void IrcConnection::open()
 
     m_reconnectTimer.stop();
     m_userClosed = false;
+    m_certificateRejected = false;
+
+    // Our certificate, read anew each time (it may have been renewed). Not
+    // without it: the network would not know us.
+    m_clientCertificateInUse = false;
+    QSslConfiguration tls = m_socket->sslConfiguration();
+    tls.setLocalCertificateChain({});
+    tls.setPrivateKey(QSslKey());
+    if (m_settings.tls && !m_settings.clientCertificate.isEmpty()) {
+        const ClientCertificate own = ClientCertificate::load(m_settings.clientCertificate);
+        if (!own.isUsable()) {
+            emit statusMessage(tr("Not connecting: the client certificate %1 cannot be used, as %2.")
+                                   .arg(QDir::toNativeSeparators(m_settings.clientCertificate), own.error),
+                               true);
+            return;
+        }
+        tls.setLocalCertificate(own.certificate);
+        tls.setPrivateKey(own.key);
+        m_clientCertificateInUse = true;
+    }
+    m_socket->setSslConfiguration(tls);
+
     m_readBuffer.clear();
     m_sendQueue.clear();
     m_tokens = kFloodBurst;
@@ -230,9 +274,12 @@ void IrcConnection::onTransportReady()
     emit statusMessage(tr("Connected, logging in…"), false);
 
     m_availableCaps.clear();
+    m_capValues.clear();
     m_enabledCaps.clear();
     m_isupport.clear();
     m_capNegotiating = true;
+    m_saslMechanism.clear();
+    m_saslNext.clear();
     m_pingTimer.start();
 
     enqueue("CAP LS 302\r\n");
@@ -285,6 +332,8 @@ void IrcConnection::handleClosed()
     m_sendQueue.clear();
     m_readBuffer.clear();
     m_capNegotiating = false;
+    m_saslMechanism.clear();
+    m_saslNext.clear();
     m_reclaiming = false;
     m_reclaimAttempt = false;
     m_monitoring = false;
@@ -300,7 +349,8 @@ void IrcConnection::handleClosed()
         return;
     }
 
-    if (!m_userClosed && m_settings.autoReconnect) {
+    // A certificate the user did not trust would be refused again
+    if (!m_userClosed && m_settings.autoReconnect && !m_certificateRejected) {
         emit statusMessage(tr("Reconnecting in %1 s…").arg(m_retryDelay), false);
         m_reconnectTimer.start(m_retryDelay * 1000);
         m_retryDelay = qMin(m_retryDelay * 2, kMaxRetryDelay);
@@ -317,7 +367,10 @@ void IrcConnection::handleInternal(const IrcMessage &m)
     } else if (cmd == QLatin1String("CAP")) {
         handleCap(m);
     } else if (cmd == QLatin1String("AUTHENTICATE")) {
-        if (m.param(0) == QLatin1String("+")) {
+        if (m.param(0) == QLatin1String("+") && m_saslMechanism == QLatin1String("EXTERNAL")) {
+            // The certificate says who we are: no authorization identity
+            enqueue("AUTHENTICATE +\r\n");
+        } else if (m.param(0) == QLatin1String("+") && m_saslMechanism == QLatin1String("PLAIN")) {
             const QString user = m_settings.saslUser;
             const QByteArray payload =
                 (user + QChar(0) + user + QChar(0) + m_settings.saslPassword).toUtf8().toBase64();
@@ -377,11 +430,25 @@ void IrcConnection::handleInternal(const IrcMessage &m)
     } else if (cmd == QLatin1String("734")) { // ERR_MONLISTFULL: ISON alone will do
         m_monitoring = false;
     } else if (cmd == QLatin1String("903") || cmd == QLatin1String("907")) {
+        m_saslMechanism.clear();
+        m_saslNext.clear();
         endCapNegotiation();
+    } else if ((cmd == QLatin1String("904") || cmd == QLatin1String("905")) && !m_saslNext.isEmpty()) {
+        // This mechanism failed: the next one
+        emit statusMessage(tr("SASL %1 failed (%2), trying %3…")
+                               .arg(m_saslMechanism, m.params.value(m.params.size() - 1), m_saslNext.first()),
+                           true);
+        nextSaslMechanism();
     } else if (cmd == QLatin1String("902") || cmd == QLatin1String("904") || cmd == QLatin1String("905")
                || cmd == QLatin1String("906")) {
         emit statusMessage(tr("SASL authentication failed: %1").arg(m.params.value(m.params.size() - 1)), true);
+        m_saslMechanism.clear();
+        m_saslNext.clear();
         endCapNegotiation();
+    } else if (cmd == QLatin1String("908")) {
+        // RPL_SASLMECHS: those the server has, before it says that ours failed
+        const QStringList available = m.param(1).toUpper().split(u',', Qt::SkipEmptyParts);
+        m_saslNext.removeIf([&available](const QString &mechanism) { return !available.contains(mechanism); });
     } else if (cmd == QLatin1String("ERROR")) {
         emit statusMessage(m.param(0), true);
     }
@@ -531,8 +598,34 @@ bool IrcConnection::isOwnQueryReply(const IrcMessage &m) const
 bool IrcConnection::wantsCap(const QString &cap) const
 {
     if (cap == QLatin1String("sasl"))
-        return m_capNegotiating && !m_settings.saslUser.isEmpty();
+        return m_capNegotiating && !saslMechanisms().isEmpty();
     return kWantedCaps.contains(cap);
+}
+
+// The SASL mechanisms to try, in order: our certificate first (no password
+// sent), then the account and its password. A server that lists its own
+// (sasl=PLAIN,EXTERNAL) is not asked for others.
+QStringList IrcConnection::saslMechanisms() const
+{
+    const QStringList offered = m_capValues.value(QStringLiteral("sasl")).toUpper().split(u',', Qt::SkipEmptyParts);
+    const auto offers = [&offered](const QString &mechanism) { return offered.isEmpty() || offered.contains(mechanism); };
+    QStringList mechanisms;
+    if (m_clientCertificateInUse && offers(QStringLiteral("EXTERNAL")))
+        mechanisms << QStringLiteral("EXTERNAL");
+    if (!m_settings.saslUser.isEmpty() && offers(QStringLiteral("PLAIN")))
+        mechanisms << QStringLiteral("PLAIN");
+    return mechanisms;
+}
+
+void IrcConnection::nextSaslMechanism()
+{
+    if (m_saslNext.isEmpty()) {
+        m_saslMechanism.clear();
+        endCapNegotiation();
+        return;
+    }
+    m_saslMechanism = m_saslNext.takeFirst();
+    enqueue("AUTHENTICATE " + m_saslMechanism.toLatin1() + "\r\n");
 }
 
 void IrcConnection::handleCap(const IrcMessage &m)
@@ -546,6 +639,7 @@ void IrcConnection::handleCap(const IrcMessage &m)
         for (const QString &c : caps) {
             const QString name = c.section(u'=', 0, 0);
             m_availableCaps.insert(name);
+            m_capValues.insert(name, c.section(u'=', 1));
             if (sub == QLatin1String("NEW") && wantsCap(name) && !m_enabledCaps.contains(name))
                 request << name;
         }
@@ -554,6 +648,10 @@ void IrcConnection::handleCap(const IrcMessage &m)
                 if (wantsCap(name))
                     request << name;
             }
+            if (!m_settings.saslUser.isEmpty() && saslMechanisms().isEmpty())
+                emit statusMessage(tr("The server does not offer SASL with a password: not signed in to the account %1.")
+                                       .arg(m_settings.saslUser),
+                                   true);
         }
         if (!request.isEmpty())
             send(IrcMessage::make(QStringLiteral("CAP"), {QStringLiteral("REQ"), request.join(u' ')}));
@@ -567,16 +665,19 @@ void IrcConnection::handleCap(const IrcMessage &m)
                 m_enabledCaps.insert(c);
         }
         if (m_capNegotiating) {
-            if (caps.contains(QLatin1String("sasl")) && !m_settings.saslUser.isEmpty())
-                enqueue("AUTHENTICATE PLAIN\r\n");
-            else
+            if (caps.contains(QLatin1String("sasl"))) {
+                m_saslNext = saslMechanisms();
+                nextSaslMechanism();
+            } else {
                 endCapNegotiation();
+            }
         }
     } else if (sub == QLatin1String("NAK")) {
         endCapNegotiation();
     } else if (sub == QLatin1String("DEL")) {
         for (const QString &c : caps) {
             m_availableCaps.remove(c);
+            m_capValues.remove(c);
             m_enabledCaps.remove(c);
         }
     }

@@ -49,6 +49,10 @@ class IrcSession : public QObject
     Q_PROPERTY(bool mention READ hasMention NOTIFY unreadChanged)
     // The channels of the network, as the last LIST gave them
     Q_PROPERTY(ChannelListModel *channelList READ channelList CONSTANT)
+    // The certificate of the server that could not be verified, and why:
+    // CertificateInfo::describe(), with errors, changed (not the one
+    // trusted before), host and port. Empty once connected, or trusted.
+    Q_PROPERTY(QVariantMap rejectedCertificate READ rejectedCertificate NOTIFY rejectedCertificateChanged)
 
 public:
     // Lines of history shown when a buffer is opened
@@ -112,6 +116,12 @@ public:
     // A line in the server's console
     void serverLine(const QString &text, bool isError = false);
 
+    QVariantMap rejectedCertificate() const { return m_rejectedCertificate; }
+    // The user trusts this certificate of the server (by its fingerprint),
+    // or none any more
+    void trustCertificate(const QString &fingerprint);
+    void forgetCertificates();
+
     // Name of a buffer in the log database
     static QString logName(const Buffer *buffer);
     static QString serverLogName() { return QStringLiteral("*"); }
@@ -145,6 +155,9 @@ signals:
     void directInput(Buffer *buffer, const QString &text, bool action);
     // Someone else changed nick
     void userRenamed(const QString &from, const QString &to);
+    // The certificate of the server cannot be verified: not connected
+    void certificateRejected();
+    void rejectedCertificateChanged();
 
 private:
     Buffer *createBuffer(const QString &name, Buffer::Type type);
@@ -201,6 +214,7 @@ private:
     IgnoreList m_ignores;
     QSet<QString> m_silentEcho; // "target text" of connect commands, not to be shown when echoed
     bool m_autoConnect = true;
+    QVariantMap m_rejectedCertificate;
     bool m_collapsed = false;
     QRegularExpression m_nickPattern;
     QStringList m_focusOnJoin;

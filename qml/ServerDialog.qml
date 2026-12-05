@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Dialogs
 import QtQuick.Layouts
 import AdIrc
 
@@ -15,6 +16,11 @@ Dialog {
     // Why the passwords and commands on connect could not be read from the
     // keychain ("" when they could)
     property string secretsError: ""
+    // Certificates of the server trusted in the certificate dialog
+    property int trustedCount: 0
+    // The client certificate chosen: CertificateInfo, and error
+    readonly property var certificateInfo: certificateField.text.trim().length > 0
+                                           ? Client.clientCertificateInfo(certificateField.text) : ({})
 
     readonly property bool valid: hostField.text.trim().length > 0 && nickField.text.trim().length > 0
     readonly property bool dirty: session !== null && JSON.stringify(values()) !== JSON.stringify(original)
@@ -53,6 +59,7 @@ Dialog {
             saslUser: saslUserField.text.trim(),
             saslPassword: saslPasswordField.text,
             channels: channels,
+            clientCertificate: certificateField.text.trim(),
             commands: splitList(commandsArea.text, /[\r\n]+/),
             ignores: splitList(ignoresArea.text, /[\r\n]+/),
             autoConnect: autoConnectSwitch.checked
@@ -75,9 +82,25 @@ Dialog {
         commandsArea.text = c.commands ? Array.from(c.commands).join("\n") : ""
         ignoresArea.text = c.ignores ? Array.from(c.ignores).join("\n") : ""
         autoConnectSwitch.checked = c.autoConnect !== false
+        certificateField.text = c.clientCertificate || ""
+        trustedCount = c.trustedCertificates ? c.trustedCertificates.length : 0
         secretsError = c.secretsError || ""
-        authToggle.checked = !!(c.password || c.saslUser || c.saslPassword || secretsError)
+        authToggle.checked = !!(c.password || c.saslUser || c.saslPassword || c.clientCertificate || secretsError)
         original = values()
+    }
+
+    // What the client certificate is, or why it cannot be used
+    function certificateSummary() {
+        const info = certificateInfo
+        if (info.error)
+            return qsTr("It cannot be used: %1.").arg(info.error)
+        const about = [info.subject, info.keyType].filter(part => !!part).join(", ")
+        let text = info.expired ? qsTr("%1, expired on %2.").arg(about).arg(info.validUntil)
+                                : qsTr("%1, valid until %2.").arg(about).arg(info.validUntil)
+        if (!tlsSwitch.checked)
+            return text + " " + qsTr("It is only used with a secure connection (TLS).")
+        return text + " " + qsTr("adIRC shows it to the server, and signs in with it (SASL EXTERNAL) where the "
+                                 + "network allows it. Once connected, /msg NickServ CERT ADD links it to your account.")
     }
 
     function save() {
@@ -87,12 +110,24 @@ Dialog {
         load()
     }
 
+    FileDialog {
+        id: certificateFileDialog
+        title: qsTr("Client certificate")
+        nameFilters: [qsTr("Certificates (*.pem *.crt *.cer)"), qsTr("All files (*)")]
+        onAccepted: certificateField.text = Client.localPath(selectedFile)
+    }
+
     // /ignore and /unignore change the list while the dialog is open
     Connections {
         target: dialog.session
         function onIgnoresChanged() {
             if (!dialog.dirty)
                 dialog.load()
+        }
+        // A certificate trusted meanwhile
+        function onConfigChanged() {
+            const c = Client.serverConfig(dialog.session)
+            dialog.trustedCount = c.trustedCertificates ? c.trustedCertificates.length : 0
         }
     }
 
@@ -333,6 +368,28 @@ Dialog {
                     }
                 }
 
+                // Certificates that could not be verified, trusted all the same
+                RowLayout {
+                    visible: tlsSwitch.checked && dialog.trustedCount > 0
+                    Layout.fillWidth: true
+                    spacing: 10
+
+                    Hint {
+                        text: dialog.trustedCount === 1
+                              ? qsTr("You trusted the certificate of this server, which could not be verified.")
+                              : qsTr("You trusted %1 certificates of this server, which could not be verified.")
+                                .arg(dialog.trustedCount)
+                    }
+                    AppButton {
+                        compact: true
+                        text: qsTr("Forget")
+                        onClicked: {
+                            Client.forgetCertificates(dialog.session)
+                            dialog.trustedCount = 0
+                        }
+                    }
+                }
+
                 GridLayout {
                     Layout.fillWidth: true
                     columns: 3
@@ -421,6 +478,29 @@ Dialog {
                         Layout.fillWidth: true
                         Layout.columnSpan: 2
                         echoMode: TextInput.Password
+                    }
+                    FieldLabel { text: qsTr("Client certificate (CertFP)"); Layout.columnSpan: 2 }
+                    RowLayout {
+                        Layout.columnSpan: 2
+                        Layout.fillWidth: true
+                        spacing: 8
+
+                        AppTextField {
+                            id: certificateField
+                            Layout.fillWidth: true
+                            placeholderText: qsTr("None (a PEM file with the certificate and its private key)")
+                        }
+                        AppButton {
+                            compact: true
+                            text: qsTr("Choose…")
+                            onClicked: certificateFileDialog.open()
+                        }
+                    }
+                    Hint {
+                        Layout.columnSpan: 2
+                        visible: certificateField.text.trim().length > 0
+                        color: dialog.certificateInfo.error ? Theme.error : Theme.textMuted
+                        text: dialog.certificateSummary()
                     }
                     Hint {
                         Layout.columnSpan: 2

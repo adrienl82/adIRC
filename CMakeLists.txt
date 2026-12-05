@@ -41,6 +41,7 @@ add_library(adirc_core STATIC
     src/core/hexchatlog.h        src/core/hexchatlog.cpp
     src/core/ignorelist.h        src/core/ignorelist.cpp
     src/core/dcc.h               src/core/dcc.cpp
+    src/core/clientcertificate.h src/core/clientcertificate.cpp
 )
 target_include_directories(adirc_core PUBLIC src/core)
 target_link_libraries(adirc_core PUBLIC Qt6::Core Qt6::Network PRIVATE Qt6::Sql)
@@ -128,6 +129,7 @@ qt_add_qml_module(adirc
         qml/ChannelListDialog.qml
         qml/PreferencesDialog.qml
         qml/TransfersPanel.qml
+        qml/CertificateDialog.qml
         qml/emoji.js
     SOURCES
         src/app/nickcolor.h
@@ -147,6 +149,7 @@ qt_add_qml_module(adirc
         src/app/dccmanager.h         src/app/dccmanager.cpp
         src/app/secretstore.h        src/app/secretstore.cpp
         src/app/serversecrets.h      src/app/serversecrets.cpp
+        src/app/certificateinfo.h    src/app/certificateinfo.cpp
 )
 
 # The icon at the sizes the window, the taskbar and the system tray use

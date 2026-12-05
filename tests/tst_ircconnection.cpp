@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "clientcertificate.h"
 #include "ircconnection.h"
 
 #include <QRegularExpression>
+#include <QSslConfiguration>
+#include <QSslServer>
+#include <QSslSocket>
 #include <QTcpServer>
 #include <QTcpSocket>
+#include <QTemporaryFile>
 #include <QTest>
 
 #include <algorithm>
@@ -15,23 +20,37 @@ namespace {
 class FakeServer : public QObject
 {
 public:
-    FakeServer()
+    // `certificate`: TLS with this certificate (a PEM file with its key)
+    explicit FakeServer(const QString &certificate = {})
     {
-        connect(&m_server, &QTcpServer::newConnection, this, [this] {
-            m_client = m_server.nextPendingConnection();
-            connect(m_client, &QTcpSocket::readyRead, this, [this] {
-                m_buffer += m_client->readAll();
-                qsizetype end;
-                while ((end = m_buffer.indexOf("\r\n")) >= 0) {
-                    lines << QString::fromUtf8(m_buffer.left(end));
-                    m_buffer.remove(0, end + 2);
-                }
+        if (certificate.isEmpty()) {
+            m_server = new QTcpServer(this);
+        } else {
+            const ClientCertificate own = ClientCertificate::load(certificate);
+            auto *tls = new QSslServer(this);
+            QSslConfiguration configuration = QSslConfiguration::defaultConfiguration();
+            configuration.setLocalCertificate(own.certificate);
+            configuration.setPrivateKey(own.key);
+            // Asks for the client's certificate, as networks do, without checking it
+            configuration.setPeerVerifyMode(QSslSocket::QueryPeer);
+            tls->setSslConfiguration(configuration);
+            connect(tls, &QSslServer::sslErrors, this, [](QSslSocket *socket, const QList<QSslError> &) {
+                socket->ignoreSslErrors();
             });
+            connect(tls, &QSslServer::startedEncryptionHandshake, this, [this] { ++handshakes; });
+            m_server = tls;
+        }
+        connect(m_server, &QTcpServer::pendingConnectionAvailable, this, [this] {
+            m_client = m_server->nextPendingConnection();
+            if (auto *tls = qobject_cast<QSslSocket *>(m_client))
+                clientFingerprint = IrcConnection::fingerprint(tls->peerCertificate());
+            connect(m_client, &QTcpSocket::readyRead, this, &FakeServer::readLines);
+            readLines(); // sent with the end of the handshake
         });
-        m_server.listen(QHostAddress::LocalHost);
+        m_server->listen(QHostAddress::LocalHost);
     }
 
-    quint16 port() const { return m_server.serverPort(); }
+    quint16 port() const { return m_server->serverPort(); }
 
     void send(const QByteArray &line)
     {
@@ -50,13 +69,45 @@ public:
         return out;
     }
 
+    // The line the client sent that starts so ("" if none)
+    QString lineStarting(const char *start) const
+    {
+        for (const QString &line : lines) {
+            if (line.startsWith(QLatin1String(start)))
+                return line;
+        }
+        return {};
+    }
+
     QStringList lines;
+    int handshakes = 0;        // TLS
+    QString clientFingerprint; // the certificate the client showed (TLS)
 
 private:
-    QTcpServer m_server;
+    void readLines()
+    {
+        m_buffer += m_client->readAll();
+        qsizetype end;
+        while ((end = m_buffer.indexOf("\r\n")) >= 0) {
+            lines << QString::fromUtf8(m_buffer.left(end));
+            m_buffer.remove(0, end + 2);
+        }
+    }
+
+    QTcpServer *m_server = nullptr;
     QTcpSocket *m_client = nullptr;
     QByteArray m_buffer;
 };
+
+ClientCertificate testCertificate(const char *name)
+{
+    return ClientCertificate::load(QStringLiteral(":/tls/") + QLatin1String(name));
+}
+
+QString fingerprintOf(const char *name)
+{
+    return IrcConnection::fingerprint(testCertificate(name).certificate);
+}
 
 } // namespace
 
@@ -100,6 +151,31 @@ class TestIrcConnection : public QObject
         QCOMPARE(conn->nickToReclaim(), QStringLiteral("adrien"));
     }
 
+    // A client of a TLS server: its certificate is for irc.adirc.test, and
+    // self-signed
+    IrcConnection::Settings tlsSettings(quint16 port) const
+    {
+        IrcConnection::Settings s;
+        s.host = QStringLiteral("127.0.0.1");
+        s.port = port;
+        s.tls = true;
+        s.nick = QStringLiteral("adrien");
+        s.user = QStringLiteral("u");
+        s.realName = QStringLiteral("Real Name");
+        s.autoReconnect = false;
+        return s;
+    }
+
+    // Registration over TLS up to CAP LS, which the server answers so
+    void startTls(FakeServer &tls, IrcConnection::Settings s, const QByteArray &capLs)
+    {
+        s.trustedCertificates = {fingerprintOf("server-a.pem")};
+        conn->setSettings(s);
+        conn->open();
+        QTRY_VERIFY(tls.sent("CAP LS 302"));
+        tls.send(":srv CAP * LS :" + capLs);
+    }
+
     bool hasStatus(const char *text) const
     {
         return std::any_of(statuses.cbegin(), statuses.cend(),
@@ -107,6 +183,16 @@ class TestIrcConnection : public QObject
     }
 
 private slots:
+    void initTestCase()
+    {
+        // ADIRC_TLS_BACKEND=schannel: as adIRC on Windows when Qt finds no
+        // OpenSSL (which a Git in the PATH brings)
+        const QString backend = qEnvironmentVariable("ADIRC_TLS_BACKEND");
+        if (!backend.isEmpty())
+            QVERIFY(QSslSocket::setActiveBackend(backend));
+        qInfo("TLS backend: %s", qPrintable(QSslSocket::activeBackend()));
+    }
+
     void init()
     {
         server = new FakeServer;
@@ -283,6 +369,221 @@ private slots:
         QTRY_VERIFY(hasStatus("No free nickname found"));
         QTest::qWait(1000);
         QCOMPARE(server->nickLines().size(), 9);
+    }
+
+    void clientCertificates()
+    {
+        // RSA, as OpenSSL 3 writes it (PKCS#8), and older ones (PKCS#1)
+        for (const char *name : {"client.pem", "client-pkcs1.pem"}) {
+            const ClientCertificate c = testCertificate(name);
+            QVERIFY2(c.isUsable(), qPrintable(c.error));
+            QCOMPARE(c.key.algorithm(), QSsl::Rsa);
+            QCOMPARE(c.certificate.subjectInfo(QSslCertificate::CommonName).value(0), QStringLiteral("tester"));
+        }
+        // EC: only OpenSSL passes such keys on
+        for (const char *name : {"client-ec.pem", "client-ec-sec1.pem"}) {
+            const ClientCertificate c = testCertificate(name);
+            if (QSslSocket::activeBackend() == QLatin1String("openssl")) {
+                QVERIFY2(c.isUsable(), qPrintable(c.error));
+                QCOMPARE(c.key.algorithm(), QSsl::Ec);
+            } else {
+                QVERIFY2(c.error.contains(QLatin1String("RSA")), qPrintable(c.error));
+            }
+        }
+        QVERIFY(testCertificate("client-locked.pem").error.contains(QLatin1String("passphrase")));
+        QVERIFY(testCertificate("client-nokey.pem").error.contains(QLatin1String("no private key")));
+        QVERIFY(testCertificate("missing.pem").error.contains(QLatin1String("cannot be read")));
+        QTemporaryFile other;
+        QVERIFY(other.open());
+        other.write("not a certificate\n");
+        other.close();
+        QVERIFY(ClientCertificate::load(other.fileName()).error.contains(QLatin1String("no certificate")));
+    }
+
+    void untrustedCertificateIsRejected()
+    {
+        FakeServer tls(QStringLiteral(":/tls/server-a.pem"));
+        IrcConnection::Settings s = tlsSettings(tls.port());
+        s.autoReconnect = true; // and yet not tried again
+        conn->setSettings(s);
+        QStringList rejected;
+        qsizetype errors = 0;
+        connect(conn, &IrcConnection::certificateRejected, conn,
+                [&](const QSslCertificate &certificate, const QList<QSslError> &list) {
+                    rejected << IrcConnection::fingerprint(certificate);
+                    errors = list.size();
+                });
+        conn->open();
+        QTRY_COMPARE(rejected.size(), 1);
+        QCOMPARE(rejected.at(0), fingerprintOf("server-a.pem"));
+        QVERIFY(errors > 0);
+        QTRY_COMPARE(conn->state(), IrcConnection::Disconnected);
+        QTest::qWait(3500); // past the first delay before reconnecting
+        QCOMPARE(rejected.size(), 1);
+        QCOMPARE(tls.handshakes, 1);
+        QVERIFY(!hasStatus("Reconnecting"));
+        QVERIFY(tls.lines.isEmpty());
+
+        // Asked again: refused again, and said again
+        conn->open();
+        QTRY_COMPARE(rejected.size(), 2);
+    }
+
+    void trustedCertificateConnects()
+    {
+        FakeServer tls(QStringLiteral(":/tls/server-a.pem"));
+        IrcConnection::Settings s = tlsSettings(tls.port());
+        s.trustedCertificates = {fingerprintOf("server-a.pem").toUpper()};
+        conn->setSettings(s);
+        bool rejected = false;
+        connect(conn, &IrcConnection::certificateRejected, conn, [&rejected] { rejected = true; });
+        conn->open();
+        QTRY_VERIFY(tls.sent("USER u 0 * :Real Name"));
+        QCOMPARE(conn->state(), IrcConnection::Registering);
+        QVERIFY(!rejected);
+        QVERIFY(tls.clientFingerprint.isEmpty() || tls.clientFingerprint == IrcConnection::fingerprint(QSslCertificate()));
+    }
+
+    void changedCertificateIsRejected()
+    {
+        // Another certificate than the one trusted: perhaps renewed,
+        // perhaps someone in between
+        FakeServer tls(QStringLiteral(":/tls/server-a.pem"));
+        IrcConnection::Settings s = tlsSettings(tls.port());
+        s.trustedCertificates = {fingerprintOf("server-b.pem")};
+        conn->setSettings(s);
+        int rejected = 0;
+        connect(conn, &IrcConnection::certificateRejected, conn, [&rejected] { ++rejected; });
+        conn->open();
+        QTRY_COMPARE(rejected, 1);
+        QTRY_COMPARE(conn->state(), IrcConnection::Disconnected);
+        QVERIFY(tls.lines.isEmpty());
+    }
+
+    void saslExternal()
+    {
+        FakeServer tls(QStringLiteral(":/tls/server-a.pem"));
+        IrcConnection::Settings s = tlsSettings(tls.port());
+        s.clientCertificate = QStringLiteral(":/tls/client.pem");
+        startTls(tls, s, "sasl=PLAIN,EXTERNAL server-time");
+        if (QTest::currentTestFailed())
+            return;
+        // The server knows us by our certificate (OpenSSL asks for it as a
+        // server: Schannel does not)
+        if (QSslSocket::activeBackend() == QLatin1String("openssl"))
+            QCOMPARE(tls.clientFingerprint, fingerprintOf("client.pem"));
+        QTRY_VERIFY(tls.lineStarting("CAP REQ").contains(QLatin1String("sasl")));
+        tls.send(":srv CAP * ACK :sasl server-time");
+        QTRY_VERIFY(tls.sent("AUTHENTICATE EXTERNAL"));
+        tls.send("AUTHENTICATE +");
+        QTRY_VERIFY(tls.sent("AUTHENTICATE +"));
+        tls.send(":srv 900 adrien adrien!u@host tester :You are now logged in as tester");
+        tls.send(":srv 903 adrien :SASL authentication successful");
+        QTRY_VERIFY(tls.sent("CAP END"));
+        QVERIFY(!tls.sent("AUTHENTICATE PLAIN"));
+    }
+
+    void saslFallsBackToPassword()
+    {
+        // The certificate is not known to the account: the password then
+        FakeServer tls(QStringLiteral(":/tls/server-a.pem"));
+        IrcConnection::Settings s = tlsSettings(tls.port());
+        s.clientCertificate = QStringLiteral(":/tls/client.pem");
+        s.saslUser = QStringLiteral("adrien");
+        s.saslPassword = QStringLiteral("secret");
+        startTls(tls, s, "sasl");
+        if (QTest::currentTestFailed())
+            return;
+        QTRY_VERIFY(tls.lineStarting("CAP REQ").contains(QLatin1String("sasl")));
+        tls.send(":srv CAP * ACK :sasl");
+        QTRY_VERIFY(tls.sent("AUTHENTICATE EXTERNAL"));
+        tls.send("AUTHENTICATE +");
+        QTRY_VERIFY(tls.sent("AUTHENTICATE +"));
+        tls.send(":srv 904 adrien :SASL authentication failed");
+        QTRY_VERIFY(tls.sent("AUTHENTICATE PLAIN"));
+        QVERIFY(hasStatus("SASL EXTERNAL failed"));
+        tls.send("AUTHENTICATE +");
+        const QByteArray plain = QByteArray("adrien\0adrien\0secret", 20).toBase64();
+        QTRY_VERIFY(tls.sent(("AUTHENTICATE " + plain).constData()));
+        tls.send(":srv 903 adrien :SASL authentication successful");
+        QTRY_VERIFY(tls.sent("CAP END"));
+    }
+
+    void saslMechanismsOfTheServer()
+    {
+        // It lists PLAIN only: the certificate is not tried
+        FakeServer tls(QStringLiteral(":/tls/server-a.pem"));
+        IrcConnection::Settings s = tlsSettings(tls.port());
+        s.clientCertificate = QStringLiteral(":/tls/client.pem");
+        s.saslUser = QStringLiteral("adrien");
+        s.saslPassword = QStringLiteral("secret");
+        startTls(tls, s, "sasl=PLAIN");
+        if (QTest::currentTestFailed())
+            return;
+        QTRY_VERIFY(tls.lineStarting("CAP REQ").contains(QLatin1String("sasl")));
+        tls.send(":srv CAP * ACK :sasl");
+        QTRY_VERIFY(tls.sent("AUTHENTICATE PLAIN"));
+        QVERIFY(!tls.sent("AUTHENTICATE EXTERNAL"));
+    }
+
+    void saslMechanismsListedOnFailure()
+    {
+        // No list in CAP LS; after the failure, 908 says EXTERNAL only: the
+        // password is not tried
+        FakeServer tls(QStringLiteral(":/tls/server-a.pem"));
+        IrcConnection::Settings s = tlsSettings(tls.port());
+        s.clientCertificate = QStringLiteral(":/tls/client.pem");
+        s.saslUser = QStringLiteral("adrien");
+        s.saslPassword = QStringLiteral("secret");
+        startTls(tls, s, "sasl");
+        if (QTest::currentTestFailed())
+            return;
+        QTRY_VERIFY(tls.lineStarting("CAP REQ").contains(QLatin1String("sasl")));
+        tls.send(":srv CAP * ACK :sasl");
+        QTRY_VERIFY(tls.sent("AUTHENTICATE EXTERNAL"));
+        tls.send(":srv 908 adrien EXTERNAL :are available SASL mechanisms");
+        tls.send(":srv 904 adrien :SASL authentication failed");
+        QTRY_VERIFY(tls.sent("CAP END"));
+        QVERIFY(!tls.sent("AUTHENTICATE PLAIN"));
+        QVERIFY(hasStatus("SASL authentication failed"));
+    }
+
+    void saslWithoutPassword()
+    {
+        // Without TLS, no certificate is shown: a server that only has
+        // EXTERNAL cannot sign us in, which the user is told
+        IrcConnection::Settings s;
+        s.host = QStringLiteral("127.0.0.1");
+        s.port = server->port();
+        s.tls = false;
+        s.nick = QStringLiteral("adrien");
+        s.saslUser = QStringLiteral("adrien");
+        s.saslPassword = QStringLiteral("secret");
+        s.clientCertificate = QStringLiteral(":/tls/client.pem");
+        s.autoReconnect = false;
+        conn->setSettings(s);
+        conn->open();
+        QTRY_VERIFY(server->sent("CAP LS 302"));
+        server->send(":srv CAP * LS :sasl=EXTERNAL");
+        QTRY_VERIFY(server->sent("CAP END"));
+        QVERIFY(server->lineStarting("CAP REQ").isEmpty());
+        QVERIFY(hasStatus("does not offer SASL with a password"));
+    }
+
+    void unusableClientCertificate()
+    {
+        // Not without it: the network would not know us
+        FakeServer tls(QStringLiteral(":/tls/server-a.pem"));
+        IrcConnection::Settings s = tlsSettings(tls.port());
+        s.clientCertificate = QStringLiteral(":/tls/client-locked.pem");
+        s.autoReconnect = true;
+        conn->setSettings(s);
+        conn->open();
+        QVERIFY(hasStatus("Not connecting: the client certificate"));
+        QVERIFY(hasStatus("passphrase"));
+        QCOMPARE(conn->state(), IrcConnection::Disconnected);
+        QTest::qWait(200);
+        QCOMPARE(tls.handshakes, 0);
     }
 };
 

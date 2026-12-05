@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ircsession.h"
 
+#include "certificateinfo.h"
 #include "channellistmodel.h"
 #include "ircformatter.h"
 #include "messagelog.h"
@@ -100,6 +101,27 @@ IrcSession::IrcSession(const ServerConfig &config, MessageLog *log, QObject *par
     connect(m_conn, &IrcConnection::statusMessage, this, [this](const QString &text, bool isError) {
         m_server->addMessage(line(isError ? MessageModel::Error : MessageModel::Info, text));
     });
+    connect(m_conn, &IrcConnection::certificateRejected, this,
+            [this](const QSslCertificate &certificate, const QList<QSslError> &errors) {
+                const IrcConnection::Settings &s = m_conn->settings();
+                QVariantMap info = CertificateInfo::describe(certificate);
+                QStringList reasons;
+                for (const QSslError &e : errors) {
+                    if (!reasons.contains(e.errorString()))
+                        reasons << e.errorString();
+                }
+                info.insert(QStringLiteral("errors"), reasons);
+                // Not the one the user trusted: renewed, or someone in between
+                info.insert(QStringLiteral("changed"), !s.trustedCertificates.isEmpty());
+                info.insert(QStringLiteral("host"), s.host);
+                info.insert(QStringLiteral("port"), s.port);
+                m_rejectedCertificate = info;
+                emit rejectedCertificateChanged();
+                error(m_server, tr("The certificate of %1 cannot be verified, so adIRC did not connect: "
+                                   "connect again to review it.")
+                                    .arg(s.host));
+                emit certificateRejected();
+            });
     if (m_log)
         connect(m_log, &MessageLog::recentLoaded, this, &IrcSession::onHistoryLoaded);
 
@@ -254,7 +276,8 @@ bool IrcSession::applyConfig(const ServerConfig &config)
     const IrcConnection::Settings &s = config.connection;
     const bool reconnectNeeded = s.host != old.host || s.port != old.port || s.tls != old.tls
                                  || s.user != old.user || s.realName != old.realName || s.password != old.password
-                                 || s.saslUser != old.saslUser || s.saslPassword != old.saslPassword;
+                                 || s.saslUser != old.saslUser || s.saslPassword != old.saslPassword
+                                 || s.clientCertificate != old.clientCertificate;
 
     m_conn->setSettings(s);
     if (s.nick != old.nick && m_conn->state() != IrcConnection::Disconnected)
@@ -297,6 +320,25 @@ void IrcSession::setSecrets(const QString &password, const QString &saslPassword
     s.saslPassword = saslPassword;
     m_conn->setSettings(s);
     m_commands = commands;
+}
+
+void IrcSession::trustCertificate(const QString &fingerprint)
+{
+    IrcConnection::Settings s = m_conn->settings();
+    if (!s.trustedCertificates.contains(fingerprint, Qt::CaseInsensitive))
+        s.trustedCertificates << fingerprint.toLower();
+    m_conn->setSettings(s);
+    m_rejectedCertificate.clear();
+    emit rejectedCertificateChanged();
+    emit configChanged();
+}
+
+void IrcSession::forgetCertificates()
+{
+    IrcConnection::Settings s = m_conn->settings();
+    s.trustedCertificates.clear();
+    m_conn->setSettings(s);
+    emit configChanged();
 }
 
 void IrcSession::serverLine(const QString &text, bool isError)
@@ -492,6 +534,10 @@ void IrcSession::requestChannelList(const QString &args)
 
 void IrcSession::onRegistered()
 {
+    if (!m_rejectedCertificate.isEmpty()) {
+        m_rejectedCertificate.clear();
+        emit rejectedCertificateChanged();
+    }
     runConnectCommands();
     if (m_firstRegistration) {
         // Show the first channel rather than the server console on startup

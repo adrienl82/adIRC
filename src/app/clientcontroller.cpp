@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "clientcontroller.h"
 
+#include "certificateinfo.h"
+#include "clientcertificate.h"
+
 #include "dccmanager.h"
 #include "ircsession.h"
 #include "logsearch.h"
@@ -57,6 +60,9 @@ ServerConfig configFromMap(const QVariantMap &c)
     s.password = c.value(QStringLiteral("password")).toString();
     s.saslUser = c.value(QStringLiteral("saslUser")).toString().trimmed();
     s.saslPassword = c.value(QStringLiteral("saslPassword")).toString();
+    for (const QString &fingerprint : toStringList(c.value(QStringLiteral("trustedCertificates")), listSeparator))
+        s.trustedCertificates << fingerprint.toLower();
+    s.clientCertificate = c.value(QStringLiteral("clientCertificate")).toString().trimmed();
     for (QString channel : toStringList(c.value(QStringLiteral("channels")), listSeparator)) {
         if (!channel.startsWith(u'#') && !channel.startsWith(u'&'))
             channel.prepend(u'#');
@@ -333,6 +339,8 @@ QVariantMap ClientController::serverConfig(IrcSession *session) const
         {QStringLiteral("ignores"), c.ignores},
         {QStringLiteral("autoConnect"), c.autoConnect},
         {QStringLiteral("secretsError"), m_secrets->readError(c.logKey)},
+        {QStringLiteral("trustedCertificates"), s.trustedCertificates},
+        {QStringLiteral("clientCertificate"), s.clientCertificate},
     };
 }
 
@@ -349,6 +357,8 @@ bool ClientController::updateServer(IrcSession *session, const QVariantMap &map)
     config.logKey = current.logKey;
     config.collapsed = current.collapsed;
     config.connection.autoReconnect = current.connection.autoReconnect;
+    // Trusted in the certificate dialog, forgotten with forgetCertificates()
+    config.connection.trustedCertificates = current.connection.trustedCertificates;
 
     const bool reconnectNeeded = session->applyConfig(config);
     m_secrets->update(config.logKey, secretsOf(config));
@@ -375,6 +385,7 @@ IrcSession *ClientController::createSession(const ServerConfig &config, bool con
     connect(s, &IrcSession::closeRequested, this, &ClientController::closeBuffer);
     m_dcc->addSession(s);
     connect(s, &IrcSession::channelListRequested, this, [this, s] { emit channelListRequested(s); });
+    connect(s, &IrcSession::certificateRejected, this, [this, s] { emit certificateRejected(s); });
     connect(s, &IrcSession::bufferAboutToBeRemoved, this, [this, s](Buffer *b) {
         if (m_current == b)
             setCurrentBuffer(s->serverBuffer());
@@ -603,6 +614,36 @@ void ClientController::forgetSecrets(IrcSession *session)
     session->setSecrets({}, {}, {});
 }
 
+void ClientController::trustCertificate(IrcSession *session, const QString &fingerprint)
+{
+    if (!session || !m_sessions.contains(session) || fingerprint.isEmpty())
+        return;
+    session->trustCertificate(fingerprint);
+    saveSettings();
+    connectServer(session);
+}
+
+void ClientController::forgetCertificates(IrcSession *session)
+{
+    if (!session || !m_sessions.contains(session))
+        return;
+    session->forgetCertificates();
+    saveSettings();
+}
+
+QVariantMap ClientController::clientCertificateInfo(const QString &path) const
+{
+    const ClientCertificate own = ClientCertificate::load(path.trimmed());
+    QVariantMap info = own.certificate.isNull() ? QVariantMap() : CertificateInfo::describe(own.certificate);
+    info.insert(QStringLiteral("error"), own.error);
+    return info;
+}
+
+QString ClientController::localPath(const QUrl &url) const
+{
+    return QDir::toNativeSeparators(url.toLocalFile());
+}
+
 void ClientController::scheduleSave()
 {
     if (!m_shutdown)
@@ -640,6 +681,10 @@ void ClientController::saveSettings() const
                 settings.setValue(QStringLiteral("commands"), config.commands.join(u'\n'));
         }
         settings.setValue(QStringLiteral("channels"), c.autojoin.join(u','));
+        if (!c.trustedCertificates.isEmpty())
+            settings.setValue(QStringLiteral("trustedCertificates"), c.trustedCertificates.join(u','));
+        if (!c.clientCertificate.isEmpty())
+            settings.setValue(QStringLiteral("clientCertificate"), c.clientCertificate);
         settings.setValue(QStringLiteral("ignores"), config.ignores.join(u'\n'));
         settings.setValue(QStringLiteral("logKey"), config.logKey);
         settings.setValue(QStringLiteral("autoConnect"), config.autoConnect);
