@@ -23,6 +23,7 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
   - **onglets en bas**, groupés par serveur.
 - Dialogue *Servers and channels* (**Ctrl+,**, ou menu *adIRC*) : nom, adresse, port, TLS, connexion au démarrage, pseudo, canaux, **commandes à la connexion** (ex. `msg NickServ IDENTIFY …`, envoyées avant de rejoindre les canaux, ni affichées ni enregistrées), SASL, mot de passe serveur. Les changements s'appliquent tout de suite : canaux rejoints ou quittés, reconnexion proposée si l'adresse ou l'identité change.
 - La liste des canaux se tient à jour : rejoindre ou quitter un canal l'ajoute ou le retire des canaux rejoints à la connexion.
+- **Canaux du réseau** (*Server › Channel list…*, **Ctrl+L**, `/list` ou clic droit sur un serveur) : tous les canaux, avec leur nombre de membres et leur sujet, triés par membres ou par nom (clic sur le titre de la colonne). On cherche dans les noms et les sujets (tous les mots tapés), avec un minimum de membres ; double-clic ou **Entrée** pour rejoindre, et les canaux où l'on est déjà sont cochés. La liste arrive au fur et à mesure, même avec des dizaines de milliers de canaux, puis reste en mémoire : *Refresh* la redemande, et si le serveur refuse (trop tôt après la précédente), la liste affichée reste. `/list` accepte les filtres du serveur (`/list >100`, `/list #linux*`).
 - Compteurs de non-lus et mentions, liste des membres triée par rang, séparateurs de jour
 - **Membres** : au survol, ce que le réseau dit de chacun (rangs, ident@hôte, nom réel, compte, message d'absence) ; les absents sont grisés. Clic droit : conversation privée, whois et, pour les opérateurs du canal, donner ou retirer un rang (`+q +a +o +h +v` selon le serveur, ceux qu'on a le droit de donner), kick, ban (`*!*@hôte`), kick et ban.
 - **Suggestions pendant la saisie** : `/` liste les commandes avec leur syntaxe, puis leurs arguments (canaux, membres avec leurs infos, modes avec leur sens, requêtes CTCP) ; `@` propose les membres, `:` et deux lettres les emoji (`:smil`). **↑/↓** pour choisir, **Tab** ou **Entrée** pour compléter, **Échap** pour fermer.
@@ -54,6 +55,7 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 | `Ctrl+F` | Chercher dans les logs du buffer |
 | `Ctrl+Shift+F` | Chercher dans tous les logs |
 | `Ctrl+J` | Rejoindre un canal |
+| `Ctrl+L` | Canaux du réseau |
 | `Ctrl+N` | Ajouter un serveur |
 | `Ctrl+,` | Serveurs et canaux |
 | `Ctrl+W` | Fermer le buffer |
@@ -129,6 +131,7 @@ src/app/    Modèles exposés au QML
   messagelog      logstore dans un thread dédié, écritures groupées
   logsearch       Recherche dans les logs et contexte d'un résultat
   notifier        Notifications : quand alerter, son du système
+  channellist*    Canaux du réseau (LIST) reçus par lots, recherche et tri
   singleinstance  Un adIRC par profil : le relancer ramène sa fenêtre
   clientcontroller  Singleton « Client » côté QML, persistance
 qml/        Interface (Qt Quick Controls, style Basic personnalisé)
@@ -148,7 +151,8 @@ tests/      Tests unitaires (Qt Test)
 - [ ] Aperçu des liens et images
 - [ ] Thème clair, réglages d'apparence
 - [ ] Scripting (QJSEngine)
-- [ ] Liste des canaux (`/list`) avec filtre, fenêtre de whois
+- [x] Liste des canaux (`/list`) avec recherche et tri
+- [ ] Fenêtre de whois
 - [ ] Traductions (fr, en)
 
 ## Licence

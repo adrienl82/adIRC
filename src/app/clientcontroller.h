@@ -90,6 +90,8 @@ signals:
     void currentBufferChanged();
     void sessionsChanged();
     void quittingChanged();
+    // /list: the channel list of a network is to be shown
+    void channelListRequested(IrcSession *session);
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;

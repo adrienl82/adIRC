@@ -21,6 +21,7 @@ AppMenu {
     signal removeServerRequested(IrcSession session)
     signal joinRequested(Buffer buffer)
     signal searchRequested(Buffer buffer)
+    signal channelListRequested(IrcSession session)
 
     function show(target) {
         buffer = target
@@ -44,6 +45,11 @@ AppMenu {
         enabled: menu.online
         text: qsTr("Join a channel…")
         onTriggered: menu.joinRequested(menu.buffer)
+    }
+    AppMenuItem {
+        visible: menu.isServer
+        text: qsTr("Channel list…")
+        onTriggered: menu.channelListRequested(menu.session)
     }
     AppMenuItem {
         visible: menu.isServer

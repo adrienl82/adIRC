@@ -29,6 +29,14 @@ target_include_directories(tst_messagemodel PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
 target_link_libraries(tst_messagemodel PRIVATE adirc_core Qt6::Qml Qt6::Test)
 add_test(NAME tst_messagemodel COMMAND tst_messagemodel)
 
+# The channel list (LIST) and its search
+qt_add_executable(tst_channellist tst_channellist.cpp
+    ${CMAKE_SOURCE_DIR}/src/app/channellistmodel.h ${CMAKE_SOURCE_DIR}/src/app/channellistmodel.cpp
+    ${CMAKE_SOURCE_DIR}/src/app/channellistfilter.h ${CMAKE_SOURCE_DIR}/src/app/channellistfilter.cpp)
+target_include_directories(tst_channellist PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
+target_link_libraries(tst_channellist PRIVATE adirc_core Qt6::Qml Qt6::Test)
+add_test(NAME tst_channellist COMMAND tst_channellist)
+
 # One adIRC per profile
 qt_add_executable(tst_singleinstance tst_singleinstance.cpp
     ${CMAKE_SOURCE_DIR}/src/app/singleinstance.h ${CMAKE_SOURCE_DIR}/src/app/singleinstance.cpp)

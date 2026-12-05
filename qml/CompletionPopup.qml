@@ -46,7 +46,7 @@ Popup {
           aliases: ["j"] },
         { name: "kick", usage: "<nick> [reason]", text: qsTr("Remove someone from the channel"), args: ["nick"],
           required: true },
-        { name: "list", usage: "[filter]", text: qsTr("List the channels of the network"), args: [] },
+        { name: "list", usage: "[filter]", text: qsTr("Browse the channels of the network"), args: [] },
         { name: "me", usage: "<action>", text: qsTr("Say what you are doing, e.g. /me waves"), args: [], required: true },
         { name: "mode", usage: "[target] <modes> [parameters]", text: qsTr("Change the modes of a channel or a person"),
           args: ["mode*"], required: true },

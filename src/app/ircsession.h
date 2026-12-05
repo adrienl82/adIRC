@@ -15,7 +15,9 @@
 
 #include <functional>
 
+class ChannelListModel;
 class MessageLog;
+Q_MOC_INCLUDE("channellistmodel.h")
 
 // A configured network, as stored in the settings
 struct ServerConfig
@@ -45,6 +47,8 @@ class IrcSession : public QObject
     Q_PROPERTY(bool collapsed READ isCollapsed WRITE setCollapsed NOTIFY collapsedChanged)
     Q_PROPERTY(int unreadCount READ unreadCount NOTIFY unreadChanged)
     Q_PROPERTY(bool mention READ hasMention NOTIFY unreadChanged)
+    // The channels of the network, as the last LIST gave them
+    Q_PROPERTY(ChannelListModel *channelList READ channelList CONSTANT)
 
 public:
     // Lines of history shown when a buffer is opened
@@ -66,6 +70,9 @@ public:
 
     IrcConnection *connection() const { return m_conn; }
     Buffer *serverBuffer() const { return m_server; }
+    ChannelListModel *channelList() const { return m_channelList; }
+    // Asks the server for its channels (LIST), with the arguments of /list
+    Q_INVOKABLE void requestChannelList(const QString &args = QString());
     QList<Buffer *> buffers() const { return m_buffers; }
 
     Buffer *findBuffer(const QString &name) const;
@@ -110,6 +117,8 @@ signals:
     void bufferAboutToBeRemoved(Buffer *buffer);
     void closeRequested(Buffer *buffer);
     void ignoresChanged();
+    // /list, or a LIST the user sent himself: the list is to be shown
+    void channelListRequested();
     // A line added to one of the buffers (not the history from the logs)
     void messageAdded(Buffer *buffer, const MessageLine &line);
 
@@ -156,6 +165,7 @@ private:
 
     IrcConnection *m_conn;
     Buffer *m_server;
+    ChannelListModel *m_channelList;
     QList<Buffer *> m_buffers;
     QPointer<MessageLog> m_log;
     QHash<int, QPointer<Buffer>> m_historyRequests;

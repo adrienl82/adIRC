@@ -86,6 +86,7 @@ qt_add_qml_module(adirc
         qml/EmojiPicker.qml
         qml/MemberMenu.qml
         qml/SettingAction.qml
+        qml/ChannelListDialog.qml
         qml/emoji.js
     SOURCES
         src/app/nickcolor.h
@@ -99,6 +100,8 @@ qt_add_qml_module(adirc
         src/app/logsearch.h          src/app/logsearch.cpp
         src/app/clientcontroller.h   src/app/clientcontroller.cpp
         src/app/notifier.h           src/app/notifier.cpp
+        src/app/channellistmodel.h   src/app/channellistmodel.cpp
+        src/app/channellistfilter.h  src/app/channellistfilter.cpp
 )
 
 # The icon at the sizes the window, the taskbar and the system tray use

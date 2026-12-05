@@ -278,6 +278,7 @@ IrcSession *ClientController::createSession(const ServerConfig &config)
             setCurrentBuffer(b);
     });
     connect(s, &IrcSession::closeRequested, this, &ClientController::closeBuffer);
+    connect(s, &IrcSession::channelListRequested, this, [this, s] { emit channelListRequested(s); });
     connect(s, &IrcSession::bufferAboutToBeRemoved, this, [this, s](Buffer *b) {
         if (m_current == b)
             setCurrentBuffer(s->serverBuffer());

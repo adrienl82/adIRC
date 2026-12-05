@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ircsession.h"
 
+#include "channellistmodel.h"
 #include "ircformatter.h"
 #include "messagelog.h"
 
@@ -78,6 +79,7 @@ IrcSession::IrcSession(const ServerConfig &config, MessageLog *log, QObject *par
     : QObject(parent)
     , m_conn(new IrcConnection(this))
     , m_server(new Buffer(config.name.isEmpty() ? config.connection.host : config.name, Buffer::Server, this, this))
+    , m_channelList(new ChannelListModel(this))
     , m_log(log)
     , m_logKey(config.logKey.isEmpty() ? config.connection.host.toLower() : config.logKey)
     , m_customName(config.name)
@@ -177,6 +179,10 @@ Buffer *IrcSession::createBuffer(const QString &name, Buffer::Type type)
     b->users()->setUserInfo(&m_users);
     if (type == Buffer::Query)
         b->setActive(true);
+    if (type == Buffer::Channel) {
+        // The channel list marks the channels we are in
+        connect(b, &Buffer::activeChanged, this, [this, b] { m_channelList->setJoined(b->name(), b->isActive()); });
+    }
     watchBuffer(b);
     // Before any line is added: the history then never contains the new lines
     requestHistory(b);
@@ -200,6 +206,7 @@ void IrcSession::closeBuffer(Buffer *buffer)
         if (buffer->isActive() && isConnected())
             m_conn->send(IrcMessage::make(QStringLiteral("PART"), {buffer->name()}));
         removeAutojoin(buffer->name());
+        m_channelList->setJoined(buffer->name(), false);
     }
     emit bufferAboutToBeRemoved(buffer);
     m_buffers.removeAll(buffer);
@@ -431,8 +438,18 @@ void IrcSession::onStateChanged(IrcConnection::State state)
         m_whoOnJoin.clear();
         m_whoPending.clear();
         m_whox = false;
+        if (m_channelList->isLoading())
+            m_channelList->fail(tr("The connection was lost."));
     }
     emit stateChanged();
+}
+
+void IrcSession::requestChannelList(const QString &args)
+{
+    if (!isConnected())
+        return;
+    m_channelList->begin();
+    m_conn->sendRaw(args.trimmed().isEmpty() ? QStringLiteral("LIST") : QStringLiteral("LIST ") + args.trimmed());
 }
 
 void IrcSession::onRegistered()
@@ -762,6 +779,29 @@ void IrcSession::handleMessage(const IrcMessage &m)
             if (m_whoOnJoin.remove(b->name().toLower()))
                 requestWho(b);
         }
+        return;
+    }
+
+    // The channel list goes to its own window, not to the console. A list
+    // that we did not ask for (LIST sent with /quote) opens it too.
+    if (cmd == QLatin1String("321") || cmd == QLatin1String("322")) {
+        if (!m_channelList->isLoading()) {
+            m_channelList->begin();
+            emit channelListRequested();
+        }
+        if (cmd == QLatin1String("322"))
+            m_channelList->add(m.param(1), m.param(2).toInt(), m.param(3));
+        return;
+    }
+    if (cmd == QLatin1String("323")) {
+        m_channelList->finish();
+        return;
+    }
+    // LIST refused (too soon after the last one, or too long a list)
+    if (m_channelList->isLoading()
+        && ((cmd == QLatin1String("263") && m.param(1).compare(QLatin1String("LIST"), Qt::CaseInsensitive) == 0)
+            || cmd == QLatin1String("416"))) {
+        m_channelList->fail(m.params.mid(2).join(u' '));
         return;
     }
 
@@ -1375,6 +1415,11 @@ void IrcSession::processCommand(Buffer *buffer, const QString &command, const QS
         send(QStringLiteral("PRIVMSG"), {argv.at(0), kCtcp + rest.section(u' ', 0, 0).toUpper()
                                                          + (rest.contains(u' ') ? u' ' + rest.section(u' ', 1) : QString())
                                                          + kCtcp});
+    } else if (command == QLatin1String("list")) {
+        if (!requireConnection())
+            return;
+        requestChannelList(args);
+        emit channelListRequested();
     } else if (command == QLatin1String("raw") || command == QLatin1String("quote")) {
         if (requireConnection())
             m_conn->sendRaw(args);
@@ -1393,7 +1438,7 @@ void IrcSession::processCommand(Buffer *buffer, const QString &command, const QS
                         "/op /deop /voice /devoice /kick /invite /names /ctcp /quote /list /motd /who /ignore "
                         "/unignore /close /clear /reconnect /quit"));
         info(buffer, tr("Shortcuts: Ctrl+K quick switcher · Alt+↑/↓ previous/next buffer · Alt+A next unread · "
-                        "Ctrl+F search this buffer · Ctrl+Shift+F search all logs · Ctrl+J join a channel · "
+                        "Ctrl+F search this buffer · Ctrl+Shift+F search all logs · Ctrl+J join a channel · Ctrl+L channel list · "
                         "Ctrl+, servers and channels · Ctrl+N new server · Ctrl+W close buffer · Tab nick completion"));
         info(buffer, tr("While typing: / lists the commands, then their arguments · @ the members · :name the emoji "
                         "(e.g. :smile) · ↑/↓ choose · Tab or Enter complete · Esc close"));

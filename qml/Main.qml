@@ -144,7 +144,7 @@ ApplicationWindow {
 
     function popupOpen() {
         return connectDialog.visible || serverDialog.visible || switcher.visible || confirmDialog.visible
-               || aboutDialog.visible || bufferMenu.visible
+               || aboutDialog.visible || bufferMenu.visible || channelListDialog.visible
     }
 
     menuBar: AppMenuBar {
@@ -229,6 +229,12 @@ ApplicationWindow {
                 text: qsTr("Join a channel…")
                 hint: "Ctrl+J"
                 onTriggered: window.joinChannel()
+            }
+            AppAction {
+                enabled: window.currentSession !== null
+                text: qsTr("Channel list…")
+                hint: "Ctrl+L"
+                onTriggered: channelListDialog.openFor(window.currentSession)
             }
             AppAction {
                 enabled: window.currentSession !== null
@@ -345,6 +351,11 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+N"; onActivated: connectDialog.open() }
     Shortcut { sequence: "Ctrl+,"; onActivated: serverDialog.openFor(window.currentSession) }
     Shortcut { sequence: "Ctrl+J"; enabled: window.currentSession !== null; onActivated: window.joinChannel() }
+    Shortcut {
+        sequence: "Ctrl+L"
+        enabled: window.currentSession !== null
+        onActivated: channelListDialog.openFor(window.currentSession)
+    }
     Shortcut { sequence: "Ctrl+F"; onActivated: window.openSearch(LogSearch.ThisBuffer) }
     Shortcut { sequence: "Ctrl+Shift+F"; onActivated: window.openSearch(LogSearch.AllNetworks) }
     Shortcut { sequence: "Ctrl+Q"; onActivated: Qt.quit() }
@@ -461,6 +472,7 @@ ApplicationWindow {
             Client.currentBuffer = buffer
             window.openSearch(LogSearch.ThisBuffer)
         }
+        onChannelListRequested: session => channelListDialog.openFor(session)
     }
 
     ConnectDialog {
@@ -477,6 +489,7 @@ ApplicationWindow {
         onRemoveServerRequested: session => window.confirmRemove(session)
     }
 
+    ChannelListDialog { id: channelListDialog }
     QuickSwitcher { id: switcher }
     ConfirmDialog { id: confirmDialog }
     AboutDialog { id: aboutDialog }
@@ -534,6 +547,10 @@ ApplicationWindow {
 
     Connections {
         target: Client
+        // /list
+        function onChannelListRequested(session) {
+            channelListDialog.openFor(session)
+        }
         function onCurrentBufferChanged() {
             if (!window.popupOpen() && !searchPanel.searchFocused)
                 inputBar.focusInput()
