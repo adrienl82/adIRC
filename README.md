@@ -29,6 +29,7 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 - Toutes les conversations sont enregistrées dans une base SQLite ; au démarrage, chaque canal retrouve ses 200 dernières lignes.
 - Recherche plein texte (FTS5) dans le canal, le réseau ou partout (**Ctrl+F**, **Ctrl+Shift+F**) : accents et casse ignorés, dernier mot incomplet accepté, `"phrase exacte"`, `from:pseudo`. Un clic sur un résultat montre la conversation autour, et *Open* ouvre le canal.
 - Ne sont pas enregistrés : les messages d'information et le MOTD, les notices du serveur, les commandes à la connexion, ni vos messages d'identification (`IDENTIFY`, `LOGIN`, `AUTH`…).
+- **Import des logs HexChat** : `adIRC --import-hexchat` (sous Windows : `start /wait adIRC.exe --import-hexchat`) ajoute à vos logs les conversations enregistrées par HexChat, canaux et messages privés ; l'historique apparaît dans les canaux et dans la recherche. Les textes de HexChat en anglais et en français sont compris. Ne sont pas importés : les onglets serveur, les services (NickServ, X, Q…) et vos messages d'identification. Seules les lignes plus anciennes que ce qu'adIRC a enregistré lui-même dans le même canal sont importées, pour ne rien avoir en double. Relancer l'import n'ajoute que ce qui est nouveau ; `adIRC --remove-imported-logs` retire tout ce qui a été importé. Si HexChat n'est pas à sa place habituelle (`%APPDATA%\HexChat`, `~/.config/hexchat`), donner son dossier après l'option.
 
 ### Raccourcis
 
@@ -102,6 +103,7 @@ src/core/   Protocole IRC, sans dépendance GUI (testable)
   ircconnection   Socket TLS, enregistrement, CAP, SASL, anti-flood, reconnexion
   ircformatter    Codes mIRC → HTML, détection des liens
   logstore        Base SQLite des logs, recherche FTS5 (repli sur LIKE)
+  hexchatlog      Import des logs HexChat
 src/app/    Modèles exposés au QML
   ircsession      Un réseau : messages → buffers, saisie → commandes, réglages
   buffer          Console serveur, canal ou conversation privée
@@ -116,6 +118,7 @@ tests/      Tests unitaires (Qt Test)
 ## Feuille de route
 
 - [x] Logs SQLite + recherche plein texte (FTS5)
+- [x] Import des logs HexChat
 - [x] Menus, dialogue serveurs et canaux, liste à gauche ou onglets en bas
 - [ ] Notifications système et badge dans la barre des tâches
 - [ ] Mots de passe dans le trousseau système (QtKeychain) — ils sont actuellement stockés en clair dans les réglages

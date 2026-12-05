@@ -38,6 +38,7 @@ add_library(adirc_core STATIC
     src/core/ircconnection.h     src/core/ircconnection.cpp
     src/core/ircformatter.h      src/core/ircformatter.cpp
     src/core/logstore.h          src/core/logstore.cpp
+    src/core/hexchatlog.h        src/core/hexchatlog.cpp
 )
 target_include_directories(adirc_core PUBLIC src/core)
 target_link_libraries(adirc_core PUBLIC Qt6::Core Qt6::Network PRIVATE Qt6::Sql)

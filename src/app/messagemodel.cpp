@@ -2,7 +2,15 @@
 #include "messagemodel.h"
 
 #include "ircformatter.h"
+#include "logstore.h"
 #include "nickcolor.h"
+
+// The log database stores these values
+static_assert(int(MessageModel::Message) == LogKind::Message && int(MessageModel::Action) == LogKind::Action
+              && int(MessageModel::Notice) == LogKind::Notice && int(MessageModel::Join) == LogKind::Join
+              && int(MessageModel::Part) == LogKind::Part && int(MessageModel::Quit) == LogKind::Quit
+              && int(MessageModel::Nick) == LogKind::Nick && int(MessageModel::Kick) == LogKind::Kick
+              && int(MessageModel::Mode) == LogKind::Mode && int(MessageModel::Topic) == LogKind::Topic);
 
 MessageModel::MessageModel(QObject *parent)
     : QAbstractListModel(parent)

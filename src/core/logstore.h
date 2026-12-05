@@ -2,9 +2,23 @@
 #pragma once
 
 #include <QDateTime>
+#include <QHash>
 #include <QList>
 #include <QString>
 #include <QVariant>
+
+// The kinds of line that are stored (MessageModel::Kind has the same values)
+namespace LogKind {
+enum : int { Message, Action, Notice, Join, Part, Quit, Nick, Kick, Mode, Topic };
+}
+
+// Where a line comes from
+namespace LogOrigin {
+enum : int {
+    Live,    // logged by adIRC
+    HexChat, // imported from HexChat's logs
+};
+}
 
 // One line of a conversation as stored in the log database.
 struct LogEntry
@@ -13,12 +27,13 @@ struct LogEntry
     QString network;  // stable network key (the configured server host)
     QString buffer;   // channel or nick, as displayed
     QDateTime time;
-    int kind = 0;     // MessageModel::Kind
+    int kind = 0;     // LogKind
     QString sender;
     QString text;     // raw text, IRC formatting codes included
     bool self = false;
     bool highlight = false;
     bool searchable = true; // indexed for full-text search
+    int origin = LogOrigin::Live; // written only
 };
 
 // A search result: the entry plus its plain text with the matches
@@ -39,6 +54,9 @@ struct LogSearchQuery
 
 // SQLite log storage with FTS5 full-text search (LIKE fallback when FTS5 is
 // not available). Not thread-safe: create, use and destroy it in one thread.
+//
+// Lines are ordered by their time, not by insertion: imported history can
+// be added after newer lines.
 class LogStore
 {
 public:
@@ -56,7 +74,8 @@ public:
     bool hasFullTextSearch() const { return m_fts; }
     QString lastError() const { return m_error; }
 
-    bool append(const QList<LogEntry> &entries);
+    // Writes the entries and the meta values in one transaction
+    bool append(const QList<LogEntry> &entries, const QHash<QString, QString> &meta = {});
 
     // Last `limit` entries of a buffer, oldest first
     QList<LogEntry> recent(const QString &network, const QString &buffer, int limit) const;
@@ -67,10 +86,25 @@ public:
     // Most recent matches first
     QList<LogHit> search(const LogSearchQuery &query) const;
 
+    // Time of the oldest line of a buffer that comes from `origin`, invalid when there is none
+    QDateTime firstTime(const QString &network, const QString &buffer, int origin) const;
+
+    // Number of lines that come from `origin`
+    qint64 count(int origin) const;
+
+    // Deletes every line that comes from `origin` and the meta values whose
+    // key starts with `metaPrefix`; returns the number of lines deleted, -1 on error
+    qint64 removeOrigin(int origin, const QString &metaPrefix);
+
+    QString metaValue(const QString &key) const;
+    bool setMetaValue(const QString &key, const QString &value) const;
+
+    // Moves the write-ahead log into the database and truncates it
+    void checkpoint();
+
 private:
     bool exec(const QString &sql, const QVariantList &values = {}) const;
-    QString metaValue(const QString &key) const;
-    void setMetaValue(const QString &key, const QString &value) const;
+    bool migrate();
     void syncFullTextIndex();
 
     QString m_connection;

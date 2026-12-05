@@ -13,7 +13,7 @@
 
 namespace {
 
-constexpr int kSchemaVersion = 1;
+constexpr int kSchemaVersion = 2;
 
 QAtomicInt s_connectionId;
 
@@ -169,6 +169,9 @@ bool LogStore::open(const QString &path, bool allowFullText)
 
     exec(QStringLiteral("PRAGMA journal_mode=WAL"));
     exec(QStringLiteral("PRAGMA synchronous=NORMAL"));
+    // An import writes hundreds of megabytes through the write-ahead log:
+    // do not keep a file that size once it has been checkpointed
+    exec(QStringLiteral("PRAGMA journal_size_limit=67108864"));
 
     const bool schemaOk =
         exec(QStringLiteral("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)"))
@@ -184,8 +187,9 @@ bool LogStore::open(const QString &path, bool allowFullText)
                                " raw TEXT,"           // original text, only when it differs
                                " self INTEGER NOT NULL DEFAULT 0,"
                                " highlight INTEGER NOT NULL DEFAULT 0,"
-                               " searchable INTEGER NOT NULL DEFAULT 1)"))
-        && exec(QStringLiteral("CREATE INDEX IF NOT EXISTS messages_by_buffer ON messages(network, buffer_key)"));
+                               " searchable INTEGER NOT NULL DEFAULT 1,"
+                               " origin INTEGER NOT NULL DEFAULT 0)"))
+        && migrate();
     if (!schemaOk) {
         const QString error = m_error;
         close();
@@ -209,6 +213,27 @@ bool LogStore::open(const QString &path, bool allowFullText)
 
     m_error.clear();
     return true;
+}
+
+// Version 2: the origin of the lines (imports), lines ordered by time
+bool LogStore::migrate()
+{
+    bool hasOrigin = false;
+    {
+        QSqlQuery q(QSqlDatabase::database(m_connection));
+        if (!q.exec(QStringLiteral("PRAGMA table_info(messages)"))) {
+            m_error = q.lastError().text();
+            return false;
+        }
+        while (q.next()) {
+            if (q.value(1).toString() == QLatin1String("origin"))
+                hasOrigin = true;
+        }
+    }
+    if (!hasOrigin && !exec(QStringLiteral("ALTER TABLE messages ADD COLUMN origin INTEGER NOT NULL DEFAULT 0")))
+        return false;
+    return exec(QStringLiteral("CREATE INDEX IF NOT EXISTS messages_by_time ON messages(network, buffer_key, ts)"))
+           && exec(QStringLiteral("DROP INDEX IF EXISTS messages_by_buffer"));
 }
 
 void LogStore::close()
@@ -246,11 +271,11 @@ void LogStore::syncFullTextIndex()
     db.commit();
 }
 
-bool LogStore::append(const QList<LogEntry> &entries)
+bool LogStore::append(const QList<LogEntry> &entries, const QHash<QString, QString> &meta)
 {
     if (!m_open)
         return false;
-    if (entries.isEmpty())
+    if (entries.isEmpty() && meta.isEmpty())
         return true;
 
     QSqlDatabase db = QSqlDatabase::database(m_connection);
@@ -261,27 +286,31 @@ bool LogStore::append(const QList<LogEntry> &entries)
 
     QSqlQuery insert(db);
     insert.prepare(QStringLiteral(
-        "INSERT INTO messages(network, buffer, buffer_key, ts, kind, sender, text, raw, self, highlight, searchable)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"));
+        "INSERT INTO messages(network, buffer, buffer_key, ts, kind, sender, text, raw, self, highlight, searchable,"
+        " origin) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"));
     QSqlQuery index(db);
     if (m_fts)
         index.prepare(QStringLiteral("INSERT INTO messages_fts(rowid, text) VALUES (?, ?)"));
 
+    // A null QString is bound as NULL: the columns are NOT NULL
+    const auto notNull = [](const QString &s) { return s.isNull() ? QStringLiteral("") : s; };
+
     bool ok = true;
     for (const LogEntry &e : entries) {
-        const QString plain = IrcFormatter::strip(e.text);
+        const QString plain = notNull(IrcFormatter::strip(e.text));
         const QDateTime time = e.time.isValid() ? e.time : QDateTime::currentDateTime();
-        insert.bindValue(0, e.network);
-        insert.bindValue(1, e.buffer);
-        insert.bindValue(2, e.buffer.toLower());
+        insert.bindValue(0, notNull(e.network));
+        insert.bindValue(1, notNull(e.buffer));
+        insert.bindValue(2, notNull(e.buffer.toLower()));
         insert.bindValue(3, time.toMSecsSinceEpoch());
         insert.bindValue(4, e.kind);
-        insert.bindValue(5, e.sender);
+        insert.bindValue(5, notNull(e.sender));
         insert.bindValue(6, plain);
         insert.bindValue(7, plain == e.text ? QVariant(QMetaType::fromType<QString>()) : QVariant(e.text));
         insert.bindValue(8, e.self ? 1 : 0);
         insert.bindValue(9, e.highlight ? 1 : 0);
         insert.bindValue(10, e.searchable ? 1 : 0);
+        insert.bindValue(11, e.origin);
         if (!insert.exec()) {
             m_error = insert.lastError().text();
             ok = false;
@@ -298,9 +327,15 @@ bool LogStore::append(const QList<LogEntry> &entries)
         }
     }
 
-    if (ok)
+    for (auto it = meta.cbegin(); ok && it != meta.cend(); ++it)
+        ok = setMetaValue(it.key(), it.value());
+
+    if (ok) {
         ok = db.commit();
-    else
+        if (!ok)
+            m_error = db.lastError().text();
+    }
+    if (!ok)
         db.rollback();
     return ok;
 }
@@ -313,7 +348,7 @@ QList<LogEntry> LogStore::recent(const QString &network, const QString &buffer, 
     QSqlQuery q(QSqlDatabase::database(m_connection));
     q.setForwardOnly(true);
     q.prepare(QStringLiteral("SELECT %1 FROM messages m WHERE m.network = ? AND m.buffer_key = ?"
-                             " ORDER BY m.id DESC LIMIT ?")
+                             " ORDER BY m.ts DESC, m.id DESC LIMIT ?")
                   .arg(kColumns));
     q.bindValue(0, network);
     q.bindValue(1, buffer.toLower());
@@ -335,22 +370,26 @@ QList<LogEntry> LogStore::around(qint64 id, int before, int after) const
     QSqlDatabase db = QSqlDatabase::database(m_connection);
 
     QSqlQuery target(db);
-    target.prepare(QStringLiteral("SELECT network, buffer_key FROM messages WHERE id = ?"));
+    target.prepare(QStringLiteral("SELECT network, buffer_key, ts FROM messages WHERE id = ?"));
     target.bindValue(0, id);
     if (!target.exec() || !target.next())
         return out;
     const QString network = target.value(0).toString();
     const QString bufferKey = target.value(1).toString();
+    const qint64 ts = target.value(2).toLongLong();
 
+    // Ordered by (ts, id); the first condition on ts bounds the index range
     QSqlQuery older(db);
     older.setForwardOnly(true);
-    older.prepare(QStringLiteral("SELECT %1 FROM messages m WHERE m.network = ? AND m.buffer_key = ? AND m.id < ?"
-                                 " ORDER BY m.id DESC LIMIT ?")
+    older.prepare(QStringLiteral("SELECT %1 FROM messages m WHERE m.network = ? AND m.buffer_key = ?"
+                                 " AND m.ts <= ? AND (m.ts < ? OR m.id < ?) ORDER BY m.ts DESC, m.id DESC LIMIT ?")
                       .arg(kColumns));
     older.bindValue(0, network);
     older.bindValue(1, bufferKey);
-    older.bindValue(2, id);
-    older.bindValue(3, before);
+    older.bindValue(2, ts);
+    older.bindValue(3, ts);
+    older.bindValue(4, id);
+    older.bindValue(5, before);
     if (older.exec()) {
         while (older.next())
             out.prepend(readEntry(older));
@@ -358,13 +397,15 @@ QList<LogEntry> LogStore::around(qint64 id, int before, int after) const
 
     QSqlQuery newer(db);
     newer.setForwardOnly(true);
-    newer.prepare(QStringLiteral("SELECT %1 FROM messages m WHERE m.network = ? AND m.buffer_key = ? AND m.id >= ?"
-                                 " ORDER BY m.id ASC LIMIT ?")
+    newer.prepare(QStringLiteral("SELECT %1 FROM messages m WHERE m.network = ? AND m.buffer_key = ?"
+                                 " AND m.ts >= ? AND (m.ts > ? OR m.id >= ?) ORDER BY m.ts ASC, m.id ASC LIMIT ?")
                       .arg(kColumns));
     newer.bindValue(0, network);
     newer.bindValue(1, bufferKey);
-    newer.bindValue(2, id);
-    newer.bindValue(3, after + 1);
+    newer.bindValue(2, ts);
+    newer.bindValue(3, ts);
+    newer.bindValue(4, id);
+    newer.bindValue(5, after + 1);
     if (newer.exec()) {
         while (newer.next())
             out.append(readEntry(newer));
@@ -383,36 +424,48 @@ QList<LogHit> LogStore::search(const LogSearchQuery &query) const
 
     const bool useFts = m_fts && p.hasText();
     const QStringList needles = p.words + p.phrases;
+
+    QString filters;
+    QVariantList filterValues;
+    if (!query.network.isEmpty()) {
+        filters += QStringLiteral(" AND m.network = ?");
+        filterValues << query.network;
+    }
+    if (!query.buffer.isEmpty()) {
+        filters += QStringLiteral(" AND m.buffer_key = ?");
+        filterValues << query.buffer.toLower();
+    }
+    if (!p.from.isEmpty()) {
+        filters += QStringLiteral(" AND m.sender = ? COLLATE NOCASE");
+        filterValues << p.from;
+    }
+
     QString sql;
     QVariantList values;
     if (useFts) {
+        // The newest matches (by time, not by id: imports add old lines
+        // last), then the highlights of these only. CROSS JOIN keeps the
+        // full-text index as the outer loop. The "+" keeps the ids out of
+        // the index lookup: a lookup per id would read the matches of a
+        // prefix again each time (seconds for "the*" in a big log).
+        const QString expression = ftsExpression(p);
         sql = QStringLiteral("SELECT %1, highlight(messages_fts, 0, char(1), char(2))"
-                             " FROM messages_fts JOIN messages m ON m.id = messages_fts.rowid"
-                             " WHERE messages_fts MATCH ?")
-                  .arg(kColumns);
-        values << ftsExpression(p);
+                             " FROM messages_fts CROSS JOIN messages m ON m.id = messages_fts.rowid"
+                             " WHERE messages_fts MATCH ? AND +messages_fts.rowid IN ("
+                             "SELECT m.id FROM messages_fts CROSS JOIN messages m ON m.id = messages_fts.rowid"
+                             " WHERE messages_fts MATCH ?%2 ORDER BY m.ts DESC, m.id DESC LIMIT ?)"
+                             " ORDER BY m.ts DESC, m.id DESC")
+                  .arg(kColumns, filters);
+        values << expression << expression << filterValues << query.limit;
     } else {
         sql = QStringLiteral("SELECT %1, m.text FROM messages m WHERE m.searchable = 1").arg(kColumns);
         for (const QString &needle : needles) {
             sql += QStringLiteral(" AND m.text LIKE ? ESCAPE '\\'");
             values << likePattern(needle);
         }
+        sql += filters + QStringLiteral(" ORDER BY m.ts DESC, m.id DESC LIMIT ?");
+        values << filterValues << query.limit;
     }
-    if (!query.network.isEmpty()) {
-        sql += QStringLiteral(" AND m.network = ?");
-        values << query.network;
-    }
-    if (!query.buffer.isEmpty()) {
-        sql += QStringLiteral(" AND m.buffer_key = ?");
-        values << query.buffer.toLower();
-    }
-    if (!p.from.isEmpty()) {
-        sql += QStringLiteral(" AND m.sender = ? COLLATE NOCASE");
-        values << p.from;
-    }
-    sql += useFts ? QStringLiteral(" ORDER BY messages_fts.rowid DESC LIMIT ?")
-                  : QStringLiteral(" ORDER BY m.id DESC LIMIT ?");
-    values << query.limit;
 
     QSqlQuery q(QSqlDatabase::database(m_connection));
     q.setForwardOnly(true);
@@ -452,6 +505,80 @@ bool LogStore::exec(const QString &sql, const QVariantList &values) const
     return true;
 }
 
+QDateTime LogStore::firstTime(const QString &network, const QString &buffer, int origin) const
+{
+    if (!m_open)
+        return {};
+    QSqlQuery q(QSqlDatabase::database(m_connection));
+    q.setForwardOnly(true);
+    q.prepare(QStringLiteral("SELECT ts FROM messages WHERE network = ? AND buffer_key = ? AND origin = ?"
+                             " ORDER BY ts LIMIT 1"));
+    q.bindValue(0, network);
+    q.bindValue(1, buffer.toLower());
+    q.bindValue(2, origin);
+    if (!q.exec()) {
+        m_error = q.lastError().text();
+        return {};
+    }
+    return q.next() ? QDateTime::fromMSecsSinceEpoch(q.value(0).toLongLong()) : QDateTime();
+}
+
+qint64 LogStore::count(int origin) const
+{
+    if (!m_open)
+        return 0;
+    QSqlQuery q(QSqlDatabase::database(m_connection));
+    q.prepare(QStringLiteral("SELECT COUNT(*) FROM messages WHERE origin = ?"));
+    q.bindValue(0, origin);
+    return q.exec() && q.next() ? q.value(0).toLongLong() : 0;
+}
+
+qint64 LogStore::removeOrigin(int origin, const QString &metaPrefix)
+{
+    if (!m_open)
+        return -1;
+    QSqlDatabase db = QSqlDatabase::database(m_connection);
+    if (!db.transaction()) {
+        m_error = db.lastError().text();
+        return -1;
+    }
+    // The index of an external content table is told what to remove
+    // (the rows that append() indexed) before the rows go away
+    bool ok = !m_fts
+              || exec(QStringLiteral("INSERT INTO messages_fts(messages_fts, rowid, text)"
+                                     " SELECT 'delete', id, text FROM messages"
+                                     " WHERE origin = ? AND searchable = 1 AND text <> ''"),
+                      {origin});
+    qint64 removed = 0;
+    if (ok) {
+        QSqlQuery remove(db);
+        remove.prepare(QStringLiteral("DELETE FROM messages WHERE origin = ?"));
+        remove.bindValue(0, origin);
+        ok = remove.exec();
+        if (ok)
+            removed = remove.numRowsAffected();
+        else
+            m_error = remove.lastError().text();
+    }
+    if (ok && !metaPrefix.isEmpty())
+        ok = exec(QStringLiteral("DELETE FROM meta WHERE substr(key, 1, length(?)) = ?"), {metaPrefix, metaPrefix});
+    if (ok && !db.commit()) {
+        m_error = db.lastError().text();
+        ok = false;
+    }
+    if (!ok) {
+        db.rollback();
+        return -1;
+    }
+    return removed;
+}
+
+void LogStore::checkpoint()
+{
+    if (m_open)
+        exec(QStringLiteral("PRAGMA wal_checkpoint(TRUNCATE)"));
+}
+
 QString LogStore::metaValue(const QString &key) const
 {
     QSqlQuery q(QSqlDatabase::database(m_connection));
@@ -462,7 +589,7 @@ QString LogStore::metaValue(const QString &key) const
     return {};
 }
 
-void LogStore::setMetaValue(const QString &key, const QString &value) const
+bool LogStore::setMetaValue(const QString &key, const QString &value) const
 {
-    exec(QStringLiteral("INSERT OR REPLACE INTO meta(key, value) VALUES (?, ?)"), {key, value});
+    return exec(QStringLiteral("INSERT OR REPLACE INTO meta(key, value) VALUES (?, ?)"), {key, value});
 }

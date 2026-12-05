@@ -214,6 +214,86 @@ private slots:
         QVERIFY(store.around(123456, 5, 5).isEmpty());
     }
 
+    // Imported history is written after newer lines: everything follows the time
+    void orderedByTime()
+    {
+        LogStore store;
+        QVERIFY2(store.open(newPath()), qPrintable(store.lastError()));
+        const QDateTime base = QDateTime::currentDateTime().addDays(-10);
+        const auto at = [&](int seconds, const QString &text, int origin) {
+            LogEntry e = entry(QStringLiteral("#chan"), QStringLiteral("alice"), text);
+            e.time = base.addSecs(seconds);
+            e.origin = origin;
+            return e;
+        };
+        QVERIFY(store.append({at(100, QStringLiteral("live one"), LogOrigin::Live),
+                              at(101, QStringLiteral("live two"), LogOrigin::Live)}));
+        QVERIFY(store.append({at(1, QStringLiteral("old one"), LogOrigin::HexChat),
+                              at(2, QStringLiteral("old two"), LogOrigin::HexChat),
+                              at(2, QStringLiteral("old three"), LogOrigin::HexChat)},
+                             {{QStringLiteral("import:test"), QStringLiteral("42")}}));
+        QCOMPARE(store.metaValue(QStringLiteral("import:test")), QStringLiteral("42"));
+
+        const QList<LogEntry> all = store.recent(kNetwork, QStringLiteral("#chan"), 10);
+        QCOMPARE(texts(all), (QStringList{QStringLiteral("old one"), QStringLiteral("old two"),
+                                          QStringLiteral("old three"), QStringLiteral("live one"),
+                                          QStringLiteral("live two")}));
+        QCOMPARE(texts(store.recent(kNetwork, QStringLiteral("#chan"), 2)),
+                 (QStringList{QStringLiteral("live one"), QStringLiteral("live two")}));
+        QCOMPARE(texts(store.around(all.at(2).id, 2, 1)),
+                 (QStringList{QStringLiteral("old one"), QStringLiteral("old two"), QStringLiteral("old three"),
+                              QStringLiteral("live one")}));
+
+        QCOMPARE(store.firstTime(kNetwork, QStringLiteral("#CHAN"), LogOrigin::Live), base.addSecs(100));
+        QCOMPARE(store.firstTime(kNetwork, QStringLiteral("#chan"), LogOrigin::HexChat), base.addSecs(1));
+        QVERIFY(!store.firstTime(kNetwork, QStringLiteral("#other"), LogOrigin::Live).isValid());
+        QCOMPARE(store.count(LogOrigin::HexChat), qint64(3));
+
+        // The newest matches first, whatever the order they were written in
+        const auto searchTexts = [&](const QString &text) {
+            QStringList out;
+            for (const LogHit &h : store.search(query(text)))
+                out << h.entry.text;
+            return out;
+        };
+        QStringList expected{QStringLiteral("live two"), QStringLiteral("live one"), QStringLiteral("old three"),
+                             QStringLiteral("old two"), QStringLiteral("old one")};
+        if (store.hasFullTextSearch())
+            QCOMPARE(searchTexts(QStringLiteral("o")).size(), 0); // one letter: no prefix search
+        QCOMPARE(searchTexts(QStringLiteral("from:alice")), expected);
+        if (store.hasFullTextSearch()) {
+            QCOMPARE(searchTexts(QStringLiteral("on")), (QStringList{QStringLiteral("live one"), QStringLiteral("old one")}));
+            LogSearchQuery limited = query(QStringLiteral("old"));
+            limited.limit = 2;
+            QStringList newest;
+            for (const LogHit &h : store.search(limited))
+                newest << h.entry.text;
+            QCOMPARE(newest, (QStringList{QStringLiteral("old three"), QStringLiteral("old two")}));
+        }
+
+        // An import can be taken back out
+        QCOMPARE(store.removeOrigin(LogOrigin::HexChat, QStringLiteral("import:")), qint64(3));
+        QVERIFY(store.metaValue(QStringLiteral("import:test")).isEmpty());
+        QCOMPARE(texts(store.recent(kNetwork, QStringLiteral("#chan"), 10)),
+                 (QStringList{QStringLiteral("live one"), QStringLiteral("live two")}));
+        if (store.hasFullTextSearch())
+            QCOMPARE(searchTexts(QStringLiteral("old")), QStringList());
+        QCOMPARE(searchTexts(QStringLiteral("live")), (QStringList{QStringLiteral("live two"), QStringLiteral("live one")}));
+    }
+
+    // "PRIVMSG #chan :" and lines without a sender are written too
+    void emptyValues()
+    {
+        LogStore store;
+        QVERIFY2(store.open(newPath()), qPrintable(store.lastError()));
+        LogEntry e = entry(QStringLiteral("#chan"), QString(), QString());
+        QVERIFY2(store.append({e}), qPrintable(store.lastError()));
+        const QList<LogEntry> lines = store.recent(kNetwork, QStringLiteral("#chan"), 10);
+        QCOMPARE(lines.size(), 1);
+        QVERIFY(lines.first().text.isEmpty());
+        QVERIFY(lines.first().sender.isEmpty());
+    }
+
     // Lines written while full-text search was unavailable are indexed on the next open
     void rebuildIndex()
     {
