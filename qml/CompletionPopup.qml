@@ -220,7 +220,7 @@ Popup {
                     details.push(qsTr("account %1").arg(m.account))
                 if (m.away)
                     details.push(m.awayMessage ? qsTr("away: %1").arg(m.awayMessage) : qsTr("away"))
-                add({ label: m.nick, color: m.nickColor, icon: m.prefix, iconColor: Theme.prefixColor(m.prefix),
+                add({ label: m.nick, color: AppSettings.nickColor(m.nickColor), icon: m.prefix, iconColor: Theme.prefixColor(m.prefix),
                       hint: m.ident && m.host ? m.ident + "@" + m.host : "", detail: details.join(" · "),
                       insert: m.nick, suffix: suffix, final: true, dim: m.away })
             }

@@ -1439,7 +1439,7 @@ void IrcSession::processCommand(Buffer *buffer, const QString &command, const QS
                         "/unignore /close /clear /reconnect /quit"));
         info(buffer, tr("Shortcuts: Ctrl+K quick switcher · Alt+↑/↓ previous/next buffer · Alt+A next unread · "
                         "Ctrl+F search this buffer · Ctrl+Shift+F search all logs · Ctrl+J join a channel · Ctrl+L channel list · "
-                        "Ctrl+, servers and channels · Ctrl+N new server · Ctrl+W close buffer · Tab nick completion"));
+                        "Ctrl+, servers and channels · Ctrl+P preferences · Ctrl+N new server · Ctrl+W close buffer · Tab nick completion"));
         info(buffer, tr("While typing: / lists the commands, then their arguments · @ the members · :name the emoji "
                         "(e.g. :smile) · ↑/↓ choose · Tab or Enter complete · Esc close"));
     } else {

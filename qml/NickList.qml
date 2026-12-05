@@ -124,7 +124,7 @@ Rectangle {
                     Label {
                         Layout.fillWidth: true
                         text: row.nick
-                        color: row.nickColor
+                        color: AppSettings.nickColor(row.nickColor)
                         // Away: dimmed
                         opacity: row.away ? 0.5 : 1
                         elide: Text.ElideRight

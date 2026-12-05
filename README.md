@@ -18,6 +18,13 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 - Thème sombre, couleurs de pseudo stables, codes mIRC (gras, italique, couleurs…) et liens cliquables
 - Le `code` entre accents graves, comme en Markdown, s'affiche en police à chasse fixe sur fond sombre, sans les accents graves, sans lien ni mise en forme à l'intérieur (``` ``a ` b`` ``` pour un code qui contient un accent grave)
 - Barre de menus (*adIRC*, *Server*, *View*, *Help*) et menu contextuel (clic droit) sur les serveurs et les canaux ; le clic du milieu ferme un canal
+- **Préférences** (*adIRC › Preferences…*, **Ctrl+P**) : tous les réglages de l'interface au même endroit, appliqués tout de suite.
+  - *Window* : zone de notification, canaux en liste à gauche ou en onglets, liste des membres.
+  - *Messages* : taille du texte, police à chasse fixe, heure sur 24 heures (avec ou sans secondes), sur 12 heures ou cachée, pseudos colorés ou non, arrivées et départs, avec un aperçu.
+  - *Notifications* : quand et comment alerter, et l'essai.
+  - *Logs* : les garder ou non, dossier du profil.
+
+  Les menus *adIRC* et *View* gardent les réglages les plus courants.
 - Deux dispositions, au choix dans le menu *View* :
   - **liste à gauche** : arbre repliable par serveur (chevron ou double-clic) ; les serveurs ont leur propre fond, et un serveur replié affiche le total des non-lus et mentions de ses canaux ;
   - **onglets en bas**, groupés par serveur.
@@ -58,6 +65,7 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 | `Ctrl+L` | Canaux du réseau |
 | `Ctrl+N` | Ajouter un serveur |
 | `Ctrl+,` | Serveurs et canaux |
+| `Ctrl+P` | Préférences |
 | `Ctrl+W` | Fermer le buffer |
 | `Ctrl+Q` | Quitter (la croix laisse adIRC dans la zone de notification) |
 | `Tab` / `Shift+Tab` | Complétion (avec les suggestions ouvertes : compléter / suggestion précédente) |
@@ -73,7 +81,7 @@ Tout tient dans un dossier, le profil : les réglages (`adIRC.ini`, un fichier t
 |---|---|---|
 | `%APPDATA%\adIRC` | `~/Library/Application Support/adIRC` | `~/.config/adIRC` |
 
-Le dossier est affiché dans *Help › About adIRC*. Pour ne rien enregistrer dans les logs, ajouter une section `[logging]` avec `enabled=false` dans `adIRC.ini`.
+Le dossier est affiché dans *Help › About adIRC* et dans *Preferences › Logs*, qui l'ouvre. Pour ne rien enregistrer dans les logs : *Preferences › Logs* (ou `[logging]` `enabled=false` dans `adIRC.ini`), pris en compte au démarrage suivant.
 
 **Autre profil (mode portable)** : `adIRC --profile <dossier>` range réglages et logs directement dans `<dossier>`, à la place du profil habituel, sans y toucher. Pratique pour tester, ou pour emporter adIRC sur une clé USB.
 
@@ -149,7 +157,8 @@ tests/      Tests unitaires (Qt Test)
 - [ ] `chathistory` / support des bouncers (soju, ZNC), sans doublons quand l'historique est rejoué
 - [ ] Import de la configuration HexChat / mIRC
 - [ ] Aperçu des liens et images
-- [ ] Thème clair, réglages d'apparence
+- [x] Préférences : fenêtre, apparence des messages, notifications, logs
+- [ ] Thème clair
 - [ ] Scripting (QJSEngine)
 - [x] Liste des canaux (`/list`) avec recherche et tri
 - [ ] Fenêtre de whois

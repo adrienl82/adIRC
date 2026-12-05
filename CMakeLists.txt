@@ -52,7 +52,7 @@ qt_add_executable(adirc
     src/app/singleinstance.h src/app/singleinstance.cpp
 )
 
-set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+set_source_files_properties(qml/Theme.qml qml/AppSettings.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
 qt_add_qml_module(adirc
     URI AdIrc
@@ -60,6 +60,7 @@ qt_add_qml_module(adirc
     QML_FILES
         qml/Main.qml
         qml/Theme.qml
+        qml/AppSettings.qml
         qml/AppAction.qml
         qml/AppButton.qml
         qml/AppMenu.qml
@@ -87,6 +88,7 @@ qt_add_qml_module(adirc
         qml/MemberMenu.qml
         qml/SettingAction.qml
         qml/ChannelListDialog.qml
+        qml/PreferencesDialog.qml
         qml/emoji.js
     SOURCES
         src/app/nickcolor.h

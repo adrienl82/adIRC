@@ -15,7 +15,21 @@ Rectangle {
     signal addServerRequested()
     signal nickColumnResized(int width)
 
+    // The look of the messages (AppSettings.view)
+    readonly property int fontSize: AppSettings.view.fontSize
+    readonly property string fontFamily: AppSettings.view.monospace ? Theme.monoFamily : Qt.application.font.family
+    readonly property string timeFormat: AppSettings.view.timeFormat
+    // Where the nicks start: after the time, as wide as it can be
+    readonly property int nickX: timeFormat.length > 0 ? 16 + Math.ceil(timeMetrics.advanceWidth) + 13 : 16
+
     color: Theme.bg
+
+    TextMetrics {
+        id: timeMetrics
+        font.family: Theme.monoFamily
+        font.pixelSize: root.fontSize - 2
+        text: Qt.formatTime(new Date(2000, 0, 1, 23, 59, 59), root.timeFormat)
+    }
 
     onBufferChanged: Qt.callLater(list.scrollToEnd)
 
@@ -155,13 +169,13 @@ Rectangle {
 
             Text {
                 id: time
-                visible: line.isLine
+                visible: line.isLine && root.timeFormat.length > 0
                 x: 16
                 anchors.baseline: body.baseline
-                text: line.timeText
+                text: visible ? Qt.formatTime(line.time, root.timeFormat) : ""
                 color: Theme.textMuted
                 font.family: Theme.monoFamily
-                font.pixelSize: Theme.smallFontSize
+                font.pixelSize: root.fontSize - 2
 
                 // The full date. Shown once its text is set: a tooltip keeps
                 // the text it had when it was asked to show
@@ -175,12 +189,14 @@ Rectangle {
             Text {
                 id: nick
                 visible: line.isLine
-                x: 62
+                x: root.nickX
                 width: line.nickColumn
                 anchors.baseline: body.baseline
                 horizontalAlignment: Text.AlignRight
                 elide: Text.ElideLeft
                 font.weight: Font.DemiBold
+                font.pixelSize: root.fontSize
+                font.family: root.fontFamily
                 text: {
                     switch (line.kind) {
                     case MessageModel.Message: return line.sender
@@ -198,7 +214,7 @@ Rectangle {
                     switch (line.kind) {
                     case MessageModel.Message:
                     case MessageModel.Notice:
-                    case MessageModel.Action: return line.senderColor
+                    case MessageModel.Action: return AppSettings.nickColor(line.senderColor)
                     case MessageModel.Join: return Theme.join
                     case MessageModel.Part:
                     case MessageModel.Quit:
@@ -221,14 +237,14 @@ Rectangle {
                 textFormat: TextEdit.RichText
                 selectionColor: Theme.accent
                 selectedTextColor: Theme.accentText
-                font.pixelSize: line.isEvent ? Theme.smallFontSize + 1 : Theme.fontSize
-                font.family: line.kind === MessageModel.Motd ? Theme.monoFamily : Qt.application.font.family
+                font.pixelSize: line.isEvent ? root.fontSize - 1 : root.fontSize
+                font.family: line.kind === MessageModel.Motd ? Theme.monoFamily : root.fontFamily
                 font.italic: line.kind === MessageModel.Action
                 color: line.kind === MessageModel.Error ? Theme.error
                      : line.isEvent ? Theme.textMuted
                      : Theme.text
                 text: line.kind === MessageModel.Action
-                      ? "<span style=\"color:" + line.senderColor + "; font-weight:600\">"
+                      ? "<span style=\"color:" + AppSettings.nickColor(line.senderColor) + "; font-weight:600\">"
                         + line.sender + "</span> " + line.html
                       : line.html
 
@@ -250,7 +266,7 @@ Rectangle {
         property int pressWidth: 0
 
         visible: root.buffer !== null
-        x: 62 + root.nickColumn + 7 - width / 2
+        x: root.nickX + root.nickColumn + 7 - width / 2
         width: 10
         anchors.top: parent.top
         anchors.bottom: parent.bottom

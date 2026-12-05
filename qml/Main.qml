@@ -37,30 +37,9 @@ ApplicationWindow {
         toolTipText: Theme.text
     }
 
-    // Display preferences, kept between sessions
-    Settings {
-        id: viewSettings
-        location: Client.settingsUrl
-        category: "view"
-        property string bufferList: "sidebar" // "sidebar" or "tabs"
-        property bool showNickList: true
-        property int nickColumnWidth: 150
-        // Arrivals and departures shown: "all", "active" (of people who
-        // spoke lately) or "none"
-        property string events: "all"
-    }
-
-    // How the window behaves, kept between sessions
-    Settings {
-        id: windowSettings
-        location: Client.settingsUrl
-        category: "window"
-        // The close button hides adIRC in the notification area, where it
-        // stays connected; Quit quits
-        property bool closeToTray: true
-        // The notification that says so, the first time
-        property bool trayHintShown: false
-    }
+    // The preferences, kept between sessions
+    readonly property Settings viewSettings: AppSettings.view
+    readonly property Settings windowSettings: AppSettings.window
 
     // Whether the system has a notification area (on Linux, one that knows
     // StatusNotifierItem)
@@ -144,7 +123,7 @@ ApplicationWindow {
 
     function popupOpen() {
         return connectDialog.visible || serverDialog.visible || switcher.visible || confirmDialog.visible
-               || aboutDialog.visible || bufferMenu.visible || channelListDialog.visible
+               || aboutDialog.visible || bufferMenu.visible || channelListDialog.visible || preferencesDialog.visible
     }
 
     menuBar: AppMenuBar {
@@ -159,6 +138,11 @@ ApplicationWindow {
                 text: qsTr("Servers and channels…")
                 hint: "Ctrl+,"
                 onTriggered: serverDialog.openFor(window.currentSession)
+            }
+            AppAction {
+                text: qsTr("Preferences…")
+                hint: "Ctrl+P"
+                onTriggered: preferencesDialog.open()
             }
             AppMenuSeparator {}
             AppMenu {
@@ -350,6 +334,7 @@ ApplicationWindow {
     Shortcut { sequence: "Alt+A"; onActivated: Client.selectNextUnread() }
     Shortcut { sequence: "Ctrl+N"; onActivated: connectDialog.open() }
     Shortcut { sequence: "Ctrl+,"; onActivated: serverDialog.openFor(window.currentSession) }
+    Shortcut { sequence: "Ctrl+P"; onActivated: preferencesDialog.open() }
     Shortcut { sequence: "Ctrl+J"; enabled: window.currentSession !== null; onActivated: window.joinChannel() }
     Shortcut {
         sequence: "Ctrl+L"
@@ -490,6 +475,11 @@ ApplicationWindow {
     }
 
     ChannelListDialog { id: channelListDialog }
+    PreferencesDialog {
+        id: preferencesDialog
+        trayAvailable: window.trayAvailable
+        onServersRequested: serverDialog.openFor(window.currentSession)
+    }
     QuickSwitcher { id: switcher }
     ConfirmDialog { id: confirmDialog }
     AboutDialog { id: aboutDialog }

@@ -7,6 +7,7 @@
 #include "notifier.h"
 
 #include <QCoreApplication>
+#include <QDesktopServices>
 #include <QDir>
 #include <QGuiApplication>
 #include <QRegularExpression>
@@ -141,6 +142,24 @@ bool ClientController::eventFilter(QObject *watched, QEvent *event)
 QString ClientController::logPath() const
 {
     return m_log ? QDir::toNativeSeparators(m_log->path()) : QString();
+}
+
+bool ClientController::loggingEnabled() const
+{
+    return QSettings(settingsFile(), QSettings::IniFormat).value(QStringLiteral("logging/enabled"), true).toBool();
+}
+
+void ClientController::setLoggingEnabled(bool enabled)
+{
+    if (enabled == loggingEnabled())
+        return;
+    QSettings(settingsFile(), QSettings::IniFormat).setValue(QStringLiteral("logging/enabled"), enabled);
+    emit loggingEnabledChanged();
+}
+
+void ClientController::openProfileFolder() const
+{
+    QDesktopServices::openUrl(QUrl::fromLocalFile(dataDirectory()));
 }
 
 QString ClientController::profilePath() const

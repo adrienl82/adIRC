@@ -35,6 +35,9 @@ class ClientController : public QObject
     // Alerts for mentions and private messages, and their settings
     Q_PROPERTY(Notifier *notifier READ notifier CONSTANT)
     Q_PROPERTY(QString logPath READ logPath CONSTANT)
+    // Whether the conversations are to be logged ([logging] enabled):
+    // applied the next time adIRC starts; logPath tells whether they are now
+    Q_PROPERTY(bool loggingEnabled READ loggingEnabled WRITE setLoggingEnabled NOTIFY loggingEnabledChanged)
     Q_PROPERTY(QString profilePath READ profilePath CONSTANT)
     // The profile's settings file, for the QML Settings
     Q_PROPERTY(QUrl settingsUrl READ settingsUrl CONSTANT)
@@ -56,7 +59,11 @@ public:
     LogSearch *logSearch() const { return m_logSearch; }
     Notifier *notifier() const { return m_notifier; }
     QString logPath() const;
+    bool loggingEnabled() const;
+    void setLoggingEnabled(bool enabled);
     QString profilePath() const;
+    // Shows the profile's folder (settings and logs) in the file manager
+    Q_INVOKABLE void openProfileFolder() const;
     QUrl settingsUrl() const;
     QString version() const;
     QString qtVersion() const;
@@ -90,6 +97,7 @@ signals:
     void currentBufferChanged();
     void sessionsChanged();
     void quittingChanged();
+    void loggingEnabledChanged();
     // /list: the channel list of a network is to be shown
     void channelListRequested(IrcSession *session);
 
