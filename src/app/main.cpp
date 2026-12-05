@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "hexchatlog.h"
 #include "logstore.h"
+#include "singleinstance.h"
 
 #include <QCommandLineParser>
 #include <QDir>
@@ -55,6 +56,16 @@ void say(const QString &text)
 QString native(const QString &path)
 {
     return QDir::toNativeSeparators(path);
+}
+
+// An error at startup: adIRC was started from the desktop, there is no console
+void complain(const QString &text)
+{
+#ifdef Q_OS_WIN
+    MessageBoxW(nullptr, reinterpret_cast<const wchar_t *>(text.utf16()), L"adIRC", MB_OK | MB_ICONWARNING);
+#else
+    std::fputs(text.toLocal8Bit().append('\n').constData(), stderr);
+#endif
 }
 
 bool openLogs(const QString &profile, LogStore &store)
@@ -208,6 +219,20 @@ int main(int argc, char *argv[])
     if (parser.isSet(importOption))
         return importHexChat(profile, parser.positionalArguments().value(0));
 
+    // One adIRC per profile: started again, it brings back the one running
+    SingleInstance instance(profile);
+    switch (instance.claim()) {
+    case SingleInstance::Claim::Primary:
+        break;
+    case SingleInstance::Claim::Shown:
+        return 0;
+    case SingleInstance::Claim::NoAnswer:
+        complain(QStringLiteral("adIRC is already running with the profile %1, but it does not answer. "
+                                "Quit it, or end it in the Task Manager, then start adIRC again.")
+                     .arg(native(profile)));
+        return 1;
+    }
+
     app->setProperty("adircProfile", profile);
 
     // "Basic" is the most customizable style: the look comes from our own QML
@@ -218,6 +243,11 @@ int main(int argc, char *argv[])
         &engine, &QQmlApplicationEngine::objectCreationFailed, app.get(), [] { QCoreApplication::exit(-1); },
         Qt::QueuedConnection);
     engine.loadFromModule("AdIrc", "Main");
+    QObject::connect(&instance, &SingleInstance::showRequested, &engine, [&engine] {
+        const QList<QObject *> roots = engine.rootObjects();
+        if (!roots.isEmpty())
+            QMetaObject::invokeMethod(roots.constFirst(), "bringToFront");
+    });
 
     return QCoreApplication::exec();
 }

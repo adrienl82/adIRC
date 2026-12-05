@@ -31,6 +31,7 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 - **Notifications** : quand on mentionne ton pseudo ou qu'on t'écrit en privé dans une conversation que tu n'as pas sous les yeux. Fenêtre en arrière-plan : notification du système, bouton d'adIRC qui clignote dans la barre des tâches et son ; fenêtre au premier plan (une autre conversation est affichée) : le son seulement. Un clic sur la notification ouvre la conversation. L'historique rejoué par un bouncer ne déclenche rien, et une même conversation n'alerte pas plus d'une fois toutes les 5 secondes. Réglages dans *adIRC › Notifications* (*Try them* pour essayer).
   - Windows : les notifications jouent elles-mêmes le son du système, réglable dans *Paramètres › Système › Notifications › adIRC* ; le son d'adIRC est « Notification de message instantané » du thème sonore de Windows. Aucun son pendant un jeu, une vidéo ou une présentation en plein écran.
   - Linux : les notifications passent par l'icône de la zone de notification (StatusNotifierItem) ; sous GNOME, il faut l'extension *AppIndicator*. Le son est celui du thème (`canberra-gtk-play`, sinon `pw-play` ou `paplay`).
+- **Zone de notification** : la croix ferme la fenêtre, mais adIRC reste connecté, avec son icône dans la zone de notification (à côté de l'horloge). Un clic sur l'icône rouvre la fenêtre ; clic droit, *Quit* pour quitter, comme *adIRC › Quit* (**Ctrl+Q**). Pour que la croix quitte adIRC, décocher *adIRC › Close to the notification area*. Sous macOS, adIRC reste dans le Dock (*Keep running when the window is closed*) ; sans zone de notification (Linux sans StatusNotifierItem), la croix quitte.
 - **Ignorer quelqu'un** : `/ignore pseudo` ou `/ignore *!*@hôte` (jokers `*` et `?`), suivi si besoin de ce qu'il faut ignorer : `channel private notice ctcp invite dcc` (tout, sinon). `/ignore` seul affiche la liste, `/unignore` retire. Aussi dans le menu d'un membre (*Ignore*, par son hôte quand il est connu, ou *Stop ignoring*) et dans *Servers and channels* (section *Ignored*, une ligne par masque). Une liste par réseau. Ce qui est ignoré n'est ni affiché, ni enregistré, ni notifié, et les requêtes CTCP restent sans réponse.
 - **Arrivées et départs** (*View › Joins and departures*) : tous, seulement ceux des personnes qui ont parlé dans les 10 dernières minutes (arrivées, départs, déconnexions et changements de pseudo), ou aucun. Les tiens restent toujours affichés, et le réglage s'applique aussi à l'historique.
 - Survoler l'heure d'un message affiche la date complète. La ligne entre les pseudos et le texte, visible au survol, se déplace pour régler la largeur de la colonne des pseudos (double-clic : largeur par défaut).
@@ -56,7 +57,7 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 | `Ctrl+N` | Ajouter un serveur |
 | `Ctrl+,` | Serveurs et canaux |
 | `Ctrl+W` | Fermer le buffer |
-| `Ctrl+Q` | Quitter |
+| `Ctrl+Q` | Quitter (la croix laisse adIRC dans la zone de notification) |
 | `Tab` / `Shift+Tab` | Complétion (avec les suggestions ouvertes : compléter / suggestion précédente) |
 | `Échap` | Fermer les suggestions |
 
@@ -73,6 +74,8 @@ Tout tient dans un dossier, le profil : les réglages (`adIRC.ini`, un fichier t
 Le dossier est affiché dans *Help › About adIRC*. Pour ne rien enregistrer dans les logs, ajouter une section `[logging]` avec `enabled=false` dans `adIRC.ini`.
 
 **Autre profil (mode portable)** : `adIRC --profile <dossier>` range réglages et logs directement dans `<dossier>`, à la place du profil habituel, sans y toucher. Pratique pour tester, ou pour emporter adIRC sur une clé USB.
+
+**Un adIRC par profil** : relancer adIRC (raccourci, menu Démarrer) ramène la fenêtre de celui qui tourne déjà, même s'il est dans la zone de notification, au lieu de se connecter une deuxième fois. Pendant qu'il tourne, le profil contient un fichier `adIRC.lock`. Deux profils différents (`--profile`) peuvent tourner en même temps.
 
 > Les mots de passe (serveur, SASL, commandes à la connexion) sont pour l'instant stockés en clair dans `adIRC.ini`.
 
@@ -126,6 +129,7 @@ src/app/    Modèles exposés au QML
   messagelog      logstore dans un thread dédié, écritures groupées
   logsearch       Recherche dans les logs et contexte d'un résultat
   notifier        Notifications : quand alerter, son du système
+  singleinstance  Un adIRC par profil : le relancer ramène sa fenêtre
   clientcontroller  Singleton « Client » côté QML, persistance
 qml/        Interface (Qt Quick Controls, style Basic personnalisé)
 tests/      Tests unitaires (Qt Test)

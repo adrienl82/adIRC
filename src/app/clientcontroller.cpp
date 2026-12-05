@@ -109,6 +109,8 @@ ClientController::ClientController(QObject *parent)
 
     loadSettings();
     connect(qApp, &QCoreApplication::aboutToQuit, this, &ClientController::shutdown);
+    // Asked to quit, Qt closes the windows before it quits
+    qApp->installEventFilter(this);
 
     // Away from the window: what arrives in the current buffer comes after
     // the "new messages" line
@@ -125,6 +127,15 @@ ClientController::ClientController(QObject *parent)
 ClientController::~ClientController()
 {
     shutdown();
+}
+
+bool ClientController::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == qApp && event->type() == QEvent::Quit && !m_quitting) {
+        m_quitting = true;
+        emit quittingChanged();
+    }
+    return QObject::eventFilter(watched, event);
 }
 
 QString ClientController::logPath() const

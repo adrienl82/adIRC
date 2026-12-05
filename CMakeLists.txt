@@ -47,7 +47,10 @@ target_link_libraries(adirc_core PUBLIC Qt6::Core Qt6::Network PRIVATE Qt6::Sql)
 # ---------------------------------------------------------------------------
 # Application
 # ---------------------------------------------------------------------------
-qt_add_executable(adirc src/app/main.cpp)
+qt_add_executable(adirc
+    src/app/main.cpp
+    src/app/singleinstance.h src/app/singleinstance.cpp
+)
 
 set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 

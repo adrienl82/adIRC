@@ -50,6 +50,23 @@ ApplicationWindow {
         property string events: "all"
     }
 
+    // How the window behaves, kept between sessions
+    Settings {
+        id: windowSettings
+        location: Client.settingsUrl
+        category: "window"
+        // The close button hides adIRC in the notification area, where it
+        // stays connected; Quit quits
+        property bool closeToTray: true
+        // The notification that says so, the first time
+        property bool trayHintShown: false
+    }
+
+    // Whether the system has a notification area (on Linux, one that knows
+    // StatusNotifierItem)
+    property bool trayAvailable: tray.available
+    readonly property bool closesToTray: windowSettings.closeToTray && trayAvailable
+
     readonly property bool tabsLayout: viewSettings.bufferList === "tabs"
     readonly property int events: viewSettings.events === "none" ? MessageFilter.NoEvents
                                 : viewSettings.events === "active" ? MessageFilter.ActiveEvents
@@ -67,9 +84,35 @@ ApplicationWindow {
             shownVisibility = shown
     }
 
+    // The close button: adIRC goes on in the notification area, unless it
+    // is quitting
+    onClosing: close => {
+        if (!window.closesToTray || Client.quitting)
+            return
+        close.accepted = false
+        window.hide()
+        if (!windowSettings.trayHintShown) {
+            windowSettings.trayHintShown = true
+            window.notifiedBuffer = null
+            tray.showMessage(qsTr("adIRC is still running"),
+                             Qt.platform.os === "osx"
+                             ? qsTr("It stays connected. Click its icon in the Dock or the menu bar to bring it back.")
+                             : qsTr("It stays connected in the notification area. Click its icon to bring it back, "
+                                    + "right-click it to quit."),
+                             Platform.SystemTrayIcon.NoIcon, 10000)
+        }
+    }
+
     function bringToFront() {
-        if (visibility === Window.Minimized || visibility === Window.Hidden)
-            visibility = shownVisibility
+        if (visibility === Window.Minimized || visibility === Window.Hidden) {
+            // Setting visibility would conflict with visible: true above
+            if (shownVisibility === Window.Maximized)
+                showMaximized()
+            else if (shownVisibility === Window.FullScreen)
+                showFullScreen()
+            else
+                showNormal()
+        }
         raise()
         requestActivate()
     }
@@ -151,6 +194,13 @@ ApplicationWindow {
                     text: qsTr("Try them")
                     onTriggered: Client.notifier.preview()
                 }
+            }
+            SettingAction {
+                text: Qt.platform.os === "osx" ? qsTr("Keep running when the window is closed")
+                                               : qsTr("Close to the notification area")
+                enabled: window.trayAvailable
+                target: windowSettings
+                setting: "closeToTray"
             }
             AppMenuSeparator {}
             AppAction {
@@ -431,11 +481,12 @@ ApplicationWindow {
     ConfirmDialog { id: confirmDialog }
     AboutDialog { id: aboutDialog }
 
-    // The icon in the notification area, which shows the desktop
-    // notifications (mentions, private messages: Client.notifier)
+    // The icon in the notification area, where adIRC goes when its window
+    // is closed, and which shows the desktop notifications (mentions,
+    // private messages: Client.notifier)
     Platform.SystemTrayIcon {
         id: tray
-        visible: Client.notifier.popups
+        visible: Client.notifier.popups || windowSettings.closeToTray
         icon.source: "qrc:/icons/adirc-32.png"
         tooltip: "adIRC"
         menu: Platform.Menu {
@@ -468,6 +519,16 @@ ApplicationWindow {
         }
         function onFlashRequested() {
             window.alert(0)
+        }
+    }
+
+    // macOS: a click on the Dock icon brings the closed window back
+    Connections {
+        target: Qt.application
+        enabled: Qt.platform.os === "osx"
+        function onStateChanged() {
+            if (Qt.application.state === Qt.ApplicationActive && !window.visible)
+                window.bringToFront()
         }
     }
 

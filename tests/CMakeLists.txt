@@ -29,6 +29,13 @@ target_include_directories(tst_messagemodel PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
 target_link_libraries(tst_messagemodel PRIVATE adirc_core Qt6::Qml Qt6::Test)
 add_test(NAME tst_messagemodel COMMAND tst_messagemodel)
 
+# One adIRC per profile
+qt_add_executable(tst_singleinstance tst_singleinstance.cpp
+    ${CMAKE_SOURCE_DIR}/src/app/singleinstance.h ${CMAKE_SOURCE_DIR}/src/app/singleinstance.cpp)
+target_include_directories(tst_singleinstance PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
+target_link_libraries(tst_singleinstance PRIVATE Qt6::Network Qt6::Test)
+add_test(NAME tst_singleinstance COMMAND tst_singleinstance)
+
 # When to alert the user
 qt_add_executable(tst_notifier tst_notifier.cpp
     ${CMAKE_SOURCE_DIR}/src/app/notifier.h ${CMAKE_SOURCE_DIR}/src/app/notifier.cpp)

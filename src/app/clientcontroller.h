@@ -40,6 +40,9 @@ class ClientController : public QObject
     Q_PROPERTY(QUrl settingsUrl READ settingsUrl CONSTANT)
     Q_PROPERTY(QString version READ version CONSTANT)
     Q_PROPERTY(QString qtVersion READ qtVersion CONSTANT)
+    // adIRC is quitting (Quit, the system's logoff): Qt closes the window
+    // first, which must then close for good rather than hide
+    Q_PROPERTY(bool quitting READ quitting NOTIFY quittingChanged)
 
 public:
     explicit ClientController(QObject *parent = nullptr);
@@ -57,6 +60,7 @@ public:
     QUrl settingsUrl() const;
     QString version() const;
     QString qtVersion() const;
+    bool quitting() const { return m_quitting; }
 
     // Server configuration, as maps: name, host, port, tls, nick, user, realName,
     // password, saslUser, saslPassword, channels, commands, ignores, autoConnect
@@ -85,6 +89,10 @@ public:
 signals:
     void currentBufferChanged();
     void sessionsChanged();
+    void quittingChanged();
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
     IrcSession *createSession(const ServerConfig &config);
@@ -103,4 +111,5 @@ private:
     QPointer<Buffer> m_current;
     QTimer m_saveTimer;
     bool m_shutdown = false;
+    bool m_quitting = false;
 };
