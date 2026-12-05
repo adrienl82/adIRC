@@ -58,7 +58,7 @@ Tout tient dans un dossier, le profil : les réglages (`adIRC.ini`, un fichier t
 
 Le dossier est affiché dans *Help › About adIRC*. Pour ne rien enregistrer dans les logs, ajouter une section `[logging]` avec `enabled=false` dans `adIRC.ini`.
 
-**Autre profil (mode portable)** : `adIRC --profile <dossier>` utilise `<dossier>/adIRC` à la place du profil habituel, sans y toucher. Pratique pour tester, ou pour emporter adIRC sur une clé USB.
+**Autre profil (mode portable)** : `adIRC --profile <dossier>` range réglages et logs directement dans `<dossier>`, à la place du profil habituel, sans y toucher. Pratique pour tester, ou pour emporter adIRC sur une clé USB.
 
 > Les mots de passe (serveur, SASL, commandes à la connexion) sont pour l'instant stockés en clair dans `adIRC.ini`.
 

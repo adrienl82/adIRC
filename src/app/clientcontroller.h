@@ -7,6 +7,7 @@
 #include <QObject>
 #include <QPointer>
 #include <QTimer>
+#include <QUrl>
 #include <QVariantMap>
 #include <QtQml/qqmlregistration.h>
 
@@ -31,6 +32,8 @@ class ClientController : public QObject
     Q_PROPERTY(LogSearch *logSearch READ logSearch CONSTANT)
     Q_PROPERTY(QString logPath READ logPath CONSTANT)
     Q_PROPERTY(QString profilePath READ profilePath CONSTANT)
+    // The profile's settings file, for the QML Settings
+    Q_PROPERTY(QUrl settingsUrl READ settingsUrl CONSTANT)
     Q_PROPERTY(QString version READ version CONSTANT)
     Q_PROPERTY(QString qtVersion READ qtVersion CONSTANT)
 
@@ -46,6 +49,7 @@ public:
     LogSearch *logSearch() const { return m_logSearch; }
     QString logPath() const;
     QString profilePath() const;
+    QUrl settingsUrl() const;
     QString version() const;
     QString qtVersion() const;
 

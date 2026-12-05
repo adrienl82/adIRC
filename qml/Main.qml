@@ -39,6 +39,7 @@ ApplicationWindow {
     // Display preferences, kept between sessions
     Settings {
         id: viewSettings
+        location: Client.settingsUrl
         category: "view"
         property string bufferList: "sidebar" // "sidebar" or "tabs"
         property bool showNickList: true

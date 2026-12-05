@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <QCommandLineParser>
 #include <QDir>
-#include <QFileInfo>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
-#include <QSettings>
 #include <QStandardPaths>
 
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
-    QGuiApplication::setOrganizationName(QStringLiteral("adIRC"));
+    // No organization name: Qt would put it before the application name in
+    // every folder it uses (%LOCALAPPDATA%/adIRC/adIRC/cache). The settings
+    // are read from the profile's own file instead (ClientController).
     QGuiApplication::setApplicationName(QStringLiteral("adIRC"));
     QGuiApplication::setApplicationVersion(QStringLiteral(ADIRC_VERSION));
     QGuiApplication::setDesktopFileName(QStringLiteral("adirc"));
@@ -22,26 +22,25 @@ int main(int argc, char *argv[])
     parser.addVersionOption();
     const QCommandLineOption profileOption(
         QStringLiteral("profile"),
-        QStringLiteral("Use the profile (settings and logs) in <directory>/adIRC rather than the default one."),
+        QStringLiteral("Use the profile (settings and logs) in <directory> rather than the default one."),
         QStringLiteral("directory"));
     parser.addOption(profileOption);
     parser.process(app);
 
     // The profile: one folder with the settings (adIRC.ini) and the logs.
-    // By default the user's application data, like HexChat: %APPDATA%/adIRC
-    // on Windows, ~/.config/adIRC on Linux, ~/Library/Application Support/adIRC
-    // on macOS.
-    QSettings::setDefaultFormat(QSettings::IniFormat);
-    QString base;
-    if (parser.isSet(profileOption))
-        base = QDir(parser.value(profileOption)).absolutePath();
-#ifdef Q_OS_MACOS
-    else
-        base = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
+    // By default in the user's application data, like HexChat: %APPDATA%/adIRC
+    // on Windows, ~/Library/Application Support/adIRC on macOS, ~/.config/adIRC
+    // on Linux.
+    QString profile;
+    if (parser.isSet(profileOption)) {
+        profile = QDir(parser.value(profileOption)).absolutePath();
+    } else {
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
+        profile = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+#else
+        profile = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
 #endif
-    if (!base.isEmpty())
-        QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, base);
-    const QString profile = QFileInfo(QSettings().fileName()).absolutePath();
+    }
     QDir().mkpath(profile);
     app.setProperty("adircProfile", profile);
 

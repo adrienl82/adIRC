@@ -68,11 +68,16 @@ ServerConfig configFromMap(const QVariantMap &c)
     return config;
 }
 
-// The profile folder (see main.cpp), next to the settings
+// The profile folder (see main.cpp): the settings and the logs
 QString dataDirectory()
 {
     const QString profile = qApp->property("adircProfile").toString();
     return profile.isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) : profile;
+}
+
+QString settingsFile()
+{
+    return QDir(dataDirectory()).filePath(QStringLiteral("adIRC.ini"));
 }
 
 } // namespace
@@ -86,7 +91,7 @@ ClientController::ClientController(QObject *parent)
     connect(&m_saveTimer, &QTimer::timeout, this, &ClientController::saveSettings);
 
     // Before the sessions: they load their history from it
-    if (QSettings().value(QStringLiteral("logging/enabled"), true).toBool()) {
+    if (QSettings(settingsFile(), QSettings::IniFormat).value(QStringLiteral("logging/enabled"), true).toBool()) {
         const QString dir = dataDirectory();
         QDir().mkpath(dir);
         m_log = new MessageLog(QDir(dir).filePath(QStringLiteral("logs.sqlite")), this);
@@ -115,6 +120,11 @@ QString ClientController::logPath() const
 QString ClientController::profilePath() const
 {
     return QDir::toNativeSeparators(dataDirectory());
+}
+
+QUrl ClientController::settingsUrl() const
+{
+    return QUrl::fromLocalFile(settingsFile());
 }
 
 QString ClientController::version() const
@@ -409,7 +419,7 @@ QVariantList ClientController::searchBuffers(const QString &query) const
 
 void ClientController::loadSettings()
 {
-    QSettings settings;
+    QSettings settings(settingsFile(), QSettings::IniFormat);
     const int count = settings.beginReadArray(QStringLiteral("servers"));
     QList<QVariantMap> configs;
     for (int i = 0; i < count; ++i) {
@@ -434,7 +444,7 @@ void ClientController::scheduleSave()
 void ClientController::saveSettings() const
 {
     // TODO: store passwords in the system keychain (QtKeychain)
-    QSettings settings;
+    QSettings settings(settingsFile(), QSettings::IniFormat);
     settings.beginWriteArray(QStringLiteral("servers"), int(m_sessions.size()));
     for (int i = 0; i < m_sessions.size(); ++i) {
         const ServerConfig config = m_sessions.at(i)->config();
