@@ -185,6 +185,17 @@ Dialog {
                 Layout.columnSpan: 2
                 echoMode: TextInput.Password
             }
+            Label {
+                Layout.fillWidth: true
+                Layout.columnSpan: 2
+                color: Theme.textMuted
+                font.pixelSize: Theme.smallFontSize
+                wrapMode: Text.Wrap
+                text: Client.keychainName.length > 0
+                      ? qsTr("Passwords are kept in %1, not in adIRC.ini.").arg(Client.keychainName)
+                      : qsTr("There is no keychain on this system: passwords are kept in adIRC.ini, which "
+                             + "anyone who can open the file can read.")
+            }
         }
     }
 

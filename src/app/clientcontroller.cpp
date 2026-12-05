@@ -6,14 +6,18 @@
 #include "logsearch.h"
 #include "messagelog.h"
 #include "notifier.h"
+#include "secretstore.h"
+#include "serversecrets.h"
 
 #include <QCoreApplication>
 #include <QDesktopServices>
 #include <QDir>
+#include <QEventLoop>
 #include <QGuiApplication>
 #include <QRegularExpression>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QUuid>
 
 namespace {
 
@@ -85,6 +89,39 @@ QString settingsFile()
     return QDir(dataDirectory()).filePath(QStringLiteral("adIRC.ini"));
 }
 
+// The profile's own id ([profile] id): its entries in the keychain are kept
+// apart from those of other profiles (adIRC --profile)
+QString profileId()
+{
+    QSettings settings(settingsFile(), QSettings::IniFormat);
+    QString id = settings.value(QStringLiteral("profile/id")).toString();
+    if (id.isEmpty()) {
+        id = QUuid::createUuid().toString(QUuid::Id128).left(8);
+        settings.setValue(QStringLiteral("profile/id"), id);
+    }
+    return id;
+}
+
+ServerSecrets::Secrets secretsOf(const ServerConfig &config)
+{
+    return {config.connection.password, config.connection.saslPassword, config.commands};
+}
+
+// `notConnected`: it was to connect at startup, and did not. Not without its
+// passwords: a bouncer, or a network that wants SASL, would turn the
+// connection away, again at each attempt.
+void reportUnreadSecrets(IrcSession *session, const QString &error, bool notConnected)
+{
+    const QString text = notConnected
+                             ? ClientController::tr("The passwords and commands on connect of this server could not be "
+                                                    "read from %1 (%2), so adIRC did not connect to it: enter them "
+                                                    "again in Servers and channels (Ctrl+,), or connect without them.")
+                             : ClientController::tr("The passwords and commands on connect of this server could not be "
+                                                    "read from %1 (%2): enter them again in Servers and channels "
+                                                    "(Ctrl+,).");
+    session->serverLine(text.arg(SecretStore::keychainName(), error), true);
+}
+
 } // namespace
 
 ClientController::ClientController(QObject *parent)
@@ -116,6 +153,32 @@ ClientController::ClientController(QObject *parent)
                                          : t->size() >= 0 ? tr("offers to send you %1 (%2)").arg(t->fileName(), Dcc::formatSize(t->size()))
                                                           : tr("offers to send you %1").arg(t->fileName());
         m_notifier->notifyEvent(b, t->nick(), text, QGuiApplication::applicationState() == Qt::ApplicationActive);
+    });
+
+    // The passwords and commands on connect, in the system's keychain
+    m_secretStore = new SecretStore(QStringLiteral("adIRC"), this);
+    m_secrets = new ServerSecrets(m_secretStore, profileId(), this);
+    connect(m_secrets, &ServerSecrets::changed, this, &ClientController::scheduleSave);
+    connect(m_secrets, &ServerSecrets::loaded, this,
+            [this](const QString &server, const ServerSecrets::Secrets &secrets, const QString &error) {
+                IrcSession *s = sessionForLogKey(server);
+                if (!s)
+                    return;
+                const bool connectNow = m_connectWhenLoaded.remove(server) && s->state() == IrcConnection::Disconnected;
+                if (!error.isEmpty()) {
+                    reportUnreadSecrets(s, error, connectNow);
+                    return;
+                }
+                s->setSecrets(secrets.password, secrets.saslPassword, secrets.commands);
+                if (connectNow)
+                    s->connection()->open();
+            });
+    connect(m_secrets, &ServerSecrets::storeFailed, this, [this](const QString &server, const QString &error) {
+        if (IrcSession *s = sessionForLogKey(server))
+            s->serverLine(tr("The passwords and commands on connect of this server could not be stored in %1 "
+                             "(%2): they are kept in adIRC.ini.")
+                              .arg(SecretStore::keychainName(), error),
+                          true);
     });
 
     loadSettings();
@@ -230,6 +293,7 @@ IrcSession *ClientController::addServer(const QVariantMap &map)
     IrcSession *s = createSession(config);
     if (!s)
         return nullptr;
+    m_secrets->update(config.logKey, secretsOf(config));
     setCurrentBuffer(s->serverBuffer());
     saveSettings();
     return s;
@@ -268,6 +332,7 @@ QVariantMap ClientController::serverConfig(IrcSession *session) const
         {QStringLiteral("commands"), c.commands},
         {QStringLiteral("ignores"), c.ignores},
         {QStringLiteral("autoConnect"), c.autoConnect},
+        {QStringLiteral("secretsError"), m_secrets->readError(c.logKey)},
     };
 }
 
@@ -286,12 +351,13 @@ bool ClientController::updateServer(IrcSession *session, const QVariantMap &map)
     config.connection.autoReconnect = current.connection.autoReconnect;
 
     const bool reconnectNeeded = session->applyConfig(config);
+    m_secrets->update(config.logKey, secretsOf(config));
     updateSearchTarget();
     saveSettings();
     return reconnectNeeded;
 }
 
-IrcSession *ClientController::createSession(const ServerConfig &config)
+IrcSession *ClientController::createSession(const ServerConfig &config, bool connectNow)
 {
     if (config.connection.host.isEmpty() || config.connection.nick.isEmpty())
         return nullptr;
@@ -329,7 +395,7 @@ IrcSession *ClientController::createSession(const ServerConfig &config)
     if (!m_current)
         setCurrentBuffer(s->serverBuffer());
 
-    if (config.autoConnect)
+    if (config.autoConnect && connectNow)
         s->connection()->open();
     emit sessionsChanged();
     return s;
@@ -350,6 +416,8 @@ void ClientController::removeServer(IrcSession *session)
         return;
     const bool wasCurrent = m_current && m_current->session() == session;
     session->connection()->close();
+    m_secrets->remove(session->logKey());
+    m_connectWhenLoaded.remove(session->logKey());
     m_dcc->removeSession(session);
     m_buffers->removeSession(session);
     m_sessions.removeAll(session);
@@ -360,9 +428,17 @@ void ClientController::removeServer(IrcSession *session)
     saveSettings();
 }
 
+bool ClientController::connectWhenRead(IrcSession *session)
+{
+    if (!m_secrets->isReading(session->logKey()))
+        return false;
+    m_connectWhenLoaded.insert(session->logKey());
+    return true;
+}
+
 void ClientController::connectServer(IrcSession *session)
 {
-    if (session)
+    if (session && !connectWhenRead(session))
         session->connection()->open();
 }
 
@@ -374,7 +450,7 @@ void ClientController::disconnectServer(IrcSession *session)
 
 void ClientController::reconnectServer(IrcSession *session)
 {
-    if (session)
+    if (session && !connectWhenRead(session))
         session->connection()->reconnect();
 }
 
@@ -498,8 +574,33 @@ void ClientController::loadSettings()
     }
     settings.endArray();
 
-    for (const QVariantMap &c : configs)
-        createSession(configFromMap(c));
+    for (const QVariantMap &c : configs) {
+        const ServerConfig config = configFromMap(c);
+        // Secrets in the keychain: the server connects once they are read,
+        // and not without them
+        const bool ready = m_secrets->load(config.logKey, secretsOf(config), c.value(QStringLiteral("keychain")).toBool());
+        const QString error = m_secrets->readError(config.logKey);
+        IrcSession *s = createSession(config, ready && error.isEmpty());
+        if (!s)
+            continue;
+        if (!ready && config.autoConnect)
+            m_connectWhenLoaded.insert(config.logKey);
+        if (!error.isEmpty())
+            reportUnreadSecrets(s, error, config.autoConnect);
+    }
+}
+
+QString ClientController::keychainName() const
+{
+    return m_secrets->keychainAvailable() ? SecretStore::keychainName() : QString();
+}
+
+void ClientController::forgetSecrets(IrcSession *session)
+{
+    if (!session || !m_sessions.contains(session))
+        return;
+    m_secrets->forget(session->logKey());
+    session->setSecrets({}, {}, {});
 }
 
 void ClientController::scheduleSave()
@@ -510,8 +611,10 @@ void ClientController::scheduleSave()
 
 void ClientController::saveSettings() const
 {
-    // TODO: store passwords in the system keychain (QtKeychain)
     QSettings settings(settingsFile(), QSettings::IniFormat);
+    // Written anew: nothing is left of the servers removed, nor of the
+    // secrets that went to the keychain
+    settings.remove(QStringLiteral("servers"));
     settings.beginWriteArray(QStringLiteral("servers"), int(m_sessions.size()));
     for (int i = 0; i < m_sessions.size(); ++i) {
         const ServerConfig config = m_sessions.at(i)->config();
@@ -524,11 +627,19 @@ void ClientController::saveSettings() const
         settings.setValue(QStringLiteral("nick"), c.nick);
         settings.setValue(QStringLiteral("user"), c.user);
         settings.setValue(QStringLiteral("realName"), c.realName);
-        settings.setValue(QStringLiteral("password"), c.password);
         settings.setValue(QStringLiteral("saslUser"), c.saslUser);
-        settings.setValue(QStringLiteral("saslPassword"), c.saslPassword);
+        if (m_secrets->inKeychain(config.logKey)) {
+            settings.setValue(QStringLiteral("keychain"), true);
+        } else {
+            // No keychain, or it refused them: in plain text, as before
+            if (!c.password.isEmpty())
+                settings.setValue(QStringLiteral("password"), c.password);
+            if (!c.saslPassword.isEmpty())
+                settings.setValue(QStringLiteral("saslPassword"), c.saslPassword);
+            if (!config.commands.isEmpty())
+                settings.setValue(QStringLiteral("commands"), config.commands.join(u'\n'));
+        }
         settings.setValue(QStringLiteral("channels"), c.autojoin.join(u','));
-        settings.setValue(QStringLiteral("commands"), config.commands.join(u'\n'));
         settings.setValue(QStringLiteral("ignores"), config.ignores.join(u'\n'));
         settings.setValue(QStringLiteral("logKey"), config.logKey);
         settings.setValue(QStringLiteral("autoConnect"), config.autoConnect);
@@ -543,6 +654,14 @@ void ClientController::shutdown()
         return;
     m_shutdown = true;
     m_saveTimer.stop();
+    // What the keychain still has to do (a password just changed), for a
+    // few seconds at most: it may be waiting for the user
+    if (m_secretStore->pending() > 0) {
+        QEventLoop loop;
+        connect(m_secretStore, &SecretStore::idle, &loop, &QEventLoop::quit);
+        QTimer::singleShot(3000, &loop, &QEventLoop::quit);
+        loop.exec();
+    }
     saveSettings();
     for (IrcSession *s : std::as_const(m_sessions))
         s->connection()->close(QStringLiteral("adIRC"));

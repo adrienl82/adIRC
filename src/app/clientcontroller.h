@@ -6,6 +6,7 @@
 
 #include <QObject>
 #include <QPointer>
+#include <QSet>
 #include <QTimer>
 #include <QUrl>
 #include <QVariantMap>
@@ -16,6 +17,8 @@ class IrcSession;
 class LogSearch;
 class MessageLog;
 class Notifier;
+class SecretStore;
+class ServerSecrets;
 struct ServerConfig;
 Q_MOC_INCLUDE("dccmanager.h")
 Q_MOC_INCLUDE("ircsession.h")
@@ -38,6 +41,10 @@ class ClientController : public QObject
     Q_PROPERTY(Notifier *notifier READ notifier CONSTANT)
     // Files and direct chats (DCC), and their settings
     Q_PROPERTY(DccManager *dcc READ dcc CONSTANT)
+    // Where the passwords and commands on connect are kept: the system's
+    // keychain ("Windows Credential Manager"...), or "" when there is none
+    // (they stay in adIRC.ini)
+    Q_PROPERTY(QString keychainName READ keychainName CONSTANT)
     Q_PROPERTY(QString logPath READ logPath CONSTANT)
     // Whether the conversations are to be logged ([logging] enabled):
     // applied the next time adIRC starts; logPath tells whether they are now
@@ -63,6 +70,7 @@ public:
     LogSearch *logSearch() const { return m_logSearch; }
     Notifier *notifier() const { return m_notifier; }
     DccManager *dcc() const { return m_dcc; }
+    QString keychainName() const;
     QString logPath() const;
     bool loggingEnabled() const;
     void setLoggingEnabled(bool enabled);
@@ -75,13 +83,17 @@ public:
     bool quitting() const { return m_quitting; }
 
     // Server configuration, as maps: name, host, port, tls, nick, user, realName,
-    // password, saslUser, saslPassword, channels, commands, ignores, autoConnect
+    // password, saslUser, saslPassword, channels, commands, ignores, autoConnect;
+    // serverConfig() adds secretsError: why the passwords and commands could
+    // not be read from the keychain
     Q_INVOKABLE IrcSession *addServer(const QVariantMap &config);
     Q_INVOKABLE QVariantMap defaults() const;
     Q_INVOKABLE QVariantMap serverConfig(IrcSession *session) const;
     // Returns true when a reconnection is needed to apply the changes
     Q_INVOKABLE bool updateServer(IrcSession *session, const QVariantMap &config);
     Q_INVOKABLE void removeServer(IrcSession *session);
+    // Gives up the passwords and commands that could not be read
+    Q_INVOKABLE void forgetSecrets(IrcSession *session);
     Q_INVOKABLE void connectServer(IrcSession *session);
     Q_INVOKABLE void disconnectServer(IrcSession *session);
     Q_INVOKABLE void reconnectServer(IrcSession *session);
@@ -110,7 +122,11 @@ protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
-    IrcSession *createSession(const ServerConfig &config);
+    // connectNow: as the configuration says (autoConnect), or not yet
+    IrcSession *createSession(const ServerConfig &config, bool connectNow = true);
+    // The passwords of the server are still being read: it connects once
+    // they are. False when they are not.
+    bool connectWhenRead(IrcSession *session);
     IrcSession *sessionForLogKey(const QString &key) const;
     void updateSearchTarget();
     void loadSettings();
@@ -123,6 +139,10 @@ private:
     LogSearch *m_logSearch = nullptr;
     Notifier *m_notifier = nullptr;
     DccManager *m_dcc = nullptr;
+    SecretStore *m_secretStore = nullptr;
+    ServerSecrets *m_secrets = nullptr;
+    // Servers to connect once their secrets are read from the keychain
+    QSet<QString> m_connectWhenLoaded;
     QList<IrcSession *> m_sessions;
     QPointer<Buffer> m_current;
     QTimer m_saveTimer;

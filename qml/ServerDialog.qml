@@ -12,6 +12,9 @@ Dialog {
     // The settings as loaded, to detect changes
     property var original: ({})
     property bool reconnectSuggested: false
+    // Why the passwords and commands on connect could not be read from the
+    // keychain ("" when they could)
+    property string secretsError: ""
 
     readonly property bool valid: hostField.text.trim().length > 0 && nickField.text.trim().length > 0
     readonly property bool dirty: session !== null && JSON.stringify(values()) !== JSON.stringify(original)
@@ -72,7 +75,8 @@ Dialog {
         commandsArea.text = c.commands ? Array.from(c.commands).join("\n") : ""
         ignoresArea.text = c.ignores ? Array.from(c.ignores).join("\n") : ""
         autoConnectSwitch.checked = c.autoConnect !== false
-        authToggle.checked = !!(c.password || c.saslUser || c.saslPassword)
+        secretsError = c.secretsError || ""
+        authToggle.checked = !!(c.password || c.saslUser || c.saslPassword || secretsError)
         original = values()
     }
 
@@ -248,6 +252,43 @@ Dialog {
                 width: formScroll.availableWidth - 40
                 spacing: 12
 
+                // The passwords and commands could not be read from the keychain
+                Rectangle {
+                    visible: dialog.secretsError.length > 0
+                    Layout.fillWidth: true
+                    implicitHeight: secretsNotice.implicitHeight + 20
+                    radius: 8
+                    color: Theme.surface
+                    border.color: Theme.error
+
+                    RowLayout {
+                        id: secretsNotice
+
+                        anchors.fill: parent
+                        anchors.margins: 10
+                        spacing: 10
+
+                        Label {
+                            Layout.fillWidth: true
+                            wrapMode: Text.Wrap
+                            textFormat: Text.PlainText
+                            color: Theme.error
+                            text: qsTr("The passwords and commands on connect of this server could not be read "
+                                       + "from %1 (%2). Enter them again, or forget them.")
+                                  .arg(Client.keychainName.length > 0 ? Client.keychainName : qsTr("the keychain"))
+                                  .arg(dialog.secretsError)
+                        }
+                        AppButton {
+                            compact: true
+                            text: qsTr("Forget them")
+                            onClicked: {
+                                Client.forgetSecrets(dialog.session)
+                                dialog.secretsError = ""
+                            }
+                        }
+                    }
+                }
+
                 GridLayout {
                     Layout.fillWidth: true
                     columns: 2
@@ -383,7 +424,11 @@ Dialog {
                     }
                     Hint {
                         Layout.columnSpan: 2
-                        text: qsTr("Passwords are stored unencrypted in the settings for now.")
+                        text: Client.keychainName.length > 0
+                              ? qsTr("Passwords and commands on connect are kept in %1, not in adIRC.ini.")
+                                .arg(Client.keychainName)
+                              : qsTr("There is no keychain on this system: passwords and commands on connect "
+                                     + "are kept in adIRC.ini, which anyone who can open the file can read.")
                     }
                 }
 

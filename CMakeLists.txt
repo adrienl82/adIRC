@@ -46,6 +46,43 @@ target_include_directories(adirc_core PUBLIC src/core)
 target_link_libraries(adirc_core PUBLIC Qt6::Core Qt6::Network PRIVATE Qt6::Sql)
 
 # ---------------------------------------------------------------------------
+# QtKeychain (BSD-3-Clause): the passwords in the system's keychain, that is
+# Windows Credential Manager, the macOS Keychain, or the Secret Service and
+# KWallet on Linux. Downloaded at configure time (FETCHCONTENT_SOURCE_DIR_QTKEYCHAIN
+# points to a copy instead), built as a static library, not installed.
+# ---------------------------------------------------------------------------
+include(FetchContent)
+FetchContent_Declare(qtkeychain
+    URL https://github.com/frankosterfeld/qtkeychain/archive/refs/tags/0.18.0.tar.gz
+    URL_HASH SHA256=837af59f2b950760a73eff81ccae817f7d3051183b447438dc610bb984a41691
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+    # Only downloaded: added below, without its install rules
+    SOURCE_SUBDIR none)
+FetchContent_MakeAvailable(qtkeychain)
+
+function(adirc_add_qtkeychain)
+    set(BUILD_SHARED_LIBS OFF)
+    set(BUILD_TRANSLATIONS OFF)
+    set(BUILD_TESTING OFF)
+    set(BUILD_TEST_APPLICATION OFF)
+    set(BUILD_QTQUICK_DEMO OFF)
+    if(UNIX AND NOT APPLE)
+        # libsecret: GNOME Keyring and the other Secret Services. KWallet is
+        # reached through D-Bus without it.
+        find_package(PkgConfig QUIET)
+        if(PkgConfig_FOUND)
+            pkg_check_modules(ADIRC_LIBSECRET QUIET libsecret-1>=0.18.0)
+        endif()
+        if(NOT ADIRC_LIBSECRET_FOUND)
+            message(WARNING "libsecret-1 not found (libsecret-1-dev): the passwords can only go to KWallet")
+            set(LIBSECRET_SUPPORT OFF)
+        endif()
+    endif()
+    add_subdirectory(${qtkeychain_SOURCE_DIR} ${qtkeychain_BINARY_DIR} EXCLUDE_FROM_ALL)
+endfunction()
+adirc_add_qtkeychain()
+
+# ---------------------------------------------------------------------------
 # Application
 # ---------------------------------------------------------------------------
 qt_add_executable(adirc
@@ -108,6 +145,8 @@ qt_add_qml_module(adirc
         src/app/channellistfilter.h  src/app/channellistfilter.cpp
         src/app/dcctransfer.h        src/app/dcctransfer.cpp
         src/app/dccmanager.h         src/app/dccmanager.cpp
+        src/app/secretstore.h        src/app/secretstore.cpp
+        src/app/serversecrets.h      src/app/serversecrets.cpp
 )
 
 # The icon at the sizes the window, the taskbar and the system tray use
@@ -130,6 +169,7 @@ target_include_directories(adirc PRIVATE src/app)
 target_compile_definitions(adirc PRIVATE ADIRC_VERSION="${PROJECT_VERSION}")
 target_link_libraries(adirc PRIVATE
     adirc_core
+    qt6keychain
     Qt6::Gui
     Qt6::Qml
     Qt6::Quick
@@ -164,6 +204,17 @@ install(TARGETS adirc
     BUNDLE DESTINATION .
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
+
+# The licenses, adIRC's and those of what the packages embed: QtKeychain's
+# notice goes with its binaries
+if(APPLE)
+    set(ADIRC_LICENSE_DIR adIRC.app/Contents/Resources/licenses)
+elseif(WIN32)
+    set(ADIRC_LICENSE_DIR licenses)
+else()
+    set(ADIRC_LICENSE_DIR ${CMAKE_INSTALL_DATADIR}/licenses/adirc)
+endif()
+install(FILES LICENSE packaging/licenses/QtKeychain.txt DESTINATION ${ADIRC_LICENSE_DIR})
 
 if(WIN32 OR APPLE)
     # Copies Qt libraries, plugins and QML modules next to the app (windeployqt / macdeployqt)

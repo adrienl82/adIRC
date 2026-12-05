@@ -290,6 +290,23 @@ bool IrcSession::applyConfig(const ServerConfig &config)
     return reconnectNeeded && m_conn->state() != IrcConnection::Disconnected;
 }
 
+void IrcSession::setSecrets(const QString &password, const QString &saslPassword, const QStringList &commands)
+{
+    IrcConnection::Settings s = m_conn->settings();
+    s.password = password;
+    s.saslPassword = saslPassword;
+    m_conn->setSettings(s);
+    m_commands = commands;
+}
+
+void IrcSession::serverLine(const QString &text, bool isError)
+{
+    if (isError)
+        error(m_server, text);
+    else
+        info(m_server, text);
+}
+
 QString IrcSession::logName(const Buffer *buffer)
 {
     return buffer->type() == Buffer::Server ? serverLogName() : buffer->name();

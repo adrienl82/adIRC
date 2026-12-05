@@ -29,7 +29,7 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 - Deux dispositions, au choix dans le menu *View* :
   - **liste à gauche** : arbre repliable par serveur (chevron ou double-clic) ; les serveurs ont leur propre fond, et un serveur replié affiche le total des non-lus et mentions de ses canaux ;
   - **onglets en bas**, groupés par serveur.
-- Dialogue *Servers and channels* (**Ctrl+,**, ou menu *adIRC*) : nom, adresse, port, TLS, connexion au démarrage, pseudo, canaux, **commandes à la connexion** (ex. `msg NickServ IDENTIFY …`, envoyées avant de rejoindre les canaux, ni affichées ni enregistrées), SASL, mot de passe serveur. Les changements s'appliquent tout de suite : canaux rejoints ou quittés, reconnexion proposée si l'adresse ou l'identité change.
+- Dialogue *Servers and channels* (**Ctrl+,**, ou menu *adIRC*) : nom, adresse, port, TLS, connexion au démarrage, pseudo, canaux, **commandes à la connexion** (ex. `msg NickServ IDENTIFY …`, envoyées avant de rejoindre les canaux, ni affichées ni enregistrées), SASL, mot de passe serveur, gardés dans le trousseau du système (voir [Mots de passe](#mots-de-passe)). Les changements s'appliquent tout de suite : canaux rejoints ou quittés, reconnexion proposée si l'adresse ou l'identité change.
 - La liste des canaux se tient à jour : rejoindre ou quitter un canal l'ajoute ou le retire des canaux rejoints à la connexion.
 - **Canaux du réseau** (*Server › Channel list…*, **Ctrl+L**, `/list` ou clic droit sur un serveur) : tous les canaux, avec leur nombre de membres et leur sujet, triés par membres ou par nom (clic sur le titre de la colonne). On cherche dans les noms et les sujets (tous les mots tapés), avec un minimum de membres ; double-clic ou **Entrée** pour rejoindre, et les canaux où l'on est déjà sont cochés. La liste arrive au fur et à mesure, même avec des dizaines de milliers de canaux, puis reste en mémoire : *Refresh* la redemande, et si le serveur refuse (trop tôt après la précédente), la liste affichée reste. `/list` accepte les filtres du serveur (`/list >100`, `/list #linux*`).
 - Compteurs de non-lus et mentions, liste des membres triée par rang, séparateurs de jour
@@ -98,11 +98,20 @@ Le dossier est affiché dans *Help › About adIRC* et dans *Preferences › Log
 
 **Un adIRC par profil** : relancer adIRC (raccourci, menu Démarrer) ramène la fenêtre de celui qui tourne déjà, même s'il est dans la zone de notification, au lieu de se connecter une deuxième fois. Pendant qu'il tourne, le profil contient un fichier `adIRC.lock`. Deux profils différents (`--profile`) peuvent tourner en même temps.
 
-> Les mots de passe (serveur, SASL, commandes à la connexion) sont pour l'instant stockés en clair dans `adIRC.ini`.
+### Mots de passe
+
+Les mots de passe des serveurs (serveur, SASL) et les commandes à la connexion, qui contiennent souvent un `IDENTIFY`, sont rangés dans le trousseau du système : le Gestionnaire d'identification sous Windows, le Trousseau sous macOS, le Secret Service (GNOME Keyring, KeePassXC…) ou KWallet sous Linux. `adIRC.ini` indique seulement qu'ils y sont (`keychain=true`). Ceux qu'une version précédente d'adIRC avait laissés en clair dans `adIRC.ini` passent dans le trousseau au lancement suivant.
+
+- **Sans trousseau**, ils restent en clair dans `adIRC.ini`, comme avant, ce que signale le dialogue *Servers and channels* ; si le trousseau les refuse, ils y restent aussi, et la console du serveur le dit.
+- **Chaque profil a son identifiant** (`[profile]` `id=` dans `adIRC.ini`), qui préfixe ses entrées dans le trousseau : deux profils (`--profile`) ne mélangent pas leurs mots de passe.
+- **Introuvables** (profil copié sur un autre ordinateur, entrée effacée, accès au trousseau refusé) : adIRC ne se connecte pas à ce serveur sans eux, ce qu'un bouncer ou un réseau qui exige SASL refuserait de toute façon, et le dit dans sa console. Le dialogue *Servers and channels* permet de les saisir à nouveau ou de les oublier ; *Connect* se connecte sans eux.
+- Retirer un serveur efface aussi son entrée du trousseau.
 
 ## Compiler
 
 Prérequis : **Qt 6.5+** (testé avec 6.8 LTS), **CMake 3.21+**, un compilateur C++20 (MSVC 2022, Clang, GCC 11+), Ninja recommandé.
+
+Le trousseau passe par [QtKeychain](https://github.com/frankosterfeld/qtkeychain) 0.18.0, que CMake télécharge à la configuration et compile avec adIRC ; sans accès réseau, `-DFETCHCONTENT_SOURCE_DIR_QTKEYCHAIN=<dossier>` désigne une copie de ses sources. Sous Linux, il faut aussi `libsecret-1-dev` (Debian, Ubuntu ; `libsecret-devel` ailleurs) : sans elle, les mots de passe ne peuvent aller que dans KWallet.
 
 ```bash
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=/chemin/vers/Qt/6.8.3/<kit>
@@ -155,6 +164,8 @@ src/app/    Modèles exposés au QML
   dcctransfer     Un fichier ou un chat direct : connexion, accusés de réception, reprise
   dccmanager      Les transferts : offres, réponses, dossier, réglages [dcc]
   singleinstance  Un adIRC par profil : le relancer ramène sa fenêtre
+  secretstore     Le trousseau du système (QtKeychain) : lire, écrire, effacer une entrée
+  serversecrets   Mots de passe et commandes à la connexion : trousseau, à défaut adIRC.ini
   clientcontroller  Singleton « Client » côté QML, persistance
 qml/        Interface (Qt Quick Controls, style Basic personnalisé)
 tests/      Tests unitaires (Qt Test)
@@ -167,7 +178,7 @@ tests/      Tests unitaires (Qt Test)
 - [x] Menus, dialogue serveurs et canaux, liste à gauche ou onglets en bas
 - [x] Notifications système, son et clignotement de la barre des tâches
 - [ ] Nombre de mentions en badge sur l'icône de la barre des tâches
-- [ ] Mots de passe dans le trousseau système (QtKeychain) — ils sont actuellement stockés en clair dans les réglages
+- [x] Mots de passe dans le trousseau système (QtKeychain)
 - [ ] `chathistory` / support des bouncers (soju, ZNC), sans doublons quand l'historique est rejoué
 - [ ] Import de la configuration HexChat / mIRC
 - [ ] Aperçu des liens et images
@@ -186,4 +197,6 @@ adIRC est un logiciel libre : vous pouvez le redistribuer et le modifier selon l
 (à votre choix) toute version ultérieure (`GPL-3.0-or-later`).
 
 Les paquets distribués embarquent les bibliothèques Qt, sous licence LGPL-3.0 ; leur code source
-est disponible sur <https://download.qt.io/>.
+est disponible sur <https://download.qt.io/>. Ils embarquent aussi
+[QtKeychain](https://github.com/frankosterfeld/qtkeychain), sous licence BSD-3-Clause, dont la
+notice est installée avec celle d'adIRC (dossier `licenses`).

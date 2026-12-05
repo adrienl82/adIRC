@@ -106,6 +106,11 @@ public:
     ServerConfig config() const;
     // Returns true when the connection settings changed and need a reconnection
     bool applyConfig(const ServerConfig &config);
+    // The secrets of the server (passwords, commands on connect), once read
+    // from the keychain
+    void setSecrets(const QString &password, const QString &saslPassword, const QStringList &commands);
+    // A line in the server's console
+    void serverLine(const QString &text, bool isError = false);
 
     // Name of a buffer in the log database
     static QString logName(const Buffer *buffer);

@@ -51,6 +51,14 @@ target_include_directories(tst_singleinstance PRIVATE ${CMAKE_SOURCE_DIR}/src/ap
 target_link_libraries(tst_singleinstance PRIVATE Qt6::Network Qt6::Test)
 add_test(NAME tst_singleinstance COMMAND tst_singleinstance)
 
+# The passwords of the servers: where they go, and when they move
+qt_add_executable(tst_secrets tst_secrets.cpp
+    ${CMAKE_SOURCE_DIR}/src/app/secretstore.h ${CMAKE_SOURCE_DIR}/src/app/secretstore.cpp
+    ${CMAKE_SOURCE_DIR}/src/app/serversecrets.h ${CMAKE_SOURCE_DIR}/src/app/serversecrets.cpp)
+target_include_directories(tst_secrets PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
+target_link_libraries(tst_secrets PRIVATE qt6keychain Qt6::Test)
+add_test(NAME tst_secrets COMMAND tst_secrets)
+
 # When to alert the user
 qt_add_executable(tst_notifier tst_notifier.cpp
     ${CMAKE_SOURCE_DIR}/src/app/notifier.h ${CMAKE_SOURCE_DIR}/src/app/notifier.cpp)
