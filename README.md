@@ -82,13 +82,13 @@ cmake --install build --prefix dist
 
 ## Intégration continue
 
-Deux workflows, pour économiser les minutes de CI (sur un dépôt privé, une minute macOS en compte 10 et une minute Windows 2) :
+Pour économiser les minutes de CI (sur un dépôt privé, une minute macOS en compte 10 et une minute Windows 2), **rien n'est compilé sur GitHub à chaque push** : on compile et on teste en local (`run.bat`, `ctest`).
 
-- [`ci.yml`](.github/workflows/ci.yml) : à chaque push sur `main` qui touche au code, compilation et tests **sous Linux seulement**.
-- [`build.yml`](.github/workflows/build.yml) : compilation, tests et paquets sur les trois plateformes, **seulement pour un tag `v*`** ou lancé à la main (*Actions › Build › Run workflow*). Il produit :
-  - **Windows** : `adIRC-windows-x64.zip`
-  - **macOS** : `adIRC-macos-universal.dmg` (Apple Silicon + Intel, signature ad-hoc)
-  - **Linux** : `adIRC-linux-x86_64.AppImage`
+Le workflow [`build.yml`](.github/workflows/build.yml) compile, teste et produit les paquets des trois plateformes **seulement pour un tag `v*`** (une release) ou lancé à la main (*Actions › Build › Run workflow*) :
+
+- **Windows** : `adIRC-windows-x64.zip`
+- **macOS** : `adIRC-macos-universal.dmg` (Apple Silicon + Intel, signature ad-hoc)
+- **Linux** : `adIRC-linux-x86_64.AppImage`
 
 Pousser un tag `v*` (ex. `git tag v0.1.0 && git push --tags`) crée une release GitHub avec ces trois fichiers.
 

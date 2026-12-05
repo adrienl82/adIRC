@@ -1,7 +1,7 @@
-# Packages for Windows, macOS and Linux. It costs many CI minutes (macOS
-# counts 10x, Windows 2x), so it only runs for a v* tag, which also publishes
-# a release, or when started by hand (Actions > Build > Run workflow).
-# Every push is checked by the cheaper ci.yml (Linux only).
+# The only workflow: packages for Windows, macOS and Linux. CI minutes are
+# scarce (macOS counts 10x, Windows 2x), so nothing runs on a push: only for
+# a v* tag, which also publishes a release, or when started by hand
+# (Actions > Build > Run workflow). Build and test locally before pushing.
 name: Build
 
 on:
