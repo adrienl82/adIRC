@@ -1,0 +1,45 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "logstore.h"
+
+#include <QObject>
+
+class QThread;
+class LogWorker;
+
+// Asynchronous front-end of the log database: every SQLite access happens
+// in a worker thread. Lines are written in batches; each request returns an
+// id that comes back with its result signal.
+class MessageLog : public QObject
+{
+    Q_OBJECT
+
+public:
+    explicit MessageLog(const QString &path, QObject *parent = nullptr);
+    ~MessageLog() override;
+
+    QString path() const { return m_path; }
+    bool isReady() const { return m_ready; }
+    bool hasFullTextSearch() const { return m_fullText; }
+
+    void append(const LogEntry &entry);
+
+    int requestRecent(const QString &network, const QString &buffer, int limit);
+    int requestSearch(const LogSearchQuery &query);
+    int requestAround(qint64 id, int before, int after);
+
+signals:
+    void readyChanged();
+    void recentLoaded(int requestId, const QList<LogEntry> &entries);
+    void searchFinished(int requestId, const QList<LogHit> &hits);
+    void aroundLoaded(int requestId, const QList<LogEntry> &entries);
+
+private:
+    QString m_path;
+    QThread *m_thread;
+    LogWorker *m_worker;
+    int m_lastRequest = 0;
+    bool m_ready = false;
+    bool m_fullText = false;
+};

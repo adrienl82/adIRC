@@ -1,5 +1,7 @@
 @echo off
 rem Builds adIRC (incrementally) and launches the local Windows build.
+rem Arguments are passed on, e.g. a separate test profile:
+rem     run.bat --profile D:\adirc-test
 rem Qt location can be overridden before running, e.g.:
 rem     set QT_DIR=D:\Qt\6.8.3\msvc2022_64
 setlocal
@@ -27,7 +29,7 @@ if not exist "build\build.ninja" (
 cmake --build build || goto :fail
 
 set "PATH=%QT_DIR%\bin;%PATH%"
-start "" "build\adIRC.exe"
+start "" "build\adIRC.exe" %*
 exit /b 0
 
 :fail

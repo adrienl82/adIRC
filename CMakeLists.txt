@@ -9,7 +9,7 @@ project(adIRC
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Core Network Gui Qml Quick QuickControls2)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Core Network Sql Gui Qml Quick QuickControls2)
 qt_standard_project_setup(REQUIRES 6.5)
 if(QT_KNOWN_POLICY_QTP0004)
     qt_policy(SET QTP0004 NEW) # qmldir for QML files in subdirectories
@@ -37,9 +37,10 @@ add_library(adirc_core STATIC
     src/core/ircmessage.h        src/core/ircmessage.cpp
     src/core/ircconnection.h     src/core/ircconnection.cpp
     src/core/ircformatter.h      src/core/ircformatter.cpp
+    src/core/logstore.h          src/core/logstore.cpp
 )
 target_include_directories(adirc_core PUBLIC src/core)
-target_link_libraries(adirc_core PUBLIC Qt6::Core Qt6::Network)
+target_link_libraries(adirc_core PUBLIC Qt6::Core Qt6::Network PRIVATE Qt6::Sql)
 
 # ---------------------------------------------------------------------------
 # Application
@@ -54,14 +55,27 @@ qt_add_qml_module(adirc
     QML_FILES
         qml/Main.qml
         qml/Theme.qml
-        qml/AppTextField.qml
+        qml/AppAction.qml
         qml/AppButton.qml
+        qml/AppMenu.qml
+        qml/AppMenuBar.qml
+        qml/AppMenuItem.qml
+        qml/AppMenuSeparator.qml
+        qml/AppSwitch.qml
+        qml/AppTextArea.qml
+        qml/AppTextField.qml
         qml/Sidebar.qml
+        qml/BufferTabs.qml
+        qml/BufferMenu.qml
         qml/TopicBar.qml
         qml/MessageView.qml
         qml/InputBar.qml
         qml/NickList.qml
+        qml/SearchPanel.qml
         qml/ConnectDialog.qml
+        qml/ServerDialog.qml
+        qml/ConfirmDialog.qml
+        qml/AboutDialog.qml
         qml/QuickSwitcher.qml
     SOURCES
         src/app/nickcolor.h
@@ -70,6 +84,8 @@ qt_add_qml_module(adirc
         src/app/buffer.h             src/app/buffer.cpp
         src/app/ircsession.h         src/app/ircsession.cpp
         src/app/bufferlistmodel.h    src/app/bufferlistmodel.cpp
+        src/app/messagelog.h         src/app/messagelog.cpp
+        src/app/logsearch.h          src/app/logsearch.cpp
         src/app/clientcontroller.h   src/app/clientcontroller.cpp
 )
 

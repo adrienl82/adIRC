@@ -48,10 +48,24 @@ QHash<int, QByteArray> MessageModel::roleNames() const
     };
 }
 
+MessageLine MessageModel::separator(const QDateTime &time)
+{
+    MessageLine l;
+    l.time = time;
+    l.kind = Separator;
+    l.persist = false;
+    return l;
+}
+
+void MessageModel::prepare(MessageLine &line)
+{
+    if (line.html.isEmpty() && line.kind != Separator)
+        line.html = IrcFormatter::toHtml(line.text);
+}
+
 void MessageModel::append(MessageLine line)
 {
-    if (line.html.isEmpty())
-        line.html = IrcFormatter::toHtml(line.text);
+    prepare(line);
 
     // Trim the scrollback in chunks to keep removals rare
     if (m_lines.size() >= m_maxLines) {
@@ -61,9 +75,45 @@ void MessageModel::append(MessageLine line)
         endRemoveRows();
     }
 
+    const bool newDay = line.kind != Separator
+                        && (m_lines.isEmpty() || m_lines.last().time.date() != line.time.date());
     const int row = int(m_lines.size());
-    beginInsertRows({}, row, row);
+    beginInsertRows({}, row, newDay ? row + 1 : row);
+    if (newDay)
+        m_lines.append(separator(line.time));
     m_lines.append(std::move(line));
+    endInsertRows();
+    emit countChanged();
+}
+
+void MessageModel::prependHistory(QList<MessageLine> lines)
+{
+    QList<MessageLine> block;
+    block.reserve(lines.size() + 8);
+    QDate day;
+    for (MessageLine &l : lines) {
+        if (l.kind == Separator)
+            continue;
+        if (l.time.date() != day) {
+            day = l.time.date();
+            block.append(separator(l.time));
+        }
+        prepare(l);
+        block.append(std::move(l));
+    }
+    if (block.isEmpty())
+        return;
+
+    // The live lines already start with a separator: drop it when it is the same day
+    if (!m_lines.isEmpty() && m_lines.first().kind == Separator && m_lines.first().time.date() == day) {
+        beginRemoveRows({}, 0, 0);
+        m_lines.removeFirst();
+        endRemoveRows();
+    }
+
+    beginInsertRows({}, 0, int(block.size()) - 1);
+    block.append(std::move(m_lines));
+    m_lines = std::move(block);
     endInsertRows();
     emit countChanged();
 }

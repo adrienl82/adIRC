@@ -1,14 +1,29 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ircsession.h"
 
+#include "messagelog.h"
+
 #include <QCoreApplication>
 #include <QSysInfo>
+
+#include <algorithm>
 
 namespace {
 
 bool sameName(const QString &a, const QString &b)
 {
     return a.compare(b, Qt::CaseInsensitive) == 0;
+}
+
+// Messages to services that carry a password are not written to the logs
+bool isSensitive(const QString &text)
+{
+    static const QStringList verbs = {
+        QStringLiteral("IDENTIFY"), QStringLiteral("LOGIN"),   QStringLiteral("AUTH"),
+        QStringLiteral("REGISTER"), QStringLiteral("GHOST"),   QStringLiteral("RECOVER"),
+        QStringLiteral("REGAIN"),   QStringLiteral("RELEASE"), QStringLiteral("SETPASS"),
+    };
+    return verbs.contains(text.section(u' ', 0, 0, QString::SectionSkipEmpty), Qt::CaseInsensitive);
 }
 
 int utf8Width(QChar c)
@@ -58,13 +73,18 @@ const QChar kCtcp(0x01);
 
 } // namespace
 
-IrcSession::IrcSession(const IrcConnection::Settings &settings, QObject *parent)
+IrcSession::IrcSession(const ServerConfig &config, MessageLog *log, QObject *parent)
     : QObject(parent)
     , m_conn(new IrcConnection(this))
-    , m_server(new Buffer(settings.host, Buffer::Server, this, this))
-    , m_name(settings.host)
+    , m_server(new Buffer(config.name.isEmpty() ? config.connection.host : config.name, Buffer::Server, this, this))
+    , m_log(log)
+    , m_logKey(config.logKey.isEmpty() ? config.connection.host.toLower() : config.logKey)
+    , m_customName(config.name)
+    , m_commands(config.commands)
+    , m_autoConnect(config.autoConnect)
+    , m_collapsed(config.collapsed)
 {
-    m_conn->setSettings(settings);
+    m_conn->setSettings(config.connection);
 
     connect(m_conn, &IrcConnection::messageReceived, this, &IrcSession::handleMessage);
     connect(m_conn, &IrcConnection::stateChanged, this, &IrcSession::onStateChanged);
@@ -76,6 +96,57 @@ IrcSession::IrcSession(const IrcConnection::Settings &settings, QObject *parent)
     connect(m_conn, &IrcConnection::statusMessage, this, [this](const QString &text, bool isError) {
         m_server->addMessage(line(isError ? MessageModel::Error : MessageModel::Info, text));
     });
+    if (m_log)
+        connect(m_log, &MessageLog::recentLoaded, this, &IrcSession::onHistoryLoaded);
+
+    watchBuffer(m_server);
+    requestHistory(m_server);
+
+    // The channels are listed (with their history) before the connection
+    for (const QString &channel : config.connection.autojoin) {
+        if (!findBuffer(channel)) {
+            m_buffers.append(createBuffer(channel, Buffer::Channel));
+            m_autojoin << channel;
+        }
+    }
+}
+
+QString IrcSession::name() const
+{
+    if (!m_customName.isEmpty())
+        return m_customName;
+    return m_networkName.isEmpty() ? host() : m_networkName;
+}
+
+void IrcSession::updateName()
+{
+    if (m_server->name() == name())
+        return;
+    m_server->setName(name());
+    emit nameChanged();
+}
+
+void IrcSession::setCollapsed(bool collapsed)
+{
+    if (m_collapsed == collapsed)
+        return;
+    m_collapsed = collapsed;
+    emit collapsedChanged();
+}
+
+int IrcSession::unreadCount() const
+{
+    int count = m_server->unreadCount();
+    for (const Buffer *b : m_buffers)
+        count += b->unreadCount();
+    return count;
+}
+
+bool IrcSession::hasMention() const
+{
+    if (m_server->mention())
+        return true;
+    return std::any_of(m_buffers.cbegin(), m_buffers.cend(), [](const Buffer *b) { return b->mention(); });
 }
 
 Buffer *IrcSession::findBuffer(const QString &name) const
@@ -91,25 +162,43 @@ Buffer *IrcSession::ensureBuffer(const QString &name, Buffer::Type type)
 {
     if (Buffer *b = findBuffer(name))
         return b;
+    Buffer *b = createBuffer(name, type);
+    m_buffers.append(b);
+    emit buffersChanged();
+    return b;
+}
+
+Buffer *IrcSession::createBuffer(const QString &name, Buffer::Type type)
+{
     auto *b = new Buffer(name, type, this, this);
     b->users()->setPrefixOrder(m_prefixSymbols);
     if (type == Buffer::Query)
         b->setActive(true);
-    m_buffers.append(b);
-    emit buffersChanged();
+    watchBuffer(b);
+    // Before any line is added: the history then never contains the new lines
+    requestHistory(b);
     return b;
+}
+
+void IrcSession::watchBuffer(Buffer *buffer)
+{
+    connect(buffer, &Buffer::messageAdded, this, [this, buffer](const MessageLine &l) { logLine(buffer, l); });
+    connect(buffer, &Buffer::unreadChanged, this, &IrcSession::unreadChanged);
 }
 
 void IrcSession::closeBuffer(Buffer *buffer)
 {
     if (!buffer || buffer == m_server || !m_buffers.contains(buffer))
         return;
-    if (buffer->type() == Buffer::Channel && buffer->isActive() && isConnected())
-        m_conn->send(IrcMessage::make(QStringLiteral("PART"), {buffer->name()}));
+    if (buffer->type() == Buffer::Channel) {
+        if (buffer->isActive() && isConnected())
+            m_conn->send(IrcMessage::make(QStringLiteral("PART"), {buffer->name()}));
+        removeAutojoin(buffer->name());
+    }
     emit bufferAboutToBeRemoved(buffer);
     m_buffers.removeAll(buffer);
-    m_rejoin.removeIf([buffer](const QString &c) { return sameName(c, buffer->name()); });
     emit buffersChanged();
+    emit unreadChanged();
     buffer->deleteLater();
 }
 
@@ -118,16 +207,139 @@ bool IrcSession::isChannel(const QString &name) const
     return !name.isEmpty() && m_chanTypes.contains(name.at(0));
 }
 
-QStringList IrcSession::channelsToRestore() const
+void IrcSession::addAutojoin(const QString &channel)
 {
-    QStringList out;
-    for (Buffer *b : m_buffers) {
-        if (b->type() == Buffer::Channel && (b->isActive() || m_rejoin.contains(b->name())))
-            out << b->name();
+    if (m_autojoin.contains(channel, Qt::CaseInsensitive))
+        return;
+    m_autojoin << channel;
+    emit channelsChanged();
+}
+
+void IrcSession::removeAutojoin(const QString &channel)
+{
+    if (m_autojoin.removeIf([&channel](const QString &c) { return sameName(c, channel); }) > 0)
+        emit channelsChanged();
+}
+
+ServerConfig IrcSession::config() const
+{
+    ServerConfig c;
+    c.connection = m_conn->settings();
+    c.connection.autojoin = m_autojoin;
+    c.name = m_customName;
+    c.commands = m_commands;
+    c.logKey = m_logKey;
+    c.autoConnect = m_autoConnect;
+    c.collapsed = m_collapsed;
+    return c;
+}
+
+bool IrcSession::applyConfig(const ServerConfig &config)
+{
+    const IrcConnection::Settings old = m_conn->settings();
+    const IrcConnection::Settings &s = config.connection;
+    const bool reconnectNeeded = s.host != old.host || s.port != old.port || s.tls != old.tls
+                                 || s.user != old.user || s.realName != old.realName || s.password != old.password
+                                 || s.saslUser != old.saslUser || s.saslPassword != old.saslPassword;
+
+    m_conn->setSettings(s);
+    if (s.nick != old.nick && isConnected())
+        m_conn->send(IrcMessage::make(QStringLiteral("NICK"), {s.nick}));
+
+    m_customName = config.name;
+    m_commands = config.commands;
+    m_autoConnect = config.autoConnect;
+    updateName();
+
+    // Channels removed from the list are left, new ones joined
+    const QStringList previous = m_autojoin;
+    for (const QString &channel : previous) {
+        if (s.autojoin.contains(channel, Qt::CaseInsensitive))
+            continue;
+        removeAutojoin(channel);
+        if (Buffer *b = findBuffer(channel))
+            closeBuffer(b);
     }
-    if (out.isEmpty() && m_firstRegistration)
-        out = m_conn->settings().autojoin;
-    return out;
+    QStringList added;
+    for (const QString &channel : s.autojoin) {
+        if (m_autojoin.contains(channel, Qt::CaseInsensitive))
+            continue;
+        addAutojoin(channel);
+        ensureBuffer(channel, Buffer::Channel);
+        added << channel;
+    }
+    if (isConnected())
+        joinChannels(added);
+
+    emit configChanged();
+    return reconnectNeeded && m_conn->state() != IrcConnection::Disconnected;
+}
+
+QString IrcSession::logName(const Buffer *buffer)
+{
+    return buffer->type() == Buffer::Server ? serverLogName() : buffer->name();
+}
+
+// ---------------------------------------------------------------------------
+// Logs
+// ---------------------------------------------------------------------------
+
+void IrcSession::requestHistory(Buffer *buffer)
+{
+    if (m_log)
+        m_historyRequests.insert(m_log->requestRecent(m_logKey, logName(buffer), Backlog), buffer);
+}
+
+void IrcSession::onHistoryLoaded(int requestId, const QList<LogEntry> &entries)
+{
+    const auto it = m_historyRequests.constFind(requestId);
+    if (it == m_historyRequests.cend())
+        return; // another session's request
+    const QPointer<Buffer> buffer = it.value();
+    m_historyRequests.erase(it);
+    if (!buffer || entries.isEmpty())
+        return;
+
+    QList<MessageLine> lines;
+    lines.reserve(entries.size());
+    for (const LogEntry &e : entries) {
+        MessageLine l;
+        l.time = e.time;
+        l.kind = e.kind;
+        l.sender = e.sender;
+        l.text = e.text;
+        l.self = e.self;
+        l.highlight = e.highlight;
+        l.persist = false;
+        lines << l;
+    }
+    buffer->messages()->prependHistory(lines);
+}
+
+void IrcSession::logLine(const Buffer *buffer, const MessageLine &l)
+{
+    if (!m_log || !l.persist)
+        return;
+    switch (l.kind) {
+    case MessageModel::Info:
+    case MessageModel::Error:
+    case MessageModel::Motd:
+    case MessageModel::Separator:
+        return;
+    }
+
+    LogEntry e;
+    e.network = m_logKey;
+    e.buffer = logName(buffer);
+    e.time = l.time;
+    e.kind = l.kind;
+    e.sender = l.sender;
+    e.text = l.text;
+    e.self = l.self;
+    e.highlight = l.highlight;
+    e.searchable = l.kind == MessageModel::Message || l.kind == MessageModel::Action
+                   || l.kind == MessageModel::Notice || l.kind == MessageModel::Topic;
+    m_log->append(e);
 }
 
 // ---------------------------------------------------------------------------
@@ -178,8 +390,6 @@ void IrcSession::onStateChanged(IrcConnection::State state)
     if (state == IrcConnection::Disconnected) {
         for (Buffer *b : std::as_const(m_buffers)) {
             if (b->type() == Buffer::Channel && b->isActive()) {
-                if (!m_rejoin.contains(b->name()))
-                    m_rejoin << b->name();
                 b->setActive(false);
                 b->users()->clear();
                 info(b, tr("Disconnected"));
@@ -191,18 +401,39 @@ void IrcSession::onStateChanged(IrcConnection::State state)
 
 void IrcSession::onRegistered()
 {
-    QStringList channels = m_rejoin;
+    runConnectCommands();
     if (m_firstRegistration) {
-        for (const QString &c : m_conn->settings().autojoin) {
-            if (!channels.contains(c, Qt::CaseInsensitive))
-                channels << c;
-        }
         // Show the first channel rather than the server console on startup
-        m_focusNextJoin = !channels.isEmpty();
+        m_focusNextJoin = !m_autojoin.isEmpty();
+        m_firstRegistration = false;
     }
-    m_firstRegistration = false;
-    m_rejoin.clear();
-    joinChannels(channels);
+    joinChannels(m_autojoin);
+}
+
+// Identification and the like, before joining: one command per line, with or
+// without the leading slash. Messages are sent without being shown.
+void IrcSession::runConnectCommands()
+{
+    m_silentEcho.clear();
+    for (const QString &entry : std::as_const(m_commands)) {
+        QString text = entry.trimmed();
+        if (text.startsWith(u'/'))
+            text.remove(0, 1);
+        if (text.isEmpty())
+            continue;
+        const QString command = text.section(u' ', 0, 0).toLower();
+        const QString args = text.section(u' ', 1);
+        if (command == QLatin1String("msg") || command == QLatin1String("privmsg")) {
+            const QString target = args.section(u' ', 0, 0);
+            const QString message = args.section(u' ', 1);
+            if (target.isEmpty() || message.isEmpty())
+                continue;
+            m_silentEcho.insert(target.toLower() + u' ' + message);
+            m_conn->send(IrcMessage::make(QStringLiteral("PRIVMSG"), {target, message}));
+        } else {
+            processCommand(m_server, command, args);
+        }
+    }
 }
 
 void IrcSession::joinChannels(const QStringList &channels)
@@ -231,9 +462,8 @@ void IrcSession::handleIsupport(const IrcMessage &m)
         const QString value = token.section(u'=', 1);
 
         if (key == QLatin1String("NETWORK") && !value.isEmpty()) {
-            m_name = value;
-            m_server->setName(value);
-            emit nameChanged();
+            m_networkName = value;
+            updateName();
         } else if (key == QLatin1String("PREFIX")) {
             const qsizetype close = value.indexOf(u')');
             if (value.startsWith(u'(') && close > 0) {
@@ -292,14 +522,16 @@ void IrcSession::handleMessage(const IrcMessage &m)
         if (self) {
             b->users()->clear();
             b->setActive(true);
+            addAutojoin(b->name());
             b->addMessage(line(MessageModel::Join, tr("You have joined %1").arg(channel), nick, time));
             const qsizetype idx = m_focusOnJoin.indexOf(channel.toLower());
-            if (idx >= 0 || m_focusNextJoin) {
-                if (idx >= 0)
-                    m_focusOnJoin.removeAt(idx);
-                m_focusNextJoin = false;
+            if (idx >= 0) {
+                m_focusOnJoin.removeAt(idx);
                 emit bufferActivated(b);
+            } else if (m_focusNextJoin) {
+                emit startupChannelJoined(b);
             }
+            m_focusNextJoin = false;
         } else {
             b->users()->add(nick);
             b->addMessage(line(MessageModel::Join,
@@ -316,6 +548,7 @@ void IrcSession::handleMessage(const IrcMessage &m)
         if (self) {
             b->setActive(false);
             b->users()->clear();
+            removeAutojoin(b->name());
             b->addMessage(line(MessageModel::Part, tr("You have left %1").arg(b->name()), nick, time));
         } else {
             b->users()->remove(nick);
@@ -368,6 +601,7 @@ void IrcSession::handleMessage(const IrcMessage &m)
         if (sameName(victim, m_conn->nick())) {
             b->setActive(false);
             b->users()->clear();
+            removeAutojoin(b->name());
             b->addMessage(line(MessageModel::Kick,
                                tr("You were kicked from %1 by %2 (%3)").arg(b->name(), nick, reason), nick, time));
         } else {
@@ -412,7 +646,9 @@ void IrcSession::handleMessage(const IrcMessage &m)
     if (cmd == QLatin1String("332")) { // RPL_TOPIC
         if (Buffer *b = findBuffer(m.param(1))) {
             b->setTopic(m.param(2));
-            b->addMessage(line(MessageModel::Topic, tr("Topic: %1").arg(m.param(2)), {}, time));
+            MessageLine l = line(MessageModel::Topic, tr("Topic: %1").arg(m.param(2)), {}, time);
+            l.persist = false; // repeated on every join
+            b->addMessage(l);
         }
         return;
     }
@@ -494,6 +730,10 @@ void IrcSession::handleTextMessage(const IrcMessage &m, bool notice)
         }
     }
 
+    // Echo of a connect command (identification): neither shown nor logged
+    if (self && !m_silentEcho.isEmpty() && m_silentEcho.remove(target.toLower() + u' ' + text))
+        return;
+
     Buffer *b = nullptr;
     const bool fromServer = !m.source.contains(u'!');
     if (isChannel(target)) {
@@ -510,6 +750,8 @@ void IrcSession::handleTextMessage(const IrcMessage &m, bool notice)
     MessageLine l = line(kind, text, nick.isEmpty() ? m.source : nick, m.time());
     l.self = self;
     l.highlight = !self && b->type() != Buffer::Server && mentionsMe(text);
+    // Server notices ("*** Looking up your hostname...") are not worth keeping
+    l.persist = !(notice && fromServer) && !(self && isSensitive(text));
     b->addMessage(l);
 }
 
@@ -581,6 +823,7 @@ void IrcSession::sendText(const QString &target, const QString &text, bool actio
             continue;
         MessageLine l = line(action ? MessageModel::Action : MessageModel::Message, chunk, m_conn->nick());
         l.self = true;
+        l.persist = !isSensitive(chunk);
         b->addMessage(l);
     }
 }
@@ -737,6 +980,8 @@ void IrcSession::processCommand(Buffer *buffer, const QString &command, const QS
         if (requireConnection())
             m_conn->sendRaw(args);
     } else if (command == QLatin1String("close")) {
+        if (buffer == m_server)
+            return error(buffer, tr("The server console cannot be closed: use Server ▸ Remove server."));
         emit closeRequested(buffer);
     } else if (command == QLatin1String("clear")) {
         buffer->messages()->clear();
@@ -744,7 +989,8 @@ void IrcSession::processCommand(Buffer *buffer, const QString &command, const QS
         info(buffer, tr("Commands: /join /part /msg /query /me /notice /nick /topic /whois /away /back /mode "
                         "/op /deop /voice /devoice /kick /invite /names /ctcp /quote /close /clear /reconnect /quit"));
         info(buffer, tr("Shortcuts: Ctrl+K quick switcher · Alt+↑/↓ previous/next buffer · Alt+A next unread · "
-                        "Ctrl+N new server · Ctrl+W close buffer · Tab nick completion"));
+                        "Ctrl+F search this buffer · Ctrl+Shift+F search all logs · Ctrl+J join a channel · "
+                        "Ctrl+, servers and channels · Ctrl+N new server · Ctrl+W close buffer · Tab nick completion"));
     } else {
         // Unknown command: send it as-is (e.g. /list, /motd, /who, services aliases...)
         if (requireConnection())

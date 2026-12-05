@@ -62,6 +62,7 @@ signals:
     void topicChanged();
     void unreadChanged();
     void activeChanged();
+    void messageAdded(const MessageLine &line);
 
 private:
     QString m_name;

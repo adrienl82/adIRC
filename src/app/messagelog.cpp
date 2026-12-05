@@ -1,0 +1,130 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "messagelog.h"
+
+#include <QThread>
+#include <QTimer>
+
+namespace {
+constexpr int kFlushDelayMs = 500;
+constexpr int kMaxPending = 500;
+} // namespace
+
+// Lives in the log thread
+class LogWorker : public QObject
+{
+public:
+    LogStore store;
+
+    bool start(const QString &path)
+    {
+        m_timer = new QTimer(this);
+        m_timer->setSingleShot(true);
+        m_timer->setInterval(kFlushDelayMs);
+        connect(m_timer, &QTimer::timeout, this, [this] { flush(); });
+        const bool ok = store.open(path);
+        if (!ok)
+            qWarning("adIRC: cannot open the log database %s: %s", qPrintable(path), qPrintable(store.lastError()));
+        return ok;
+    }
+
+    void add(const LogEntry &entry)
+    {
+        m_pending.append(entry);
+        if (m_pending.size() >= kMaxPending)
+            flush();
+        else if (m_timer && !m_timer->isActive())
+            m_timer->start();
+    }
+
+    // Queries see everything appended before them
+    void flush()
+    {
+        if (m_timer)
+            m_timer->stop();
+        if (m_pending.isEmpty())
+            return;
+        if (store.isOpen() && !store.append(m_pending))
+            qWarning("adIRC: cannot write to the log database: %s", qPrintable(store.lastError()));
+        m_pending.clear();
+    }
+
+    void stop()
+    {
+        flush();
+        store.close();
+        delete m_timer;
+        m_timer = nullptr;
+    }
+
+private:
+    QList<LogEntry> m_pending;
+    QTimer *m_timer = nullptr;
+};
+
+MessageLog::MessageLog(const QString &path, QObject *parent)
+    : QObject(parent)
+    , m_path(path)
+    , m_thread(new QThread(this))
+    , m_worker(new LogWorker)
+{
+    m_thread->setObjectName(QStringLiteral("adIRC logs"));
+    m_worker->moveToThread(m_thread);
+    m_thread->start(QThread::LowPriority);
+
+    QMetaObject::invokeMethod(m_worker, [this, worker = m_worker, path] {
+        const bool ok = worker->start(path);
+        const bool fullText = worker->store.hasFullTextSearch();
+        QMetaObject::invokeMethod(this, [this, ok, fullText] {
+            m_ready = ok;
+            m_fullText = fullText;
+            emit readyChanged();
+        }, Qt::QueuedConnection);
+    }, Qt::QueuedConnection);
+}
+
+MessageLog::~MessageLog()
+{
+    // Write what is pending and close the database before the thread ends
+    QMetaObject::invokeMethod(m_worker, [worker = m_worker] { worker->stop(); }, Qt::BlockingQueuedConnection);
+    m_thread->quit();
+    m_thread->wait();
+    delete m_worker;
+}
+
+void MessageLog::append(const LogEntry &entry)
+{
+    QMetaObject::invokeMethod(m_worker, [worker = m_worker, entry] { worker->add(entry); }, Qt::QueuedConnection);
+}
+
+int MessageLog::requestRecent(const QString &network, const QString &buffer, int limit)
+{
+    const int id = ++m_lastRequest;
+    QMetaObject::invokeMethod(m_worker, [this, worker = m_worker, id, network, buffer, limit] {
+        worker->flush();
+        const QList<LogEntry> entries = worker->store.recent(network, buffer, limit);
+        QMetaObject::invokeMethod(this, [this, id, entries] { emit recentLoaded(id, entries); }, Qt::QueuedConnection);
+    }, Qt::QueuedConnection);
+    return id;
+}
+
+int MessageLog::requestSearch(const LogSearchQuery &query)
+{
+    const int id = ++m_lastRequest;
+    QMetaObject::invokeMethod(m_worker, [this, worker = m_worker, id, query] {
+        worker->flush();
+        const QList<LogHit> hits = worker->store.search(query);
+        QMetaObject::invokeMethod(this, [this, id, hits] { emit searchFinished(id, hits); }, Qt::QueuedConnection);
+    }, Qt::QueuedConnection);
+    return id;
+}
+
+int MessageLog::requestAround(qint64 entryId, int before, int after)
+{
+    const int id = ++m_lastRequest;
+    QMetaObject::invokeMethod(m_worker, [this, worker = m_worker, id, entryId, before, after] {
+        worker->flush();
+        const QList<LogEntry> entries = worker->store.around(entryId, before, after);
+        QMetaObject::invokeMethod(this, [this, id, entries] { emit aroundLoaded(id, entries); }, Qt::QueuedConnection);
+    }, Qt::QueuedConnection);
+    return id;
+}

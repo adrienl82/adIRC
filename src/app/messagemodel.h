@@ -14,9 +14,11 @@ struct MessageLine
     QString html; // computed on append
     bool highlight = false;
     bool self = false;
+    bool persist = true; // written to the log database
 };
 
-// The scrollback of one buffer.
+// The scrollback of one buffer. A Separator line is inserted before the
+// first line of each day.
 class MessageModel : public QAbstractListModel
 {
     Q_OBJECT
@@ -25,7 +27,8 @@ class MessageModel : public QAbstractListModel
     Q_PROPERTY(int count READ count NOTIFY countChanged)
 
 public:
-    enum Kind { Message, Action, Notice, Join, Part, Quit, Nick, Kick, Mode, Topic, Info, Error, Motd };
+    // Stored in the log database: append new kinds at the end only
+    enum Kind { Message, Action, Notice, Join, Part, Quit, Nick, Kick, Mode, Topic, Info, Error, Motd, Separator };
     Q_ENUM(Kind)
 
     enum Roles {
@@ -48,12 +51,19 @@ public:
 
     int count() const { return int(m_lines.size()); }
     void append(MessageLine line);
+
+    // Older lines (oldest first) loaded from the logs, inserted at the top
+    void prependHistory(QList<MessageLine> lines);
+
     Q_INVOKABLE void clear();
 
 signals:
     void countChanged();
 
 private:
+    static MessageLine separator(const QDateTime &time);
+    static void prepare(MessageLine &line);
+
     QList<MessageLine> m_lines;
     int m_maxLines = 5000;
 };

@@ -19,6 +19,8 @@ Dialog {
 
     readonly property bool valid: hostField.text.trim().length > 0 && nickField.text.trim().length > 0
 
+    signal serverAdded(IrcSession session)
+
     parent: Overlay.overlay
     anchors.centerIn: parent
     width: Math.min(480, parent.width - 40)
@@ -30,7 +32,7 @@ Dialog {
     function submit() {
         if (!valid)
             return
-        Client.addServer({
+        const session = Client.addServer({
             host: hostField.text.trim(),
             port: parseInt(portField.text) || (tlsSwitch.checked ? 6697 : 6667),
             tls: tlsSwitch.checked,
@@ -42,6 +44,8 @@ Dialog {
             channels: channelsField.text
         })
         dialog.close()
+        if (session)
+            dialog.serverAdded(session)
     }
 
     onOpened: {
@@ -122,39 +126,10 @@ Dialog {
             }
         }
 
-        Switch {
+        AppSwitch {
             id: tlsSwitch
             text: qsTr("Secure connection (TLS)")
             checked: true
-            leftPadding: 0
-
-            indicator: Rectangle {
-                x: tlsSwitch.leftPadding
-                anchors.verticalCenter: parent.verticalCenter
-                implicitWidth: 38
-                implicitHeight: 22
-                radius: 11
-                color: tlsSwitch.checked ? Theme.accent : Theme.surface
-                border.color: tlsSwitch.checked ? Theme.accent : Theme.border
-                Behavior on color { ColorAnimation { duration: 120 } }
-
-                Rectangle {
-                    x: tlsSwitch.checked ? parent.width - width - 3 : 3
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 16
-                    height: 16
-                    radius: 8
-                    color: "white"
-                    Behavior on x { NumberAnimation { duration: 120 } }
-                }
-            }
-
-            contentItem: Label {
-                text: tlsSwitch.text
-                color: Theme.text
-                leftPadding: tlsSwitch.indicator.width + 10
-                verticalAlignment: Text.AlignVCenter
-            }
             onToggled: if (portField.text === "6667" || portField.text === "6697")
                            portField.text = checked ? "6697" : "6667"
         }

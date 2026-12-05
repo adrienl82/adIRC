@@ -8,7 +8,10 @@ Rectangle {
     id: root
 
     property Buffer buffer
+    property bool nickListShown: true
+    property bool searchShown: false
     signal toggleNickList()
+    signal searchRequested()
 
     readonly property bool isServer: buffer !== null && buffer.type === Buffer.Server
     readonly property bool isChannel: buffer !== null && buffer.type === Buffer.Channel
@@ -59,12 +62,31 @@ Rectangle {
         }
 
         ToolButton {
+            visible: root.buffer !== null
+            implicitWidth: 36
+            implicitHeight: 30
+            onClicked: root.searchRequested()
+            ToolTip.visible: hovered
+            ToolTip.text: qsTr("Search the logs (Ctrl+F)")
+            contentItem: Label {
+                text: "🔍"
+                color: Theme.textSecondary
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+            }
+            background: Rectangle {
+                radius: 8
+                color: root.searchShown ? Theme.selection : parent.hovered ? Theme.hover : "transparent"
+            }
+        }
+
+        ToolButton {
             visible: root.isChannel
             implicitWidth: 64
             implicitHeight: 30
             onClicked: root.toggleNickList()
             ToolTip.visible: hovered
-            ToolTip.text: qsTr("Toggle user list")
+            ToolTip.text: qsTr("Show or hide the members")
             contentItem: Label {
                 text: root.isChannel ? "👥 " + root.buffer.users.count : ""
                 color: Theme.textSecondary
@@ -73,7 +95,7 @@ Rectangle {
             }
             background: Rectangle {
                 radius: 8
-                color: parent.hovered ? Theme.hover : "transparent"
+                color: root.nickListShown ? Theme.selection : parent.hovered ? Theme.hover : "transparent"
             }
         }
     }

@@ -14,22 +14,51 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 
 **Interface**
 - Thème sombre, couleurs de pseudo stables, codes mIRC (gras, italique, couleurs…) et liens cliquables
-- Barre latérale avec compteurs de non-lus et mentions, liste des membres triée par rang
+- Barre de menus (*adIRC*, *Server*, *View*, *Help*) et menu contextuel (clic droit) sur les serveurs et les canaux ; le clic du milieu ferme un canal
+- Deux dispositions, au choix dans le menu *View* :
+  - **liste à gauche** : arbre repliable par serveur (chevron ou double-clic) ; les serveurs ont leur propre fond, et un serveur replié affiche le total des non-lus et mentions de ses canaux ;
+  - **onglets en bas**, groupés par serveur.
+- Dialogue *Servers and channels* (**Ctrl+,**, ou menu *adIRC*) : nom, adresse, port, TLS, connexion au démarrage, pseudo, canaux, **commandes à la connexion** (ex. `msg NickServ IDENTIFY …`, envoyées avant de rejoindre les canaux, ni affichées ni enregistrées), SASL, mot de passe serveur. Les changements s'appliquent tout de suite : canaux rejoints ou quittés, reconnexion proposée si l'adresse ou l'identité change.
+- La liste des canaux se tient à jour : rejoindre ou quitter un canal l'ajoute ou le retire des canaux rejoints à la connexion.
+- Compteurs de non-lus et mentions, liste des membres triée par rang, séparateurs de jour
 - Palette de navigation rapide (**Ctrl+K**), complétion des pseudos et canaux (**Tab**), historique de saisie (**↑/↓**)
 - Bouton « retour en bas » quand on remonte l'historique
+
+**Logs et recherche**
+- Toutes les conversations sont enregistrées dans une base SQLite ; au démarrage, chaque canal retrouve ses 200 dernières lignes.
+- Recherche plein texte (FTS5) dans le canal, le réseau ou partout (**Ctrl+F**, **Ctrl+Shift+F**) : accents et casse ignorés, dernier mot incomplet accepté, `"phrase exacte"`, `from:pseudo`. Un clic sur un résultat montre la conversation autour, et *Open* ouvre le canal.
+- Ne sont pas enregistrés : les messages d'information et le MOTD, les notices du serveur, les commandes à la connexion, ni vos messages d'identification (`IDENTIFY`, `LOGIN`, `AUTH`…).
 
 ### Raccourcis
 
 | Raccourci | Action |
 |---|---|
 | `Ctrl+K` | Aller à un canal / une conversation |
-| `Alt+↑` / `Alt+↓` (ou `Ctrl+Tab`) | Buffer précédent / suivant |
+| `Alt+↑` / `Alt+↓` (ou `Ctrl+Tab`) | Buffer précédent / suivant (en sautant les canaux des serveurs repliés) |
 | `Alt+A` | Prochain buffer non lu (mentions d'abord) |
+| `Ctrl+F` | Chercher dans les logs du buffer |
+| `Ctrl+Shift+F` | Chercher dans tous les logs |
+| `Ctrl+J` | Rejoindre un canal |
 | `Ctrl+N` | Ajouter un serveur |
+| `Ctrl+,` | Serveurs et canaux |
 | `Ctrl+W` | Fermer le buffer |
+| `Ctrl+Q` | Quitter |
 | `Tab` / `Shift+Tab` | Complétion |
 
 Commandes : `/join /part /msg /query /me /notice /nick /topic /whois /away /back /mode /op /deop /voice /devoice /kick /invite /names /ctcp /quote /close /clear /reconnect /quit /help`. Toute commande inconnue est envoyée telle quelle au serveur.
+
+### Réglages et logs
+
+| | Windows | macOS | Linux |
+|---|---|---|---|
+| Réglages | registre, `HKCU\Software\adIRC\adIRC` | `~/Library/Preferences` | `~/.config/adIRC/adIRC.conf` |
+| Logs | `%LOCALAPPDATA%\adIRC\adIRC\logs.sqlite` | `~/Library/Application Support/adIRC/adIRC/logs.sqlite` | `~/.local/share/adIRC/adIRC/logs.sqlite` |
+
+Le chemin exact des logs est affiché dans *Help › About adIRC*. Pour ne rien enregistrer, mettre la clé `logging/enabled` à `false`.
+
+**Profil séparé (mode portable)** : `adIRC --profile <dossier>` range les réglages (`<dossier>/adIRC/adIRC.ini`) et les logs (`<dossier>/logs.sqlite`) dans ce dossier, sans toucher au profil normal. Pratique pour tester, ou pour emporter adIRC sur une clé USB.
+
+> Les mots de passe (serveur, SASL, commandes à la connexion) sont pour l'instant stockés en clair dans les réglages.
 
 ## Compiler
 
@@ -43,6 +72,8 @@ ctest --test-dir build --output-on-failure
 
 Sous Windows, lancer ces commandes depuis un « x64 Native Tools Command Prompt » (ou après `vcvars64.bat`), avec par exemple `-DCMAKE_PREFIX_PATH=C:/Qt/6.8.3/msvc2022_64`.
 
+Plus simple sous Windows : **`run.bat`** compile (de façon incrémentale) puis lance adIRC. Il cherche Qt dans `C:\Qt\6.8.3\msvc2022_64` (sinon `set QT_DIR=…` avant) et transmet ses arguments, par exemple `run.bat --profile D:\adirc-test`.
+
 Pour produire un dossier autonome (Qt embarqué) sous Windows / macOS :
 
 ```bash
@@ -51,11 +82,13 @@ cmake --install build --prefix dist
 
 ## Intégration continue
 
-Le workflow [`.github/workflows/build.yml`](.github/workflows/build.yml) compile et teste sur les trois plateformes à chaque push, puis produit :
+Deux workflows, pour économiser les minutes de CI (sur un dépôt privé, une minute macOS en compte 10 et une minute Windows 2) :
 
-- **Windows** : `adIRC-windows-x64.zip`
-- **macOS** : `adIRC-macos-universal.dmg` (Apple Silicon + Intel, signature ad-hoc)
-- **Linux** : `adIRC-linux-x86_64.AppImage`
+- [`ci.yml`](.github/workflows/ci.yml) : à chaque push sur `main` qui touche au code, compilation et tests **sous Linux seulement**.
+- [`build.yml`](.github/workflows/build.yml) : compilation, tests et paquets sur les trois plateformes, **seulement pour un tag `v*`** ou lancé à la main (*Actions › Build › Run workflow*). Il produit :
+  - **Windows** : `adIRC-windows-x64.zip`
+  - **macOS** : `adIRC-macos-universal.dmg` (Apple Silicon + Intel, signature ad-hoc)
+  - **Linux** : `adIRC-linux-x86_64.AppImage`
 
 Pousser un tag `v*` (ex. `git tag v0.1.0 && git push --tags`) crée une release GitHub avec ces trois fichiers.
 
@@ -66,10 +99,13 @@ src/core/   Protocole IRC, sans dépendance GUI (testable)
   ircmessage      Parsing / sérialisation, tags IRCv3
   ircconnection   Socket TLS, enregistrement, CAP, SASL, anti-flood, reconnexion
   ircformatter    Codes mIRC → HTML, détection des liens
+  logstore        Base SQLite des logs, recherche FTS5 (repli sur LIKE)
 src/app/    Modèles exposés au QML
-  ircsession      Un réseau : messages → buffers, saisie → commandes
+  ircsession      Un réseau : messages → buffers, saisie → commandes, réglages
   buffer          Console serveur, canal ou conversation privée
   *model          Scrollback, liste des membres, liste des buffers
+  messagelog      logstore dans un thread dédié, écritures groupées
+  logsearch       Recherche dans les logs et contexte d'un résultat
   clientcontroller  Singleton « Client » côté QML, persistance
 qml/        Interface (Qt Quick Controls, style Basic personnalisé)
 tests/      Tests unitaires (Qt Test)
@@ -77,10 +113,12 @@ tests/      Tests unitaires (Qt Test)
 
 ## Feuille de route
 
-- [ ] Logs SQLite + recherche plein texte (FTS5)
+- [x] Logs SQLite + recherche plein texte (FTS5)
+- [x] Menus, dialogue serveurs et canaux, liste à gauche ou onglets en bas
 - [ ] Notifications système et badge dans la barre des tâches
 - [ ] Mots de passe dans le trousseau système (QtKeychain) — ils sont actuellement stockés en clair dans les réglages
-- [ ] `chathistory` / support des bouncers (soju, ZNC)
+- [ ] `chathistory` / support des bouncers (soju, ZNC), sans doublons quand l'historique est rejoué
+- [ ] Import de la configuration HexChat / mIRC
 - [ ] Aperçu des liens et images
 - [ ] Thème clair, réglages d'apparence
 - [ ] Scripting (QJSEngine)

@@ -4,10 +4,12 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import AdIrc
 
+// Servers and their channels, as a foldable tree
 Rectangle {
     id: root
 
     signal addServerRequested()
+    signal contextMenuRequested(Buffer buffer)
 
     color: Theme.sidebar
 
@@ -19,8 +21,8 @@ Rectangle {
             Layout.fillWidth: true
             Layout.leftMargin: 16
             Layout.rightMargin: 8
-            Layout.topMargin: 12
-            Layout.bottomMargin: 8
+            Layout.topMargin: 10
+            Layout.bottomMargin: 6
 
             Label {
                 text: "adIRC"
@@ -58,7 +60,6 @@ Rectangle {
             Layout.fillHeight: true
             clip: true
             model: Client.buffers
-            spacing: 1
             boundsBehavior: Flickable.StopAtBounds
             ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
@@ -66,34 +67,92 @@ Rectangle {
                 id: row
 
                 required property var buffer
+                required property int index
                 required property string name
                 required property int type
                 required property int unread
                 required property bool mention
                 required property bool active
 
+                readonly property IrcSession session: buffer ? buffer.session : null
                 readonly property bool isServer: type === Buffer.Server
                 readonly property bool isCurrent: Client.currentBuffer === buffer
+                readonly property bool folded: session !== null && session.collapsed
+                // The current channel is hidden inside this folded server
+                readonly property bool holdsCurrent: isServer && folded && !isCurrent
+                                                     && Client.currentBuffer !== null
+                                                     && Client.currentBuffer.session === session
+                readonly property bool hiddenRow: !isServer && folded
+                // A folded server shows the activity of its channels
+                readonly property int shownUnread: isServer && folded ? session.unreadCount : unread
+                readonly property bool shownMention: isServer && folded ? session.mention : mention
+                readonly property int gap: isServer && index > 0 ? 10 : 0
 
                 width: ListView.view.width
-                height: isServer ? 36 : 30
-                leftPadding: isServer ? 16 : 28
-                rightPadding: 12
-                topInset: isServer ? 4 : 0
+                height: hiddenRow ? 0 : (isServer ? 34 : 29) + gap
+                visible: !hiddenRow
+                topInset: gap
+                topPadding: gap
+                bottomPadding: 0
+                leftInset: 6
+                rightInset: 6
+                leftPadding: isServer ? 10 : 36
+                rightPadding: 10
 
                 onClicked: Client.currentBuffer = buffer
+                onDoubleClicked: if (isServer) session.collapsed = !session.collapsed
+
+                TapHandler {
+                    acceptedButtons: Qt.RightButton
+                    onTapped: root.contextMenuRequested(row.buffer)
+                }
+                TapHandler {
+                    acceptedButtons: Qt.MiddleButton
+                    onTapped: if (!row.isServer) Client.closeBuffer(row.buffer)
+                }
 
                 background: Rectangle {
-                    anchors.fill: parent
-                    anchors.leftMargin: 6
-                    anchors.rightMargin: 6
-                    anchors.topMargin: row.topInset
                     radius: 6
-                    color: row.isCurrent ? Theme.selection : row.hovered ? Theme.hover : "transparent"
+                    color: row.isCurrent ? Theme.selection
+                         : row.isServer ? (row.hovered ? Theme.serverRowHover : Theme.serverRow)
+                         : row.hovered ? Theme.hover : "transparent"
+
+                    Rectangle {
+                        visible: row.isCurrent || row.holdsCurrent
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 3
+                        height: parent.height - 12
+                        radius: 1.5
+                        color: Theme.accent
+                    }
                 }
 
                 contentItem: RowLayout {
-                    spacing: 8
+                    spacing: 7
+
+                    // Fold / unfold
+                    Item {
+                        visible: row.isServer
+                        Layout.preferredWidth: 16
+                        Layout.fillHeight: true
+
+                        Label {
+                            anchors.centerIn: parent
+                            text: "▾"
+                            rotation: row.folded ? -90 : 0
+                            color: chevronArea.containsMouse ? Theme.text : Theme.textSecondary
+                            font.pixelSize: 13
+                            Behavior on rotation { NumberAnimation { duration: 120 } }
+                        }
+                        MouseArea {
+                            id: chevronArea
+                            anchors.fill: parent
+                            anchors.margins: -4
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: row.session.collapsed = !row.session.collapsed
+                        }
+                    }
 
                     Rectangle {
                         visible: row.isServer
@@ -108,51 +167,49 @@ Rectangle {
                         text: row.name
                         elide: Text.ElideRight
                         font.weight: row.isServer || row.unread > 0 ? Font.DemiBold : Font.Normal
-                        font.pixelSize: row.isServer ? Theme.smallFontSize : Theme.fontSize
-                        font.capitalization: row.isServer ? Font.AllUppercase : Font.MixedCase
-                        font.letterSpacing: row.isServer ? 0.6 : 0
-                        color: row.mention ? Theme.mention
+                        color: row.shownMention ? Theme.mention
                              : (!row.active && !row.isServer) ? Theme.textMuted
-                             : (row.isCurrent || row.unread > 0) ? Theme.text
+                             : (row.isCurrent || row.isServer || row.unread > 0) ? Theme.text
                              : Theme.textSecondary
                     }
 
                     Rectangle {
-                        visible: row.unread > 0 && !row.isCurrent && !closeButton.visible
+                        visible: row.shownUnread > 0 && !row.isCurrent && !rowButton.visible
                         Layout.preferredHeight: 18
                         Layout.preferredWidth: Math.max(18, badgeLabel.implicitWidth + 10)
                         radius: 9
-                        color: row.mention ? Theme.mention : Theme.badge
+                        color: row.shownMention ? Theme.mention : Theme.badge
 
                         Label {
                             id: badgeLabel
                             anchors.centerIn: parent
-                            text: row.unread > 99 ? "99+" : row.unread
+                            text: row.shownUnread > 99 ? "99+" : row.shownUnread
                             font.pixelSize: 11
                             font.weight: Font.Bold
-                            color: row.mention ? "#1a1408" : Theme.text
+                            color: row.shownMention ? "#1a1408" : Theme.text
                         }
                     }
 
+                    // Close a channel; the actions of a server
                     ToolButton {
-                        id: closeButton
+                        id: rowButton
                         visible: row.hovered
                         Layout.preferredWidth: 20
                         Layout.preferredHeight: 20
                         padding: 0
                         ToolTip.visible: hovered
-                        ToolTip.text: row.isServer ? qsTr("Disconnect and remove server") : qsTr("Close")
-                        onClicked: Client.closeBuffer(row.buffer)
+                        ToolTip.text: row.isServer ? qsTr("Server actions") : qsTr("Close")
+                        onClicked: row.isServer ? root.contextMenuRequested(row.buffer) : Client.closeBuffer(row.buffer)
                         contentItem: Label {
-                            text: "×"
+                            text: row.isServer ? "⋯" : "×"
                             font.pixelSize: 16
-                            color: closeButton.hovered ? Theme.text : Theme.textMuted
+                            color: rowButton.hovered ? Theme.text : Theme.textMuted
                             horizontalAlignment: Text.AlignHCenter
                             verticalAlignment: Text.AlignVCenter
                         }
                         background: Rectangle {
                             radius: 4
-                            color: closeButton.hovered ? Theme.border : "transparent"
+                            color: rowButton.hovered ? Theme.border : "transparent"
                         }
                     }
                 }

@@ -2,16 +2,44 @@
 #include "clientcontroller.h"
 
 #include "ircsession.h"
+#include "logsearch.h"
+#include "messagelog.h"
 
 #include <QCoreApplication>
+#include <QDir>
 #include <QRegularExpression>
 #include <QSettings>
+#include <QStandardPaths>
 
 namespace {
 
-IrcConnection::Settings settingsFromMap(const QVariantMap &c)
+QStringList toStringList(const QVariant &value, const QRegularExpression &separator)
 {
-    IrcConnection::Settings s;
+    QStringList raw;
+    if (value.typeId() == QMetaType::QStringList) {
+        raw = value.toStringList();
+    } else if (value.typeId() == QMetaType::QVariantList) {
+        for (const QVariant &v : value.toList())
+            raw << v.toString();
+    } else {
+        raw = value.toString().split(separator, Qt::SkipEmptyParts);
+    }
+    QStringList out;
+    for (const QString &s : std::as_const(raw)) {
+        const QString item = s.trimmed();
+        if (!item.isEmpty())
+            out << item;
+    }
+    return out;
+}
+
+ServerConfig configFromMap(const QVariantMap &c)
+{
+    static const QRegularExpression listSeparator(QStringLiteral("[,\\s]+"));
+    static const QRegularExpression lineSeparator(QStringLiteral("[\\r\\n]+"));
+
+    ServerConfig config;
+    IrcConnection::Settings &s = config.connection;
     s.host = c.value(QStringLiteral("host")).toString().trimmed();
     s.port = quint16(c.value(QStringLiteral("port"), 6697).toUInt());
     s.tls = c.value(QStringLiteral("tls"), true).toBool();
@@ -21,19 +49,30 @@ IrcConnection::Settings settingsFromMap(const QVariantMap &c)
     s.password = c.value(QStringLiteral("password")).toString();
     s.saslUser = c.value(QStringLiteral("saslUser")).toString().trimmed();
     s.saslPassword = c.value(QStringLiteral("saslPassword")).toString();
-    const QVariant channels = c.value(QStringLiteral("channels"));
-    const QStringList list = channels.typeId() == QMetaType::QStringList
-                                 ? channels.toStringList()
-                                 : channels.toString().split(QRegularExpression(QStringLiteral("[,\\s]+")),
-                                                             Qt::SkipEmptyParts);
-    for (QString ch : list) {
-        if (!ch.startsWith(u'#') && !ch.startsWith(u'&'))
-            ch.prepend(u'#');
-        s.autojoin << ch;
+    for (QString channel : toStringList(c.value(QStringLiteral("channels")), listSeparator)) {
+        if (!channel.startsWith(u'#') && !channel.startsWith(u'&'))
+            channel.prepend(u'#');
+        if (!s.autojoin.contains(channel, Qt::CaseInsensitive))
+            s.autojoin << channel;
     }
     if (s.port == 0)
         s.port = s.tls ? 6697 : 6667;
-    return s;
+
+    config.name = c.value(QStringLiteral("name")).toString().trimmed();
+    config.commands = toStringList(c.value(QStringLiteral("commands")), lineSeparator);
+    config.logKey = c.value(QStringLiteral("logKey")).toString().trimmed();
+    if (config.logKey.isEmpty())
+        config.logKey = s.host.toLower();
+    config.autoConnect = c.value(QStringLiteral("autoConnect"), true).toBool();
+    config.collapsed = c.value(QStringLiteral("collapsed"), false).toBool();
+    return config;
+}
+
+// The --profile directory (portable mode) or the standard location
+QString dataDirectory()
+{
+    const QString profile = qApp->property("adircProfile").toString();
+    return profile.isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) : profile;
 }
 
 } // namespace
@@ -42,6 +81,23 @@ ClientController::ClientController(QObject *parent)
     : QObject(parent)
     , m_buffers(new BufferListModel(this))
 {
+    m_saveTimer.setSingleShot(true);
+    m_saveTimer.setInterval(1500);
+    connect(&m_saveTimer, &QTimer::timeout, this, &ClientController::saveSettings);
+
+    // Before the sessions: they load their history from it
+    if (QSettings().value(QStringLiteral("logging/enabled"), true).toBool()) {
+        const QString dir = dataDirectory();
+        QDir().mkpath(dir);
+        m_log = new MessageLog(QDir(dir).filePath(QStringLiteral("logs.sqlite")), this);
+    }
+    m_logSearch = new LogSearch(m_log, this);
+    m_logSearch->setNetworkNamer([this](const QString &key) {
+        const IrcSession *s = sessionForLogKey(key);
+        return s ? s->name() : QString();
+    });
+    connect(m_logSearch, &LogSearch::openRequested, this, &ClientController::openLogBuffer);
+
     loadSettings();
     connect(qApp, &QCoreApplication::aboutToQuit, this, &ClientController::shutdown);
 }
@@ -51,9 +107,19 @@ ClientController::~ClientController()
     shutdown();
 }
 
+QString ClientController::logPath() const
+{
+    return m_log ? QDir::toNativeSeparators(m_log->path()) : QString();
+}
+
 QString ClientController::version() const
 {
     return QCoreApplication::applicationVersion();
+}
+
+QString ClientController::qtVersion() const
+{
+    return QString::fromLatin1(qVersion());
 }
 
 void ClientController::setCurrentBuffer(Buffer *buffer)
@@ -63,18 +129,40 @@ void ClientController::setCurrentBuffer(Buffer *buffer)
     if (m_current)
         m_current->setCurrent(false);
     m_current = buffer;
-    if (m_current)
+    if (m_current) {
         m_current->setCurrent(true);
+        // A buffer of a folded server becomes visible when it is selected
+        if (m_current->type() != Buffer::Server)
+            m_current->session()->setCollapsed(false);
+    }
+    updateSearchTarget();
     emit currentBufferChanged();
 }
 
-void ClientController::addServer(const QVariantMap &config)
+void ClientController::updateSearchTarget()
 {
+    if (!m_current) {
+        m_logSearch->setTarget({}, {}, {}, {});
+        return;
+    }
+    const IrcSession *s = m_current->session();
+    m_logSearch->setTarget(s->logKey(), IrcSession::logName(m_current), m_current->name(), s->name());
+}
+
+IrcSession *ClientController::addServer(const QVariantMap &map)
+{
+    ServerConfig config = configFromMap(map);
+    // Two accounts on one network keep separate logs
+    const QString key = config.logKey;
+    for (int n = 2; sessionForLogKey(config.logKey); ++n)
+        config.logKey = key + u'#' + QString::number(n);
+
     IrcSession *s = createSession(config);
     if (!s)
-        return;
+        return nullptr;
     setCurrentBuffer(s->serverBuffer());
     saveSettings();
+    return s;
 }
 
 QVariantMap ClientController::defaults() const
@@ -89,33 +177,96 @@ QVariantMap ClientController::defaults() const
     };
 }
 
-IrcSession *ClientController::createSession(const QVariantMap &config)
+QVariantMap ClientController::serverConfig(IrcSession *session) const
 {
-    const IrcConnection::Settings settings = settingsFromMap(config);
-    if (settings.host.isEmpty() || settings.nick.isEmpty())
+    if (!session)
+        return {};
+    const ServerConfig c = session->config();
+    const IrcConnection::Settings &s = c.connection;
+    return {
+        {QStringLiteral("name"), c.name},
+        {QStringLiteral("host"), s.host},
+        {QStringLiteral("port"), s.port},
+        {QStringLiteral("tls"), s.tls},
+        {QStringLiteral("nick"), s.nick},
+        {QStringLiteral("user"), s.user},
+        {QStringLiteral("realName"), s.realName},
+        {QStringLiteral("password"), s.password},
+        {QStringLiteral("saslUser"), s.saslUser},
+        {QStringLiteral("saslPassword"), s.saslPassword},
+        {QStringLiteral("channels"), s.autojoin},
+        {QStringLiteral("commands"), c.commands},
+        {QStringLiteral("autoConnect"), c.autoConnect},
+    };
+}
+
+bool ClientController::updateServer(IrcSession *session, const QVariantMap &map)
+{
+    if (!session || !m_sessions.contains(session))
+        return false;
+    ServerConfig config = configFromMap(map);
+    if (config.connection.host.isEmpty() || config.connection.nick.isEmpty())
+        return false;
+    const ServerConfig current = session->config();
+    config.logKey = current.logKey;
+    config.collapsed = current.collapsed;
+    config.connection.autoReconnect = current.connection.autoReconnect;
+
+    const bool reconnectNeeded = session->applyConfig(config);
+    updateSearchTarget();
+    saveSettings();
+    return reconnectNeeded;
+}
+
+IrcSession *ClientController::createSession(const ServerConfig &config)
+{
+    if (config.connection.host.isEmpty() || config.connection.nick.isEmpty())
         return nullptr;
 
-    auto *s = new IrcSession(settings, this);
+    auto *s = new IrcSession(config, m_log, this);
     m_sessions.append(s);
     m_buffers->addSession(s);
 
     connect(s, &IrcSession::bufferActivated, this, &ClientController::setCurrentBuffer);
+    connect(s, &IrcSession::startupChannelJoined, this, [this, s](Buffer *b) {
+        // Only when the user is still looking at this server's console
+        if (m_current == s->serverBuffer())
+            setCurrentBuffer(b);
+    });
     connect(s, &IrcSession::closeRequested, this, &ClientController::closeBuffer);
     connect(s, &IrcSession::bufferAboutToBeRemoved, this, [this, s](Buffer *b) {
         if (m_current == b)
             setCurrentBuffer(s->serverBuffer());
     });
+    connect(s, &IrcSession::nameChanged, this, [this, s] {
+        if (m_current && m_current->session() == s)
+            updateSearchTarget();
+    });
+    connect(s, &IrcSession::channelsChanged, this, &ClientController::scheduleSave);
+    connect(s, &IrcSession::collapsedChanged, this, &ClientController::scheduleSave);
 
     if (!m_current)
         setCurrentBuffer(s->serverBuffer());
 
-    s->connection()->open();
+    if (config.autoConnect)
+        s->connection()->open();
     emit sessionsChanged();
     return s;
 }
 
-void ClientController::removeSession(IrcSession *session)
+IrcSession *ClientController::sessionForLogKey(const QString &key) const
 {
+    for (IrcSession *s : m_sessions) {
+        if (s->logKey() == key)
+            return s;
+    }
+    return nullptr;
+}
+
+void ClientController::removeServer(IrcSession *session)
+{
+    if (!session || !m_sessions.contains(session))
+        return;
     const bool wasCurrent = m_current && m_current->session() == session;
     session->connection()->close();
     m_buffers->removeSession(session);
@@ -127,21 +278,47 @@ void ClientController::removeSession(IrcSession *session)
     saveSettings();
 }
 
+void ClientController::connectServer(IrcSession *session)
+{
+    if (session)
+        session->connection()->open();
+}
+
+void ClientController::disconnectServer(IrcSession *session)
+{
+    if (session)
+        session->connection()->close();
+}
+
+void ClientController::reconnectServer(IrcSession *session)
+{
+    if (session)
+        session->connection()->reconnect();
+}
+
+void ClientController::setAllCollapsed(bool collapsed)
+{
+    for (IrcSession *s : std::as_const(m_sessions))
+        s->setCollapsed(collapsed);
+}
+
 void ClientController::sendInput(const QString &text)
 {
     if (m_current)
         m_current->session()->sendInput(m_current, text);
 }
 
+void ClientController::runCommand(Buffer *buffer, const QString &text)
+{
+    if (buffer)
+        buffer->session()->sendInput(buffer, text);
+}
+
 void ClientController::closeBuffer(Buffer *buffer)
 {
-    if (!buffer)
-        return;
-    IrcSession *s = buffer->session();
-    if (buffer->type() == Buffer::Server)
-        removeSession(s);
-    else
-        s->closeBuffer(buffer);
+    // Removing a server is a separate, confirmed action
+    if (buffer && buffer->type() != Buffer::Server)
+        buffer->session()->closeBuffer(buffer);
 }
 
 void ClientController::openQuery(const QString &nick)
@@ -151,14 +328,37 @@ void ClientController::openQuery(const QString &nick)
     setCurrentBuffer(m_current->session()->ensureBuffer(nick, Buffer::Query));
 }
 
-void ClientController::selectRelative(int delta)
+void ClientController::openLogBuffer(const QString &network, const QString &name)
+{
+    IrcSession *s = sessionForLogKey(network);
+    if (!s)
+        return;
+    if (name == IrcSession::serverLogName()) {
+        setCurrentBuffer(s->serverBuffer());
+        return;
+    }
+    // A channel the user has left opens read-only, with its history
+    setCurrentBuffer(s->ensureBuffer(name, s->isChannel(name) ? Buffer::Channel : Buffer::Query));
+}
+
+void ClientController::selectRelative(int delta, bool skipFolded)
 {
     const int count = m_buffers->rowCount();
     if (count == 0)
         return;
     int row = m_buffers->indexOf(m_current);
-    row = row < 0 ? 0 : ((row + delta) % count + count) % count;
-    setCurrentBuffer(m_buffers->bufferAt(row));
+    if (row < 0) {
+        setCurrentBuffer(m_buffers->bufferAt(0));
+        return;
+    }
+    for (int i = 0; i < count; ++i) {
+        row = ((row + delta) % count + count) % count;
+        Buffer *b = m_buffers->bufferAt(row);
+        if (skipFolded && b->type() != Buffer::Server && b->session()->isCollapsed())
+            continue;
+        setCurrentBuffer(b);
+        return;
+    }
 }
 
 void ClientController::selectNextUnread()
@@ -217,7 +417,13 @@ void ClientController::loadSettings()
     settings.endArray();
 
     for (const QVariantMap &c : configs)
-        createSession(c);
+        createSession(configFromMap(c));
+}
+
+void ClientController::scheduleSave()
+{
+    if (!m_shutdown)
+        m_saveTimer.start();
 }
 
 void ClientController::saveSettings() const
@@ -226,9 +432,10 @@ void ClientController::saveSettings() const
     QSettings settings;
     settings.beginWriteArray(QStringLiteral("servers"), int(m_sessions.size()));
     for (int i = 0; i < m_sessions.size(); ++i) {
-        const IrcSession *s = m_sessions.at(i);
-        const IrcConnection::Settings &c = s->connection()->settings();
+        const ServerConfig config = m_sessions.at(i)->config();
+        const IrcConnection::Settings &c = config.connection;
         settings.setArrayIndex(i);
+        settings.setValue(QStringLiteral("name"), config.name);
         settings.setValue(QStringLiteral("host"), c.host);
         settings.setValue(QStringLiteral("port"), c.port);
         settings.setValue(QStringLiteral("tls"), c.tls);
@@ -238,7 +445,11 @@ void ClientController::saveSettings() const
         settings.setValue(QStringLiteral("password"), c.password);
         settings.setValue(QStringLiteral("saslUser"), c.saslUser);
         settings.setValue(QStringLiteral("saslPassword"), c.saslPassword);
-        settings.setValue(QStringLiteral("channels"), s->channelsToRestore().join(u','));
+        settings.setValue(QStringLiteral("channels"), c.autojoin.join(u','));
+        settings.setValue(QStringLiteral("commands"), config.commands.join(u'\n'));
+        settings.setValue(QStringLiteral("logKey"), config.logKey);
+        settings.setValue(QStringLiteral("autoConnect"), config.autoConnect);
+        settings.setValue(QStringLiteral("collapsed"), config.collapsed);
     }
     settings.endArray();
 }
@@ -248,6 +459,7 @@ void ClientController::shutdown()
     if (m_shutdown)
         return;
     m_shutdown = true;
+    m_saveTimer.stop();
     saveSettings();
     for (IrcSession *s : std::as_const(m_sessions))
         s->connection()->close(QStringLiteral("adIRC"));

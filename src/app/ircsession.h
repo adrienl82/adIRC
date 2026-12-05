@@ -3,10 +3,27 @@
 
 #include "buffer.h"
 #include "ircconnection.h"
+#include "logstore.h"
 
+#include <QHash>
 #include <QObject>
+#include <QPointer>
 #include <QRegularExpression>
+#include <QSet>
 #include <QtQml/qqmlregistration.h>
+
+class MessageLog;
+
+// A configured network, as stored in the settings
+struct ServerConfig
+{
+    IrcConnection::Settings connection; // connection.autojoin: the channels to be in
+    QString name;                       // display name; empty: the network's own name
+    QStringList commands;               // run after registration, before joining channels
+    QString logKey;                     // identifies the network in the log database
+    bool autoConnect = true;
+    bool collapsed = false;             // folded in the sidebar
+};
 
 // One network: owns the connection and its buffers, turns protocol
 // messages into buffer events and user input into protocol messages.
@@ -16,16 +33,32 @@ class IrcSession : public QObject
     QML_ELEMENT
     QML_UNCREATABLE("Sessions are created by the client")
     Q_PROPERTY(QString name READ name NOTIFY nameChanged)
+    Q_PROPERTY(QString host READ host NOTIFY configChanged)
     Q_PROPERTY(QString nick READ nick NOTIFY nickChanged)
     Q_PROPERTY(bool connected READ isConnected NOTIFY stateChanged)
+    Q_PROPERTY(int state READ state NOTIFY stateChanged)
     Q_PROPERTY(Buffer *serverBuffer READ serverBuffer CONSTANT)
+    Q_PROPERTY(bool collapsed READ isCollapsed WRITE setCollapsed NOTIFY collapsedChanged)
+    Q_PROPERTY(int unreadCount READ unreadCount NOTIFY unreadChanged)
+    Q_PROPERTY(bool mention READ hasMention NOTIFY unreadChanged)
 
 public:
-    explicit IrcSession(const IrcConnection::Settings &settings, QObject *parent = nullptr);
+    // Lines of history shown when a buffer is opened
+    static constexpr int Backlog = 200;
 
-    QString name() const { return m_name; }
+    IrcSession(const ServerConfig &config, MessageLog *log, QObject *parent = nullptr);
+
+    QString name() const;
+    QString host() const { return m_conn->settings().host; }
     QString nick() const { return m_conn->nick(); }
     bool isConnected() const { return m_conn->state() == IrcConnection::Connected; }
+    int state() const { return m_conn->state(); }
+    QString logKey() const { return m_logKey; }
+
+    bool isCollapsed() const { return m_collapsed; }
+    void setCollapsed(bool collapsed);
+    int unreadCount() const;
+    bool hasMention() const;
 
     IrcConnection *connection() const { return m_conn; }
     Buffer *serverBuffer() const { return m_server; }
@@ -39,19 +72,41 @@ public:
 
     bool isChannel(const QString &name) const;
 
-    // Channels to join again on next start
-    QStringList channelsToRestore() const;
+    // Channels to join on (re)connection
+    QStringList channelsToRestore() const { return m_autojoin; }
+
+    ServerConfig config() const;
+    // Returns true when the connection settings changed and need a reconnection
+    bool applyConfig(const ServerConfig &config);
+
+    // Name of a buffer in the log database
+    static QString logName(const Buffer *buffer);
+    static QString serverLogName() { return QStringLiteral("*"); }
 
 signals:
     void nameChanged();
     void nickChanged();
     void stateChanged();
+    void configChanged();
+    void channelsChanged();
+    void collapsedChanged();
+    void unreadChanged();
     void buffersChanged();
     void bufferActivated(Buffer *buffer);
+    void startupChannelJoined(Buffer *buffer);
     void bufferAboutToBeRemoved(Buffer *buffer);
     void closeRequested(Buffer *buffer);
 
 private:
+    Buffer *createBuffer(const QString &name, Buffer::Type type);
+    void watchBuffer(Buffer *buffer);
+    void requestHistory(Buffer *buffer);
+    void onHistoryLoaded(int requestId, const QList<LogEntry> &entries);
+    void logLine(const Buffer *buffer, const MessageLine &line);
+    void updateName();
+    void addAutojoin(const QString &channel);
+    void removeAutojoin(const QString &channel);
+
     void handleMessage(const IrcMessage &m);
     void handleTextMessage(const IrcMessage &m, bool notice);
     void handleIsupport(const IrcMessage &m);
@@ -59,6 +114,7 @@ private:
     void replyCtcp(const QString &nick, const QString &command, const QString &arg);
     void onStateChanged(IrcConnection::State state);
     void onRegistered();
+    void runConnectCommands();
 
     void processLine(Buffer *buffer, const QString &line);
     void processCommand(Buffer *buffer, const QString &command, const QString &args);
@@ -75,9 +131,17 @@ private:
     IrcConnection *m_conn;
     Buffer *m_server;
     QList<Buffer *> m_buffers;
-    QString m_name;
+    QPointer<MessageLog> m_log;
+    QHash<int, QPointer<Buffer>> m_historyRequests;
+    QString m_logKey;
+    QString m_customName;
+    QString m_networkName; // ISUPPORT NETWORK
+    QStringList m_autojoin;
+    QStringList m_commands;
+    QSet<QString> m_silentEcho; // "target text" of connect commands, not to be shown when echoed
+    bool m_autoConnect = true;
+    bool m_collapsed = false;
     QRegularExpression m_nickPattern;
-    QStringList m_rejoin;
     QStringList m_focusOnJoin;
     bool m_firstRegistration = true;
     bool m_focusNextJoin = false;

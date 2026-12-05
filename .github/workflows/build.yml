@@ -1,10 +1,12 @@
+# Packages for Windows, macOS and Linux. It costs many CI minutes (macOS
+# counts 10x, Windows 2x), so it only runs for a v* tag, which also publishes
+# a release, or when started by hand (Actions > Build > Run workflow).
+# Every push is checked by the cheaper ci.yml (Linux only).
 name: Build
 
 on:
   push:
-    branches: [main]
     tags: ['v*']
-  pull_request:
   workflow_dispatch:
 
 env:
@@ -73,6 +75,26 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         run: ctest --test-dir build --output-on-failure
 
+      # Qt ships drivers for other databases (ODBC, PostgreSQL, MySQL, Mimer):
+      # the deploy tools would bundle them, and some need client libraries the
+      # runners don't have. Only after the configure step: Qt's CMake files
+      # check that they exist. They are put back at the end, for the Qt cache.
+      - name: Set the other SQL drivers aside
+        run: |
+          dir="$QT_ROOT_DIR/plugins/sqldrivers"
+          aside="$RUNNER_TEMP/sqldrivers-aside"
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            dir="$(cygpath -u "$dir")"
+            aside="$(cygpath -u "$aside")"
+          fi
+          mkdir -p "$aside"
+          for f in "$dir"/*; do
+            case "$(basename "$f")" in
+              *qsqlite*) ;;
+              *) mv -v "$f" "$aside/" ;;
+            esac
+          done
+
       - name: Package (Windows)
         if: runner.os == 'Windows'
         run: |
@@ -111,6 +133,22 @@ jobs:
           name: adIRC-${{ matrix.name }}
           path: ${{ env.PACKAGE }}
           if-no-files-found: error
+
+      - name: Put the SQL drivers back
+        if: always()
+        run: |
+          dir="$QT_ROOT_DIR/plugins/sqldrivers"
+          aside="$RUNNER_TEMP/sqldrivers-aside"
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            dir="$(cygpath -u "$dir")"
+            aside="$(cygpath -u "$aside")"
+          fi
+          if [ -d "$aside" ]; then
+            for f in "$aside"/*; do
+              [ -e "$f" ] && mv -v "$f" "$dir/"
+            done
+          fi
+          exit 0
 
   release:
     name: Release

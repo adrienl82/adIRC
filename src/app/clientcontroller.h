@@ -6,13 +6,19 @@
 
 #include <QObject>
 #include <QPointer>
+#include <QTimer>
 #include <QVariantMap>
 #include <QtQml/qqmlregistration.h>
 
 class IrcSession;
+class LogSearch;
+class MessageLog;
+struct ServerConfig;
+Q_MOC_INCLUDE("ircsession.h")
+Q_MOC_INCLUDE("logsearch.h")
 
 // Entry point for the QML UI ("Client" singleton): sessions, current
-// buffer, user input and persistence of the server list.
+// buffer, user input, logs and persistence of the server list.
 class ClientController : public QObject
 {
     Q_OBJECT
@@ -20,8 +26,12 @@ class ClientController : public QObject
     QML_SINGLETON
     Q_PROPERTY(BufferListModel *buffers READ buffers CONSTANT)
     Q_PROPERTY(Buffer *currentBuffer READ currentBuffer WRITE setCurrentBuffer NOTIFY currentBufferChanged)
+    Q_PROPERTY(QList<IrcSession *> sessions READ sessions NOTIFY sessionsChanged)
     Q_PROPERTY(int sessionCount READ sessionCount NOTIFY sessionsChanged)
+    Q_PROPERTY(LogSearch *logSearch READ logSearch CONSTANT)
+    Q_PROPERTY(QString logPath READ logPath CONSTANT)
     Q_PROPERTY(QString version READ version CONSTANT)
+    Q_PROPERTY(QString qtVersion READ qtVersion CONSTANT)
 
 public:
     explicit ClientController(QObject *parent = nullptr);
@@ -30,18 +40,34 @@ public:
     BufferListModel *buffers() const { return m_buffers; }
     Buffer *currentBuffer() const { return m_current; }
     void setCurrentBuffer(Buffer *buffer);
+    QList<IrcSession *> sessions() const { return m_sessions; }
     int sessionCount() const { return int(m_sessions.size()); }
+    LogSearch *logSearch() const { return m_logSearch; }
+    QString logPath() const;
     QString version() const;
+    QString qtVersion() const;
 
-    // host, port, tls, nick, user, realName, password, saslUser, saslPassword, channels
-    Q_INVOKABLE void addServer(const QVariantMap &config);
+    // Server configuration, as maps: name, host, port, tls, nick, user, realName,
+    // password, saslUser, saslPassword, channels, commands, autoConnect
+    Q_INVOKABLE IrcSession *addServer(const QVariantMap &config);
     Q_INVOKABLE QVariantMap defaults() const;
+    Q_INVOKABLE QVariantMap serverConfig(IrcSession *session) const;
+    // Returns true when a reconnection is needed to apply the changes
+    Q_INVOKABLE bool updateServer(IrcSession *session, const QVariantMap &config);
+    Q_INVOKABLE void removeServer(IrcSession *session);
+    Q_INVOKABLE void connectServer(IrcSession *session);
+    Q_INVOKABLE void disconnectServer(IrcSession *session);
+    Q_INVOKABLE void reconnectServer(IrcSession *session);
+    Q_INVOKABLE void setAllCollapsed(bool collapsed);
 
     Q_INVOKABLE void sendInput(const QString &text);
+    Q_INVOKABLE void runCommand(Buffer *buffer, const QString &text);
     Q_INVOKABLE void closeBuffer(Buffer *buffer);
     Q_INVOKABLE void openQuery(const QString &nick);
+    Q_INVOKABLE void openLogBuffer(const QString &network, const QString &buffer);
 
-    Q_INVOKABLE void selectRelative(int delta);
+    // skipFolded: ignore the buffers of collapsed servers (sidebar layout)
+    Q_INVOKABLE void selectRelative(int delta, bool skipFolded = false);
     Q_INVOKABLE void selectNextUnread();
     Q_INVOKABLE QVariantList searchBuffers(const QString &query) const;
 
@@ -50,14 +76,19 @@ signals:
     void sessionsChanged();
 
 private:
-    IrcSession *createSession(const QVariantMap &config);
-    void removeSession(IrcSession *session);
+    IrcSession *createSession(const ServerConfig &config);
+    IrcSession *sessionForLogKey(const QString &key) const;
+    void updateSearchTarget();
     void loadSettings();
     void saveSettings() const;
+    void scheduleSave();
     void shutdown();
 
     BufferListModel *m_buffers;
+    MessageLog *m_log = nullptr;
+    LogSearch *m_logSearch = nullptr;
     QList<IrcSession *> m_sessions;
     QPointer<Buffer> m_current;
+    QTimer m_saveTimer;
     bool m_shutdown = false;
 };

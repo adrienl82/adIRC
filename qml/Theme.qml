@@ -12,6 +12,10 @@ QtObject {
     readonly property color hover: "#1c2028"
     readonly property color selection: "#272d3d"
 
+    // Server rows and tabs stand out from their channels
+    readonly property color serverRow: "#1b2131"
+    readonly property color serverRowHover: "#222a3e"
+
     // Text
     readonly property color text: "#e6e9ef"
     readonly property color textSecondary: "#aab1c0"
@@ -44,5 +48,30 @@ QtObject {
         case "+": return "#61afef"
         }
         return textMuted
+    }
+
+    // "Ctrl+K" as the platform writes it
+    function shortcutText(sequence) {
+        if (Qt.platform.os !== "osx" || !sequence)
+            return sequence
+        return sequence.replace("Ctrl+", "⌘").replace("Shift+", "⇧").replace("Alt+", "⌥")
+    }
+
+    function escapeHtml(text) {
+        return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+                           .replace(/>/g, "&gt;").replace(/"/g, "&quot;")
+    }
+
+    // Day separators: "Today", "Yesterday" or the full date
+    function dayLabel(time) {
+        const day = new Date(time)
+        const now = new Date()
+        const start = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+        const days = Math.round((start(now) - start(day)) / 86400000)
+        if (days === 0)
+            return qsTr("Today")
+        if (days === 1)
+            return qsTr("Yesterday")
+        return day.toLocaleDateString(Qt.locale(), Locale.LongFormat)
     }
 }

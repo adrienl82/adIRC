@@ -55,6 +55,7 @@ void Buffer::setCurrent(bool current)
 void Buffer::addMessage(const MessageLine &line)
 {
     m_messages->append(line);
+    emit messageAdded(line);
 
     if (m_current || line.self)
         return;

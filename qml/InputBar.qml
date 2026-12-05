@@ -21,6 +21,14 @@ Rectangle {
 
     function focusInput() { field.forceActiveFocus() }
 
+    // Puts text in the field (e.g. "/join #") with the cursor at the end
+    function prefill(text) {
+        field.text = text
+        field.cursorPosition = text.length
+        resetCompletion()
+        field.forceActiveFocus()
+    }
+
     function resetCompletion() { completionIndex = -1 }
 
     function complete(step) {

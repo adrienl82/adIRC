@@ -39,6 +39,7 @@ Rectangle {
         delegate: Item {
             id: line
 
+            required property var time
             required property string timeText
             required property int kind
             required property string sender
@@ -47,15 +48,50 @@ Rectangle {
             required property bool highlight
             required property bool self
 
+            readonly property bool isSeparator: kind === MessageModel.Separator
             readonly property bool isEvent: kind !== MessageModel.Message
                                             && kind !== MessageModel.Action
                                             && kind !== MessageModel.Notice
             readonly property int nickColumn: 150
 
             width: ListView.view.width
-            height: Math.max(body.implicitHeight, 20) + (isEvent ? 2 : 6)
+            height: isSeparator ? 38 : Math.max(body.implicitHeight, 20) + (isEvent ? 2 : 6)
+
+            // Day separator
+            Item {
+                visible: line.isSeparator
+                anchors.fill: parent
+
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.right: dayLabel.left
+                    anchors.leftMargin: 16
+                    anchors.rightMargin: 12
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: 1
+                    color: Theme.border
+                }
+                Label {
+                    id: dayLabel
+                    anchors.centerIn: parent
+                    text: line.isSeparator ? Theme.dayLabel(line.time) : ""
+                    color: Theme.textMuted
+                    font.pixelSize: Theme.smallFontSize
+                    font.weight: Font.DemiBold
+                }
+                Rectangle {
+                    anchors.left: dayLabel.right
+                    anchors.right: parent.right
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 20
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: 1
+                    color: Theme.border
+                }
+            }
 
             Rectangle {
+                visible: !line.isSeparator
                 anchors.fill: parent
                 color: line.highlight ? Theme.mentionBg : (hover.hovered ? Theme.hover : "transparent")
 
@@ -71,6 +107,7 @@ Rectangle {
 
             Text {
                 id: time
+                visible: !line.isSeparator
                 x: 16
                 anchors.baseline: body.baseline
                 text: line.timeText
@@ -81,6 +118,7 @@ Rectangle {
 
             Text {
                 id: nick
+                visible: !line.isSeparator
                 x: 62
                 width: line.nickColumn
                 anchors.baseline: body.baseline
@@ -117,6 +155,7 @@ Rectangle {
 
             TextEdit {
                 id: body
+                visible: !line.isSeparator
                 x: nick.x + line.nickColumn + 14
                 y: line.isEvent ? 1 : 3
                 width: line.width - x - 20
