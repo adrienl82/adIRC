@@ -30,6 +30,7 @@ class ClientController : public QObject
     Q_PROPERTY(int sessionCount READ sessionCount NOTIFY sessionsChanged)
     Q_PROPERTY(LogSearch *logSearch READ logSearch CONSTANT)
     Q_PROPERTY(QString logPath READ logPath CONSTANT)
+    Q_PROPERTY(QString profilePath READ profilePath CONSTANT)
     Q_PROPERTY(QString version READ version CONSTANT)
     Q_PROPERTY(QString qtVersion READ qtVersion CONSTANT)
 
@@ -44,6 +45,7 @@ public:
     int sessionCount() const { return int(m_sessions.size()); }
     LogSearch *logSearch() const { return m_logSearch; }
     QString logPath() const;
+    QString profilePath() const;
     QString version() const;
     QString qtVersion() const;
 

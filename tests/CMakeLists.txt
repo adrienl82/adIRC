@@ -8,3 +8,7 @@ add_test(NAME tst_irccore COMMAND tst_irccore)
 qt_add_executable(tst_logstore tst_logstore.cpp)
 target_link_libraries(tst_logstore PRIVATE adirc_core Qt6::Sql Qt6::Test)
 add_test(NAME tst_logstore COMMAND tst_logstore)
+
+qt_add_executable(tst_ircconnection tst_ircconnection.cpp)
+target_link_libraries(tst_ircconnection PRIVATE adirc_core Qt6::Network Qt6::Test)
+add_test(NAME tst_ircconnection COMMAND tst_ircconnection)

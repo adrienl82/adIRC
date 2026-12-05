@@ -243,8 +243,8 @@ bool IrcSession::applyConfig(const ServerConfig &config)
                                  || s.saslUser != old.saslUser || s.saslPassword != old.saslPassword;
 
     m_conn->setSettings(s);
-    if (s.nick != old.nick && isConnected())
-        m_conn->send(IrcMessage::make(QStringLiteral("NICK"), {s.nick}));
+    if (s.nick != old.nick && m_conn->state() != IrcConnection::Disconnected)
+        m_conn->changeNick(s.nick);
 
     m_customName = config.name;
     m_commands = config.commands;
@@ -905,8 +905,8 @@ void IrcSession::processCommand(Buffer *buffer, const QString &command, const QS
     } else if (command == QLatin1String("nick")) {
         if (argv.isEmpty())
             return usage(QStringLiteral("/nick <newnick>"));
-        if (isConnected()) {
-            send(QStringLiteral("NICK"), {argv.at(0)});
+        if (m_conn->state() != IrcConnection::Disconnected) {
+            m_conn->changeNick(argv.at(0));
         } else {
             IrcConnection::Settings s = m_conn->settings();
             s.nick = argv.at(0);

@@ -11,6 +11,7 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 - IRCv3 : `CAP LS 302`, SASL PLAIN, `server-time`, `message-tags`, `multi-prefix`, `echo-message`, `away-notify`, `account-notify`, `extended-join`, `chghost`, `cap-notify`, `batch`, `setname`, `userhost-in-names`
 - ISUPPORT (`NETWORK`, `PREFIX`, `CHANTYPES`, `CHANMODES`), CTCP (`ACTION`, `VERSION`, `PING`, `TIME`)
 - Anti-flood (token bucket), découpage automatique des messages longs (UTF-8)
+- Pseudo déjà pris à la connexion (souvent par votre propre fantôme après une coupure) : adIRC se connecte en `pseudo_`, puis reprend votre pseudo dès qu'il se libère (départ du fantôme, `MONITOR`, ou vérification `ISON` chaque minute). Un pseudo choisi avec `/nick` n'est jamais remplacé.
 
 **Interface**
 - Thème sombre, couleurs de pseudo stables, codes mIRC (gras, italique, couleurs…) et liens cliquables
@@ -47,18 +48,19 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 
 Commandes : `/join /part /msg /query /me /notice /nick /topic /whois /away /back /mode /op /deop /voice /devoice /kick /invite /names /ctcp /quote /close /clear /reconnect /quit /help`. Toute commande inconnue est envoyée telle quelle au serveur.
 
-### Réglages et logs
+### Profil : réglages et logs
 
-| | Windows | macOS | Linux |
-|---|---|---|---|
-| Réglages | registre, `HKCU\Software\adIRC\adIRC` | `~/Library/Preferences` | `~/.config/adIRC/adIRC.conf` |
-| Logs | `%LOCALAPPDATA%\adIRC\adIRC\logs.sqlite` | `~/Library/Application Support/adIRC/adIRC/logs.sqlite` | `~/.local/share/adIRC/adIRC/logs.sqlite` |
+Tout tient dans un dossier, le profil : les réglages (`adIRC.ini`, un fichier texte) et les logs (`logs.sqlite`).
 
-Le chemin exact des logs est affiché dans *Help › About adIRC*. Pour ne rien enregistrer, mettre la clé `logging/enabled` à `false`.
+| Windows | macOS | Linux |
+|---|---|---|
+| `%APPDATA%\adIRC` | `~/Library/Application Support/adIRC` | `~/.config/adIRC` |
 
-**Profil séparé (mode portable)** : `adIRC --profile <dossier>` range les réglages (`<dossier>/adIRC/adIRC.ini`) et les logs (`<dossier>/logs.sqlite`) dans ce dossier, sans toucher au profil normal. Pratique pour tester, ou pour emporter adIRC sur une clé USB.
+Le dossier est affiché dans *Help › About adIRC*. Pour ne rien enregistrer dans les logs, ajouter une section `[logging]` avec `enabled=false` dans `adIRC.ini`.
 
-> Les mots de passe (serveur, SASL, commandes à la connexion) sont pour l'instant stockés en clair dans les réglages.
+**Autre profil (mode portable)** : `adIRC --profile <dossier>` utilise `<dossier>/adIRC` à la place du profil habituel, sans y toucher. Pratique pour tester, ou pour emporter adIRC sur une clé USB.
+
+> Les mots de passe (serveur, SASL, commandes à la connexion) sont pour l'instant stockés en clair dans `adIRC.ini`.
 
 ## Compiler
 

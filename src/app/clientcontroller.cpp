@@ -68,7 +68,7 @@ ServerConfig configFromMap(const QVariantMap &c)
     return config;
 }
 
-// The --profile directory (portable mode) or the standard location
+// The profile folder (see main.cpp), next to the settings
 QString dataDirectory()
 {
     const QString profile = qApp->property("adircProfile").toString();
@@ -110,6 +110,11 @@ ClientController::~ClientController()
 QString ClientController::logPath() const
 {
     return m_log ? QDir::toNativeSeparators(m_log->path()) : QString();
+}
+
+QString ClientController::profilePath() const
+{
+    return QDir::toNativeSeparators(dataDirectory());
 }
 
 QString ClientController::version() const

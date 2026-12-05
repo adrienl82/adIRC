@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ircconnection.h"
 
+#include <QRandomGenerator>
 #include <QSslSocket>
+
+#include <algorithm>
 
 namespace {
 
@@ -10,6 +13,14 @@ constexpr int kFloodIntervalMs = 600;    // then one line every interval
 constexpr int kPingIntervalMs = 60'000;  // keepalive
 constexpr int kMaxRetryDelay = 60;       // seconds
 constexpr qsizetype kMaxLineBuffer = 64 * 1024;
+constexpr int kMaxNickAttempts = 8;      // fallback nicks tried at registration
+constexpr int kFirstReclaimCheckMs = 2000; // once ISUPPORT (MONITOR, NICKLEN) is known
+constexpr int kReclaimIntervalMs = 60'000;
+
+bool sameNick(const QString &a, const QString &b)
+{
+    return !a.isEmpty() && a.compare(b, Qt::CaseInsensitive) == 0;
+}
 
 // IRCv3 capabilities we understand.
 const QSet<QString> kWantedCaps = {
@@ -75,6 +86,47 @@ IrcConnection::IrcConnection(QObject *parent)
         m_awaitingPong = true;
         enqueue(IrcMessage::make(QStringLiteral("PING"), {QStringLiteral("adirc")}).serialize());
     });
+
+    m_reclaimTimer.setSingleShot(true);
+    connect(&m_reclaimTimer, &QTimer::timeout, this, &IrcConnection::checkReclaim);
+}
+
+void IrcConnection::setSettings(const Settings &settings)
+{
+    if (settings.nick != m_settings.nick || m_wantedNick.isEmpty()) {
+        // A nick chosen in the settings replaces the one being taken back
+        if (m_reclaiming)
+            stopReclaim();
+        m_wantedNick = settings.nick;
+    }
+    m_settings = settings;
+}
+
+QString IrcConnection::nickToReclaim() const
+{
+    return m_reclaiming && m_state == Connected ? fitNick(m_wantedNick) : QString();
+}
+
+void IrcConnection::changeNick(const QString &nick)
+{
+    const QString wanted = nick.trimmed();
+    if (wanted.isEmpty())
+        return;
+    if (m_state == Connected) {
+        // Becomes the wanted nick once the server agrees
+        m_requestedNick = wanted;
+        send(IrcMessage::make(QStringLiteral("NICK"), {wanted}));
+        return;
+    }
+    // Not registered yet: the nick to register with
+    m_wantedNick = wanted;
+    m_reclaiming = false;
+    m_nickAttempts = 0;
+    if (m_state == Disconnected)
+        return;
+    setNick(wanted);
+    if (m_state == Registering)
+        send(IrcMessage::make(QStringLiteral("NICK"), {wanted}));
 }
 
 void IrcConnection::open()
@@ -88,7 +140,10 @@ void IrcConnection::open()
     m_sendQueue.clear();
     m_tokens = kFloodBurst;
     m_awaitingPong = false;
-    setNick(m_settings.nick);
+    m_nickAttempts = 0;
+    m_reclaiming = false;
+    m_requestedNick.clear();
+    setNick(m_wantedNick);
     setState(Connecting);
 
     emit statusMessage(tr("Connecting to %1:%2%3…")
@@ -203,8 +258,10 @@ void IrcConnection::onReadyRead()
             continue;
 
         // Observers see the message with the state *before* it is applied
-        // (e.g. the old nick on a NICK change).
-        emit messageReceived(msg);
+        // (e.g. the old nick on a NICK change). The answers to our own nick
+        // checks are not shown.
+        if (!isOwnQueryReply(msg))
+            emit messageReceived(msg);
         handleInternal(msg);
     }
 
@@ -219,9 +276,16 @@ void IrcConnection::handleClosed()
 
     m_pingTimer.stop();
     m_floodTimer.stop();
+    m_reclaimTimer.stop();
     m_sendQueue.clear();
     m_readBuffer.clear();
     m_capNegotiating = false;
+    m_reclaiming = false;
+    m_reclaimAttempt = false;
+    m_monitoring = false;
+    m_monitorTarget.clear();
+    m_pendingIson = 0;
+    m_requestedNick.clear();
     setState(Disconnected);
     emit statusMessage(tr("Disconnected"), false);
 
@@ -262,6 +326,10 @@ void IrcConnection::handleInternal(const IrcMessage &m)
         m_retryDelay = 3;
         endCapNegotiation();
         setState(Connected);
+        if (m_reclaiming && !sameNick(m_nick, fitNick(m_wantedNick)))
+            startReclaim();
+        else
+            m_reclaiming = false;
         emit registered();
     } else if (cmd == QLatin1String("005")) {
         for (qsizetype i = 1; i < m.params.size() - 1; ++i) {
@@ -274,14 +342,35 @@ void IrcConnection::handleInternal(const IrcMessage &m)
             else
                 m_isupport.insert(token.left(eq), token.mid(eq + 1));
         }
-    } else if (cmd == QLatin1String("433") || cmd == QLatin1String("432")) {
-        if (m_state == Registering) {
-            setNick(m_nick + u'_');
-            send(IrcMessage::make(QStringLiteral("NICK"), {m_nick}));
-        }
+    } else if (cmd == QLatin1String("433") || cmd == QLatin1String("432") || cmd == QLatin1String("437")) {
+        handleNickRefused(m);
     } else if (cmd == QLatin1String("NICK")) {
-        if (m.nick().compare(m_nick, Qt::CaseInsensitive) == 0)
+        if (sameNick(m.nick(), m_nick)) {
             setNick(m.param(0));
+            onOwnNickChanged(m.param(0));
+        } else if (m_reclaiming && sameNick(m.nick(), fitNick(m_wantedNick))) {
+            attemptReclaim(); // its holder took another nick
+        }
+    } else if (cmd == QLatin1String("QUIT")) {
+        if (m_reclaiming && sameNick(m.nick(), fitNick(m_wantedNick)))
+            attemptReclaim(); // typically our ghost timing out
+    } else if (cmd == QLatin1String("303")) { // RPL_ISON: the nicks online
+        if (m_pendingIson > 0) {
+            --m_pendingIson;
+            const QStringList online = m.param(1).split(u' ', Qt::SkipEmptyParts);
+            const QString target = fitNick(m_wantedNick);
+            if (std::none_of(online.cbegin(), online.cend(), [&](const QString &n) { return sameNick(n, target); }))
+                attemptReclaim();
+        }
+    } else if (cmd == QLatin1String("731")) { // RPL_MONOFFLINE
+        const QStringList gone = m.param(1).split(u',', Qt::SkipEmptyParts);
+        const QString target = fitNick(m_wantedNick);
+        if (m_reclaiming && std::any_of(gone.cbegin(), gone.cend(), [&](const QString &n) {
+                return sameNick(n.section(u'!', 0, 0), target);
+            }))
+            attemptReclaim();
+    } else if (cmd == QLatin1String("734")) { // ERR_MONLISTFULL: ISON alone will do
+        m_monitoring = false;
     } else if (cmd == QLatin1String("903") || cmd == QLatin1String("907")) {
         endCapNegotiation();
     } else if (cmd == QLatin1String("902") || cmd == QLatin1String("904") || cmd == QLatin1String("905")
@@ -291,6 +380,147 @@ void IrcConnection::handleInternal(const IrcMessage &m)
     } else if (cmd == QLatin1String("ERROR")) {
         emit statusMessage(m.param(0), true);
     }
+}
+
+// 433 in use, 437 temporarily unavailable (held, nick delay), 432 erroneous
+void IrcConnection::handleNickRefused(const IrcMessage &m)
+{
+    const bool invalid = m.command == QLatin1String("432");
+    if (m_state == Registering) {
+        // The first refusal is about the wanted nick: take it back later,
+        // unless the server will never accept it
+        if (m_nickAttempts == 0)
+            m_reclaiming = !invalid;
+        tryNextNick();
+        return;
+    }
+    if (m_state != Connected)
+        return;
+
+    const QString refused = m.param(1);
+    if (m_reclaimAttempt && sameNick(refused, fitNick(m_wantedNick))) {
+        m_reclaimAttempt = false; // taken again, or held for a while: wait for the next chance
+        if (invalid) {
+            emit statusMessage(tr("%1 cannot be used on this server: adIRC stops trying to take it back.").arg(refused),
+                               true);
+            stopReclaim();
+        }
+    } else if (!m_requestedNick.isEmpty() && sameNick(refused, fitNick(m_requestedNick))) {
+        m_requestedNick.clear();
+    }
+}
+
+void IrcConnection::onOwnNickChanged(const QString &nick)
+{
+    const bool requested = !m_requestedNick.isEmpty() && sameNick(nick, fitNick(m_requestedNick));
+    if (m_reclaiming) {
+        const QString target = fitNick(m_wantedNick);
+        if (sameNick(nick, target)) {
+            stopReclaim(); // got it back
+        } else if (requested) {
+            emit statusMessage(tr("You chose %1: adIRC no longer takes %2 back.").arg(nick, target), false);
+            stopReclaim();
+        }
+    }
+    if (requested) {
+        m_requestedNick.clear();
+        m_wantedNick = nick;
+    }
+}
+
+// Registration, the nick was refused: nick_, nick__, then a short nick with
+// digits, which fits the smallest NICKLEN (9)
+void IrcConnection::tryNextNick()
+{
+    if (++m_nickAttempts > kMaxNickAttempts) {
+        if (m_nickAttempts == kMaxNickAttempts + 1)
+            emit statusMessage(tr("No free nickname found: choose one with /nick."), true);
+        return;
+    }
+    QString next = m_wantedNick;
+    if (m_nickAttempts <= 2)
+        next += QString(m_nickAttempts, u'_');
+    else
+        next = next.left(5) + QString::number(QRandomGenerator::global()->bounded(1000, 10000));
+    setNick(next);
+    send(IrcMessage::make(QStringLiteral("NICK"), {next}));
+}
+
+void IrcConnection::startReclaim()
+{
+    emit statusMessage(tr("%1 is taken, you are connected as %2: adIRC will take %1 back as soon as it is free.")
+                           .arg(fitNick(m_wantedNick), m_nick),
+                       false);
+    m_reclaimAttempt = false;
+    m_reclaimTimer.start(kFirstReclaimCheckMs);
+}
+
+void IrcConnection::stopReclaim()
+{
+    m_reclaiming = false;
+    m_reclaimAttempt = false;
+    m_reclaimTimer.stop();
+    if (m_monitoring) {
+        m_monitoring = false;
+        send(IrcMessage::make(QStringLiteral("MONITOR"), {QStringLiteral("-"), m_monitorTarget}));
+    }
+}
+
+// Every minute while a nick is to be taken back. Where the server has MONITOR,
+// it also tells at once when the nick goes offline.
+void IrcConnection::checkReclaim()
+{
+    if (!m_reclaiming || m_state != Connected)
+        return;
+    const QString target = fitNick(m_wantedNick);
+    if (sameNick(m_nick, target)) { // the server shortened the wanted nick
+        stopReclaim();
+        return;
+    }
+    m_reclaimAttempt = false; // an unanswered attempt must not block the next ones
+    if (m_monitorTarget.isEmpty() && m_isupport.contains(QStringLiteral("MONITOR"))) {
+        m_monitoring = true;
+        m_monitorTarget = target;
+        send(IrcMessage::make(QStringLiteral("MONITOR"), {QStringLiteral("+"), target}));
+    }
+    ++m_pendingIson;
+    send(IrcMessage::make(QStringLiteral("ISON"), {target}));
+    m_reclaimTimer.start(kReclaimIntervalMs);
+}
+
+void IrcConnection::attemptReclaim()
+{
+    if (!m_reclaiming || m_reclaimAttempt || m_state != Connected)
+        return;
+    m_reclaimAttempt = true;
+    send(IrcMessage::make(QStringLiteral("NICK"), {fitNick(m_wantedNick)}));
+}
+
+// The nick as the server keeps it: longer than NICKLEN, it is cut
+QString IrcConnection::fitNick(const QString &nick) const
+{
+    const int length = m_isupport.value(QStringLiteral("NICKLEN")).toInt();
+    return length > 0 ? nick.left(length) : nick;
+}
+
+// The answers to our own nick checks and attempts, not shown to the user
+bool IrcConnection::isOwnQueryReply(const IrcMessage &m) const
+{
+    const QString &cmd = m.command;
+    if (cmd == QLatin1String("303"))
+        return m_pendingIson > 0;
+    if (cmd == QLatin1String("730") || cmd == QLatin1String("731")) {
+        const QStringList nicks = m.param(1).split(u',', Qt::SkipEmptyParts);
+        return !m_monitorTarget.isEmpty() && !nicks.isEmpty()
+               && std::all_of(nicks.cbegin(), nicks.cend(), [this](const QString &n) {
+                      return sameNick(n.section(u'!', 0, 0), m_monitorTarget);
+                  });
+    }
+    if (cmd == QLatin1String("734"))
+        return m_monitoring;
+    if (cmd == QLatin1String("433") || cmd == QLatin1String("432") || cmd == QLatin1String("437"))
+        return m_state == Connected && m_reclaimAttempt && sameNick(m.param(1), fitNick(m_wantedNick));
+    return false;
 }
 
 bool IrcConnection::wantsCap(const QString &cap) const

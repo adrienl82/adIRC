@@ -50,8 +50,15 @@ Dialog {
         }
         Label {
             Layout.fillWidth: true
-            visible: Client.logPath.length > 0
-            text: qsTr("Logs: %1").arg(Client.logPath)
+            text: qsTr("Profile (settings and logs): %1").arg(Client.profilePath)
+            color: Theme.textMuted
+            font.pixelSize: Theme.smallFontSize
+            wrapMode: Text.WrapAnywhere
+        }
+        Label {
+            Layout.fillWidth: true
+            visible: Client.logPath.length === 0
+            text: qsTr("Logs are disabled.")
             color: Theme.textMuted
             font.pixelSize: Theme.smallFontSize
             wrapMode: Text.WrapAnywhere
