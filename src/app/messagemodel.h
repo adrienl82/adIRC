@@ -15,6 +15,9 @@ struct MessageLine
     bool highlight = false;
     bool self = false;
     bool persist = true; // written to the log database
+    // An arrival, departure or nick change of someone who had not spoken
+    // lately: the "smart" filter hides it (MessageFilter)
+    bool quiet = false;
 };
 
 // The scrollback of one buffer. A Separator line is inserted before the
@@ -46,6 +49,7 @@ public:
         HtmlRole,
         HighlightRole,
         SelfRole,
+        QuietRole,
     };
 
     explicit MessageModel(QObject *parent = nullptr);

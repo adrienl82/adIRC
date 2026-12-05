@@ -82,6 +82,7 @@ IrcSession::IrcSession(const ServerConfig &config, MessageLog *log, QObject *par
     , m_logKey(config.logKey.isEmpty() ? config.connection.host.toLower() : config.logKey)
     , m_customName(config.name)
     , m_commands(config.commands)
+    , m_ignores(IgnoreList::fromLines(config.ignores))
     , m_autoConnect(config.autoConnect)
     , m_collapsed(config.collapsed)
 {
@@ -233,6 +234,7 @@ ServerConfig IrcSession::config() const
     c.connection.autojoin = m_autojoin;
     c.name = m_customName;
     c.commands = m_commands;
+    c.ignores = m_ignores.toLines();
     c.logKey = m_logKey;
     c.autoConnect = m_autoConnect;
     c.collapsed = m_collapsed;
@@ -253,6 +255,7 @@ bool IrcSession::applyConfig(const ServerConfig &config)
 
     m_customName = config.name;
     m_commands = config.commands;
+    m_ignores = IgnoreList::fromLines(config.ignores);
     m_autoConnect = config.autoConnect;
     updateName();
 
@@ -305,6 +308,10 @@ void IrcSession::onHistoryLoaded(int requestId, const QList<LogEntry> &entries)
     if (!buffer || entries.isEmpty())
         return;
 
+    // Who spoke when, for the arrivals and departures of the history
+    // (MessageLine::quiet). Our own were logged without `self` before.
+    QHash<QString, QDateTime> spoke;
+    const bool channel = buffer->type() == Buffer::Channel;
     QList<MessageLine> lines;
     lines.reserve(entries.size());
     for (const LogEntry &e : entries) {
@@ -316,8 +323,27 @@ void IrcSession::onHistoryLoaded(int requestId, const QList<LogEntry> &entries)
         l.self = e.self;
         l.highlight = e.highlight;
         l.persist = false;
+        switch (l.kind) {
+        case MessageModel::Message:
+        case MessageModel::Action:
+        case MessageModel::Notice:
+            if (!l.self && !l.sender.isEmpty())
+                spoke.insert(l.sender.toLower(), l.time);
+            break;
+        case MessageModel::Join:
+        case MessageModel::Part:
+        case MessageModel::Quit:
+        case MessageModel::Nick:
+            l.self = l.self || sameName(l.sender, m_conn->nick()) || sameName(l.sender, m_conn->settings().nick);
+            if (channel && !l.self) {
+                const auto last = spoke.constFind(l.sender.toLower());
+                l.quiet = last == spoke.cend() || last.value().secsTo(l.time) > Buffer::ActiveSeconds;
+            }
+            break;
+        }
         lines << l;
     }
+    buffer->rememberSpeakers(spoke);
     buffer->messages()->prependHistory(lines);
 }
 
@@ -540,7 +566,9 @@ void IrcSession::handleMessage(const IrcMessage &m)
             b->setActive(true);
             m_whoOnJoin.insert(channel.toLower());
             addAutojoin(b->name());
-            b->addMessage(line(MessageModel::Join, tr("You have joined %1").arg(channel), nick, time));
+            MessageLine l = line(MessageModel::Join, tr("You have joined %1").arg(channel), nick, time);
+            l.self = true;
+            b->addMessage(l);
             const qsizetype idx = m_focusOnJoin.indexOf(channel.toLower());
             if (idx >= 0) {
                 m_focusOnJoin.removeAt(idx);
@@ -560,8 +588,10 @@ void IrcSession::handleMessage(const IrcMessage &m)
                 }
             }, false);
             b->users()->add(nick);
-            b->addMessage(line(MessageModel::Join,
-                               tr("%1 (%2@%3) has joined").arg(nick, m.ident(), m.host()), nick, time));
+            MessageLine l = line(MessageModel::Join, tr("%1 (%2@%3) has joined").arg(nick, m.ident(), m.host()),
+                                 nick, time);
+            l.quiet = !b->spokeRecently(nick, l.time);
+            b->addMessage(l);
         }
         return;
     }
@@ -576,13 +606,17 @@ void IrcSession::handleMessage(const IrcMessage &m)
             b->users()->clear();
             forgetAbsentUsers();
             removeAutojoin(b->name());
-            b->addMessage(line(MessageModel::Part, tr("You have left %1").arg(b->name()), nick, time));
+            MessageLine l = line(MessageModel::Part, tr("You have left %1").arg(b->name()), nick, time);
+            l.self = true;
+            b->addMessage(l);
         } else {
             b->users()->remove(nick);
             forgetUser(nick);
             const QString text = reason.isEmpty() ? tr("%1 has left").arg(nick)
                                                   : tr("%1 has left (%2)").arg(nick, reason);
-            b->addMessage(line(MessageModel::Part, text, nick, time));
+            MessageLine l = line(MessageModel::Part, text, nick, time);
+            l.quiet = !b->spokeRecently(nick, l.time);
+            b->addMessage(l);
         }
         return;
     }
@@ -593,8 +627,11 @@ void IrcSession::handleMessage(const IrcMessage &m)
         for (Buffer *b : std::as_const(m_buffers)) {
             const bool inChannel = b->type() == Buffer::Channel && b->users()->remove(nick);
             const bool isQuery = b->type() == Buffer::Query && sameName(b->name(), nick);
-            if (inChannel || isQuery)
-                b->addMessage(line(MessageModel::Quit, text, nick, time));
+            if (!inChannel && !isQuery)
+                continue;
+            MessageLine l = line(MessageModel::Quit, text, nick, time);
+            l.quiet = inChannel && !b->spokeRecently(nick, l.time);
+            b->addMessage(l);
         }
         m_users.remove(nick.toLower());
         return;
@@ -610,17 +647,22 @@ void IrcSession::handleMessage(const IrcMessage &m)
             m_users.insert(newNick.toLower(), info);
         }
         bool renamedQuery = false;
+        MessageLine l = line(MessageModel::Nick, text, newNick, time);
+        l.self = self;
         for (Buffer *b : std::as_const(m_buffers)) {
             if (b->type() == Buffer::Channel && b->users()->rename(nick, newNick)) {
-                b->addMessage(line(MessageModel::Nick, text, newNick, time));
+                MessageLine change = l;
+                change.quiet = !self && !b->spokeRecently(nick, l.time);
+                b->renameSpeaker(nick, newNick);
+                b->addMessage(change);
             } else if (b->type() == Buffer::Query && sameName(b->name(), nick)) {
                 b->setName(newNick);
-                b->addMessage(line(MessageModel::Nick, text, newNick, time));
+                b->addMessage(l);
                 renamedQuery = true;
             }
         }
         if (self)
-            m_server->addMessage(line(MessageModel::Nick, text, newNick, time));
+            m_server->addMessage(l);
         if (renamedQuery)
             emit buffersChanged();
         return;
@@ -670,7 +712,8 @@ void IrcSession::handleMessage(const IrcMessage &m)
     }
 
     if (cmd == QLatin1String("INVITE")) {
-        info(m_server, tr("%1 invites you to %2").arg(nick, m.param(1)));
+        if (!m_ignores.ignores(m.source, IgnoreList::Invite))
+            info(m_server, tr("%1 invites you to %2").arg(nick, m.param(1)));
         return;
     }
 
@@ -978,12 +1021,27 @@ void IrcSession::handleTextMessage(const IrcMessage &m, bool notice)
         target.remove(0, 1);
 
     // CTCP
-    if (text.size() > 1 && text.startsWith(kCtcp)) {
+    QString ctcp, arg;
+    const bool isCtcp = text.size() > 1 && text.startsWith(kCtcp);
+    if (isCtcp) {
         QString body = text.mid(1);
         if (body.endsWith(kCtcp))
             body.chop(1);
-        const QString ctcp = body.section(u' ', 0, 0).toUpper();
-        const QString arg = body.section(u' ', 1);
+        ctcp = body.section(u' ', 0, 0).toUpper();
+        arg = body.section(u' ', 1);
+    }
+
+    // Ignored people: neither shown, logged, answered nor announced
+    if (!self && m.source.contains(u'!')) {
+        const IgnoreList::Type type = isCtcp && ctcp != QLatin1String("ACTION") ? IgnoreList::Ctcp
+                                      : notice                                           ? IgnoreList::Notice
+                                      : isChannel(target)                                ? IgnoreList::Channel
+                                                                                         : IgnoreList::Private;
+        if (m_ignores.ignores(m.source, type))
+            return;
+    }
+
+    if (isCtcp) {
         if (ctcp == QLatin1String("ACTION")) {
             kind = MessageModel::Action;
             text = arg;
@@ -1021,6 +1079,79 @@ void IrcSession::handleTextMessage(const IrcMessage &m, bool notice)
     // Server notices ("*** Looking up your hostname...") are not worth keeping
     l.persist = !(notice && fromServer) && !(self && isSensitive(text));
     b->addMessage(l);
+}
+
+QString IrcSession::addressOf(const QString &nick) const
+{
+    const auto it = m_users.constFind(nick.toLower());
+    if (it == m_users.cend())
+        return nick + QStringLiteral("!@");
+    return nick + u'!' + it->ident + u'@' + it->host;
+}
+
+QStringList IrcSession::ignoresOf(const QString &nick) const
+{
+    return nick.isEmpty() ? QStringList() : m_ignores.matching(addressOf(nick));
+}
+
+QVariantList IrcSession::ignoreEntries() const
+{
+    QVariantList out;
+    for (const IgnoreList::Entry &e : m_ignores.entries())
+        out << QVariantMap{{QStringLiteral("mask"), e.mask}, {QStringLiteral("types"), IgnoreList::describe(e.types)}};
+    return out;
+}
+
+// /ignore [nick|mask [type...]]
+void IrcSession::ignoreCommand(Buffer *buffer, const QString &args)
+{
+    if (args.trimmed().isEmpty()) {
+        if (m_ignores.isEmpty()) {
+            info(buffer, tr("Nobody is ignored on %1.").arg(name()));
+            return;
+        }
+        info(buffer, tr("Ignored on %1:").arg(name()));
+        for (const IgnoreList::Entry &e : m_ignores.entries())
+            info(buffer, QStringLiteral("  %1 (%2)").arg(e.mask, IgnoreList::describe(e.types)));
+        return;
+    }
+
+    IgnoreList::Entry entry;
+    QStringList unknown;
+    IgnoreList::parse(args, &entry, &unknown);
+    if (!unknown.isEmpty()) {
+        error(buffer, tr("Unknown type: %1. What can be ignored: %2 (all of it if none is given).")
+                          .arg(unknown.join(u' '), IgnoreList::typeNames().join(u' ')));
+        return;
+    }
+    if (!m_ignores.add(entry)) {
+        info(buffer, tr("%1 is already ignored (%2).").arg(entry.mask, IgnoreList::describe(entry.types)));
+        return;
+    }
+    info(buffer, tr("Ignoring %1 (%2) on %3. /unignore %1 to stop.")
+                     .arg(entry.mask, IgnoreList::describe(entry.types), name()));
+    emit ignoresChanged();
+}
+
+// /unignore nick|mask
+void IrcSession::unignoreCommand(Buffer *buffer, const QString &args)
+{
+    const QString what = args.trimmed().section(u' ', 0, 0);
+    if (what.isEmpty()) {
+        error(buffer, tr("Usage: %1").arg(QStringLiteral("/unignore nick|mask")));
+        return;
+    }
+    QStringList removed;
+    if (m_ignores.remove(what))
+        removed << IgnoreList::normalizedMask(what);
+    else if (!what.contains(u'!') && !what.contains(u'@'))
+        removed = m_ignores.removeMatching(addressOf(what)); // a nick: whatever ignores them
+    if (removed.isEmpty()) {
+        info(buffer, tr("%1 is not ignored.").arg(what));
+        return;
+    }
+    info(buffer, tr("No longer ignoring %1.").arg(removed.join(QStringLiteral(", "))));
+    emit ignoresChanged();
 }
 
 void IrcSession::replyCtcp(const QString &nick, const QString &command, const QString &arg)
@@ -1253,10 +1384,14 @@ void IrcSession::processCommand(Buffer *buffer, const QString &command, const QS
         emit closeRequested(buffer);
     } else if (command == QLatin1String("clear")) {
         buffer->messages()->clear();
+    } else if (command == QLatin1String("ignore")) {
+        ignoreCommand(buffer, args);
+    } else if (command == QLatin1String("unignore")) {
+        unignoreCommand(buffer, args);
     } else if (command == QLatin1String("help")) {
         info(buffer, tr("Commands: /join /part /msg /query /me /notice /nick /topic /whois /away /back /mode "
-                        "/op /deop /voice /devoice /kick /invite /names /ctcp /quote /list /motd /who /close /clear "
-                        "/reconnect /quit"));
+                        "/op /deop /voice /devoice /kick /invite /names /ctcp /quote /list /motd /who /ignore "
+                        "/unignore /close /clear /reconnect /quit"));
         info(buffer, tr("Shortcuts: Ctrl+K quick switcher · Alt+↑/↓ previous/next buffer · Alt+A next unread · "
                         "Ctrl+F search this buffer · Ctrl+Shift+F search all logs · Ctrl+J join a channel · "
                         "Ctrl+, servers and channels · Ctrl+N new server · Ctrl+W close buffer · Tab nick completion"));

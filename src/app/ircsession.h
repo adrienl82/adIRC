@@ -2,6 +2,7 @@
 #pragma once
 
 #include "buffer.h"
+#include "ignorelist.h"
 #include "ircconnection.h"
 #include "logstore.h"
 
@@ -22,6 +23,7 @@ struct ServerConfig
     IrcConnection::Settings connection; // connection.autojoin: the channels to be in
     QString name;                       // display name; empty: the network's own name
     QStringList commands;               // run after registration, before joining channels
+    QStringList ignores;                // IgnoreList lines: "mask [type...]"
     QString logKey;                     // identifies the network in the log database
     bool autoConnect = true;
     bool collapsed = false;             // folded in the sidebar
@@ -78,6 +80,11 @@ public:
     // {mode, param ("nick", "mask", "value" or ""), symbol (ranks), description}
     Q_INVOKABLE QVariantList modeOptions() const;
 
+    // The ignore masks that match someone of this network (empty: not ignored)
+    Q_INVOKABLE QStringList ignoresOf(const QString &nick) const;
+    // The ignore list: {mask, types ("everything" or "private notice"...)}
+    Q_INVOKABLE QVariantList ignoreEntries() const;
+
     // Channels to join on (re)connection
     QStringList channelsToRestore() const { return m_autojoin; }
 
@@ -102,6 +109,7 @@ signals:
     void startupChannelJoined(Buffer *buffer);
     void bufferAboutToBeRemoved(Buffer *buffer);
     void closeRequested(Buffer *buffer);
+    void ignoresChanged();
     // A line added to one of the buffers (not the history from the logs)
     void messageAdded(Buffer *buffer, const MessageLine &line);
 
@@ -121,6 +129,10 @@ private:
     bool handleUserInfo(const IrcMessage &m);
     void updateUser(const QString &nick, const std::function<void(UserInfo &)> &change, bool notify = true);
     void notifyUser(const QString &nick);
+    // nick!user@host as far as it is known ("nick!@" otherwise)
+    QString addressOf(const QString &nick) const;
+    void ignoreCommand(Buffer *buffer, const QString &args);
+    void unignoreCommand(Buffer *buffer, const QString &args);
     void forgetUser(const QString &nick);
     void forgetAbsentUsers();
     void requestWho(Buffer *channel);
@@ -152,6 +164,7 @@ private:
     QString m_networkName; // ISUPPORT NETWORK
     QStringList m_autojoin;
     QStringList m_commands;
+    IgnoreList m_ignores;
     QSet<QString> m_silentEcho; // "target text" of connect commands, not to be shown when echoed
     bool m_autoConnect = true;
     bool m_collapsed = false;

@@ -17,9 +17,14 @@ qt_add_executable(tst_hexchatlog tst_hexchatlog.cpp)
 target_link_libraries(tst_hexchatlog PRIVATE adirc_core Qt6::Test)
 add_test(NAME tst_hexchatlog COMMAND tst_hexchatlog)
 
-# The scrollback model of the application, alone
+qt_add_executable(tst_ignorelist tst_ignorelist.cpp)
+target_link_libraries(tst_ignorelist PRIVATE adirc_core Qt6::Test)
+add_test(NAME tst_ignorelist COMMAND tst_ignorelist)
+
+# The scrollback model of the application and its filter, alone
 qt_add_executable(tst_messagemodel tst_messagemodel.cpp
-    ${CMAKE_SOURCE_DIR}/src/app/messagemodel.h ${CMAKE_SOURCE_DIR}/src/app/messagemodel.cpp)
+    ${CMAKE_SOURCE_DIR}/src/app/messagemodel.h ${CMAKE_SOURCE_DIR}/src/app/messagemodel.cpp
+    ${CMAKE_SOURCE_DIR}/src/app/messagefilter.h ${CMAKE_SOURCE_DIR}/src/app/messagefilter.cpp)
 target_include_directories(tst_messagemodel PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
 target_link_libraries(tst_messagemodel PRIVATE adirc_core Qt6::Qml Qt6::Test)
 add_test(NAME tst_messagemodel COMMAND tst_messagemodel)

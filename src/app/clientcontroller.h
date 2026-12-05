@@ -59,7 +59,7 @@ public:
     QString qtVersion() const;
 
     // Server configuration, as maps: name, host, port, tls, nick, user, realName,
-    // password, saslUser, saslPassword, channels, commands, autoConnect
+    // password, saslUser, saslPassword, channels, commands, ignores, autoConnect
     Q_INVOKABLE IrcSession *addServer(const QVariantMap &config);
     Q_INVOKABLE QVariantMap defaults() const;
     Q_INVOKABLE QVariantMap serverConfig(IrcSession *session) const;

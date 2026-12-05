@@ -37,6 +37,7 @@ QVariant MessageModel::data(const QModelIndex &index, int role) const
     case HtmlRole:        return l.html;
     case HighlightRole:   return l.highlight;
     case SelfRole:        return l.self;
+    case QuietRole:       return l.quiet;
     }
     return {};
 }
@@ -53,6 +54,7 @@ QHash<int, QByteArray> MessageModel::roleNames() const
         {HtmlRole, "html"},
         {HighlightRole, "highlight"},
         {SelfRole, "self"},
+        {QuietRole, "quiet"},
     };
 }
 
@@ -98,7 +100,8 @@ void MessageModel::append(MessageLine line)
         }
     }
 
-    const bool marker = m_markerArmed && line.kind != Separator;
+    // Not before someone's arrival the filter may hide (MessageFilter)
+    const bool marker = m_markerArmed && line.kind != Separator && !line.quiet;
     const bool newDay = line.kind != Separator
                         && (m_lines.isEmpty() || m_lines.last().time.date() != line.time.date());
     const bool isNew = countsAsNew(line);

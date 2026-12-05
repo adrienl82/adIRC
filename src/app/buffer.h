@@ -4,6 +4,8 @@
 #include "messagemodel.h"
 #include "userlistmodel.h"
 
+#include <QDateTime>
+#include <QHash>
 #include <QObject>
 #include <QtQml/qqmlregistration.h>
 
@@ -30,6 +32,10 @@ class Buffer : public QObject
 public:
     enum Type { Server, Channel, Query };
     Q_ENUM(Type)
+
+    // The arrivals, departures and nick changes of people who have not
+    // spoken in a channel for this long are "quiet" (MessageLine::quiet)
+    static constexpr int ActiveSeconds = 600;
 
     Buffer(const QString &name, Type type, IrcSession *session, QObject *parent = nullptr);
 
@@ -59,6 +65,12 @@ public:
 
     void addMessage(const MessageLine &line);
 
+    // Whether someone spoke here in the ActiveSeconds before `time`
+    bool spokeRecently(const QString &nick, const QDateTime &time) const;
+    void renameSpeaker(const QString &from, const QString &to);
+    // Who spoke last when in the history (lower-case nicks)
+    void rememberSpeakers(const QHash<QString, QDateTime> &spoke);
+
 signals:
     void nameChanged();
     void topicChanged();
@@ -74,6 +86,7 @@ private:
     bool m_mention = false;
     bool m_active = false;
     bool m_current = false;
+    QHash<QString, QDateTime> m_lastSpoke; // by lower-case nick
     MessageModel *m_messages;
     UserListModel *m_users;
     IrcSession *m_session;

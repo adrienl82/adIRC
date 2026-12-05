@@ -62,6 +62,7 @@ ServerConfig configFromMap(const QVariantMap &c)
 
     config.name = c.value(QStringLiteral("name")).toString().trimmed();
     config.commands = toStringList(c.value(QStringLiteral("commands")), lineSeparator);
+    config.ignores = toStringList(c.value(QStringLiteral("ignores")), lineSeparator);
     config.logKey = c.value(QStringLiteral("logKey")).toString().trimmed();
     if (config.logKey.isEmpty())
         config.logKey = s.host.toLower();
@@ -225,6 +226,7 @@ QVariantMap ClientController::serverConfig(IrcSession *session) const
         {QStringLiteral("saslPassword"), s.saslPassword},
         {QStringLiteral("channels"), s.autojoin},
         {QStringLiteral("commands"), c.commands},
+        {QStringLiteral("ignores"), c.ignores},
         {QStringLiteral("autoConnect"), c.autoConnect},
     };
 }
@@ -237,6 +239,8 @@ bool ClientController::updateServer(IrcSession *session, const QVariantMap &map)
     if (config.connection.host.isEmpty() || config.connection.nick.isEmpty())
         return false;
     const ServerConfig current = session->config();
+    if (!map.contains(QStringLiteral("ignores")))
+        config.ignores = current.ignores;
     config.logKey = current.logKey;
     config.collapsed = current.collapsed;
     config.connection.autoReconnect = current.connection.autoReconnect;
@@ -273,6 +277,7 @@ IrcSession *ClientController::createSession(const ServerConfig &config)
     });
     connect(s, &IrcSession::channelsChanged, this, &ClientController::scheduleSave);
     connect(s, &IrcSession::collapsedChanged, this, &ClientController::scheduleSave);
+    connect(s, &IrcSession::ignoresChanged, this, &ClientController::scheduleSave);
     // Mentions and private messages where the user is not looking
     connect(s, &IrcSession::messageAdded, this, [this](Buffer *b, const MessageLine &l) {
         m_notifier->notify(b, b->name(), b->type() == Buffer::Query, l, b == m_current,
@@ -481,6 +486,7 @@ void ClientController::saveSettings() const
         settings.setValue(QStringLiteral("saslPassword"), c.saslPassword);
         settings.setValue(QStringLiteral("channels"), c.autojoin.join(u','));
         settings.setValue(QStringLiteral("commands"), config.commands.join(u'\n'));
+        settings.setValue(QStringLiteral("ignores"), config.ignores.join(u'\n'));
         settings.setValue(QStringLiteral("logKey"), config.logKey);
         settings.setValue(QStringLiteral("autoConnect"), config.autoConnect);
         settings.setValue(QStringLiteral("collapsed"), config.collapsed);

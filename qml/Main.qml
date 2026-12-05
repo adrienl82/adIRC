@@ -45,9 +45,15 @@ ApplicationWindow {
         property string bufferList: "sidebar" // "sidebar" or "tabs"
         property bool showNickList: true
         property int nickColumnWidth: 150
+        // Arrivals and departures shown: "all", "active" (of people who
+        // spoke lately) or "none"
+        property string events: "all"
     }
 
     readonly property bool tabsLayout: viewSettings.bufferList === "tabs"
+    readonly property int events: viewSettings.events === "none" ? MessageFilter.NoEvents
+                                : viewSettings.events === "active" ? MessageFilter.ActiveEvents
+                                : MessageFilter.AllEvents
     readonly property Buffer current: Client.currentBuffer
     readonly property IrcSession currentSession: current ? current.session : null
     property bool searchOpen: false
@@ -229,6 +235,27 @@ ApplicationWindow {
                     checked = Qt.binding(() => viewSettings.showNickList)
                 }
             }
+            AppMenu {
+                title: qsTr("Joins and departures")
+                SettingAction {
+                    text: qsTr("All of them")
+                    target: viewSettings
+                    setting: "events"
+                    value: "all"
+                }
+                SettingAction {
+                    text: qsTr("Of people who spoke in the last 10 minutes")
+                    target: viewSettings
+                    setting: "events"
+                    value: "active"
+                }
+                SettingAction {
+                    text: qsTr("None")
+                    target: viewSettings
+                    setting: "events"
+                    value: "none"
+                }
+            }
             AppMenuSeparator {}
             AppAction {
                 text: qsTr("Search this buffer")
@@ -332,6 +359,7 @@ ApplicationWindow {
                     Layout.fillHeight: true
                     buffer: Client.currentBuffer
                     nickColumn: viewSettings.nickColumnWidth
+                    events: window.events
                     onAddServerRequested: connectDialog.open()
                     onNickColumnResized: columnWidth => viewSettings.nickColumnWidth = columnWidth
                 }

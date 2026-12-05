@@ -38,6 +38,8 @@ Popup {
         { name: "deop", usage: "<nick>…", text: qsTr("Remove operator status (-o)"), args: ["nick*"], required: true },
         { name: "devoice", usage: "<nick>…", text: qsTr("Remove voice (-v)"), args: ["nick*"], required: true },
         { name: "help", usage: "", text: qsTr("Commands and shortcuts"), args: [] },
+        { name: "ignore", usage: "[nick|mask] [channel|private|notice|ctcp|invite|dcc]…",
+          text: qsTr("Hide someone's messages; alone: the ignore list"), args: ["nick", "ignoretype*"] },
         { name: "invite", usage: "<nick> [#channel]", text: qsTr("Invite someone to a channel"),
           args: ["nick", "channel"], required: true },
         { name: "join", usage: "<#channel> [key]", text: qsTr("Join a channel"), args: ["channel"], required: true,
@@ -66,6 +68,8 @@ Popup {
         { name: "reconnect", usage: "", text: qsTr("Connect to the server again"), args: [],
           aliases: ["connect", "server"] },
         { name: "topic", usage: "[#channel] [new topic]", text: qsTr("Show or change the topic"), args: ["channel"] },
+        { name: "unignore", usage: "<nick|mask>", text: qsTr("Stop ignoring someone"), args: ["ignored"],
+          required: true },
         { name: "voice", usage: "<nick>…", text: qsTr("Give voice (+v)"), args: ["nick*"], required: true },
         { name: "who", usage: "<mask>", text: qsTr("Look for people"), args: ["target"], required: true },
         { name: "whois", usage: "<nick>", text: qsTr("Who is it?"), args: ["nick"], required: true, aliases: ["wi"] },
@@ -164,6 +168,10 @@ Popup {
             return isChannelName(word) ? channels() : members()
         case "ctcp":
             return { heading: qsTr("Requests"), items: ctcpItems(word) }
+        case "ignoretype":
+            return { heading: qsTr("What to ignore (all of it if none)"), items: ignoreTypeItems(word) }
+        case "ignored":
+            return { heading: qsTr("Ignored"), items: ignoredItems(word) }
         case "mode":
             // /mode [#channel] +o nick, /mode +b mask, /mode nick +i
             if (/^[+-]/.test(word))
@@ -251,6 +259,25 @@ Popup {
                 ["CLIENTINFO", qsTr("The requests their client answers")]]
             .filter(c => c[0].startsWith(typed))
             .map(c => ({ label: c[0], hint: "", detail: c[1], insert: c[0], suffix: "", final: true }))
+    }
+
+    function ignoreTypeItems(word) {
+        const typed = word.toLowerCase()
+        return [["channel", qsTr("Their messages in channels")],
+                ["private", qsTr("Their private messages")],
+                ["notice", qsTr("Their notices")],
+                ["ctcp", qsTr("Their CTCP requests, not answered either")],
+                ["invite", qsTr("Their invitations")],
+                ["dcc", qsTr("Their offers of files and chats (DCC)")]]
+            .filter(t => t[0].startsWith(typed))
+            .map(t => ({ label: t[0], hint: "", detail: t[1], insert: t[0], suffix: " ", final: true }))
+    }
+
+    function ignoredItems(word) {
+        const typed = word.toLowerCase()
+        return buffer.session.ignoreEntries()
+            .filter(e => e.mask.toLowerCase().startsWith(typed))
+            .map(e => ({ label: e.mask, hint: "", detail: e.types, insert: e.mask, suffix: "", final: true }))
     }
 
     // Names that start with the words typed first, then names that contain them

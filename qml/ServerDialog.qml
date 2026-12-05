@@ -51,6 +51,7 @@ Dialog {
             saslPassword: saslPasswordField.text,
             channels: channels,
             commands: splitList(commandsArea.text, /[\r\n]+/),
+            ignores: splitList(ignoresArea.text, /[\r\n]+/),
             autoConnect: autoConnectSwitch.checked
         }
     }
@@ -69,6 +70,7 @@ Dialog {
         saslPasswordField.text = c.saslPassword || ""
         channelsArea.text = c.channels ? Array.from(c.channels).join("\n") : ""
         commandsArea.text = c.commands ? Array.from(c.commands).join("\n") : ""
+        ignoresArea.text = c.ignores ? Array.from(c.ignores).join("\n") : ""
         autoConnectSwitch.checked = c.autoConnect !== false
         authToggle.checked = !!(c.password || c.saslUser || c.saslPassword)
         original = values()
@@ -79,6 +81,15 @@ Dialog {
             return
         reconnectSuggested = Client.updateServer(session, values())
         load()
+    }
+
+    // /ignore and /unignore change the list while the dialog is open
+    Connections {
+        target: dialog.session
+        function onIgnoresChanged() {
+            if (!dialog.dirty)
+                dialog.load()
+        }
     }
 
     // The selected server was removed
@@ -373,6 +384,41 @@ Dialog {
                     Hint {
                         Layout.columnSpan: 2
                         text: qsTr("Passwords are stored unencrypted in the settings for now.")
+                    }
+                }
+
+                Button {
+                    id: ignoreToggle
+                    readonly property int count: dialog.splitList(ignoresArea.text, /[\r\n]+/).length
+                    checkable: true
+                    flat: true
+                    leftPadding: 0
+                    text: (checked ? "▾  " : "▸  ") + qsTr("Ignored") + (count > 0 ? "  (" + count + ")" : "")
+                    contentItem: Label {
+                        text: ignoreToggle.text
+                        color: ignoreToggle.hovered ? Theme.text : Theme.textSecondary
+                        font.weight: Font.DemiBold
+                    }
+                    background: null
+                }
+
+                ColumnLayout {
+                    visible: ignoreToggle.checked
+                    Layout.fillWidth: true
+                    spacing: 6
+
+                    AppTextArea {
+                        id: ignoresArea
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 110
+                        font.family: Theme.monoFamily
+                        font.pixelSize: Theme.smallFontSize + 1
+                        placeholderText: "*!*@spam.example"
+                    }
+                    Hint {
+                        text: qsTr("One per line: a nick or a mask (nick!user@host, with * and ? as wildcards), then what "
+                                   + "to ignore if not all of it: channel private notice ctcp invite dcc. /ignore and "
+                                   + "/unignore change the list too.")
                     }
                 }
 

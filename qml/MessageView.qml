@@ -7,6 +7,8 @@ Rectangle {
     id: root
 
     property Buffer buffer
+    // Which arrivals and departures are shown (MessageFilter.Events)
+    property int events: MessageFilter.AllEvents
     // Width of the nick column: the line between the nicks and the text
     // moves it
     property int nickColumn: 150
@@ -14,6 +16,14 @@ Rectangle {
     signal nickColumnResized(int width)
 
     color: Theme.bg
+
+    onBufferChanged: Qt.callLater(list.scrollToEnd)
+
+    MessageFilter {
+        id: shown
+        messages: root.buffer ? root.buffer.messages : null
+        events: root.events
+    }
 
     ListView {
         id: list
@@ -34,7 +44,7 @@ Rectangle {
 
         anchors.fill: parent
         clip: true
-        model: root.buffer ? root.buffer.messages : null
+        model: root.buffer ? shown : null
         topMargin: 10
         bottomMargin: 10
         reuseItems: true
@@ -274,7 +284,7 @@ Rectangle {
     AbstractButton {
         id: newMessages
 
-        readonly property int markerRow: root.buffer ? root.buffer.messages.markerRow : -1
+        readonly property int markerRow: shown.markerRow
         readonly property int lines: root.buffer ? root.buffer.messages.newLines : 0
 
         anchors.horizontalCenter: parent.horizontalCenter

@@ -19,6 +19,8 @@ AppMenu {
     // index in `ranks`, -1 for none
     property string ownModes: ""
     property int ownRank: -1
+    // The ignore masks that match them
+    property var ignoredBy: []
 
     readonly property IrcSession session: buffer ? buffer.session : null
     readonly property bool online: session !== null && session.connected && buffer.active
@@ -35,6 +37,7 @@ AppMenu {
         ranks = target.session.modeOptions().filter(o => o.param === "nick")
         ownModes = target.users.member(target.session.nick).modes || ""
         ownRank = ranks.findIndex(r => ownModes.indexOf(r.mode) >= 0)
+        ignoredBy = target.session.ignoresOf(who)
         popup(x, y)
     }
 
@@ -64,6 +67,16 @@ AppMenu {
         enabled: menu.session !== null && menu.session.connected
         text: qsTr("Who is it?")
         onTriggered: menu.run("/whois " + menu.nick)
+    }
+    AppMenuItem {
+        visible: !menu.isSelf
+        text: menu.ignoredBy.length > 0 ? qsTr("Stop ignoring") : qsTr("Ignore")
+        onTriggered: {
+            if (menu.ignoredBy.length > 0)
+                menu.ignoredBy.forEach(mask => menu.run("/unignore " + mask))
+            else
+                menu.run("/ignore " + menu.banMask())
+        }
     }
 
     AppMenuSeparator { visible: menu.moderator }

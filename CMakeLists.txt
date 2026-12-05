@@ -39,6 +39,7 @@ add_library(adirc_core STATIC
     src/core/ircformatter.h      src/core/ircformatter.cpp
     src/core/logstore.h          src/core/logstore.cpp
     src/core/hexchatlog.h        src/core/hexchatlog.cpp
+    src/core/ignorelist.h        src/core/ignorelist.cpp
 )
 target_include_directories(adirc_core PUBLIC src/core)
 target_link_libraries(adirc_core PUBLIC Qt6::Core Qt6::Network PRIVATE Qt6::Sql)
@@ -86,6 +87,7 @@ qt_add_qml_module(adirc
     SOURCES
         src/app/nickcolor.h
         src/app/messagemodel.h       src/app/messagemodel.cpp
+        src/app/messagefilter.h      src/app/messagefilter.cpp
         src/app/userlistmodel.h      src/app/userlistmodel.cpp
         src/app/buffer.h             src/app/buffer.cpp
         src/app/ircsession.h         src/app/ircsession.cpp

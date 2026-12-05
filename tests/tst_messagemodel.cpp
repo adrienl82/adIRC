@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "messagefilter.h"
 #include "messagemodel.h"
 
 #include <QSignalSpy>
@@ -114,6 +115,41 @@ private slots:
         QCOMPARE(m.newLines(), 0);
         for (int row = 0; row < m.count(); ++row)
             QVERIFY(kindAt(m, row) != MessageModel::Marker);
+    }
+
+    void filter()
+    {
+        MessageModel m;
+        MessageFilter f;
+        f.setMessages(&m);
+        QSignalSpy markerMoved(&f, &MessageFilter::markerChanged);
+
+        MessageLine quietJoin = line(QStringLiteral("bob has joined"), MessageModel::Join);
+        quietJoin.quiet = true;
+        m.append(line(QStringLiteral("hello")));
+        m.append(quietJoin);
+        m.append(line(QStringLiteral("alice has left"), MessageModel::Part)); // she spoke lately
+        m.append(line(QStringLiteral("You have joined"), MessageModel::Join, true));
+        QCOMPARE(f.rowCount(), 5); // day separator and 4 lines
+
+        f.setEvents(MessageFilter::ActiveEvents);
+        QCOMPARE(f.rowCount(), 4);
+        f.setEvents(MessageFilter::NoEvents);
+        QCOMPARE(f.rowCount(), 3); // our own arrival stays
+        QCOMPARE(f.index(2, 0).data(MessageModel::TextRole).toString(), QStringLiteral("You have joined"));
+
+        // A quiet arrival does not take the "new messages" line, and its row
+        // here follows the filter
+        m.armMarker();
+        m.append(quietJoin);
+        QCOMPARE(m.markerRow(), -1);
+        m.append(line(QStringLiteral("news")));
+        QCOMPARE(m.markerRow(), 6);
+        QCOMPARE(f.markerRow(), 3);
+        QVERIFY(markerMoved.count() > 0);
+        f.setEvents(MessageFilter::AllEvents);
+        QCOMPARE(f.markerRow(), 6);
+        QCOMPARE(f.rowCount(), m.count());
     }
 
     void clearRemovesIt()
