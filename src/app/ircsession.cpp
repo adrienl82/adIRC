@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ircsession.h"
 
+#include "ircformatter.h"
 #include "messagelog.h"
 
 #include <QCoreApplication>
@@ -171,7 +172,8 @@ Buffer *IrcSession::ensureBuffer(const QString &name, Buffer::Type type)
 Buffer *IrcSession::createBuffer(const QString &name, Buffer::Type type)
 {
     auto *b = new Buffer(name, type, this, this);
-    b->users()->setPrefixOrder(m_prefixSymbols);
+    b->users()->setPrefixOrder(m_prefixSymbols, m_prefixModes);
+    b->users()->setUserInfo(&m_users);
     if (type == Buffer::Query)
         b->setActive(true);
     watchBuffer(b);
@@ -395,6 +397,10 @@ void IrcSession::onStateChanged(IrcConnection::State state)
                 info(b, tr("Disconnected"));
             }
         }
+        m_users.clear();
+        m_whoOnJoin.clear();
+        m_whoPending.clear();
+        m_whox = false;
     }
     emit stateChanged();
 }
@@ -470,7 +476,7 @@ void IrcSession::handleIsupport(const IrcMessage &m)
                 m_prefixModes = value.mid(1, close - 1);
                 m_prefixSymbols = value.mid(close + 1);
                 for (Buffer *b : std::as_const(m_buffers))
-                    b->users()->setPrefixOrder(m_prefixSymbols);
+                    b->users()->setPrefixOrder(m_prefixSymbols, m_prefixModes);
             }
         } else if (key == QLatin1String("CHANTYPES")) {
             m_chanTypes = value;
@@ -479,6 +485,9 @@ void IrcSession::handleIsupport(const IrcMessage &m)
             m_chanModesA = groups.value(0);
             m_chanModesB = groups.value(1);
             m_chanModesC = groups.value(2);
+            m_chanModesD = groups.value(3);
+        } else if (key == QLatin1String("WHOX")) {
+            m_whox = true;
         }
     }
 }
@@ -511,6 +520,9 @@ void IrcSession::handleMessage(const IrcMessage &m)
     const bool self = sameName(nick, m_conn->nick());
     const QDateTime time = m.time();
 
+    if (handleUserInfo(m))
+        return;
+
     if (cmd == QLatin1String("PRIVMSG") || cmd == QLatin1String("NOTICE")) {
         handleTextMessage(m, cmd == QLatin1String("NOTICE"));
         return;
@@ -522,6 +534,7 @@ void IrcSession::handleMessage(const IrcMessage &m)
         if (self) {
             b->users()->clear();
             b->setActive(true);
+            m_whoOnJoin.insert(channel.toLower());
             addAutojoin(b->name());
             b->addMessage(line(MessageModel::Join, tr("You have joined %1").arg(channel), nick, time));
             const qsizetype idx = m_focusOnJoin.indexOf(channel.toLower());
@@ -533,6 +546,15 @@ void IrcSession::handleMessage(const IrcMessage &m)
             }
             m_focusNextJoin = false;
         } else {
+            // extended-join: account ("*": none) and real name
+            updateUser(nick, [&](UserInfo &u) {
+                u.ident = m.ident();
+                u.host = m.host();
+                if (m.params.size() >= 3) {
+                    u.account = m.param(1) == QLatin1String("*") ? QString() : m.param(1);
+                    u.realName = IrcFormatter::strip(m.param(2));
+                }
+            }, false);
             b->users()->add(nick);
             b->addMessage(line(MessageModel::Join,
                                tr("%1 (%2@%3) has joined").arg(nick, m.ident(), m.host()), nick, time));
@@ -548,10 +570,12 @@ void IrcSession::handleMessage(const IrcMessage &m)
         if (self) {
             b->setActive(false);
             b->users()->clear();
+            forgetAbsentUsers();
             removeAutojoin(b->name());
             b->addMessage(line(MessageModel::Part, tr("You have left %1").arg(b->name()), nick, time));
         } else {
             b->users()->remove(nick);
+            forgetUser(nick);
             const QString text = reason.isEmpty() ? tr("%1 has left").arg(nick)
                                                   : tr("%1 has left (%2)").arg(nick, reason);
             b->addMessage(line(MessageModel::Part, text, nick, time));
@@ -568,6 +592,7 @@ void IrcSession::handleMessage(const IrcMessage &m)
             if (inChannel || isQuery)
                 b->addMessage(line(MessageModel::Quit, text, nick, time));
         }
+        m_users.remove(nick.toLower());
         return;
     }
 
@@ -575,6 +600,11 @@ void IrcSession::handleMessage(const IrcMessage &m)
         const QString newNick = m.param(0);
         const QString text = self ? tr("You are now known as %1").arg(newNick)
                                   : tr("%1 is now known as %2").arg(nick, newNick);
+        if (const auto it = m_users.constFind(nick.toLower()); it != m_users.cend()) {
+            const UserInfo info = it.value();
+            m_users.erase(it);
+            m_users.insert(newNick.toLower(), info);
+        }
         bool renamedQuery = false;
         for (Buffer *b : std::as_const(m_buffers)) {
             if (b->type() == Buffer::Channel && b->users()->rename(nick, newNick)) {
@@ -601,11 +631,13 @@ void IrcSession::handleMessage(const IrcMessage &m)
         if (sameName(victim, m_conn->nick())) {
             b->setActive(false);
             b->users()->clear();
+            forgetAbsentUsers();
             removeAutojoin(b->name());
             b->addMessage(line(MessageModel::Kick,
                                tr("You were kicked from %1 by %2 (%3)").arg(b->name(), nick, reason), nick, time));
         } else {
             b->users()->remove(victim);
+            forgetUser(victim);
             b->addMessage(line(MessageModel::Kick, tr("%1 was kicked by %2 (%3)").arg(victim, nick, reason), nick, time));
         }
         return;
@@ -655,7 +687,22 @@ void IrcSession::handleMessage(const IrcMessage &m)
 
     if (cmd == QLatin1String("353")) { // RPL_NAMREPLY
         if (Buffer *b = findBuffer(m.param(2)); b && b->isActive()) {
-            b->users()->addNames(m.param(3).split(u' ', Qt::SkipEmptyParts));
+            const QStringList entries = m.param(3).split(u' ', Qt::SkipEmptyParts);
+            // userhost-in-names: "@nick!user@host"
+            for (const QString &entry : entries) {
+                const qsizetype bang = entry.indexOf(u'!');
+                const qsizetype at = entry.indexOf(u'@', bang);
+                if (bang <= 0 || at < 0)
+                    continue;
+                qsizetype start = 0;
+                while (start < bang && m_prefixSymbols.contains(entry.at(start)))
+                    ++start;
+                updateUser(entry.mid(start, bang - start), [&](UserInfo &u) {
+                    u.ident = entry.mid(bang + 1, at - bang - 1);
+                    u.host = entry.mid(at + 1);
+                }, false);
+            }
+            b->users()->addNames(entries);
             return;
         }
         info(m_server, m.params.mid(2).join(u' '));
@@ -663,15 +710,17 @@ void IrcSession::handleMessage(const IrcMessage &m)
     }
 
     if (cmd == QLatin1String("366")) { // RPL_ENDOFNAMES
-        if (Buffer *b = findBuffer(m.param(1)))
+        if (Buffer *b = findBuffer(m.param(1))) {
             b->users()->endNames();
+            if (m_whoOnJoin.remove(b->name().toLower()))
+                requestWho(b);
+        }
         return;
     }
 
     static const QStringList silent = {
         QStringLiteral("PING"),   QStringLiteral("PONG"),    QStringLiteral("CAP"),
-        QStringLiteral("AUTHENTICATE"), QStringLiteral("AWAY"), QStringLiteral("ACCOUNT"),
-        QStringLiteral("CHGHOST"), QStringLiteral("SETNAME"), QStringLiteral("BATCH"),
+        QStringLiteral("AUTHENTICATE"), QStringLiteral("BATCH"),
         QStringLiteral("333"),    QStringLiteral("ERROR"),
     };
     if (silent.contains(cmd))
@@ -695,6 +744,221 @@ void IrcSession::handleMessage(const IrcMessage &m)
     }
 
     info(m_server, cmd + u' ' + m.params.join(u' '));
+}
+
+// ---------------------------------------------------------------------------
+// What is known about people
+// ---------------------------------------------------------------------------
+
+// Updates m_users; returns true when the message is fully handled
+bool IrcSession::handleUserInfo(const IrcMessage &m)
+{
+    const QString &cmd = m.command;
+    const QString nick = m.nick();
+
+    // Every message says where its sender comes from
+    if (!nick.isEmpty() && m.source.contains(u'!')) {
+        const auto it = m_users.find(nick.toLower());
+        if (it != m_users.end() && (it->ident != m.ident() || it->host != m.host())) {
+            it->ident = m.ident();
+            it->host = m.host();
+            notifyUser(nick);
+        }
+    }
+
+    if (cmd == QLatin1String("AWAY")) { // away-notify
+        updateUser(nick, [&](UserInfo &u) {
+            u.away = !m.param(0).isEmpty();
+            u.awayMessage = IrcFormatter::strip(m.param(0));
+        });
+        return true;
+    }
+    if (cmd == QLatin1String("ACCOUNT")) { // account-notify
+        updateUser(nick, [&](UserInfo &u) { u.account = m.param(0) == QLatin1String("*") ? QString() : m.param(0); });
+        return true;
+    }
+    if (cmd == QLatin1String("CHGHOST")) {
+        updateUser(nick, [&](UserInfo &u) {
+            u.ident = m.param(0);
+            u.host = m.param(1);
+        });
+        return true;
+    }
+    if (cmd == QLatin1String("SETNAME")) {
+        updateUser(nick, [&](UserInfo &u) { u.realName = IrcFormatter::strip(m.param(0)); });
+        return true;
+    }
+
+    // WHO after joining a channel: not shown. Flags: H here, G gone (away)
+    if (cmd == QLatin1String("352")) { // me channel user host server nick flags :hops realname
+        if (!m_whoPending.contains(m.param(1).toLower()))
+            return false;
+        updateUser(m.param(5), [&](UserInfo &u) {
+            u.ident = m.param(2);
+            u.host = m.param(3);
+            u.away = m.param(6).startsWith(u'G');
+            u.realName = IrcFormatter::strip(m.param(7).section(u' ', 1));
+        }, false);
+        return true;
+    }
+    if (cmd == QLatin1String("354")) { // WHOX %tcuhnfar: me token channel user host nick flags account realname
+        if (m.param(1) != QLatin1String("742"))
+            return false;
+        updateUser(m.param(5), [&](UserInfo &u) {
+            u.ident = m.param(3);
+            u.host = m.param(4);
+            u.away = m.param(6).startsWith(u'G');
+            u.account = m.param(7) == QLatin1String("0") ? QString() : m.param(7);
+            u.realName = IrcFormatter::strip(m.param(8));
+        }, false);
+        return true;
+    }
+    if (cmd == QLatin1String("315")) { // end of WHO
+        if (!m_whoPending.remove(m.param(1).toLower()))
+            return false;
+        if (Buffer *b = findBuffer(m.param(1)))
+            b->users()->allInfoChanged();
+        return true;
+    }
+
+    // WHOIS replies are shown, and teach something about people we know
+    const auto known = [this](const QString &n) { return m_users.contains(n.toLower()); };
+    if (cmd == QLatin1String("311") && known(m.param(1))) { // me nick user host * :realname
+        updateUser(m.param(1), [&](UserInfo &u) {
+            u.ident = m.param(2);
+            u.host = m.param(3);
+            u.realName = IrcFormatter::strip(m.param(5));
+        });
+    } else if (cmd == QLatin1String("330") && known(m.param(1))) { // me nick account :is logged in as
+        updateUser(m.param(1), [&](UserInfo &u) { u.account = m.param(2); });
+    } else if (cmd == QLatin1String("301") && known(m.param(1))) { // me nick :away message
+        updateUser(m.param(1), [&](UserInfo &u) {
+            u.away = true;
+            u.awayMessage = IrcFormatter::strip(m.param(2));
+        });
+    }
+    return false;
+}
+
+void IrcSession::updateUser(const QString &nick, const std::function<void(UserInfo &)> &change, bool notify)
+{
+    if (nick.isEmpty())
+        return;
+    change(m_users[nick.toLower()]);
+    if (notify)
+        notifyUser(nick);
+}
+
+void IrcSession::notifyUser(const QString &nick)
+{
+    for (Buffer *b : std::as_const(m_buffers)) {
+        if (b->type() == Buffer::Channel)
+            b->users()->infoChanged(nick);
+    }
+}
+
+// Someone who shares no channel with us anymore
+void IrcSession::forgetUser(const QString &nick)
+{
+    for (Buffer *b : std::as_const(m_buffers)) {
+        if (b->type() == Buffer::Channel && b->users()->contains(nick))
+            return;
+    }
+    m_users.remove(nick.toLower());
+}
+
+void IrcSession::forgetAbsentUsers()
+{
+    QSet<QString> present;
+    for (Buffer *b : std::as_const(m_buffers)) {
+        if (b->type() != Buffer::Channel)
+            continue;
+        for (const QString &n : b->users()->nicks())
+            present.insert(n.toLower());
+    }
+    for (auto it = m_users.begin(); it != m_users.end();) {
+        if (present.contains(it.key()))
+            ++it;
+        else
+            it = m_users.erase(it);
+    }
+}
+
+// Real names, accounts and away states of a channel just joined. Big
+// channels are left out: thousands of replies for a tooltip.
+void IrcSession::requestWho(Buffer *channel)
+{
+    constexpr int kMaxMembers = 500;
+    if (!isConnected() || channel->users()->count() > kMaxMembers)
+        return;
+    m_whoPending.insert(channel->name().toLower());
+    m_conn->send(IrcMessage::make(QStringLiteral("WHO"), m_whox ? QStringList{channel->name(), QStringLiteral("%tcuhnfar,742")}
+                                                                : QStringList{channel->name()}));
+}
+
+QVariantList IrcSession::modeOptions() const
+{
+    const auto rankName = [](QChar mode) {
+        switch (mode.unicode()) {
+        case 'q': return tr("Owner");
+        case 'a': return tr("Admin");
+        case 'o': return tr("Operator");
+        case 'h': return tr("Half-operator");
+        case 'v': return tr("Voice");
+        case 'Y': return tr("IRC operator");
+        }
+        return tr("Rank %1").arg(mode);
+    };
+    const auto describe = [](QChar mode) {
+        switch (mode.unicode()) {
+        case 'b': return tr("Ban");
+        case 'e': return tr("Ban exception");
+        case 'I': return tr("Invite exception");
+        case 'q': return tr("Quiet: can join but not speak");
+        case 'k': return tr("Key: password to join");
+        case 'l': return tr("Limit of members");
+        case 'f': return tr("Forward or flood protection, depending on the network");
+        case 'j': return tr("Join throttle");
+        case 'L': return tr("Overflow channel");
+        case 'i': return tr("Invite only");
+        case 'm': return tr("Moderated: only voiced members speak");
+        case 'n': return tr("No messages from outside");
+        case 't': return tr("Only operators change the topic");
+        case 's': return tr("Secret");
+        case 'p': return tr("Private");
+        case 'r': return tr("Registered users only, or registered channel");
+        case 'R': return tr("Registered users only");
+        case 'c': return tr("No colors");
+        case 'C': return tr("No CTCPs");
+        case 'S': return tr("Colors removed");
+        case 'z': return tr("Secure connections only");
+        case 'P': return tr("Permanent");
+        case 'g': return tr("Anyone can invite");
+        case 'T': return tr("No notices");
+        case 'M': return tr("Only registered users speak");
+        case 'N': return tr("No nick changes");
+        case 'u': return tr("Auditorium");
+        case 'Q': return tr("No forwarding, or no kicks");
+        }
+        return tr("Mode %1").arg(mode);
+    };
+
+    QVariantList out;
+    const auto add = [&](QChar mode, const QString &param, const QString &symbol, const QString &description) {
+        out << QVariantMap{{QStringLiteral("mode"), QString(mode)},
+                           {QStringLiteral("param"), param},
+                           {QStringLiteral("symbol"), symbol},
+                           {QStringLiteral("description"), description}};
+    };
+    for (qsizetype i = 0; i < m_prefixModes.size(); ++i) // ranks, highest first
+        add(m_prefixModes.at(i), QStringLiteral("nick"), i < m_prefixSymbols.size() ? QString(m_prefixSymbols.at(i)) : QString(), rankName(m_prefixModes.at(i)));
+    for (QChar c : m_chanModesA)
+        add(c, QStringLiteral("mask"), {}, describe(c));
+    for (QChar c : m_chanModesB + m_chanModesC)
+        add(c, QStringLiteral("value"), {}, describe(c));
+    for (QChar c : m_chanModesD)
+        add(c, {}, {}, describe(c));
+    return out;
 }
 
 void IrcSession::handleTextMessage(const IrcMessage &m, bool notice)
@@ -987,10 +1251,13 @@ void IrcSession::processCommand(Buffer *buffer, const QString &command, const QS
         buffer->messages()->clear();
     } else if (command == QLatin1String("help")) {
         info(buffer, tr("Commands: /join /part /msg /query /me /notice /nick /topic /whois /away /back /mode "
-                        "/op /deop /voice /devoice /kick /invite /names /ctcp /quote /close /clear /reconnect /quit"));
+                        "/op /deop /voice /devoice /kick /invite /names /ctcp /quote /list /motd /who /close /clear "
+                        "/reconnect /quit"));
         info(buffer, tr("Shortcuts: Ctrl+K quick switcher · Alt+↑/↓ previous/next buffer · Alt+A next unread · "
                         "Ctrl+F search this buffer · Ctrl+Shift+F search all logs · Ctrl+J join a channel · "
                         "Ctrl+, servers and channels · Ctrl+N new server · Ctrl+W close buffer · Tab nick completion"));
+        info(buffer, tr("While typing: / lists the commands, then their arguments · @ the members · :name the emoji "
+                        "(e.g. :smile) · ↑/↓ choose · Tab or Enter complete · Esc close"));
     } else {
         // Unknown command: send it as-is (e.g. /list, /motd, /who, services aliases...)
         if (requireConnection())

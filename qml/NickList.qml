@@ -10,6 +10,36 @@ Rectangle {
     property Buffer buffer
     signal queryRequested(string nick)
 
+    // "Operator, Voice (+ov)"
+    function ranksText(modes) {
+        if (!modes || !buffer)
+            return ""
+        const options = buffer.session.modeOptions()
+        const names = []
+        for (const mode of modes.substring(1)) {
+            const option = options.find(o => o.param === "nick" && o.mode === mode)
+            names.push(option ? option.description : mode)
+        }
+        return names.join(", ") + " (" + modes + ")"
+    }
+
+    // Who they are, as far as the server told
+    function describe(row) {
+        const lines = []
+        const ranks = ranksText(row.modes)
+        lines.push(ranks.length > 0 ? row.nick + " — " + ranks : row.nick)
+        if (row.ident && row.host)
+            lines.push(row.ident + "@" + row.host)
+        if (row.realName)
+            lines.push(row.realName)
+        if (row.account)
+            lines.push(qsTr("Identified as %1").arg(row.account))
+        if (row.away)
+            lines.push(row.awayMessage ? qsTr("Away: %1").arg(row.awayMessage) : qsTr("Away"))
+        lines.push(qsTr("Double-click: private conversation · Right-click: more"))
+        return lines.join("\n")
+    }
+
     color: Theme.sidebar
 
     ColumnLayout {
@@ -43,24 +73,42 @@ Rectangle {
                 required property string nick
                 required property string prefix
                 required property string nickColor
+                required property string modes
+                required property string ident
+                required property string host
+                required property string account
+                required property string realName
+                required property bool away
+                required property string awayMessage
 
                 width: ListView.view.width
                 height: 28
                 leftPadding: 16
                 rightPadding: 8
 
-                ToolTip.visible: hovered
-                ToolTip.delay: 800
-                ToolTip.text: qsTr("Double-click to open a private conversation")
+                // Written when hovered, shown once written (a tooltip keeps the
+                // text it had when it was asked to show)
+                ToolTip.visible: hovered && !memberMenu.visible && ToolTip.text.length > 0
+                ToolTip.delay: 600
+                ToolTip.text: hovered ? root.describe(row) : ""
 
                 onDoubleClicked: root.queryRequested(nick)
+
+                TapHandler {
+                    acceptedButtons: Qt.RightButton
+                    onTapped: eventPoint => {
+                        const p = row.mapToItem(root, eventPoint.position)
+                        memberMenu.show(root.buffer, row.nick, p.x, p.y)
+                    }
+                }
 
                 background: Rectangle {
                     anchors.fill: parent
                     anchors.leftMargin: 6
                     anchors.rightMargin: 6
                     radius: 6
-                    color: row.hovered ? Theme.hover : "transparent"
+                    color: row.hovered || (memberMenu.visible && memberMenu.nick === row.nick)
+                           ? Theme.hover : "transparent"
                 }
 
                 contentItem: RowLayout {
@@ -77,10 +125,17 @@ Rectangle {
                         Layout.fillWidth: true
                         text: row.nick
                         color: row.nickColor
+                        // Away: dimmed
+                        opacity: row.away ? 0.5 : 1
                         elide: Text.ElideRight
                     }
                 }
             }
         }
+    }
+
+    MemberMenu {
+        id: memberMenu
+        onQueryRequested: nick => root.queryRequested(nick)
     }
 }

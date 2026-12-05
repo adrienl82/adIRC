@@ -24,17 +24,33 @@ QVariant UserListModel::data(const QModelIndex &index, int role) const
     case NickRole:      return u.nick;
     case PrefixRole:    return u.prefixes.left(1);
     case NickColorRole: return nickColor(u.nick);
+    case PrefixesRole:  return u.prefixes;
+    case ModesRole:     return modesOf(u.prefixes);
+    }
+    const UserInfo info = m_info ? m_info->value(u.nick.toLower()) : UserInfo();
+    switch (role) {
+    case IdentRole:       return info.ident;
+    case HostRole:        return info.host;
+    case AccountRole:     return info.account;
+    case RealNameRole:    return info.realName;
+    case AwayRole:        return info.away;
+    case AwayMessageRole: return info.awayMessage;
     }
     return {};
 }
 
 QHash<int, QByteArray> UserListModel::roleNames() const
 {
-    return {{NickRole, "nick"}, {PrefixRole, "prefix"}, {NickColorRole, "nickColor"}};
+    return {{NickRole, "nick"},          {PrefixRole, "prefix"},       {NickColorRole, "nickColor"},
+            {PrefixesRole, "prefixes"},  {ModesRole, "modes"},         {IdentRole, "ident"},
+            {HostRole, "host"},          {AccountRole, "account"},     {RealNameRole, "realName"},
+            {AwayRole, "away"},          {AwayMessageRole, "awayMessage"}};
 }
 
-void UserListModel::setPrefixOrder(const QString &symbols)
+void UserListModel::setPrefixOrder(const QString &symbols, const QString &modes)
 {
+    if (!modes.isEmpty())
+        m_prefixModes = modes;
     if (symbols.isEmpty() || symbols == m_prefixOrder)
         return;
     m_prefixOrder = symbols;
@@ -69,6 +85,78 @@ int UserListModel::indexOf(const QString &nick) const
             return i;
     }
     return -1;
+}
+
+// "@+" -> "+ov"
+QString UserListModel::modesOf(const QString &prefixes) const
+{
+    QString modes;
+    for (QChar symbol : prefixes) {
+        const qsizetype i = m_prefixOrder.indexOf(symbol);
+        if (i >= 0 && i < m_prefixModes.size())
+            modes += m_prefixModes.at(i);
+    }
+    return modes.isEmpty() ? modes : u'+' + modes;
+}
+
+void UserListModel::infoChanged(const QString &nick)
+{
+    const int row = indexOf(nick);
+    if (row >= 0)
+        emit dataChanged(index(row), index(row), {IdentRole, HostRole, AccountRole, RealNameRole, AwayRole, AwayMessageRole});
+}
+
+void UserListModel::allInfoChanged()
+{
+    if (!m_users.isEmpty())
+        emit dataChanged(index(0), index(int(m_users.size()) - 1),
+                         {IdentRole, HostRole, AccountRole, RealNameRole, AwayRole, AwayMessageRole});
+}
+
+QVariantMap UserListModel::toMap(const User &u) const
+{
+    const UserInfo info = m_info ? m_info->value(u.nick.toLower()) : UserInfo();
+    return {
+        {QStringLiteral("nick"), u.nick},
+        {QStringLiteral("prefix"), u.prefixes.left(1)},
+        {QStringLiteral("prefixes"), u.prefixes},
+        {QStringLiteral("modes"), modesOf(u.prefixes)},
+        {QStringLiteral("nickColor"), nickColor(u.nick)},
+        {QStringLiteral("ident"), info.ident},
+        {QStringLiteral("host"), info.host},
+        {QStringLiteral("account"), info.account},
+        {QStringLiteral("realName"), info.realName},
+        {QStringLiteral("away"), info.away},
+        {QStringLiteral("awayMessage"), info.awayMessage},
+    };
+}
+
+QVariantMap UserListModel::member(const QString &nick) const
+{
+    const int row = indexOf(nick);
+    return row < 0 ? QVariantMap() : toMap(m_users.at(row));
+}
+
+QVariantList UserListModel::matching(const QString &prefix, int limit) const
+{
+    QVariantList out;
+    for (const User &u : m_users) { // already by rank, then name
+        if (!u.nick.startsWith(prefix, Qt::CaseInsensitive))
+            continue;
+        out << toMap(u);
+        if (out.size() >= limit)
+            break;
+    }
+    return out;
+}
+
+QStringList UserListModel::nicks() const
+{
+    QStringList out;
+    out.reserve(m_users.size());
+    for (const User &u : m_users)
+        out << u.nick;
+    return out;
 }
 
 QString UserListModel::sortedPrefixes(const QString &prefixes) const

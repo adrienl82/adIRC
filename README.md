@@ -9,12 +9,14 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 **Protocole**
 - Connexion TLS, multi-serveurs, reconnexion automatique avec backoff, keepalive
 - IRCv3 : `CAP LS 302`, SASL PLAIN, `server-time`, `message-tags`, `multi-prefix`, `echo-message`, `away-notify`, `account-notify`, `extended-join`, `chghost`, `cap-notify`, `batch`, `setname`, `userhost-in-names`
-- ISUPPORT (`NETWORK`, `PREFIX`, `CHANTYPES`, `CHANMODES`), CTCP (`ACTION`, `VERSION`, `PING`, `TIME`)
+- ISUPPORT (`NETWORK`, `PREFIX`, `CHANTYPES`, `CHANMODES`, `WHOX`), CTCP (`ACTION`, `VERSION`, `PING`, `TIME`)
+- Ce que le réseau dit des membres (ident@hôte, nom réel, compte, absence) : `WHO`/`WHOX` discret en arrivant sur un canal (jusqu'à 500 membres), puis `userhost-in-names`, `extended-join`, `away-notify`, `account-notify`, `chghost`, `setname` et les réponses de `/whois`
 - Anti-flood (token bucket), découpage automatique des messages longs (UTF-8)
 - Pseudo déjà pris à la connexion (souvent par votre propre fantôme après une coupure) : adIRC se connecte en `pseudo_`, puis reprend votre pseudo dès qu'il se libère (départ du fantôme, `MONITOR`, ou vérification `ISON` chaque minute). Un pseudo choisi avec `/nick` n'est jamais remplacé.
 
 **Interface**
 - Thème sombre, couleurs de pseudo stables, codes mIRC (gras, italique, couleurs…) et liens cliquables
+- Le `code` entre accents graves, comme en Markdown, s'affiche en police à chasse fixe sur fond sombre, sans les accents graves, sans lien ni mise en forme à l'intérieur (``` ``a ` b`` ``` pour un code qui contient un accent grave)
 - Barre de menus (*adIRC*, *Server*, *View*, *Help*) et menu contextuel (clic droit) sur les serveurs et les canaux ; le clic du milieu ferme un canal
 - Deux dispositions, au choix dans le menu *View* :
   - **liste à gauche** : arbre repliable par serveur (chevron ou double-clic) ; les serveurs ont leur propre fond, et un serveur replié affiche le total des non-lus et mentions de ses canaux ;
@@ -22,6 +24,10 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 - Dialogue *Servers and channels* (**Ctrl+,**, ou menu *adIRC*) : nom, adresse, port, TLS, connexion au démarrage, pseudo, canaux, **commandes à la connexion** (ex. `msg NickServ IDENTIFY …`, envoyées avant de rejoindre les canaux, ni affichées ni enregistrées), SASL, mot de passe serveur. Les changements s'appliquent tout de suite : canaux rejoints ou quittés, reconnexion proposée si l'adresse ou l'identité change.
 - La liste des canaux se tient à jour : rejoindre ou quitter un canal l'ajoute ou le retire des canaux rejoints à la connexion.
 - Compteurs de non-lus et mentions, liste des membres triée par rang, séparateurs de jour
+- **Membres** : au survol, ce que le réseau dit de chacun (rangs, ident@hôte, nom réel, compte, message d'absence) ; les absents sont grisés. Clic droit : conversation privée, whois et, pour les opérateurs du canal, donner ou retirer un rang (`+q +a +o +h +v` selon le serveur, ceux qu'on a le droit de donner), kick, ban (`*!*@hôte`), kick et ban.
+- **Suggestions pendant la saisie** : `/` liste les commandes avec leur syntaxe, puis leurs arguments (canaux, membres avec leurs infos, modes avec leur sens, requêtes CTCP) ; `@` propose les membres, `:` et deux lettres les emoji (`:smil`). **↑/↓** pour choisir, **Tab** ou **Entrée** pour compléter, **Échap** pour fermer.
+- **Emoji** : bouton 🙂 dans la barre de saisie, par catégorie, récents ou recherche par nom (en anglais) ; un clic insère l'emoji et laisse la boîte ouverte.
+- Survoler l'heure d'un message affiche la date complète. La ligne entre les pseudos et le texte, visible au survol, se déplace pour régler la largeur de la colonne des pseudos (double-clic : largeur par défaut).
 - Palette de navigation rapide (**Ctrl+K**), complétion des pseudos et canaux (**Tab**), historique de saisie (**↑/↓**)
 - Bouton « retour en bas » quand on remonte l'historique
 
@@ -45,9 +51,10 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 | `Ctrl+,` | Serveurs et canaux |
 | `Ctrl+W` | Fermer le buffer |
 | `Ctrl+Q` | Quitter |
-| `Tab` / `Shift+Tab` | Complétion |
+| `Tab` / `Shift+Tab` | Complétion (avec les suggestions ouvertes : compléter / suggestion précédente) |
+| `Échap` | Fermer les suggestions |
 
-Commandes : `/join /part /msg /query /me /notice /nick /topic /whois /away /back /mode /op /deop /voice /devoice /kick /invite /names /ctcp /quote /close /clear /reconnect /quit /help`. Toute commande inconnue est envoyée telle quelle au serveur.
+Commandes : `/join /part /msg /query /me /notice /nick /topic /whois /away /back /mode /op /deop /voice /devoice /kick /invite /names /ctcp /quote /list /motd /who /close /clear /reconnect /quit /help` ; taper `/` les liste avec leur syntaxe. Toute commande inconnue est envoyée telle quelle au serveur.
 
 ### Profil : réglages et logs
 

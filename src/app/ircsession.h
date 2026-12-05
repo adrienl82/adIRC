@@ -12,6 +12,8 @@
 #include <QSet>
 #include <QtQml/qqmlregistration.h>
 
+#include <functional>
+
 class MessageLog;
 
 // A configured network, as stored in the settings
@@ -72,6 +74,10 @@ public:
 
     bool isChannel(const QString &name) const;
 
+    // The channel modes of this network (ISUPPORT PREFIX and CHANMODES):
+    // {mode, param ("nick", "mask", "value" or ""), symbol (ranks), description}
+    Q_INVOKABLE QVariantList modeOptions() const;
+
     // Channels to join on (re)connection
     QStringList channelsToRestore() const { return m_autojoin; }
 
@@ -110,6 +116,12 @@ private:
     void handleMessage(const IrcMessage &m);
     void handleTextMessage(const IrcMessage &m, bool notice);
     void handleIsupport(const IrcMessage &m);
+    bool handleUserInfo(const IrcMessage &m);
+    void updateUser(const QString &nick, const std::function<void(UserInfo &)> &change, bool notify = true);
+    void notifyUser(const QString &nick);
+    void forgetUser(const QString &nick);
+    void forgetAbsentUsers();
+    void requestWho(Buffer *channel);
     void applyChannelModes(Buffer *buffer, const QStringList &args);
     void replyCtcp(const QString &nick, const QString &command, const QString &arg);
     void onStateChanged(IrcConnection::State state);
@@ -153,4 +165,11 @@ private:
     QString m_chanModesA = QStringLiteral("beI");
     QString m_chanModesB = QStringLiteral("k");
     QString m_chanModesC = QStringLiteral("l");
+    QString m_chanModesD = QStringLiteral("imnpst");
+    bool m_whox = false;
+
+    // What is known about the people of our channels, by lower-case nick
+    QHash<QString, UserInfo> m_users;
+    QSet<QString> m_whoOnJoin;  // channels just joined: WHO after NAMES
+    QSet<QString> m_whoPending; // channels whose WHO replies are not shown
 };

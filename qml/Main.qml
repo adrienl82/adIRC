@@ -43,6 +43,7 @@ ApplicationWindow {
         category: "view"
         property string bufferList: "sidebar" // "sidebar" or "tabs"
         property bool showNickList: true
+        property int nickColumnWidth: 150
     }
 
     readonly property bool tabsLayout: viewSettings.bufferList === "tabs"
@@ -278,7 +279,9 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     buffer: Client.currentBuffer
+                    nickColumn: viewSettings.nickColumnWidth
                     onAddServerRequested: connectDialog.open()
+                    onNickColumnResized: columnWidth => viewSettings.nickColumnWidth = columnWidth
                 }
 
                 InputBar {

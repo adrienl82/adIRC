@@ -78,6 +78,10 @@ qt_add_qml_module(adirc
         qml/ConfirmDialog.qml
         qml/AboutDialog.qml
         qml/QuickSwitcher.qml
+        qml/CompletionPopup.qml
+        qml/EmojiPicker.qml
+        qml/MemberMenu.qml
+        qml/emoji.js
     SOURCES
         src/app/nickcolor.h
         src/app/messagemodel.h       src/app/messagemodel.cpp

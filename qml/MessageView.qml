@@ -7,7 +7,11 @@ Rectangle {
     id: root
 
     property Buffer buffer
+    // Width of the nick column: the line between the nicks and the text
+    // moves it
+    property int nickColumn: 150
     signal addServerRequested()
+    signal nickColumnResized(int width)
 
     color: Theme.bg
 
@@ -52,7 +56,7 @@ Rectangle {
             readonly property bool isEvent: kind !== MessageModel.Message
                                             && kind !== MessageModel.Action
                                             && kind !== MessageModel.Notice
-            readonly property int nickColumn: 150
+            readonly property int nickColumn: root.nickColumn
 
             width: ListView.view.width
             height: isSeparator ? 38 : Math.max(body.implicitHeight, 20) + (isEvent ? 2 : 6)
@@ -114,6 +118,14 @@ Rectangle {
                 color: Theme.textMuted
                 font.family: Theme.monoFamily
                 font.pixelSize: Theme.smallFontSize
+
+                // The full date. Shown once its text is set: a tooltip keeps
+                // the text it had when it was asked to show
+                HoverHandler { id: timeHover }
+                ToolTip.visible: timeHover.hovered && ToolTip.text.length > 0
+                ToolTip.delay: 400
+                ToolTip.text: timeHover.hovered && !line.isSeparator
+                              ? line.time.toLocaleString(Qt.locale(), "dddd d MMMM yyyy, HH:mm:ss") : ""
             }
 
             Text {
@@ -182,6 +194,45 @@ Rectangle {
                     cursorShape: body.hoveredLink.length > 0 ? Qt.PointingHandCursor : Qt.IBeamCursor
                 }
             }
+        }
+    }
+
+    // The line between the nicks and the text: drag it to resize the nick
+    // column, double-click it to put it back
+    MouseArea {
+        id: splitter
+
+        property real pressX: 0
+        property int pressWidth: 0
+
+        visible: root.buffer !== null
+        x: 62 + root.nickColumn + 7 - width / 2
+        width: 10
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        hoverEnabled: true
+        preventStealing: true
+        cursorShape: Qt.SplitHCursor
+
+        onPressed: mouse => {
+            pressX = mapToItem(root, mouse.x, 0).x
+            pressWidth = root.nickColumn
+        }
+        onPositionChanged: mouse => {
+            if (!pressed)
+                return
+            const moved = Math.round(mapToItem(root, mouse.x, 0).x - pressX)
+            root.nickColumnResized(Math.max(40, Math.min(pressWidth + moved, 400, root.width - 300)))
+        }
+        onDoubleClicked: root.nickColumnResized(150)
+
+        Rectangle {
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: 1
+            height: parent.height
+            color: splitter.pressed ? Theme.accent : Theme.textMuted
+            opacity: splitter.pressed ? 0.9 : splitter.containsMouse ? 0.6 : 0
+            Behavior on opacity { NumberAnimation { duration: 120 } }
         }
     }
 

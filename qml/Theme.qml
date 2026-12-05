@@ -38,6 +38,8 @@ QtObject {
     readonly property int smallFontSize: 12
     readonly property string monoFamily: Qt.platform.os === "windows" ? "Consolas"
                                        : Qt.platform.os === "osx" ? "Menlo" : "monospace"
+    readonly property string emojiFamily: Qt.platform.os === "windows" ? "Segoe UI Emoji"
+                                        : Qt.platform.os === "osx" ? "Apple Color Emoji" : "Noto Color Emoji"
 
     function prefixColor(prefix) {
         switch (prefix) {
