@@ -108,6 +108,28 @@ private slots:
         QVERIFY(color.contains(QStringLiteral("color:#ff0000")));
     }
 
+    // `code`, as in Markdown: shown as written, without the backticks
+    void formatterCode()
+    {
+        const QString html = IrcFormatter::toHtml(QStringLiteral("try `(\"!!:1000\")&&{ echo yay ; }` then"));
+        QVERIFY(html.startsWith(QStringLiteral("try <span style=\"font-family:")));
+        QVERIFY(html.contains(QStringLiteral(">(&quot;!!:1000&quot;)&amp;&amp;{ echo yay ; }</span> then")));
+        QVERIFY(!html.contains(u'`'));
+
+        // No links, colors or formatting inside
+        const QString link = IrcFormatter::toHtml(QStringLiteral("`https://example.org \x02x\x02`"));
+        QVERIFY(!link.contains(QStringLiteral("<a ")));
+        QVERIFY(!link.contains(QStringLiteral("font-weight")));
+
+        // Longer runs hold backticks; an unclosed backtick stays as it is
+        const QString nested = IrcFormatter::toHtml(QStringLiteral("``a ` b`` and it`s"));
+        QVERIFY(nested.contains(QStringLiteral(">a ` b</span> and it`s")));
+        QCOMPARE(IrcFormatter::toHtml(QStringLiteral("``` x ``")), QStringLiteral("``` x ``"));
+
+        // The plain text keeps the backticks
+        QCOMPARE(IrcFormatter::strip(QStringLiteral("`ls`")), QStringLiteral("`ls`"));
+    }
+
     void formatterLinks()
     {
         const QString html = IrcFormatter::toHtml(QStringLiteral("see https://example.org/a?b=1&c=2."));

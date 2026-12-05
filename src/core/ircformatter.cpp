@@ -31,14 +31,54 @@ struct Style
     bool strike = false;
     bool mono = false;
     bool reverse = false;
+    bool code = false; // between backticks
     QString fg;
     QString bg;
 
     bool isPlain() const
     {
-        return !bold && !italic && !underline && !strike && !mono && !reverse && fg.isEmpty() && bg.isEmpty();
+        return !bold && !italic && !underline && !strike && !mono && !reverse && !code && fg.isEmpty()
+               && bg.isEmpty();
     }
 };
+
+const QString kMonoFamilies = QStringLiteral("font-family:'Cascadia Mono','Consolas','Menlo','DejaVu Sans Mono',monospace");
+
+// `code` and ``code with a ` inside``, as in Markdown: a run of backticks
+// opens a code span when a run of the same length closes it later on.
+struct CodeSpan
+{
+    qsizetype open;
+    qsizetype close;
+    qsizetype length;
+};
+
+QList<CodeSpan> codeSpans(const QString &text)
+{
+    QList<std::pair<qsizetype, qsizetype>> runs; // start, length
+    for (qsizetype i = 0; i < text.size();) {
+        if (text.at(i) != u'`') {
+            ++i;
+            continue;
+        }
+        qsizetype end = i;
+        while (end < text.size() && text.at(end) == u'`')
+            ++end;
+        runs.append({i, end - i});
+        i = end;
+    }
+    QList<CodeSpan> spans;
+    for (qsizetype a = 0; a < runs.size(); ++a) {
+        for (qsizetype b = a + 1; b < runs.size(); ++b) {
+            if (runs.at(b).second == runs.at(a).second) {
+                spans.append({runs.at(a).first, runs.at(b).first, runs.at(a).second});
+                a = b; // on after the closing run
+                break;
+            }
+        }
+    }
+    return spans;
+}
 
 QString colorFor(int index)
 {
@@ -78,9 +118,10 @@ QString escape(const QString &s)
 }
 
 // Walks the text, calling onStyle(style) whenever the style changes and
-// onText(QString) for every run of printable text.
+// onText(QString) for every run of printable text. With `withCode`, the
+// backticks of code spans are left out and their text has Style::code.
 template <typename StyleFn, typename TextFn>
-void walk(const QString &text, StyleFn onStyle, TextFn onText)
+void walk(const QString &text, StyleFn onStyle, TextFn onText, bool withCode = false)
 {
     Style st;
     QString run;
@@ -91,7 +132,20 @@ void walk(const QString &text, StyleFn onStyle, TextFn onText)
         }
     };
 
+    const QList<CodeSpan> spans = withCode ? codeSpans(text) : QList<CodeSpan>();
+    qsizetype span = 0;
     for (qsizetype i = 0; i < text.size();) {
+        if (span < spans.size()) {
+            const CodeSpan &cs = spans.at(span);
+            if (i == cs.open || i == cs.close) {
+                flush();
+                st.code = i == cs.open;
+                i += cs.length;
+                if (i > cs.close)
+                    ++span;
+                continue;
+            }
+        }
         const char16_t c = text.at(i).unicode();
         switch (c) {
         case Bold:      flush(); st.bold = !st.bold; ++i; break;
@@ -192,6 +246,11 @@ QString IrcFormatter::toHtml(const QString &text, const QString &linkColor)
     walk(
         text, [](const Style &) {},
         [&](const QString &run, const Style &st) {
+            if (st.code) { // as written: no links, no colors
+                out += QStringLiteral("<span style=\"%1;background-color:#2b3040;color:#e5c07b\">%2</span>")
+                           .arg(kMonoFamilies, escape(run));
+                return;
+            }
             const QString body = linkify(run, linkColor);
             if (st.isPlain()) {
                 out += body;
@@ -221,9 +280,10 @@ QString IrcFormatter::toHtml(const QString &text, const QString &linkColor)
                 css << QStringLiteral("text-decoration:") + deco.join(u' ');
             }
             if (st.mono)
-                css << QStringLiteral("font-family:monospace");
+                css << kMonoFamilies;
             out += QStringLiteral("<span style=\"%1\">%2</span>").arg(css.join(u';'), body);
-        });
+        },
+        true);
     return out;
 }
 
