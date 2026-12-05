@@ -11,11 +11,13 @@
 #include <QVariantMap>
 #include <QtQml/qqmlregistration.h>
 
+class DccManager;
 class IrcSession;
 class LogSearch;
 class MessageLog;
 class Notifier;
 struct ServerConfig;
+Q_MOC_INCLUDE("dccmanager.h")
 Q_MOC_INCLUDE("ircsession.h")
 Q_MOC_INCLUDE("logsearch.h")
 Q_MOC_INCLUDE("notifier.h")
@@ -34,6 +36,8 @@ class ClientController : public QObject
     Q_PROPERTY(LogSearch *logSearch READ logSearch CONSTANT)
     // Alerts for mentions and private messages, and their settings
     Q_PROPERTY(Notifier *notifier READ notifier CONSTANT)
+    // Files and direct chats (DCC), and their settings
+    Q_PROPERTY(DccManager *dcc READ dcc CONSTANT)
     Q_PROPERTY(QString logPath READ logPath CONSTANT)
     // Whether the conversations are to be logged ([logging] enabled):
     // applied the next time adIRC starts; logPath tells whether they are now
@@ -58,6 +62,7 @@ public:
     int sessionCount() const { return int(m_sessions.size()); }
     LogSearch *logSearch() const { return m_logSearch; }
     Notifier *notifier() const { return m_notifier; }
+    DccManager *dcc() const { return m_dcc; }
     QString logPath() const;
     bool loggingEnabled() const;
     void setLoggingEnabled(bool enabled);
@@ -117,6 +122,7 @@ private:
     MessageLog *m_log = nullptr;
     LogSearch *m_logSearch = nullptr;
     Notifier *m_notifier = nullptr;
+    DccManager *m_dcc = nullptr;
     QList<IrcSession *> m_sessions;
     QPointer<Buffer> m_current;
     QTimer m_saveTimer;

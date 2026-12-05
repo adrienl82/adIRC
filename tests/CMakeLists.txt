@@ -37,6 +37,13 @@ target_include_directories(tst_channellist PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
 target_link_libraries(tst_channellist PRIVATE adirc_core Qt6::Qml Qt6::Test)
 add_test(NAME tst_channellist COMMAND tst_channellist)
 
+# DCC: the protocol, file names, and transfers and chats between two ends
+qt_add_executable(tst_dcc tst_dcc.cpp
+    ${CMAKE_SOURCE_DIR}/src/app/dcctransfer.h ${CMAKE_SOURCE_DIR}/src/app/dcctransfer.cpp)
+target_include_directories(tst_dcc PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
+target_link_libraries(tst_dcc PRIVATE adirc_core Qt6::Network Qt6::Qml Qt6::Test)
+add_test(NAME tst_dcc COMMAND tst_dcc)
+
 # One adIRC per profile
 qt_add_executable(tst_singleinstance tst_singleinstance.cpp
     ${CMAKE_SOURCE_DIR}/src/app/singleinstance.h ${CMAKE_SOURCE_DIR}/src/app/singleinstance.cpp)

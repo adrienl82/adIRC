@@ -98,9 +98,11 @@ Rectangle {
                         list.push(r.name)
             } else if (buffer.type === Buffer.Channel) {
                 list = buffer.users.complete(word)
-            } else if (buffer.type === Buffer.Query
-                       && buffer.name.toLowerCase().startsWith(word.toLowerCase())) {
-                list = [buffer.name]
+            } else if (buffer.type === Buffer.Query) {
+                // A direct chat is named "=nick"
+                const nick = buffer.directChat ? buffer.name.substring(1) : buffer.name
+                if (nick.toLowerCase().startsWith(word.toLowerCase()))
+                    list = [nick]
             }
             if (list.length === 0)
                 return
@@ -138,6 +140,7 @@ Rectangle {
         enabled: root.buffer !== null
         placeholderText: !root.buffer ? ""
                          : root.buffer.type === Buffer.Server ? qsTr("Type a command, e.g. /join #channel")
+                         : root.buffer.directChat ? qsTr("Message %1 directly").arg(root.buffer.name.substring(1))
                          : qsTr("Message %1").arg(root.buffer.name)
 
         background: Rectangle {

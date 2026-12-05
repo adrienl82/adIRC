@@ -129,6 +129,11 @@ void IrcConnection::changeNick(const QString &nick)
         send(IrcMessage::make(QStringLiteral("NICK"), {wanted}));
 }
 
+QHostAddress IrcConnection::localAddress() const
+{
+    return m_socket->localAddress();
+}
+
 void IrcConnection::open()
 {
     if (m_settings.host.isEmpty() || m_socket->state() != QAbstractSocket::UnconnectedState)

@@ -75,7 +75,19 @@ AppMenu {
         visible: menu.isQuery
         enabled: menu.online
         text: qsTr("Who is it?")
-        onTriggered: Client.runCommand(menu.buffer, "/whois " + menu.buffer.name)
+        onTriggered: Client.runCommand(menu.buffer, "/whois")
+    }
+    AppMenuItem {
+        visible: menu.isQuery
+        enabled: menu.online
+        text: qsTr("Send a file…")
+        onTriggered: Client.runCommand(menu.buffer, "/dcc send")
+    }
+    AppMenuItem {
+        visible: menu.isQuery && !menu.buffer.directChat
+        enabled: menu.online
+        text: qsTr("Chat directly (DCC)")
+        onTriggered: Client.runCommand(menu.buffer, "/dcc chat")
     }
 
     AppMenuItem {

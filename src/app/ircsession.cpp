@@ -395,6 +395,27 @@ MessageLine IrcSession::line(int kind, const QString &text, const QString &sende
     return l;
 }
 
+void IrcSession::sendCtcp(const QString &nick, const QString &text, bool reply)
+{
+    m_conn->send(IrcMessage::make(reply ? QStringLiteral("NOTICE") : QStringLiteral("PRIVMSG"), {nick, kCtcp + text + kCtcp}));
+}
+
+Buffer *IrcSession::dccLine(const QString &bufferName, const QString &text, bool isError)
+{
+    Buffer *b = ensureBuffer(bufferName, Buffer::Query);
+    if (isError)
+        error(b, text);
+    else
+        info(b, text);
+    return b;
+}
+
+QString IrcSession::ownHost() const
+{
+    const auto it = m_users.constFind(m_conn->nick().toLower());
+    return it == m_users.cend() ? QString() : it->host;
+}
+
 void IrcSession::info(Buffer *buffer, const QString &text)
 {
     buffer->addMessage(line(MessageModel::Info, text));
@@ -680,6 +701,8 @@ void IrcSession::handleMessage(const IrcMessage &m)
         }
         if (self)
             m_server->addMessage(l);
+        else
+            emit userRenamed(nick, newNick);
         if (renamedQuery)
             emit buffersChanged();
         return;
@@ -1073,7 +1096,8 @@ void IrcSession::handleTextMessage(const IrcMessage &m, bool notice)
 
     // Ignored people: neither shown, logged, answered nor announced
     if (!self && m.source.contains(u'!')) {
-        const IgnoreList::Type type = isCtcp && ctcp != QLatin1String("ACTION") ? IgnoreList::Ctcp
+        const IgnoreList::Type type = isCtcp && ctcp == QLatin1String("DCC")    ? IgnoreList::Dcc
+                                      : isCtcp && ctcp != QLatin1String("ACTION") ? IgnoreList::Ctcp
                                       : notice                                           ? IgnoreList::Notice
                                       : isChannel(target)                                ? IgnoreList::Channel
                                                                                          : IgnoreList::Private;
@@ -1085,6 +1109,15 @@ void IrcSession::handleTextMessage(const IrcMessage &m, bool notice)
         if (ctcp == QLatin1String("ACTION")) {
             kind = MessageModel::Action;
             text = arg;
+        } else if (ctcp == QLatin1String("DCC")) {
+            // To us only: an offer to a whole channel is not one
+            if (!self && !isChannel(target)) {
+                if (notice)
+                    emit dccReplyReceived(nick, arg);
+                else
+                    emit dccRequestReceived(nick, arg);
+            }
+            return;
         } else {
             if (notice) {
                 info(m_server, tr("CTCP %1 reply from %2: %3").arg(ctcp, nick, arg));
@@ -1235,6 +1268,10 @@ void IrcSession::processLine(Buffer *buffer, const QString &text)
     }
 
     const QString message = text.startsWith(QLatin1String("//")) ? text.mid(1) : text;
+    if (buffer->isDirectChat()) {
+        emit directInput(buffer, message, false);
+        return;
+    }
     if (buffer->type() == Buffer::Server) {
         error(buffer, tr("This is the server console: use /quote to send raw commands, or /join a channel."));
         return;
@@ -1316,6 +1353,14 @@ void IrcSession::processCommand(Buffer *buffer, const QString &command, const QS
     } else if (command == QLatin1String("msg")) {
         if (argv.size() < 2)
             return usage(QStringLiteral("/msg <target> <message>"));
+        // =nick: the direct chat with them
+        if (argv.at(0).startsWith(u'=')) {
+            Buffer *chat = findBuffer(argv.at(0));
+            if (!chat)
+                return error(buffer, tr("There is no direct chat with %1: /dcc chat %1 offers one.").arg(argv.at(0).mid(1)));
+            emit directInput(chat, args.section(u' ', 1), false);
+            return;
+        }
         if (requireConnection())
             sendText(argv.at(0), args.section(u' ', 1), false);
     } else if (command == QLatin1String("query") || command == QLatin1String("q")) {
@@ -1326,6 +1371,10 @@ void IrcSession::processCommand(Buffer *buffer, const QString &command, const QS
         if (argv.size() > 1 && requireConnection())
             sendText(argv.at(0), args.section(u' ', 1), false);
     } else if (command == QLatin1String("me")) {
+        if (buffer->isDirectChat()) {
+            emit directInput(buffer, args, true);
+            return;
+        }
         if (current.isEmpty())
             return error(buffer, tr("/me only works in a channel or a query."));
         if (requireConnection())
@@ -1370,7 +1419,10 @@ void IrcSession::processCommand(Buffer *buffer, const QString &command, const QS
     } else if (command == QLatin1String("whois") || command == QLatin1String("wi")) {
         if (argv.isEmpty() && buffer->type() != Buffer::Query)
             return usage(QStringLiteral("/whois <nick>"));
-        send(QStringLiteral("WHOIS"), {argv.isEmpty() ? buffer->name() : argv.at(0)});
+        QString who = argv.isEmpty() ? buffer->name() : argv.at(0);
+        if (who.startsWith(u'='))
+            who.remove(0, 1);
+        send(QStringLiteral("WHOIS"), {who});
     } else if (command == QLatin1String("away")) {
         send(QStringLiteral("AWAY"), args.isEmpty() ? QStringList{} : QStringList{args});
     } else if (command == QLatin1String("back")) {
@@ -1420,6 +1472,31 @@ void IrcSession::processCommand(Buffer *buffer, const QString &command, const QS
             return;
         requestChannelList(args);
         emit channelListRequested();
+    } else if (command == QLatin1String("dcc")) {
+        const QString what = argv.value(0).toLower();
+        // In a conversation, the nick can go without saying
+        QString nick = argv.value(1);
+        if (nick.isEmpty() && buffer->type() == Buffer::Query)
+            nick = buffer->isDirectChat() ? buffer->name().mid(1) : buffer->name();
+        if (what.isEmpty() || what == QLatin1String("list")) {
+            emit transfersRequested();
+        } else if (what == QLatin1String("send")) {
+            if (nick.isEmpty())
+                return usage(QStringLiteral("/dcc send <nick> [file]"));
+            if (!requireConnection())
+                return;
+            QString path = args.section(u' ', 2, -1, QString::SectionSkipEmpty).trimmed();
+            if (path.size() > 1 && path.startsWith(u'"') && path.endsWith(u'"'))
+                path = path.mid(1, path.size() - 2);
+            emit dccSendRequested(nick, path);
+        } else if (what == QLatin1String("chat")) {
+            if (nick.isEmpty())
+                return usage(QStringLiteral("/dcc chat <nick>"));
+            if (requireConnection())
+                emit dccChatRequested(nick);
+        } else {
+            usage(QStringLiteral("/dcc [send <nick> [file] | chat <nick>]"));
+        }
     } else if (command == QLatin1String("raw") || command == QLatin1String("quote")) {
         if (requireConnection())
             m_conn->sendRaw(args);
@@ -1435,11 +1512,12 @@ void IrcSession::processCommand(Buffer *buffer, const QString &command, const QS
         unignoreCommand(buffer, args);
     } else if (command == QLatin1String("help")) {
         info(buffer, tr("Commands: /join /part /msg /query /me /notice /nick /topic /whois /away /back /mode "
-                        "/op /deop /voice /devoice /kick /invite /names /ctcp /quote /list /motd /who /ignore "
+                        "/op /deop /voice /devoice /kick /invite /names /ctcp /dcc /quote /list /motd /who /ignore "
                         "/unignore /close /clear /reconnect /quit"));
         info(buffer, tr("Shortcuts: Ctrl+K quick switcher · Alt+↑/↓ previous/next buffer · Alt+A next unread · "
                         "Ctrl+F search this buffer · Ctrl+Shift+F search all logs · Ctrl+J join a channel · Ctrl+L channel list · "
-                        "Ctrl+, servers and channels · Ctrl+P preferences · Ctrl+N new server · Ctrl+W close buffer · Tab nick completion"));
+                        "Ctrl+T transfers · Ctrl+, servers and channels · Ctrl+P preferences · Ctrl+N new server · Ctrl+W close buffer · "
+                        "Tab nick completion"));
         info(buffer, tr("While typing: / lists the commands, then their arguments · @ the members · :name the emoji "
                         "(e.g. :smile) · ↑/↓ choose · Tab or Enter complete · Esc close"));
     } else {

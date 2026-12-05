@@ -22,6 +22,7 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
   - *Window* : zone de notification, canaux en liste à gauche ou en onglets, liste des membres.
   - *Messages* : taille du texte, police à chasse fixe, heure sur 24 heures (avec ou sans secondes), sur 12 heures ou cachée, pseudos colorés ou non, arrivées et départs, avec un aperçu.
   - *Notifications* : quand et comment alerter, et l'essai.
+  - *Transfers* : dossier des fichiers reçus, adresse et ports pour le DCC, DCC passif.
   - *Logs* : les garder ou non, dossier du profil.
 
   Les menus *adIRC* et *View* gardent les réglages les plus courants.
@@ -46,6 +47,15 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 - Palette de navigation rapide (**Ctrl+K**), complétion des pseudos et canaux (**Tab**), historique de saisie (**↑/↓**)
 - Bouton « retour en bas » quand on remonte l'historique
 
+**Fichiers et chats directs (DCC)**
+- **Rien n'arrive sans ton accord** : un fichier ou un chat proposé s'annonce dans la conversation avec la personne et dans le panneau *Transfers* (**Ctrl+T**, *View › Transfers* ou le bouton ⇅ en haut), qui s'ouvre tout seul : *Accept* ou *Decline*. Les offres en attente sont limitées (3 par personne, 20 en tout), et `/ignore pseudo dcc` fait disparaître celles de quelqu'un.
+- **Recevoir** : le fichier va dans le dossier de *Preferences › Transfers* (Téléchargements par défaut), sous un nom sans danger : ni chemin, ni caractères interdits, ni nom réservé de Windows. Si le nom est déjà pris, il devient « nom (2) ». Pendant le transfert, le fichier se termine par `.part`. Un transfert coupé reprend où il s'était arrêté quand la personne propose de nouveau le fichier (*Resume*, ou *Start over* pour tout recommencer). Avant d'accepter, adIRC vérifie qu'il reste assez de place.
+- **Envoyer** : clic droit sur un pseudo › *Send a file…*, glisser des fichiers sur la conversation avec la personne, ou `/dcc send pseudo [fichier]`.
+- **Chat direct** : *Chat directly (DCC)* dans le menu d'un membre ou `/dcc chat pseudo`. La conversation « =pseudo » passe d'un ordinateur à l'autre sans passer par le serveur, et `/me` y fonctionne.
+- Le panneau montre la progression, le débit, le temps restant et les erreurs ; *Show in folder* montre le fichier reçu.
+- **Connexion** : pour recevoir tes fichiers, l'autre côté se connecte à toi. adIRC lui donne l'adresse de ton ordinateur, ou, derrière une box, celle que le serveur voit. Il faut alors rediriger vers ton ordinateur les ports choisis dans *Preferences › Transfers*. Sinon, le **DCC passif** demande à l'autre côté d'ouvrir la connexion. Les offres passives reçues fonctionnent aussi : c'est alors adIRC qui attend la connexion.
+- Compatible avec mIRC, HexChat et les autres : `DCC SEND`, `DCC CHAT`, `RESUME`/`ACCEPT`, DCC passif (jeton), `REJECT`.
+
 **Logs et recherche**
 - Toutes les conversations sont enregistrées dans une base SQLite ; au démarrage, chaque canal retrouve ses 200 dernières lignes.
 - Recherche plein texte (FTS5) dans le canal, le réseau ou partout (**Ctrl+F**, **Ctrl+Shift+F**) : accents et casse ignorés, dernier mot incomplet accepté, `"phrase exacte"`, `from:pseudo`. Un clic sur un résultat montre la conversation autour, et *Open* ouvre le canal.
@@ -66,12 +76,13 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 | `Ctrl+N` | Ajouter un serveur |
 | `Ctrl+,` | Serveurs et canaux |
 | `Ctrl+P` | Préférences |
+| `Ctrl+T` | Transferts (fichiers et chats directs) |
 | `Ctrl+W` | Fermer le buffer |
 | `Ctrl+Q` | Quitter (la croix laisse adIRC dans la zone de notification) |
 | `Tab` / `Shift+Tab` | Complétion (avec les suggestions ouvertes : compléter / suggestion précédente) |
 | `Échap` | Fermer les suggestions |
 
-Commandes : `/join /part /msg /query /me /notice /nick /topic /whois /away /back /mode /op /deop /voice /devoice /kick /invite /names /ctcp /quote /list /motd /who /ignore /unignore /close /clear /reconnect /quit /help` ; taper `/` les liste avec leur syntaxe. Toute commande inconnue est envoyée telle quelle au serveur.
+Commandes : `/join /part /msg /query /me /notice /nick /topic /whois /away /back /mode /op /deop /voice /devoice /kick /invite /names /ctcp /quote /list /motd /who /ignore /unignore /dcc /close /clear /reconnect /quit /help` ; taper `/` les liste avec leur syntaxe. Toute commande inconnue est envoyée telle quelle au serveur.
 
 ### Profil : réglages et logs
 
@@ -131,6 +142,7 @@ src/core/   Protocole IRC, sans dépendance GUI (testable)
   logstore        Base SQLite des logs, recherche FTS5 (repli sur LIKE)
   hexchatlog      Import des logs HexChat
   ignorelist      Masques ignorés (nick!user@host, jokers) et ce qu'ils couvrent
+  dcc             Requêtes DCC (lecture, écriture), adresses, noms de fichiers sans danger
 src/app/    Modèles exposés au QML
   ircsession      Un réseau : messages → buffers, saisie → commandes, réglages
   buffer          Console serveur, canal ou conversation privée
@@ -140,6 +152,8 @@ src/app/    Modèles exposés au QML
   logsearch       Recherche dans les logs et contexte d'un résultat
   notifier        Notifications : quand alerter, son du système
   channellist*    Canaux du réseau (LIST) reçus par lots, recherche et tri
+  dcctransfer     Un fichier ou un chat direct : connexion, accusés de réception, reprise
+  dccmanager      Les transferts : offres, réponses, dossier, réglages [dcc]
   singleinstance  Un adIRC par profil : le relancer ramène sa fenêtre
   clientcontroller  Singleton « Client » côté QML, persistance
 qml/        Interface (Qt Quick Controls, style Basic personnalisé)
@@ -161,6 +175,7 @@ tests/      Tests unitaires (Qt Test)
 - [ ] Thème clair
 - [ ] Scripting (QJSEngine)
 - [x] Liste des canaux (`/list`) avec recherche et tri
+- [x] DCC : fichiers (reprise, DCC passif) et chats directs
 - [ ] Fenêtre de whois
 - [ ] Traductions (fr, en)
 

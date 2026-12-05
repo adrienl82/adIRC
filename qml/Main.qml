@@ -2,6 +2,7 @@
 import QtCore
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Dialogs
 import QtQuick.Layouts
 import Qt.labs.platform as Platform
 import AdIrc
@@ -53,6 +54,8 @@ ApplicationWindow {
     readonly property Buffer current: Client.currentBuffer
     readonly property IrcSession currentSession: current ? current.session : null
     property bool searchOpen: false
+    // The files and direct chats (DCC), in place of the members
+    property bool transfersOpen: false
     // The conversation of the last desktop notification: a click on it opens it
     property Buffer notifiedBuffer: null
     // How to show the window again once minimized
@@ -98,8 +101,30 @@ ApplicationWindow {
 
     function openSearch(scope) {
         Client.logSearch.scope = scope
+        transfersOpen = false
         searchOpen = true
         searchPanel.focusSearch()
+    }
+
+    function openTransfers() {
+        searchOpen = false
+        transfersOpen = true
+    }
+
+    function toggleTransfers() {
+        if (transfersOpen) {
+            transfersOpen = false
+            inputBar.focusInput()
+        } else {
+            openTransfers()
+        }
+    }
+
+    // A file chosen to be offered to someone
+    function sendFileTo(session, nick) {
+        sendFileDialog.session = session
+        sendFileDialog.nick = nick
+        sendFileDialog.open()
     }
 
     function closeSearch() {
@@ -124,6 +149,7 @@ ApplicationWindow {
     function popupOpen() {
         return connectDialog.visible || serverDialog.visible || switcher.visible || confirmDialog.visible
                || aboutDialog.visible || bufferMenu.visible || channelListDialog.visible || preferencesDialog.visible
+               || sendFileDialog.visible
     }
 
     menuBar: AppMenuBar {
@@ -296,6 +322,16 @@ ApplicationWindow {
                     value: "none"
                 }
             }
+            AppAction {
+                text: qsTr("Transfers")
+                hint: "Ctrl+T"
+                checkable: true
+                checked: window.transfersOpen
+                onTriggered: {
+                    window.toggleTransfers()
+                    checked = Qt.binding(() => window.transfersOpen)
+                }
+            }
             AppMenuSeparator {}
             AppAction {
                 text: qsTr("Search this buffer")
@@ -343,6 +379,7 @@ ApplicationWindow {
     }
     Shortcut { sequence: "Ctrl+F"; onActivated: window.openSearch(LogSearch.ThisBuffer) }
     Shortcut { sequence: "Ctrl+Shift+F"; onActivated: window.openSearch(LogSearch.AllNetworks) }
+    Shortcut { sequence: "Ctrl+T"; onActivated: window.toggleTransfers() }
     Shortcut { sequence: "Ctrl+Q"; onActivated: Qt.quit() }
     Shortcut {
         sequence: "Ctrl+W"
@@ -386,16 +423,20 @@ ApplicationWindow {
                 TopicBar {
                     Layout.fillWidth: true
                     buffer: Client.currentBuffer
-                    nickListShown: viewSettings.showNickList && !window.searchOpen
+                    nickListShown: viewSettings.showNickList && !window.searchOpen && !window.transfersOpen
                     searchShown: window.searchOpen
+                    transfersShown: window.transfersOpen
                     onToggleNickList: {
-                        if (window.searchOpen) {
-                            window.closeSearch()
+                        if (window.searchOpen || window.transfersOpen) {
+                            if (window.searchOpen)
+                                window.closeSearch()
+                            window.transfersOpen = false
                             viewSettings.showNickList = true
                         } else {
                             viewSettings.showNickList = !viewSettings.showNickList
                         }
                     }
+                    onTransfersRequested: window.toggleTransfers()
                     onSearchRequested: window.searchOpen ? window.closeSearch()
                                                          : window.openSearch(LogSearch.ThisBuffer)
                 }
@@ -419,7 +460,7 @@ ApplicationWindow {
 
             NickList {
                 visible: window.current !== null && window.current.type === Buffer.Channel
-                         && viewSettings.showNickList && !window.searchOpen
+                         && viewSettings.showNickList && !window.searchOpen && !window.transfersOpen
                 SplitView.preferredWidth: 200
                 SplitView.minimumWidth: 130
                 SplitView.maximumWidth: 360
@@ -434,6 +475,14 @@ ApplicationWindow {
                 SplitView.minimumWidth: 280
                 SplitView.maximumWidth: 680
                 onCloseRequested: window.closeSearch()
+            }
+
+            TransfersPanel {
+                visible: window.transfersOpen
+                SplitView.preferredWidth: 340
+                SplitView.minimumWidth: 280
+                SplitView.maximumWidth: 560
+                onCloseRequested: window.toggleTransfers()
             }
         }
 
@@ -475,6 +524,63 @@ ApplicationWindow {
     }
 
     ChannelListDialog { id: channelListDialog }
+
+    // /dcc send nick, Send a file… in the menus
+    FileDialog {
+        id: sendFileDialog
+
+        property IrcSession session: null
+        property string nick: ""
+
+        title: qsTr("Send a file to %1").arg(nick)
+        fileMode: FileDialog.OpenFiles
+        onAccepted: {
+            for (const file of selectedFiles)
+                Client.dcc.sendFile(session, nick, file)
+        }
+    }
+
+    // Files dropped on a private conversation are offered to the other side
+    DropArea {
+        id: fileDrop
+
+        readonly property bool usable: window.current !== null && window.current.type === Buffer.Query
+                                       && window.currentSession.connected
+        readonly property string nick: !usable ? "" : window.current.directChat ? window.current.name.substring(1)
+                                                                                : window.current.name
+
+        anchors.fill: parent
+        keys: ["text/uri-list"]
+        onEntered: drag => {
+            drag.accepted = usable && drag.hasUrls
+        }
+        onDropped: drop => {
+            if (!usable || !drop.hasUrls)
+                return
+            for (const url of drop.urls)
+                Client.dcc.sendFile(window.currentSession, nick, url)
+            drop.acceptProposedAction()
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: 12
+            visible: fileDrop.containsDrag
+            radius: 14
+            color: "#d0111317"
+            border.width: 2
+            border.color: Theme.accent
+
+            Label {
+                anchors.centerIn: parent
+                textFormat: Text.PlainText
+                text: qsTr("Send to %1").arg(fileDrop.nick)
+                color: Theme.text
+                font.pixelSize: 20
+                font.weight: Font.DemiBold
+            }
+        }
+    }
     PreferencesDialog {
         id: preferencesDialog
         trayAvailable: window.trayAvailable
@@ -532,6 +638,20 @@ ApplicationWindow {
         function onStateChanged() {
             if (Qt.application.state === Qt.ApplicationActive && !window.visible)
                 window.bringToFront()
+        }
+    }
+
+    Connections {
+        target: Client.dcc
+        // Offers wait for an answer: they are shown
+        function onOfferReceived(transfer, buffer) {
+            window.openTransfers()
+        }
+        function onFileRequested(session, nick) {
+            window.sendFileTo(session, nick)
+        }
+        function onTransfersRequested() {
+            window.openTransfers()
         }
     }
 

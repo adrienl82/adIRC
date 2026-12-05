@@ -63,6 +63,10 @@ public:
     void notify(QObject *buffer, const QString &where, bool privateConversation, const MessageLine &line,
                 bool current, bool windowActive);
 
+    // Something for the user that is not a message (an offer of a file or of
+    // a chat), as a private message would be
+    void notifyEvent(QObject *buffer, const QString &title, const QString &text, bool windowActive);
+
     // What notify() does about a line, without doing it (for the tests).
     // An alert starts the conversation's cooldown.
     Alert decide(const QObject *buffer, const QString &where, bool privateConversation, const MessageLine &line,

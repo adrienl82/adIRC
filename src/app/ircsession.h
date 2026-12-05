@@ -87,6 +87,14 @@ public:
     // {mode, param ("nick", "mask", "value" or ""), symbol (ranks), description}
     Q_INVOKABLE QVariantList modeOptions() const;
 
+    // DCC: a CTCP DCC request (or, `reply`, a CTCP reply) to someone
+    void sendCtcp(const QString &nick, const QString &text, bool reply = false);
+    // A line in a conversation (opened if need be): about DCC transfers
+    Buffer *dccLine(const QString &bufferName, const QString &text, bool isError = false);
+    // Our end of the connection, and our host as the server shows it
+    QHostAddress localAddress() const { return m_conn->localAddress(); }
+    QString ownHost() const;
+
     // The ignore masks that match someone of this network (empty: not ignored)
     Q_INVOKABLE QStringList ignoresOf(const QString &nick) const;
     // The ignore list: {mask, types ("everything" or "private notice"...)}
@@ -121,6 +129,17 @@ signals:
     void channelListRequested();
     // A line added to one of the buffers (not the history from the logs)
     void messageAdded(Buffer *buffer, const MessageLine &line);
+    // DCC: a request (CTCP DCC) or a reply (a CTCP DCC notice) of someone
+    void dccRequestReceived(const QString &nick, const QString &arguments);
+    void dccReplyReceived(const QString &nick, const QString &arguments);
+    // /dcc send (without a path: one is to be chosen), /dcc chat, /dcc
+    void dccSendRequested(const QString &nick, const QString &path);
+    void dccChatRequested(const QString &nick);
+    void transfersRequested();
+    // What the user types in a direct chat ("=nick")
+    void directInput(Buffer *buffer, const QString &text, bool action);
+    // Someone else changed nick
+    void userRenamed(const QString &from, const QString &to);
 
 private:
     Buffer *createBuffer(const QString &name, Buffer::Type type);

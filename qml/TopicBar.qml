@@ -10,8 +10,10 @@ Rectangle {
     property Buffer buffer
     property bool nickListShown: true
     property bool searchShown: false
+    property bool transfersShown: false
     signal toggleNickList()
     signal searchRequested()
+    signal transfersRequested()
 
     readonly property bool isServer: buffer !== null && buffer.type === Buffer.Server
     readonly property bool isChannel: buffer !== null && buffer.type === Buffer.Channel
@@ -59,6 +61,30 @@ Rectangle {
             ToolTip.visible: topicHover.hovered && truncated
             ToolTip.text: text
             ToolTip.delay: 400
+        }
+
+        // The transfers, once there are some: how many go on, in the color
+        // of mentions while offers wait for an answer
+        ToolButton {
+            visible: Client.dcc.count > 0
+            implicitWidth: Client.dcc.activeCount > 0 ? 54 : 36
+            implicitHeight: 30
+            onClicked: root.transfersRequested()
+            ToolTip.visible: hovered
+            ToolTip.text: Client.dcc.offerCount > 1 ? qsTr("Transfers: %1 offers to answer (Ctrl+T)").arg(Client.dcc.offerCount)
+                        : Client.dcc.offerCount === 1 ? qsTr("Transfers: an offer to answer (Ctrl+T)")
+                        : qsTr("Transfers (Ctrl+T)")
+            contentItem: Label {
+                text: "⇅" + (Client.dcc.activeCount > 0 ? " " + Client.dcc.activeCount : "")
+                color: Client.dcc.offerCount > 0 ? Theme.mention : Theme.textSecondary
+                font.weight: Client.dcc.offerCount > 0 ? Font.DemiBold : Font.Normal
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+            }
+            background: Rectangle {
+                radius: 8
+                color: root.transfersShown ? Theme.selection : parent.hovered ? Theme.hover : "transparent"
+            }
         }
 
         ToolButton {

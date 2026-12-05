@@ -4,6 +4,7 @@
 #include "ircmessage.h"
 
 #include <QHash>
+#include <QHostAddress>
 #include <QObject>
 #include <QSet>
 #include <QTimer>
@@ -57,6 +58,8 @@ public:
     bool hasCap(const QString &cap) const { return m_enabledCaps.contains(cap); }
     QSet<QString> enabledCaps() const { return m_enabledCaps; }
     QString isupport(const QString &key) const { return m_isupport.value(key); }
+    // Our end of the connection (null when not connected)
+    QHostAddress localAddress() const;
 
 public slots:
     void open();

@@ -40,6 +40,7 @@ add_library(adirc_core STATIC
     src/core/logstore.h          src/core/logstore.cpp
     src/core/hexchatlog.h        src/core/hexchatlog.cpp
     src/core/ignorelist.h        src/core/ignorelist.cpp
+    src/core/dcc.h               src/core/dcc.cpp
 )
 target_include_directories(adirc_core PUBLIC src/core)
 target_link_libraries(adirc_core PUBLIC Qt6::Core Qt6::Network PRIVATE Qt6::Sql)
@@ -89,6 +90,7 @@ qt_add_qml_module(adirc
         qml/SettingAction.qml
         qml/ChannelListDialog.qml
         qml/PreferencesDialog.qml
+        qml/TransfersPanel.qml
         qml/emoji.js
     SOURCES
         src/app/nickcolor.h
@@ -104,6 +106,8 @@ qt_add_qml_module(adirc
         src/app/notifier.h           src/app/notifier.cpp
         src/app/channellistmodel.h   src/app/channellistmodel.cpp
         src/app/channellistfilter.h  src/app/channellistfilter.cpp
+        src/app/dcctransfer.h        src/app/dcctransfer.cpp
+        src/app/dccmanager.h         src/app/dccmanager.cpp
 )
 
 # The icon at the sizes the window, the taskbar and the system tray use

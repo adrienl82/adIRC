@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "clientcontroller.h"
 
+#include "dccmanager.h"
 #include "ircsession.h"
 #include "logsearch.h"
 #include "messagelog.h"
@@ -107,6 +108,15 @@ ClientController::ClientController(QObject *parent)
     });
     connect(m_logSearch, &LogSearch::openRequested, this, &ClientController::openLogBuffer);
     m_notifier = new Notifier(settingsFile(), this);
+    m_dcc = new DccManager(settingsFile(), this);
+    connect(m_dcc, &DccManager::bufferRequested, this, &ClientController::setCurrentBuffer);
+    // Offers are for the user, like private messages
+    connect(m_dcc, &DccManager::offerReceived, this, [this](DccTransfer *t, Buffer *b) {
+        const QString text = t->isChat() ? tr("offers to chat with you directly")
+                                         : t->size() >= 0 ? tr("offers to send you %1 (%2)").arg(t->fileName(), Dcc::formatSize(t->size()))
+                                                          : tr("offers to send you %1").arg(t->fileName());
+        m_notifier->notifyEvent(b, t->nick(), text, QGuiApplication::applicationState() == Qt::ApplicationActive);
+    });
 
     loadSettings();
     connect(qApp, &QCoreApplication::aboutToQuit, this, &ClientController::shutdown);
@@ -297,6 +307,7 @@ IrcSession *ClientController::createSession(const ServerConfig &config)
             setCurrentBuffer(b);
     });
     connect(s, &IrcSession::closeRequested, this, &ClientController::closeBuffer);
+    m_dcc->addSession(s);
     connect(s, &IrcSession::channelListRequested, this, [this, s] { emit channelListRequested(s); });
     connect(s, &IrcSession::bufferAboutToBeRemoved, this, [this, s](Buffer *b) {
         if (m_current == b)
@@ -339,6 +350,7 @@ void ClientController::removeServer(IrcSession *session)
         return;
     const bool wasCurrent = m_current && m_current->session() == session;
     session->connection()->close();
+    m_dcc->removeSession(session);
     m_buffers->removeSession(session);
     m_sessions.removeAll(session);
     if (wasCurrent)

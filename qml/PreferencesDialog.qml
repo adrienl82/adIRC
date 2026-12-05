@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Dialogs
 import QtQuick.Layouts
 import AdIrc
 
-// The preferences of the interface, the notifications and the logs. They
-// apply at once.
+// The preferences of the interface, the notifications, the transfers and
+// the logs. They apply at once.
 Dialog {
     id: dialog
 
@@ -16,7 +17,9 @@ Dialog {
     readonly property QtObject view: AppSettings.view
     readonly property QtObject behavior: AppSettings.window
     readonly property QtObject notifier: Client.notifier
-    readonly property var pages: [qsTr("Window"), qsTr("Messages"), qsTr("Notifications"), qsTr("Logs")]
+    readonly property QtObject dcc: Client.dcc
+    readonly property var pages: [qsTr("Window"), qsTr("Messages"), qsTr("Notifications"), qsTr("Transfers"),
+                                  qsTr("Logs")]
 
     // Servers and channels, where the ignore lists are
     signal serversRequested()
@@ -113,6 +116,22 @@ Dialog {
             color: choice.enabled ? Theme.text : Theme.textMuted
             leftPadding: choice.indicator.width + 10
             verticalAlignment: Text.AlignVCenter
+        }
+    }
+
+    // A port, or nothing for any
+    component PortField: AppTextField {
+        id: portField
+        required property QtObject target
+        required property string setting
+        Layout.preferredWidth: 90
+        horizontalAlignment: Text.AlignHCenter
+        placeholderText: qsTr("any")
+        validator: IntValidator { bottom: 0; top: 65535 }
+        text: target[setting] > 0 ? target[setting] : ""
+        onEditingFinished: {
+            target[setting] = text.length > 0 ? parseInt(text) : 0
+            text = Qt.binding(() => portField.target[portField.setting] > 0 ? portField.target[portField.setting] : "")
         }
     }
 
@@ -435,6 +454,98 @@ Dialog {
                 }
             }
 
+            // Transfers
+            Page {
+                Heading { text: qsTr("Files received") }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Label {
+                        Layout.fillWidth: true
+                        textFormat: Text.PlainText
+                        text: dialog.dcc.downloadFolder
+                        color: Theme.text
+                        elide: Text.ElideMiddle
+                    }
+                    AppButton {
+                        compact: true
+                        text: qsTr("Change…")
+                        onClicked: folderDialog.open()
+                    }
+                    AppButton {
+                        compact: true
+                        text: qsTr("Open")
+                        onClicked: dialog.dcc.openDownloadFolder()
+                    }
+                }
+                Hint {
+                    text: qsTr("Nothing comes in unless you accept it: each file and each direct chat offered waits for "
+                               + "your answer, in Transfers (Ctrl+T). A file whose name is taken is saved as “name (2)”; "
+                               + "one that stops midway stays as .part, and resumes when it is offered again.")
+                }
+
+                Heading { text: qsTr("Connection") }
+                Hint {
+                    text: qsTr("The other side connects to you when you send a file, or when it offers one passively. "
+                               + "Behind a router, it can only if the ports below are forwarded to this computer.")
+                }
+                RowLayout {
+                    spacing: 8
+                    Label {
+                        text: qsTr("Your address")
+                        color: Theme.text
+                        Layout.preferredWidth: 110
+                    }
+                    AppTextField {
+                        id: addressField
+                        Layout.preferredWidth: 260
+                        placeholderText: qsTr("found out")
+                        text: dialog.dcc.address
+                        onEditingFinished: {
+                            dialog.dcc.address = text
+                            text = Qt.binding(() => dialog.dcc.address)
+                        }
+                    }
+                }
+                Hint {
+                    text: qsTr("Found out: that of this computer, or, behind a router, the one the server sees. Set it "
+                               + "(an IP address or a host name) when the other side cannot reach you.")
+                }
+                RowLayout {
+                    spacing: 8
+                    Label {
+                        text: qsTr("Ports")
+                        color: Theme.text
+                        Layout.preferredWidth: 110
+                    }
+                    PortField {
+                        target: dialog.dcc
+                        setting: "firstPort"
+                    }
+                    Label {
+                        text: qsTr("to")
+                        color: Theme.textSecondary
+                    }
+                    PortField {
+                        target: dialog.dcc
+                        setting: "lastPort"
+                    }
+                }
+                SettingSwitch {
+                    text: qsTr("Ask the other side to connect to me (passive DCC)")
+                    target: dialog.dcc
+                    setting: "passive"
+                }
+                Hint {
+                    text: qsTr("For when nobody can connect to you: the other side opens the connection, if its client "
+                               + "knows how and it can receive connections itself.")
+                }
+
+                Heading { text: qsTr("Refusing offers") }
+                Hint { text: qsTr("To never see the offers of someone: /ignore nick dcc.") }
+                Item { Layout.preferredHeight: 8 }
+            }
+
             // Logs
             Page {
                 Heading { text: qsTr("Logs") }
@@ -482,6 +593,12 @@ Dialog {
                 }
             }
         }
+    }
+
+    FolderDialog {
+        id: folderDialog
+        title: qsTr("Where to save the files received")
+        onAccepted: dialog.dcc.setDownloadFolderUrl(selectedFolder)
     }
 
     footer: Item {

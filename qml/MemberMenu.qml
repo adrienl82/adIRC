@@ -70,6 +70,18 @@ AppMenu {
     }
     AppMenuItem {
         visible: !menu.isSelf
+        enabled: menu.session !== null && menu.session.connected
+        text: qsTr("Send a file…")
+        onTriggered: menu.run("/dcc send " + menu.nick)
+    }
+    AppMenuItem {
+        visible: !menu.isSelf
+        enabled: menu.session !== null && menu.session.connected
+        text: qsTr("Chat directly (DCC)")
+        onTriggered: menu.run("/dcc chat " + menu.nick)
+    }
+    AppMenuItem {
+        visible: !menu.isSelf
         text: menu.ignoredBy.length > 0 ? qsTr("Stop ignoring") : qsTr("Ignore")
         onTriggered: {
             if (menu.ignoredBy.length > 0)

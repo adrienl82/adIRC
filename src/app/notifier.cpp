@@ -162,6 +162,22 @@ void Notifier::notify(QObject *buffer, const QString &where, bool privateConvers
         playSound();
 }
 
+void Notifier::notifyEvent(QObject *buffer, const QString &title, const QString &text, bool windowActive)
+{
+    if (!m_privateMessages)
+        return;
+    // In front, adIRC shows it: a sound only
+    const bool popup = m_popups && !windowActive;
+    const bool flash = m_flash && !windowActive;
+    const bool sound = m_sound && !(popup && popupsHaveSound());
+    if (popup)
+        emit popupRequested(buffer, shortened(title, 63), shortened(text, 255));
+    if (flash)
+        emit flashRequested();
+    if (sound && !userIsBusy())
+        playSound();
+}
+
 void Notifier::preview()
 {
     if (m_popups) {

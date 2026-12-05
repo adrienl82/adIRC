@@ -28,6 +28,8 @@ class Buffer : public QObject
     Q_PROPERTY(MessageModel *messages READ messages CONSTANT)
     Q_PROPERTY(UserListModel *users READ users CONSTANT)
     Q_PROPERTY(IrcSession *session READ session CONSTANT)
+    // A direct chat (DCC): a Query named "=nick"
+    Q_PROPERTY(bool directChat READ isDirectChat CONSTANT)
 
 public:
     enum Type { Server, Channel, Query };
@@ -42,6 +44,7 @@ public:
     QString name() const { return m_name; }
     void setName(const QString &name);
     Type type() const { return m_type; }
+    bool isDirectChat() const { return m_type == Query && m_name.startsWith(u'='); }
 
     QString topic() const { return m_topic; }
     QString topicText() const; // without formatting codes

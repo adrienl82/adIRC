@@ -35,6 +35,8 @@ Popup {
         { name: "close", usage: "", text: qsTr("Close this window"), args: [] },
         { name: "ctcp", usage: "<nick> <request>", text: qsTr("Ask someone's client: VERSION, PING, TIME…"),
           args: ["target", "ctcp"], required: true },
+        { name: "dcc", usage: "send <nick> [file] | chat <nick>",
+          text: qsTr("Send a file, or chat directly; alone: the transfers"), args: ["dcc", "nick"] },
         { name: "deop", usage: "<nick>…", text: qsTr("Remove operator status (-o)"), args: ["nick*"], required: true },
         { name: "devoice", usage: "<nick>…", text: qsTr("Remove voice (-v)"), args: ["nick*"], required: true },
         { name: "help", usage: "", text: qsTr("Commands and shortcuts"), args: [] },
@@ -168,6 +170,8 @@ Popup {
             return isChannelName(word) ? channels() : members()
         case "ctcp":
             return { heading: qsTr("Requests"), items: ctcpItems(word) }
+        case "dcc":
+            return { heading: qsTr("DCC"), items: dccItems(word) }
         case "ignoretype":
             return { heading: qsTr("What to ignore (all of it if none)"), items: ignoreTypeItems(word) }
         case "ignored":
@@ -227,7 +231,8 @@ Popup {
         }
         const lower = typed.toLowerCase()
         for (const r of Client.searchBuffers("")) {
-            if (r.type === Buffer.Query && r.buffer.session === buffer.session && r.name.toLowerCase().startsWith(lower))
+            if (r.type === Buffer.Query && !r.buffer.directChat && r.buffer.session === buffer.session
+                    && r.name.toLowerCase().startsWith(lower))
                 add({ label: r.name, icon: "", hint: "", detail: qsTr("private conversation"), insert: r.name,
                       suffix: suffix, final: true })
         }
@@ -259,6 +264,14 @@ Popup {
                 ["CLIENTINFO", qsTr("The requests their client answers")]]
             .filter(c => c[0].startsWith(typed))
             .map(c => ({ label: c[0], hint: "", detail: c[1], insert: c[0], suffix: "", final: true }))
+    }
+
+    function dccItems(word) {
+        const typed = word.toLowerCase()
+        return [["send", qsTr("Send a file to someone (chosen next if not given)")],
+                ["chat", qsTr("Chat with someone directly, not through the server")]]
+            .filter(c => c[0].startsWith(typed))
+            .map(c => ({ label: c[0], hint: qsTr("<nick>"), detail: c[1], insert: c[0], suffix: " ", final: false }))
     }
 
     function ignoreTypeItems(word) {
