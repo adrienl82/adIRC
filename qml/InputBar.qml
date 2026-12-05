@@ -19,12 +19,36 @@ Rectangle {
     property string completionPrefix: ""
     property string completionSuffix: ""
 
+    // Text put in the field by adIRC (history, completion...), not typed
+    property bool settingText: false
+    // A formatting command changes the text: the formatting box stays open
+    property bool formatting: false
+
+    // The field grows with the message, up to this many lines
+    readonly property int maxLines: 6
+
+    // Formatting codes, as IrcFormatter has them
+    readonly property int bold: 0x02
+    readonly property int italic: 0x1D
+    readonly property int underline: 0x1F
+    readonly property int reverse: 0x16
+
+    // The formatting markers (␂ bold, ␃ color...): not part of a word
+    readonly property string markers: "␂␃␄␏␑␖␝␞␟"
+
     function focusInput() { field.forceActiveFocus() }
+
+    // Sets the text of the field, with the cursor at the end or at `cursor`
+    function setText(text, cursor) {
+        settingText = true
+        field.text = text
+        field.cursorPosition = cursor === undefined ? text.length : cursor
+        settingText = false
+    }
 
     // Puts text in the field (e.g. "/join #") with the cursor at the end
     function prefill(text) {
-        field.text = text
-        field.cursorPosition = text.length
+        setText(text)
         resetCompletion()
         field.forceActiveFocus()
         suggestions.refresh(field.text, field.cursorPosition)
@@ -34,11 +58,13 @@ Rectangle {
 
     // Puts text at the cursor, in place of the selection
     function insertText(text) {
+        settingText = true
         if (field.selectedText.length > 0)
             field.remove(field.selectionStart, field.selectionEnd)
         const position = field.cursorPosition
         field.insert(position, text)
         field.cursorPosition = position + text.length
+        settingText = false
         resetCompletion()
     }
 
@@ -61,8 +87,7 @@ Rectangle {
             insert += suffix
             cursor = start + insert.length
         }
-        field.text = text.substring(0, start) + insert + after
-        field.cursorPosition = cursor
+        setText(text.substring(0, start) + insert + after, cursor)
         resetCompletion()
         field.forceActiveFocus()
         suggestions.refresh(field.text, field.cursorPosition)
@@ -86,7 +111,7 @@ Rectangle {
         if (completionIndex < 0) {
             const pos = field.cursorPosition
             const before = field.text.substring(0, pos)
-            const start = before.search(/\S+$/)
+            const start = before.search(new RegExp("[^\\s" + markers + "]+$"))
             if (start < 0)
                 return
             const word = before.substring(start)
@@ -114,135 +139,345 @@ Rectangle {
             completionIndex = (completionIndex + step + completions.length) % completions.length
         }
         const value = completions[completionIndex]
-        const isNickAtStart = completionPrefix.length === 0 && !value.startsWith("#")
+        // At the start, after formatting codes maybe (␂, ␃04...)
+        const isNickAtStart = new RegExp("^[" + markers + "0-9,]*$").test(completionPrefix) && !value.startsWith("#")
         const separator = completionSuffix.startsWith(" ") ? "" : (isNickAtStart ? ": " : " ")
-        field.text = completionPrefix + value + separator + completionSuffix
-        field.cursorPosition = completionPrefix.length + value.length + separator.length
+        setText(completionPrefix + value + separator + completionSuffix,
+                completionPrefix.length + value.length + separator.length)
     }
 
-    implicitHeight: field.implicitHeight + 28
+    // Sends the text, and keeps it in the history
+    function send() {
+        suggestions.close()
+        formatBox.close()
+        const text = field.text
+        if (text.length === 0)
+            return
+        Client.sendInput(text)
+        if (history[0] !== text)
+            history.unshift(text)
+        if (history.length > 200)
+            history.pop()
+        historyIndex = -1
+        resetCompletion()
+        setText("")
+    }
+
+    function returnPressed(event) {
+        if (event.modifiers & Qt.ShiftModifier) {
+            // Another line: each line is a message of its own
+            insertText("\n")
+            return
+        }
+        if (suggestions.visible && enterWithSuggestions())
+            return
+        if (formatBox.visible) {
+            const chosen = formatBox.chooseCurrent()
+            formatBox.close()
+            if (chosen)
+                return
+        }
+        send()
+    }
+
+    // The formatting commands, on the selection or on what is typed next
+    function format(command) {
+        formatting = true
+        const selection = command(field.selectionStart, field.selectionEnd)
+        formatting = false
+        if (selection.start === selection.end)
+            field.cursorPosition = selection.end
+        else
+            field.select(selection.start, selection.end)
+        resetCompletion()
+    }
+
+    function toggleStyle(code) { format((start, end) => formatter.toggle(code, start, end)) }
+    function setColor(fg, bg) { format((start, end) => formatter.setColor(fg, bg, start, end)) }
+    function clearFormatting() { format((start, end) => formatter.clear(start, end)) }
+
+    function openFormatting(fromKeyboard) {
+        emojiPicker.close()
+        suggestions.close()
+        formatBox.openWith(fromKeyboard)
+    }
+
+    implicitHeight: frame.implicitHeight + 22
     color: Theme.bg
 
-    onBufferChanged: suggestions.close()
+    onBufferChanged: {
+        suggestions.close()
+        formatBox.close()
+    }
 
-    AppTextField {
-        id: field
+    InputFormatter {
+        id: formatter
+        document: field.textDocument
+        codeColor: Theme.textMuted
+        textColor: Theme.text
+        backgroundColor: Theme.surface
+        monoFamily: Theme.monoFamily
+    }
 
+    FontMetrics {
+        id: metrics
+        font: field.font
+    }
+
+    // The field: one line, and more as the message grows
+    Rectangle {
+        id: frame
+
+        implicitHeight: Math.min(field.implicitHeight,
+                                 field.topPadding + field.bottomPadding + root.maxLines * metrics.lineSpacing)
         anchors.fill: parent
         anchors.leftMargin: 16
         anchors.rightMargin: 16
         anchors.topMargin: 6
         anchors.bottomMargin: 16
-        leftPadding: 16
-        rightPadding: 50
-        topPadding: 11
-        bottomPadding: 11
-        enabled: root.buffer !== null
-        placeholderText: !root.buffer ? ""
-                         : root.buffer.type === Buffer.Server ? qsTr("Type a command, e.g. /join #channel")
-                         : root.buffer.directChat ? qsTr("Message %1 directly").arg(root.buffer.name.substring(1))
-                         : qsTr("Message %1").arg(root.buffer.name)
+        radius: 10
+        color: Theme.surface
+        border.width: 1
+        border.color: field.activeFocus ? Theme.accent : Theme.border
 
-        background: Rectangle {
-            radius: 10
-            color: Theme.surface
-            border.width: 1
-            border.color: field.activeFocus ? Theme.accent : Theme.border
-        }
+        ScrollView {
+            id: scroll
+            anchors.left: parent.left
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            anchors.right: buttons.left
+            ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
-        onTextEdited: {
-            root.resetCompletion()
-            suggestions.refresh(text, cursorPosition)
-        }
-        onCursorPositionChanged: if (suggestions.visible) suggestions.refresh(text, cursorPosition)
+            TextArea {
+                id: field
 
-        onAccepted: {
-            suggestions.close()
-            if (text.length === 0)
-                return
-            Client.sendInput(text)
-            if (root.history[0] !== text)
-                root.history.unshift(text)
-            if (root.history.length > 200)
-                root.history.pop()
-            root.historyIndex = -1
-            root.resetCompletion()
-            text = ""
-        }
+                leftPadding: 16
+                rightPadding: 4
+                topPadding: 14
+                bottomPadding: 14
+                wrapMode: TextArea.Wrap
+                textFormat: TextEdit.PlainText
+                selectByMouse: true
+                color: Theme.text
+                placeholderTextColor: Theme.textMuted
+                selectionColor: Theme.accent
+                selectedTextColor: Theme.accentText
+                font.pixelSize: Theme.fontSize
+                background: null
+                enabled: root.buffer !== null
+                placeholderText: !root.buffer ? ""
+                                 : root.buffer.type === Buffer.Server ? qsTr("Type a command, e.g. /join #channel")
+                                 : root.buffer.directChat ? qsTr("Message %1 directly").arg(root.buffer.name.substring(1))
+                                 : qsTr("Message %1").arg(root.buffer.name)
 
-        Keys.onTabPressed: event => {
-            if (suggestions.visible)
-                root.acceptSuggestion(suggestions.selected)
-            else
-                root.complete(1)
-        }
-        Keys.onBacktabPressed: event => {
-            if (suggestions.visible)
-                suggestions.move(-1)
-            else
-                root.complete(-1)
-        }
-        Keys.onReturnPressed: event => { event.accepted = suggestions.visible && root.enterWithSuggestions() }
-        Keys.onEnterPressed: event => { event.accepted = suggestions.visible && root.enterWithSuggestions() }
-        Keys.onEscapePressed: event => {
-            if (suggestions.visible)
-                suggestions.dismiss()
-            else
-                event.accepted = false
-        }
+                onTextChanged: {
+                    if (root.settingText)
+                        return
+                    root.resetCompletion()
+                    suggestions.refresh(text, cursorPosition)
+                    if (!root.formatting)
+                        formatBox.close()
+                }
+                onCursorPositionChanged: if (suggestions.visible) suggestions.refresh(text, cursorPosition)
 
-        Keys.onUpPressed: event => {
-            if (suggestions.visible) {
-                suggestions.move(-1)
-                return
+                // Formatting: Ctrl+B bold, Ctrl+I italic, Ctrl+U underline,
+                // Ctrl+R reverse, Ctrl+O plain, Ctrl+Shift+K the colors
+                Keys.onPressed: event => {
+                    if (!(event.modifiers & Qt.ControlModifier) || (event.modifiers & Qt.AltModifier))
+                        return
+                    const shift = (event.modifiers & Qt.ShiftModifier) !== 0
+                    event.accepted = true
+                    if (shift && event.key === Qt.Key_K) {
+                        if (formatBox.visible)
+                            formatBox.close()
+                        else
+                            root.openFormatting(true)
+                    } else if (!shift && event.key === Qt.Key_B) {
+                        root.toggleStyle(root.bold)
+                    } else if (!shift && event.key === Qt.Key_I) {
+                        root.toggleStyle(root.italic)
+                    } else if (!shift && event.key === Qt.Key_U) {
+                        root.toggleStyle(root.underline)
+                    } else if (!shift && event.key === Qt.Key_R) {
+                        root.toggleStyle(root.reverse)
+                    } else if (!shift && event.key === Qt.Key_O) {
+                        root.clearFormatting()
+                    } else {
+                        event.accepted = false
+                    }
+                }
+
+                Keys.onTabPressed: event => {
+                    if (suggestions.visible)
+                        root.acceptSuggestion(suggestions.selected)
+                    else
+                        root.complete(1)
+                }
+                Keys.onBacktabPressed: event => {
+                    if (suggestions.visible)
+                        suggestions.move(-1)
+                    else
+                        root.complete(-1)
+                }
+                Keys.onReturnPressed: event => root.returnPressed(event)
+                Keys.onEnterPressed: event => root.returnPressed(event)
+                Keys.onEscapePressed: event => {
+                    if (suggestions.visible)
+                        suggestions.dismiss()
+                    else if (formatBox.visible)
+                        formatBox.close()
+                    else
+                        event.accepted = false
+                }
+
+                Keys.onUpPressed: event => {
+                    if (suggestions.visible) {
+                        suggestions.move(-1)
+                        return
+                    }
+                    if (formatBox.visible && formatBox.keyboard) {
+                        formatBox.move(0, -1)
+                        return
+                    }
+                    // Up the lines of the message first
+                    if (cursorRectangle.y > positionToRectangle(0).y + 1) {
+                        event.accepted = false
+                        return
+                    }
+                    if (root.history.length === 0)
+                        return
+                    if (root.historyIndex < 0)
+                        root.draft = text
+                    root.historyIndex = Math.min(root.historyIndex + 1, root.history.length - 1)
+                    root.setText(root.history[root.historyIndex])
+                    root.resetCompletion()
+                }
+
+                Keys.onDownPressed: event => {
+                    if (suggestions.visible) {
+                        suggestions.move(1)
+                        return
+                    }
+                    if (formatBox.visible && formatBox.keyboard) {
+                        formatBox.move(0, 1)
+                        return
+                    }
+                    if (cursorRectangle.y < positionToRectangle(length).y - 1) {
+                        event.accepted = false
+                        return
+                    }
+                    if (root.historyIndex < 0)
+                        return
+                    root.historyIndex -= 1
+                    root.setText(root.historyIndex < 0 ? root.draft : root.history[root.historyIndex])
+                    root.resetCompletion()
+                }
+
+                Keys.onLeftPressed: event => {
+                    if (formatBox.visible && formatBox.keyboard)
+                        formatBox.move(-1, 0)
+                    else
+                        event.accepted = false
+                }
+                Keys.onRightPressed: event => {
+                    if (formatBox.visible && formatBox.keyboard)
+                        formatBox.move(1, 0)
+                    else
+                        event.accepted = false
+                }
             }
-            if (root.history.length === 0)
-                return
-            if (root.historyIndex < 0)
-                root.draft = text
-            root.historyIndex = Math.min(root.historyIndex + 1, root.history.length - 1)
-            text = root.history[root.historyIndex]
-            root.resetCompletion()
         }
 
-        Keys.onDownPressed: event => {
-            if (suggestions.visible) {
-                suggestions.move(1)
-                return
-            }
-            if (root.historyIndex < 0)
-                return
-            root.historyIndex -= 1
-            text = root.historyIndex < 0 ? root.draft : root.history[root.historyIndex]
-            root.resetCompletion()
-        }
-
-        // Opens the emoji box
-        AbstractButton {
-            id: emojiButton
+        Row {
+            id: buttons
             anchors.right: parent.right
             anchors.rightMargin: 8
-            anchors.verticalCenter: parent.verticalCenter
-            width: 34
-            height: 30
-            focusPolicy: Qt.NoFocus
-            onClicked: emojiPicker.opened ? emojiPicker.close() : emojiPicker.open()
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 8
+            spacing: 2
 
-            ToolTip.visible: hovered && !emojiPicker.visible
-            ToolTip.delay: 600
-            ToolTip.text: qsTr("Emoji")
+            // Opens the formatting box
+            AbstractButton {
+                id: formatButton
+                width: 34
+                height: 30
+                focusPolicy: Qt.NoFocus
+                enabled: field.enabled
+                onClicked: {
+                    if (formatBox.visible) {
+                        formatBox.close()
+                    } else {
+                        root.openFormatting(false)
+                        field.forceActiveFocus()
+                    }
+                }
 
-            contentItem: Text {
-                text: "🙂"
-                font.family: Theme.emojiFamily
-                font.pixelSize: 18
-                opacity: emojiButton.hovered || emojiPicker.visible ? 1 : 0.55
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
+                ToolTip.visible: hovered && !formatBox.visible
+                ToolTip.delay: 600
+                ToolTip.text: qsTr("Bold, italic, colors (%1)").arg(Theme.shortcutText("Ctrl+Shift+K"))
+
+                contentItem: Item {
+                    opacity: formatButton.hovered || formatBox.visible ? 1 : 0.55
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.verticalCenterOffset: -2
+                        text: "A"
+                        color: Theme.text
+                        font.pixelSize: 16
+                        font.bold: true
+                    }
+                    // The colors
+                    Rectangle {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 5
+                        width: 14
+                        height: 3
+                        radius: 1.5
+                        gradient: Gradient {
+                            orientation: Gradient.Horizontal
+                            GradientStop { position: 0; color: "#ff0000" }
+                            GradientStop { position: 0.35; color: "#ffff00" }
+                            GradientStop { position: 0.65; color: "#00fc00" }
+                            GradientStop { position: 1; color: "#0000fc" }
+                        }
+                    }
+                }
+                background: Rectangle {
+                    radius: 8
+                    color: formatButton.hovered || formatBox.visible ? Theme.hover : "transparent"
+                }
             }
-            background: Rectangle {
-                radius: 8
-                color: emojiButton.hovered || emojiPicker.visible ? Theme.hover : "transparent"
+
+            // Opens the emoji box
+            AbstractButton {
+                id: emojiButton
+                width: 34
+                height: 30
+                focusPolicy: Qt.NoFocus
+                onClicked: {
+                    formatBox.close()
+                    emojiPicker.opened ? emojiPicker.close() : emojiPicker.open()
+                }
+
+                ToolTip.visible: hovered && !emojiPicker.visible
+                ToolTip.delay: 600
+                ToolTip.text: qsTr("Emoji")
+
+                contentItem: Text {
+                    text: "🙂"
+                    font.family: Theme.emojiFamily
+                    font.pixelSize: 18
+                    opacity: emojiButton.hovered || emojiPicker.visible ? 1 : 0.55
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                }
+                background: Rectangle {
+                    radius: 8
+                    color: emojiButton.hovered || emojiPicker.visible ? Theme.hover : "transparent"
+                }
             }
         }
     }
@@ -250,17 +485,30 @@ Rectangle {
     CompletionPopup {
         id: suggestions
         buffer: root.buffer
-        x: field.x
-        y: field.y - height - 4
-        width: Math.min(field.width, 640)
+        x: frame.x
+        y: frame.y - height - 4
+        width: Math.min(frame.width, 640)
         onChosen: index => root.acceptSuggestion(index)
     }
 
     EmojiPicker {
         id: emojiPicker
-        x: field.x + field.width - width
-        y: field.y - height - 4
+        x: frame.x + frame.width - width
+        y: frame.y - height - 4
         onPicked: emoji => root.insertText(emoji)
         onClosed: root.focusInput()
+    }
+
+    FormatPopup {
+        id: formatBox
+        colors: formatter.palette
+        x: frame.x + frame.width - width
+        y: frame.y - height - 4
+        onStyleChosen: code => root.toggleStyle(code)
+        onColorChosen: (fg, bg) => {
+            root.setColor(fg, bg)
+            formatBox.close()
+        }
+        onPlainChosen: root.clearFormatting()
     }
 }

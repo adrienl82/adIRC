@@ -5,6 +5,7 @@
 #include "clientcertificate.h"
 
 #include "dccmanager.h"
+#include "ircformatter.h"
 #include "ircsession.h"
 #include "logsearch.h"
 #include "messagelog.h"
@@ -487,8 +488,9 @@ void ClientController::setAllCollapsed(bool collapsed)
 
 void ClientController::sendInput(const QString &text)
 {
+    // The formatting is written with markers in the input
     if (m_current)
-        m_current->session()->sendInput(m_current, text);
+        m_current->session()->sendInput(m_current, IrcFormatter::fromMarkers(text));
 }
 
 void ClientController::runCommand(Buffer *buffer, const QString &text)

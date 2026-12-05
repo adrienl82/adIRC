@@ -83,10 +83,11 @@ Popup {
     ]
 
     function refresh(text, cursor) {
+        // A word stops at the formatting markers (␂ bold, ␃ color...)
         const before = text.substring(0, cursor)
-        const wordStart = before.search(/\S*$/)
+        const wordStart = before.search(/[^\s\u2402-\u2404\u240f\u2411\u2416\u241d-\u241f]*$/)
         const word = before.substring(wordStart)
-        const wordEnd = cursor + text.substring(cursor).search(/\s|$/)
+        const wordEnd = cursor + text.substring(cursor).search(/[\s\u2402-\u2404\u240f\u2411\u2416\u241d-\u241f]|$/)
         let found = { heading: "", items: [] }
         if (buffer) {
             if (text.startsWith("/") && !text.startsWith("//")) {

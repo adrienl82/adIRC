@@ -1,11 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include <QList>
 #include <QString>
 
-// Converts mIRC-style formatting codes (bold, italic, colors...) to HTML.
+// Converts mIRC-style formatting codes (bold, italic, colors...) to HTML,
+// and edits them in the message being written.
 // https://modern.ircdocs.horse/formatting.html
 namespace IrcFormatter {
+
+enum Code : char16_t {
+    Bold = 0x02,
+    Color = 0x03,
+    HexColor = 0x04,
+    Reset = 0x0F,
+    Monospace = 0x11,
+    Reverse = 0x16,
+    Italic = 0x1D,
+    Strike = 0x1E,
+    Underline = 0x1F,
+};
 
 // Rich text (Qt subset of HTML) with styles and clickable links.
 QString toHtml(const QString &text, const QString &linkColor = QStringLiteral("#7aa2f7"));
@@ -15,5 +29,62 @@ QString strip(const QString &text);
 
 // Escapes HTML and turns URLs into links. No IRC formatting handling.
 QString linkify(const QString &plain, const QString &linkColor = QStringLiteral("#7aa2f7"));
+
+// Color 0 to 15 of the mIRC palette, "#rrggbb"; empty for the others (99 is
+// the default color).
+QString paletteColor(int index);
+
+// Black or white, whichever reads better on this color ("#rrggbb"): the
+// text on a background, when it has no color of its own.
+QString textColorOn(const QString &background);
+
+// In the input, a formatting code is a visible character, its "control
+// picture" U+2400 + code: ␂ bold, ␃ color, ␏ plain... The line sent has the
+// codes again.
+bool isFormattingCode(QChar c);
+QChar marker(char16_t code);
+bool isMarker(QChar c);
+QString toMarkers(const QString &text);
+QString fromMarkers(const QString &text);
+
+// A line written with markers as the input shows it: the codes (a marker,
+// and the numbers of a color after it), and the text in its style.
+struct Run
+{
+    qsizetype start = 0;
+    qsizetype length = 0;
+    bool code = false;
+    QString swatch; // the numbers of a color: that color
+    bool bold = false;
+    bool italic = false;
+    bool underline = false;
+    bool strike = false;
+    bool mono = false;
+    bool reverse = false;
+    QString fg; // "#rrggbb", empty for the default
+    QString bg;
+};
+QList<Run> markerRuns(const QString &line);
+
+// The input after a formatting command: its text and the selection (the
+// cursor when start == end). Each line of the input is a message of its
+// own, where the formatting starts again.
+struct Edit
+{
+    QString text;
+    qsizetype start = 0;
+    qsizetype end = 0;
+};
+
+// Bold, Italic, Underline, Strike, Monospace or Reverse on the selection,
+// or on what is typed next; again to take it off.
+Edit toggle(const QString &text, qsizetype start, qsizetype end, char16_t code);
+
+// The color of the text and of its background (0 to 15, 99 the default, -1
+// to leave it), on the selection or on what is typed next.
+Edit setColor(const QString &text, qsizetype start, qsizetype end, int fg, int bg);
+
+// Plain text: the selection without its formatting, or what is typed next.
+Edit clear(const QString &text, qsizetype start, qsizetype end);
 
 } // namespace IrcFormatter

@@ -47,6 +47,7 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 - **Arrivées et départs** (*View › Joins and departures*) : tous, seulement ceux des personnes qui ont parlé dans les 10 dernières minutes (arrivées, départs, déconnexions et changements de pseudo), ou aucun. Les tiens restent toujours affichés, et le réglage s'applique aussi à l'historique.
 - Survoler l'heure d'un message affiche la date complète. La ligne entre les pseudos et le texte, visible au survol, se déplace pour régler la largeur de la colonne des pseudos (double-clic : largeur par défaut).
 - Palette de navigation rapide (**Ctrl+K**), complétion des pseudos et canaux (**Tab**), historique de saisie (**↑/↓**)
+- **Mise en forme** : gras, italique, souligné (**Ctrl+B**, **Ctrl+I**, **Ctrl+U**) et les couleurs mIRC, avec un aperçu dans la zone de saisie, qui s'agrandit avec le message. Voir [Mise en forme](#mise-en-forme).
 - Bouton « retour en bas » quand on remonte l'historique
 
 **Fichiers et chats directs (DCC)**
@@ -83,8 +84,22 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 | `Ctrl+Q` | Quitter (la croix laisse adIRC dans la zone de notification) |
 | `Tab` / `Shift+Tab` | Complétion (avec les suggestions ouvertes : compléter / suggestion précédente) |
 | `Échap` | Fermer les suggestions |
+| `Ctrl+B` / `Ctrl+I` / `Ctrl+U` | Gras / italique / souligné |
+| `Ctrl+R` / `Ctrl+O` | Couleurs inversées / texte normal |
+| `Ctrl+Shift+K` | Styles et couleurs |
+| `Shift+Entrée` | Une ligne de plus (un message de plus) |
 
 Commandes : `/join /part /msg /query /me /notice /nick /topic /whois /away /back /mode /op /deop /voice /devoice /kick /invite /names /ctcp /quote /list /motd /who /ignore /unignore /notify /unnotify /friends /dcc /close /clear /reconnect /quit /help` ; taper `/` les liste avec leur syntaxe. Toute commande inconnue est envoyée telle quelle au serveur.
+
+### Mise en forme
+
+Le message en cours se met en forme avec les codes de mIRC, que les autres clients comprennent :
+
+- **Ctrl+B** gras, **Ctrl+I** italique, **Ctrl+U** souligné, **Ctrl+R** couleurs inversées, **Ctrl+O** texte normal. Sur une sélection, le style s'applique au texte choisi, et le refaire l'enlève ; sans sélection, à ce qui est tapé ensuite.
+- Le bouton **A** de la zone de saisie, ou **Ctrl+Shift+K** (Ctrl+K reste la navigation rapide), ouvre la palette : les styles, dont barré et chasse fixe, et les 16 couleurs de mIRC pour le texte et pour le fond (*Default* : la couleur du thème). Au clavier : les flèches, puis Entrée.
+- Dans la zone de saisie, chaque code est un petit signe discret (␂ gras, ␃ couleur, ␏ normal…) qui s'efface comme un caractère, et le texte est déjà dans son style ; les numéros d'une couleur sont posés sur elle. Un texte collé garde ses codes mIRC.
+- Chaque ligne (**Shift+Entrée** en ajoute une) part comme un message à part, où la mise en forme repart de zéro.
+- Un fond sans couleur de texte est écrit en noir ou en blanc, selon ce qui se lit le mieux, ici comme dans les messages reçus.
 
 ### Profil : réglages et logs
 
@@ -185,7 +200,7 @@ src/core/   Protocole IRC, sans dépendance GUI (testable)
   ircconnection   Socket TLS, certificats acceptés, enregistrement, CAP, SASL, anti-flood, reconnexion,
                   présence des amis et du pseudo à reprendre (MONITOR, ISON)
   clientcertificate  Certificat client (CertFP) : le fichier PEM, sa clé RSA ou EC
-  ircformatter    Codes mIRC → HTML, détection des liens
+  ircformatter    Codes mIRC → HTML, détection des liens ; la mise en forme dans la saisie (gras, couleurs…)
   logstore        Base SQLite des logs, recherche FTS5 (repli sur LIKE)
   hexchatlog      Import des logs HexChat
   ignorelist      Masques ignorés (nick!user@host, jokers) et ce qu'ils couvrent
@@ -199,6 +214,7 @@ src/app/    Modèles exposés au QML
   messagelog      logstore dans un thread dédié, écritures groupées
   logsearch       Recherche dans les logs et contexte d'un résultat
   notifier        Notifications : quand alerter, son du système ; mots à surligner
+  inputformatter  La saisie : aperçu de la mise en forme, commandes de style et de couleur, codes collés
   channellist*    Canaux du réseau (LIST) reçus par lots, recherche et tri
   dcctransfer     Un fichier ou un chat direct : connexion, accusés de réception, reprise
   dccmanager      Les transferts : offres, réponses, dossier, réglages [dcc]
@@ -229,6 +245,7 @@ tests/      Tests unitaires (Qt Test)
 - [x] DCC : fichiers (reprise, DCC passif) et chats directs
 - [x] Certificats TLS : auto-signé accepté par son empreinte, certificat client (CertFP, SASL EXTERNAL)
 - [x] Mots à surligner (jokers, expressions régulières), liste d'amis avec alerte à leur connexion
+- [x] Mise en forme au clavier (Ctrl+B, Ctrl+I, Ctrl+U) et palette des couleurs mIRC
 - [ ] Fenêtre de whois
 - [ ] Traductions (fr, en)
 

@@ -1705,6 +1705,8 @@ void IrcSession::processCommand(Buffer *buffer, const QString &command, const QS
                         "Tab nick completion"));
         info(buffer, tr("While typing: / lists the commands, then their arguments · @ the members · :name the emoji "
                         "(e.g. :smile) · ↑/↓ choose · Tab or Enter complete · Esc close"));
+        info(buffer, tr("Formatting: Ctrl+B bold · Ctrl+I italic · Ctrl+U underline · Ctrl+R reverse · Ctrl+O plain · "
+                        "Ctrl+Shift+K colors · Shift+Enter another line"));
     } else {
         // Unknown command: send it as-is (e.g. /list, /motd, /who, services aliases...)
         if (requireConnection())

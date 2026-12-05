@@ -132,6 +132,7 @@ qt_add_qml_module(adirc
         qml/TransfersPanel.qml
         qml/CertificateDialog.qml
         qml/FriendsDialog.qml
+        qml/FormatPopup.qml
         qml/emoji.js
     SOURCES
         src/app/nickcolor.h
@@ -152,6 +153,7 @@ qt_add_qml_module(adirc
         src/app/secretstore.h        src/app/secretstore.cpp
         src/app/serversecrets.h      src/app/serversecrets.cpp
         src/app/certificateinfo.h    src/app/certificateinfo.cpp
+        src/app/inputformatter.h     src/app/inputformatter.cpp
 )
 
 # The icon at the sizes the window, the taskbar and the system tray use
