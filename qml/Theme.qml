@@ -32,6 +32,8 @@ QtObject {
     readonly property color error: "#f26d6d"
     readonly property color join: "#3ecf8e"
     readonly property color part: "#e5866b"
+    // The "new messages" line
+    readonly property color marker: "#f0616d"
 
     // Typography
     readonly property int fontSize: 14

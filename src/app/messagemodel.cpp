@@ -56,6 +56,13 @@ QHash<int, QByteArray> MessageModel::roleNames() const
     };
 }
 
+static bool countsAsNew(const MessageLine &line)
+{
+    return !line.self
+           && (line.kind == MessageModel::Message || line.kind == MessageModel::Action
+               || line.kind == MessageModel::Notice);
+}
+
 MessageLine MessageModel::separator(const QDateTime &time)
 {
     MessageLine l;
@@ -81,16 +88,60 @@ void MessageModel::append(MessageLine line)
         beginRemoveRows({}, 0, drop - 1);
         m_lines.remove(0, drop);
         endRemoveRows();
+        if (m_markerRow >= 0) {
+            m_markerRow -= drop;
+            if (m_markerRow < 0) {
+                m_markerRow = -1;
+                m_newLines = 0;
+            }
+            emit markerChanged();
+        }
     }
 
+    const bool marker = m_markerArmed && line.kind != Separator;
     const bool newDay = line.kind != Separator
                         && (m_lines.isEmpty() || m_lines.last().time.date() != line.time.date());
+    const bool isNew = countsAsNew(line);
     const int row = int(m_lines.size());
-    beginInsertRows({}, row, newDay ? row + 1 : row);
+    beginInsertRows({}, row, row + int(marker) + int(newDay));
+    if (marker) {
+        MessageLine m = separator(line.time);
+        m.kind = Marker;
+        m_lines.append(m);
+    }
     if (newDay)
         m_lines.append(separator(line.time));
     m_lines.append(std::move(line));
     endInsertRows();
+
+    if (marker) {
+        m_markerArmed = false;
+        m_markerRow = row;
+        m_newLines = 0;
+    }
+    if (m_markerRow >= 0 && isNew)
+        ++m_newLines;
+    if (marker || (m_markerRow >= 0 && isNew))
+        emit markerChanged();
+    emit countChanged();
+}
+
+void MessageModel::armMarker()
+{
+    removeMarker();
+    m_markerArmed = true;
+}
+
+void MessageModel::removeMarker()
+{
+    if (m_markerRow < 0)
+        return;
+    beginRemoveRows({}, m_markerRow, m_markerRow);
+    m_lines.removeAt(m_markerRow);
+    endRemoveRows();
+    m_markerRow = -1;
+    m_newLines = 0;
+    emit markerChanged();
     emit countChanged();
 }
 
@@ -117,12 +168,19 @@ void MessageModel::prependHistory(QList<MessageLine> lines)
         beginRemoveRows({}, 0, 0);
         m_lines.removeFirst();
         endRemoveRows();
+        if (m_markerRow > 0)
+            --m_markerRow;
     }
 
-    beginInsertRows({}, 0, int(block.size()) - 1);
+    const int added = int(block.size());
+    beginInsertRows({}, 0, added - 1);
     block.append(std::move(m_lines));
     m_lines = std::move(block);
     endInsertRows();
+    if (m_markerRow >= 0) {
+        m_markerRow += added;
+        emit markerChanged();
+    }
     emit countChanged();
 }
 
@@ -131,5 +189,11 @@ void MessageModel::clear()
     beginResetModel();
     m_lines.clear();
     endResetModel();
+    m_markerArmed = false;
+    if (m_markerRow >= 0) {
+        m_markerRow = -1;
+        m_newLines = 0;
+        emit markerChanged();
+    }
     emit countChanged();
 }

@@ -18,17 +18,22 @@ struct MessageLine
 };
 
 // The scrollback of one buffer. A Separator line is inserted before the
-// first line of each day.
+// first line of each day, a Marker line ("new messages") where the user
+// left off.
 class MessageModel : public QAbstractListModel
 {
     Q_OBJECT
     QML_ELEMENT
     QML_UNCREATABLE("Messages belong to a Buffer")
     Q_PROPERTY(int count READ count NOTIFY countChanged)
+    // The row of the Marker line, -1 if there is none
+    Q_PROPERTY(int markerRow READ markerRow NOTIFY markerChanged)
+    // Messages, actions and notices of others after it
+    Q_PROPERTY(int newLines READ newLines NOTIFY markerChanged)
 
 public:
     // Stored in the log database: append new kinds at the end only
-    enum Kind { Message, Action, Notice, Join, Part, Quit, Nick, Kick, Mode, Topic, Info, Error, Motd, Separator };
+    enum Kind { Message, Action, Notice, Join, Part, Quit, Nick, Kick, Mode, Topic, Info, Error, Motd, Separator, Marker };
     Q_ENUM(Kind)
 
     enum Roles {
@@ -57,13 +62,26 @@ public:
 
     Q_INVOKABLE void clear();
 
+    // The user stops looking at the buffer: the Marker line leaves its place
+    // and goes before the next line that arrives
+    void armMarker();
+    // The user looks at the buffer again: the lines that arrive now are seen
+    void disarmMarker() { m_markerArmed = false; }
+    int markerRow() const { return m_markerRow; }
+    int newLines() const { return m_newLines; }
+
 signals:
     void countChanged();
+    void markerChanged();
 
 private:
     static MessageLine separator(const QDateTime &time);
     static void prepare(MessageLine &line);
+    void removeMarker();
 
     QList<MessageLine> m_lines;
     int m_maxLines = 5000;
+    int m_markerRow = -1;
+    bool m_markerArmed = false;
+    int m_newLines = 0;
 };

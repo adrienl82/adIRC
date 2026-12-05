@@ -45,6 +45,10 @@ void Buffer::setActive(bool active)
 void Buffer::setCurrent(bool current)
 {
     m_current = current;
+    if (current)
+        m_messages->disarmMarker();
+    else
+        m_messages->armMarker();
     if (current && (m_unread || m_mention)) {
         m_unread = 0;
         m_mention = false;

@@ -7,6 +7,7 @@
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QGuiApplication>
 #include <QRegularExpression>
 #include <QSettings>
 #include <QStandardPaths>
@@ -105,6 +106,17 @@ ClientController::ClientController(QObject *parent)
 
     loadSettings();
     connect(qApp, &QCoreApplication::aboutToQuit, this, &ClientController::shutdown);
+
+    // Away from the window: what arrives in the current buffer comes after
+    // the "new messages" line
+    connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
+        if (!m_current)
+            return;
+        if (state == Qt::ApplicationActive)
+            m_current->messages()->disarmMarker();
+        else
+            m_current->messages()->armMarker();
+    });
 }
 
 ClientController::~ClientController()

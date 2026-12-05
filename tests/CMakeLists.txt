@@ -16,3 +16,10 @@ add_test(NAME tst_ircconnection COMMAND tst_ircconnection)
 qt_add_executable(tst_hexchatlog tst_hexchatlog.cpp)
 target_link_libraries(tst_hexchatlog PRIVATE adirc_core Qt6::Test)
 add_test(NAME tst_hexchatlog COMMAND tst_hexchatlog)
+
+# The scrollback model of the application, alone
+qt_add_executable(tst_messagemodel tst_messagemodel.cpp
+    ${CMAKE_SOURCE_DIR}/src/app/messagemodel.h ${CMAKE_SOURCE_DIR}/src/app/messagemodel.cpp)
+target_include_directories(tst_messagemodel PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
+target_link_libraries(tst_messagemodel PRIVATE adirc_core Qt6::Qml Qt6::Test)
+add_test(NAME tst_messagemodel COMMAND tst_messagemodel)

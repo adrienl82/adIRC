@@ -20,6 +20,12 @@ Rectangle {
 
         // Follow new messages only when the user is at the bottom
         property bool stick: true
+        // The row at the top of the view
+        readonly property int firstVisible: {
+            contentY
+            count
+            return indexAt(30, contentY + 12)
+        }
 
         function scrollToEnd() {
             positionViewAtEnd()
@@ -53,13 +59,15 @@ Rectangle {
             required property bool self
 
             readonly property bool isSeparator: kind === MessageModel.Separator
+            readonly property bool isMarker: kind === MessageModel.Marker
+            readonly property bool isLine: !isSeparator && !isMarker
             readonly property bool isEvent: kind !== MessageModel.Message
                                             && kind !== MessageModel.Action
                                             && kind !== MessageModel.Notice
             readonly property int nickColumn: root.nickColumn
 
             width: ListView.view.width
-            height: isSeparator ? 38 : Math.max(body.implicitHeight, 20) + (isEvent ? 2 : 6)
+            height: isSeparator ? 38 : isMarker ? 24 : Math.max(body.implicitHeight, 20) + (isEvent ? 2 : 6)
 
             // Day separator
             Item {
@@ -94,8 +102,34 @@ Rectangle {
                 }
             }
 
+            // "New messages": where the user left off
+            Item {
+                visible: line.isMarker
+                anchors.fill: parent
+
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.right: newLabel.left
+                    anchors.leftMargin: 16
+                    anchors.rightMargin: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: 1
+                    color: Theme.marker
+                }
+                Label {
+                    id: newLabel
+                    anchors.right: parent.right
+                    anchors.rightMargin: 20
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: qsTr("New messages")
+                    color: Theme.marker
+                    font.pixelSize: Theme.smallFontSize
+                    font.weight: Font.DemiBold
+                }
+            }
+
             Rectangle {
-                visible: !line.isSeparator
+                visible: line.isLine
                 anchors.fill: parent
                 color: line.highlight ? Theme.mentionBg : (hover.hovered ? Theme.hover : "transparent")
 
@@ -111,7 +145,7 @@ Rectangle {
 
             Text {
                 id: time
-                visible: !line.isSeparator
+                visible: line.isLine
                 x: 16
                 anchors.baseline: body.baseline
                 text: line.timeText
@@ -124,13 +158,13 @@ Rectangle {
                 HoverHandler { id: timeHover }
                 ToolTip.visible: timeHover.hovered && ToolTip.text.length > 0
                 ToolTip.delay: 400
-                ToolTip.text: timeHover.hovered && !line.isSeparator
+                ToolTip.text: timeHover.hovered && line.isLine
                               ? line.time.toLocaleString(Qt.locale(), "dddd d MMMM yyyy, HH:mm:ss") : ""
             }
 
             Text {
                 id: nick
-                visible: !line.isSeparator
+                visible: line.isLine
                 x: 62
                 width: line.nickColumn
                 anchors.baseline: body.baseline
@@ -167,7 +201,7 @@ Rectangle {
 
             TextEdit {
                 id: body
-                visible: !line.isSeparator
+                visible: line.isLine
                 x: nick.x + line.nickColumn + 14
                 y: line.isEvent ? 1 : 3
                 width: line.width - x - 20
@@ -233,6 +267,40 @@ Rectangle {
             color: splitter.pressed ? Theme.accent : Theme.textMuted
             opacity: splitter.pressed ? 0.9 : splitter.containsMouse ? 0.6 : 0
             Behavior on opacity { NumberAnimation { duration: 120 } }
+        }
+    }
+
+    // The "new messages" line is above: go to it
+    AbstractButton {
+        id: newMessages
+
+        readonly property int markerRow: root.buffer ? root.buffer.messages.markerRow : -1
+        readonly property int lines: root.buffer ? root.buffer.messages.newLines : 0
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.top
+        anchors.topMargin: 10
+        visible: markerRow >= 0 && lines > 0 && list.firstVisible > markerRow
+        focusPolicy: Qt.NoFocus
+        leftPadding: 14
+        rightPadding: 14
+        topPadding: 6
+        bottomPadding: 6
+        onClicked: {
+            list.positionViewAtIndex(markerRow, ListView.Beginning)
+            list.stick = false
+        }
+
+        contentItem: Label {
+            text: "↑  " + (newMessages.lines === 1 ? qsTr("1 new message")
+                                                    : qsTr("%1 new messages").arg(newMessages.lines))
+            color: Theme.accentText
+            font.pixelSize: Theme.smallFontSize
+            font.weight: Font.DemiBold
+        }
+        background: Rectangle {
+            radius: height / 2
+            color: newMessages.hovered ? Qt.lighter(Theme.marker, 1.1) : Theme.marker
         }
     }
 

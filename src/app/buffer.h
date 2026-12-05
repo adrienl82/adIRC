@@ -48,8 +48,10 @@ public:
     bool isActive() const { return m_active; }
     void setActive(bool active);
 
-    // The buffer currently shown to the user: does not accumulate unread messages
+    // The buffer currently shown to the user: does not accumulate unread
+    // messages. Leaving it puts the "new messages" line before what comes next.
     void setCurrent(bool current);
+    bool isCurrent() const { return m_current; }
 
     MessageModel *messages() const { return m_messages; }
     UserListModel *users() const { return m_users; }

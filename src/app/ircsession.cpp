@@ -327,6 +327,7 @@ void IrcSession::logLine(const Buffer *buffer, const MessageLine &l)
     case MessageModel::Error:
     case MessageModel::Motd:
     case MessageModel::Separator:
+    case MessageModel::Marker:
         return;
     }
 
