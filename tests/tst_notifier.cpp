@@ -1,0 +1,205 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "notifier.h"
+
+#include <QSignalSpy>
+#include <QTemporaryDir>
+#include <QTest>
+#include <QTimeZone>
+
+using namespace Qt::StringLiterals;
+
+class TestNotifier : public QObject
+{
+    Q_OBJECT
+
+    QTemporaryDir m_dir;
+    const QDateTime m_now = QDateTime(QDate(2026, 12, 5), QTime(12, 0), QTimeZone::UTC);
+
+    // A settings file of its own for each test
+    QString settingsFile() const
+    {
+        return m_dir.filePath(QString::fromLatin1(QTest::currentTestFunction()) + u".ini"_s);
+    }
+
+    MessageLine line(const QString &text, bool highlight = false, int kind = MessageModel::Message,
+                     int secondsAgo = 0) const
+    {
+        MessageLine l;
+        l.time = m_now.addSecs(-secondsAgo);
+        l.kind = kind;
+        l.sender = u"alice"_s;
+        l.text = text;
+        l.highlight = highlight;
+        return l;
+    }
+
+private slots:
+    void onlyWhatIsMeantForTheUser()
+    {
+        Notifier n(settingsFile());
+        QObject channel, query;
+
+        // An ordinary message, a notice, our own words: nothing
+        QVERIFY(n.decide(&channel, u"#adirc"_s, false, line(u"hello"_s), false, false, m_now).isEmpty());
+        QVERIFY(n.decide(&channel, u"#adirc"_s, false, line(u"tester: hi"_s, true, MessageModel::Notice), false,
+                         false, m_now)
+                    .isEmpty());
+        MessageLine mine = line(u"to alice"_s);
+        mine.self = true;
+        QVERIFY(n.decide(&query, u"alice"_s, true, mine, false, false, m_now).isEmpty());
+
+        // A mention while the window is in the background, even in the
+        // conversation shown: everything
+        const Notifier::Alert mention =
+            n.decide(&channel, u"#adirc"_s, false, line(u"tester: \x02look\x02"_s, true), true, false, m_now);
+        QVERIFY(mention.popup);
+        QVERIFY(mention.flash);
+        // Windows' notifications play their own sound
+        QCOMPARE(mention.sound, !Notifier::popupsHaveSound());
+        QCOMPARE(mention.title, u"alice in #adirc"_s);
+        QCOMPARE(mention.text, u"tester: look"_s);
+
+        // A private message: the sender is the title
+        const Notifier::Alert message = n.decide(&query, u"alice"_s, true, line(u"psst"_s), false, false, m_now);
+        QVERIFY(message.popup);
+        QCOMPARE(message.title, u"alice"_s);
+        QCOMPARE(message.text, u"psst"_s);
+    }
+
+    void whereTheUserIs()
+    {
+        Notifier n(settingsFile());
+        QObject channel, other;
+
+        // Reading it: nothing
+        QVERIFY(n.decide(&channel, u"#adirc"_s, false, line(u"tester: hi"_s, true), true, true, m_now).isEmpty());
+
+        // In the window, but in another conversation: the sound only, the
+        // list of conversations shows the rest
+        const Notifier::Alert elsewhere =
+            n.decide(&other, u"#other"_s, false, line(u"tester: hi"_s, true), false, true, m_now);
+        QVERIFY(!elsewhere.popup);
+        QVERIFY(!elsewhere.flash);
+        QVERIFY(elsewhere.sound);
+    }
+
+    void cooldownAndHistory()
+    {
+        Notifier n(settingsFile());
+        QObject query, other, third;
+
+        QVERIFY(!n.decide(&query, u"alice"_s, true, line(u"1"_s), false, false, m_now).isEmpty());
+        // Not again so soon for this conversation, but another one alerts
+        QVERIFY(n.decide(&query, u"alice"_s, true, line(u"2"_s), false, false, m_now.addSecs(2)).isEmpty());
+        QVERIFY(!n.decide(&other, u"bob"_s, true, line(u"x"_s), false, false, m_now.addSecs(2)).isEmpty());
+        QVERIFY(!n.decide(&query, u"alice"_s, true, line(u"3"_s), false, false,
+                          m_now.addSecs(Notifier::CooldownSeconds))
+                     .isEmpty());
+
+        // Played back by a bouncer on connection: old news
+        const MessageLine old = line(u"old"_s, false, MessageModel::Message, Notifier::StaleSeconds + 60);
+        QVERIFY(n.decide(&third, u"carol"_s, true, old, false, false, m_now).isEmpty());
+        // A server clock a little ahead is no reason to stay quiet
+        const MessageLine ahead = line(u"ahead"_s, false, MessageModel::Message, -30);
+        QVERIFY(!n.decide(&third, u"carol"_s, true, ahead, false, false, m_now).isEmpty());
+    }
+
+    void actionsAndLongLines()
+    {
+        Notifier n(settingsFile());
+        QObject channel, query, other;
+
+        const Notifier::Alert action = n.decide(&channel, u"#adirc"_s, false,
+                                                line(u"waves at tester"_s, true, MessageModel::Action), false,
+                                                false, m_now);
+        QCOMPARE(action.text, u"* alice waves at tester"_s);
+
+        // Windows' limits: 255 characters, an ellipsis at the end
+        const Notifier::Alert longLine =
+            n.decide(&query, u"alice"_s, true, line(QString(400, u'a')), false, false, m_now);
+        QCOMPARE(longLine.text.size(), 255);
+        QVERIFY(longLine.text.endsWith(QChar(0x2026)));
+
+        // An emoji is not cut in two
+        const QString emoji = QString(253, u'a') + u"\U0001F600"_s + QString(50, u'b');
+        const Notifier::Alert cut = n.decide(&other, u"bob"_s, true, line(emoji), false, false, m_now);
+        QCOMPARE(cut.text, QString(253, u'a') + QChar(0x2026));
+    }
+
+    void choices()
+    {
+        Notifier n(settingsFile());
+        QObject channel, query, other;
+
+        n.setMentions(false);
+        QVERIFY(n.decide(&channel, u"#adirc"_s, false, line(u"tester: hi"_s, true), false, false, m_now).isEmpty());
+        QVERIFY(!n.decide(&query, u"alice"_s, true, line(u"hi"_s), false, false, m_now).isEmpty());
+
+        n.setMentions(true);
+        n.setPrivateMessages(false);
+        QVERIFY(n.decide(&other, u"bob"_s, true, line(u"hi"_s), false, false, m_now).isEmpty());
+        // ... but a mention is a mention
+        QVERIFY(!n.decide(&other, u"bob"_s, true, line(u"tester: hi"_s, true), false, false, m_now).isEmpty());
+    }
+
+    void settings()
+    {
+        {
+            Notifier n(settingsFile());
+            QVERIFY(n.mentions() && n.privateMessages() && n.popups() && n.sound() && n.flash());
+            QSignalSpy changed(&n, &Notifier::settingsChanged);
+            n.setPopups(false);
+            n.setSound(false);
+            n.setSound(false);
+            QCOMPARE(changed.count(), 2);
+
+            // Neither a notification nor a sound: the taskbar only
+            QObject channel, other;
+            const Notifier::Alert alert =
+                n.decide(&channel, u"#adirc"_s, false, line(u"tester"_s, true), false, false, m_now);
+            QVERIFY(!alert.popup);
+            QVERIFY(!alert.sound);
+            QVERIFY(alert.flash);
+            n.setFlash(false);
+            QVERIFY(n.decide(&other, u"#other"_s, false, line(u"tester"_s, true), false, false, m_now).isEmpty());
+            n.setPrivateMessages(false);
+        }
+
+        // Kept in the profile
+        const Notifier again(settingsFile());
+        QVERIFY(!again.popups());
+        QVERIFY(!again.sound());
+        QVERIFY(!again.flash());
+        QVERIFY(!again.privateMessages());
+        QVERIFY(again.mentions());
+    }
+
+    void notifyAndPreview()
+    {
+        Notifier n(settingsFile());
+        n.setSound(false); // no noise from the tests
+        QSignalSpy popups(&n, &Notifier::popupRequested);
+        QSignalSpy flashes(&n, &Notifier::flashRequested);
+        QObject query;
+
+        MessageLine l = line(u"psst"_s);
+        l.time = QDateTime::currentDateTimeUtc();
+        n.notify(&query, u"alice"_s, true, l, false, false);
+        QCOMPARE(popups.count(), 1);
+        QCOMPARE(popups.at(0).at(0).value<QObject *>(), &query);
+        QCOMPARE(popups.at(0).at(1).toString(), u"alice"_s);
+        QCOMPARE(popups.at(0).at(2).toString(), u"psst"_s);
+        QCOMPARE(flashes.count(), 1);
+
+        n.notify(&query, u"alice"_s, true, l, false, false);
+        QCOMPARE(popups.count(), 1);
+
+        // The preview shows a notification, whatever the window
+        n.preview();
+        QCOMPARE(popups.count(), 2);
+        QCOMPARE(popups.at(1).at(0).value<QObject *>(), nullptr);
+    }
+};
+
+QTEST_GUILESS_MAIN(TestNotifier)
+#include "tst_notifier.moc"

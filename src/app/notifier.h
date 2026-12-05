@@ -1,0 +1,93 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "messagemodel.h"
+
+#include <QDateTime>
+#include <QHash>
+#include <QObject>
+#include <QString>
+#include <QtQml/qqmlregistration.h>
+
+// Alerts for what is meant for the user: mentions of their nick and private
+// messages, in a conversation they are not looking at. An alert is a
+// desktop notification and the taskbar button flashing when the window is
+// in the background, and a sound. The choices are kept in the profile.
+class Notifier : public QObject
+{
+    Q_OBJECT
+    QML_ELEMENT
+    QML_UNCREATABLE("The notifier belongs to the client")
+    Q_PROPERTY(bool mentions READ mentions WRITE setMentions NOTIFY settingsChanged)
+    Q_PROPERTY(bool privateMessages READ privateMessages WRITE setPrivateMessages NOTIFY settingsChanged)
+    Q_PROPERTY(bool popups READ popups WRITE setPopups NOTIFY settingsChanged)
+    Q_PROPERTY(bool sound READ sound WRITE setSound NOTIFY settingsChanged)
+    Q_PROPERTY(bool flash READ flash WRITE setFlash NOTIFY settingsChanged)
+    // On Windows the notifications play the system's sound themselves (set
+    // in Windows' settings: System > Notifications)
+    Q_PROPERTY(bool popupsHaveSound READ popupsHaveSound CONSTANT)
+
+public:
+    struct Alert
+    {
+        bool popup = false;
+        bool sound = false;
+        bool flash = false;
+        QString title;
+        QString text;
+
+        bool isEmpty() const { return !popup && !sound && !flash; }
+    };
+
+    // One alert at most per conversation in this time
+    static constexpr int CooldownSeconds = 5;
+    // Older lines are history played back (by a bouncer), not news
+    static constexpr int StaleSeconds = 300;
+
+    explicit Notifier(const QString &settingsFile, QObject *parent = nullptr);
+
+    bool mentions() const { return m_mentions; }
+    void setMentions(bool on) { set(m_mentions, on, "mentions"); }
+    bool privateMessages() const { return m_privateMessages; }
+    void setPrivateMessages(bool on) { set(m_privateMessages, on, "privateMessages"); }
+    bool popups() const { return m_popups; }
+    void setPopups(bool on) { set(m_popups, on, "popups"); }
+    bool sound() const { return m_sound; }
+    void setSound(bool on) { set(m_sound, on, "sound"); }
+    bool flash() const { return m_flash; }
+    void setFlash(bool on) { set(m_flash, on, "flash"); }
+    static bool popupsHaveSound();
+
+    // A line added to a conversation: `where` is its name, `current` whether
+    // it is the one shown, `windowActive` whether the window has the focus
+    void notify(QObject *buffer, const QString &where, bool privateConversation, const MessageLine &line,
+                bool current, bool windowActive);
+
+    // What notify() does about a line, without doing it (for the tests).
+    // An alert starts the conversation's cooldown.
+    Alert decide(const QObject *buffer, const QString &where, bool privateConversation, const MessageLine &line,
+                 bool current, bool windowActive, const QDateTime &now);
+
+    // An example of the alerts, as they are set
+    Q_INVOKABLE void preview();
+    Q_INVOKABLE void playSound() const;
+
+signals:
+    void settingsChanged();
+    // A desktop notification to show, about a line of `buffer` (null for
+    // the preview)
+    void popupRequested(QObject *buffer, const QString &title, const QString &text);
+    // The window's taskbar button should flash (the Dock icon bounce)
+    void flashRequested();
+
+private:
+    void set(bool &setting, bool on, const char *key);
+
+    QString m_settingsFile;
+    bool m_mentions = true;
+    bool m_privateMessages = true;
+    bool m_popups = true;
+    bool m_sound = true;
+    bool m_flash = true;
+    QHash<const QObject *, QDateTime> m_lastAlert;
+};

@@ -81,6 +81,7 @@ qt_add_qml_module(adirc
         qml/CompletionPopup.qml
         qml/EmojiPicker.qml
         qml/MemberMenu.qml
+        qml/SettingAction.qml
         qml/emoji.js
     SOURCES
         src/app/nickcolor.h
@@ -92,6 +93,23 @@ qt_add_qml_module(adirc
         src/app/messagelog.h         src/app/messagelog.cpp
         src/app/logsearch.h          src/app/logsearch.cpp
         src/app/clientcontroller.h   src/app/clientcontroller.cpp
+        src/app/notifier.h           src/app/notifier.cpp
+)
+
+# The icon at the sizes the window, the taskbar and the system tray use
+qt_add_resources(adirc "icons"
+    PREFIX "/icons"
+    BASE packaging/icons
+    FILES
+        packaging/icons/adirc-16.png
+        packaging/icons/adirc-20.png
+        packaging/icons/adirc-24.png
+        packaging/icons/adirc-32.png
+        packaging/icons/adirc-40.png
+        packaging/icons/adirc-48.png
+        packaging/icons/adirc-64.png
+        packaging/icons/adirc-128.png
+        packaging/icons/adirc-256.png
 )
 
 target_include_directories(adirc PRIVATE src/app)
@@ -103,6 +121,17 @@ target_link_libraries(adirc PRIVATE
     Qt6::Quick
     Qt6::QuickControls2
 )
+
+# The notification sound (Notifier::playSound) and, on Windows, the icon and
+# version information of adIRC.exe
+if(WIN32)
+    set(ADIRC_WINDOWS_ICON "${CMAKE_CURRENT_SOURCE_DIR}/packaging/windows/adirc.ico")
+    configure_file(packaging/windows/adirc.rc.in "${CMAKE_CURRENT_BINARY_DIR}/adirc.rc" @ONLY)
+    target_sources(adirc PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/adirc.rc")
+    target_link_libraries(adirc PRIVATE winmm)
+elseif(APPLE)
+    target_link_libraries(adirc PRIVATE "-framework AudioToolbox")
+endif()
 
 set_target_properties(adirc PROPERTIES
     OUTPUT_NAME adIRC

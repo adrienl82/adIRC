@@ -14,9 +14,11 @@
 class IrcSession;
 class LogSearch;
 class MessageLog;
+class Notifier;
 struct ServerConfig;
 Q_MOC_INCLUDE("ircsession.h")
 Q_MOC_INCLUDE("logsearch.h")
+Q_MOC_INCLUDE("notifier.h")
 
 // Entry point for the QML UI ("Client" singleton): sessions, current
 // buffer, user input, logs and persistence of the server list.
@@ -30,6 +32,8 @@ class ClientController : public QObject
     Q_PROPERTY(QList<IrcSession *> sessions READ sessions NOTIFY sessionsChanged)
     Q_PROPERTY(int sessionCount READ sessionCount NOTIFY sessionsChanged)
     Q_PROPERTY(LogSearch *logSearch READ logSearch CONSTANT)
+    // Alerts for mentions and private messages, and their settings
+    Q_PROPERTY(Notifier *notifier READ notifier CONSTANT)
     Q_PROPERTY(QString logPath READ logPath CONSTANT)
     Q_PROPERTY(QString profilePath READ profilePath CONSTANT)
     // The profile's settings file, for the QML Settings
@@ -47,6 +51,7 @@ public:
     QList<IrcSession *> sessions() const { return m_sessions; }
     int sessionCount() const { return int(m_sessions.size()); }
     LogSearch *logSearch() const { return m_logSearch; }
+    Notifier *notifier() const { return m_notifier; }
     QString logPath() const;
     QString profilePath() const;
     QUrl settingsUrl() const;
@@ -93,6 +98,7 @@ private:
     BufferListModel *m_buffers;
     MessageLog *m_log = nullptr;
     LogSearch *m_logSearch = nullptr;
+    Notifier *m_notifier = nullptr;
     QList<IrcSession *> m_sessions;
     QPointer<Buffer> m_current;
     QTimer m_saveTimer;

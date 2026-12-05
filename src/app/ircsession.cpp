@@ -184,7 +184,10 @@ Buffer *IrcSession::createBuffer(const QString &name, Buffer::Type type)
 
 void IrcSession::watchBuffer(Buffer *buffer)
 {
-    connect(buffer, &Buffer::messageAdded, this, [this, buffer](const MessageLine &l) { logLine(buffer, l); });
+    connect(buffer, &Buffer::messageAdded, this, [this, buffer](const MessageLine &l) {
+        logLine(buffer, l);
+        emit messageAdded(buffer, l);
+    });
     connect(buffer, &Buffer::unreadChanged, this, &IrcSession::unreadChanged);
 }
 

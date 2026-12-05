@@ -4,6 +4,7 @@
 #include "ircsession.h"
 #include "logsearch.h"
 #include "messagelog.h"
+#include "notifier.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -103,6 +104,7 @@ ClientController::ClientController(QObject *parent)
         return s ? s->name() : QString();
     });
     connect(m_logSearch, &LogSearch::openRequested, this, &ClientController::openLogBuffer);
+    m_notifier = new Notifier(settingsFile(), this);
 
     loadSettings();
     connect(qApp, &QCoreApplication::aboutToQuit, this, &ClientController::shutdown);
@@ -271,6 +273,11 @@ IrcSession *ClientController::createSession(const ServerConfig &config)
     });
     connect(s, &IrcSession::channelsChanged, this, &ClientController::scheduleSave);
     connect(s, &IrcSession::collapsedChanged, this, &ClientController::scheduleSave);
+    // Mentions and private messages where the user is not looking
+    connect(s, &IrcSession::messageAdded, this, [this](Buffer *b, const MessageLine &l) {
+        m_notifier->notify(b, b->name(), b->type() == Buffer::Query, l, b == m_current,
+                           QGuiApplication::applicationState() == Qt::ApplicationActive);
+    });
 
     if (!m_current)
         setCurrentBuffer(s->serverBuffer());

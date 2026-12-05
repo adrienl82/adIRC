@@ -28,6 +28,9 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 - **Suggestions pendant la saisie** : `/` liste les commandes avec leur syntaxe, puis leurs arguments (canaux, membres avec leurs infos, modes avec leur sens, requêtes CTCP) ; `@` propose les membres, `:` et deux lettres les emoji (`:smil`). **↑/↓** pour choisir, **Tab** ou **Entrée** pour compléter, **Échap** pour fermer.
 - **Emoji** : bouton 🙂 dans la barre de saisie, par catégorie, récents ou recherche par nom (en anglais) ; un clic insère l'emoji et laisse la boîte ouverte.
 - **Ligne « New messages »** : quand tu quittes un canal ou la fenêtre d'adIRC, ce qui arrive ensuite est précédé d'une ligne rouge, qui reste en place jusqu'à ce que tu repartes. Si elle est plus haut que l'écran, un bouton « ↑ N new messages » y ramène.
+- **Notifications** : quand on mentionne ton pseudo ou qu'on t'écrit en privé dans une conversation que tu n'as pas sous les yeux. Fenêtre en arrière-plan : notification du système, bouton d'adIRC qui clignote dans la barre des tâches et son ; fenêtre au premier plan (une autre conversation est affichée) : le son seulement. Un clic sur la notification ouvre la conversation. L'historique rejoué par un bouncer ne déclenche rien, et une même conversation n'alerte pas plus d'une fois toutes les 5 secondes. Réglages dans *adIRC › Notifications* (*Try them* pour essayer).
+  - Windows : les notifications jouent elles-mêmes le son du système, réglable dans *Paramètres › Système › Notifications › adIRC* ; le son d'adIRC est « Notification de message instantané » du thème sonore de Windows. Aucun son pendant un jeu, une vidéo ou une présentation en plein écran.
+  - Linux : les notifications passent par l'icône de la zone de notification (StatusNotifierItem) ; sous GNOME, il faut l'extension *AppIndicator*. Le son est celui du thème (`canberra-gtk-play`, sinon `pw-play` ou `paplay`).
 - Survoler l'heure d'un message affiche la date complète. La ligne entre les pseudos et le texte, visible au survol, se déplace pour régler la largeur de la colonne des pseudos (double-clic : largeur par défaut).
 - Palette de navigation rapide (**Ctrl+K**), complétion des pseudos et canaux (**Tab**), historique de saisie (**↑/↓**)
 - Bouton « retour en bas » quand on remonte l'historique
@@ -118,6 +121,7 @@ src/app/    Modèles exposés au QML
   *model          Scrollback, liste des membres, liste des buffers
   messagelog      logstore dans un thread dédié, écritures groupées
   logsearch       Recherche dans les logs et contexte d'un résultat
+  notifier        Notifications : quand alerter, son du système
   clientcontroller  Singleton « Client » côté QML, persistance
 qml/        Interface (Qt Quick Controls, style Basic personnalisé)
 tests/      Tests unitaires (Qt Test)
@@ -128,7 +132,8 @@ tests/      Tests unitaires (Qt Test)
 - [x] Logs SQLite + recherche plein texte (FTS5)
 - [x] Import des logs HexChat
 - [x] Menus, dialogue serveurs et canaux, liste à gauche ou onglets en bas
-- [ ] Notifications système et badge dans la barre des tâches
+- [x] Notifications système, son et clignotement de la barre des tâches
+- [ ] Nombre de mentions en badge sur l'icône de la barre des tâches
 - [ ] Mots de passe dans le trousseau système (QtKeychain) — ils sont actuellement stockés en clair dans les réglages
 - [ ] `chathistory` / support des bouncers (soju, ZNC), sans doublons quand l'historique est rejoué
 - [ ] Import de la configuration HexChat / mIRC

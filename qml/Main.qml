@@ -3,6 +3,7 @@ import QtCore
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import Qt.labs.platform as Platform
 import AdIrc
 
 ApplicationWindow {
@@ -50,6 +51,22 @@ ApplicationWindow {
     readonly property Buffer current: Client.currentBuffer
     readonly property IrcSession currentSession: current ? current.session : null
     property bool searchOpen: false
+    // The conversation of the last desktop notification: a click on it opens it
+    property Buffer notifiedBuffer: null
+    // How to show the window again once minimized
+    property int shownVisibility: Window.Windowed
+
+    onVisibilityChanged: shown => {
+        if (shown === Window.Windowed || shown === Window.Maximized || shown === Window.FullScreen)
+            shownVisibility = shown
+    }
+
+    function bringToFront() {
+        if (visibility === Window.Minimized || visibility === Window.Hidden)
+            visibility = shownVisibility
+        raise()
+        requestActivate()
+    }
 
     function openSearch(scope) {
         Client.logSearch.scope = scope
@@ -93,6 +110,41 @@ ApplicationWindow {
                 text: qsTr("Servers and channels…")
                 hint: "Ctrl+,"
                 onTriggered: serverDialog.openFor(window.currentSession)
+            }
+            AppMenuSeparator {}
+            AppMenu {
+                title: qsTr("Notifications")
+                SettingAction {
+                    text: qsTr("On mentions of my nick")
+                    target: Client.notifier
+                    setting: "mentions"
+                }
+                SettingAction {
+                    text: qsTr("On private messages")
+                    target: Client.notifier
+                    setting: "privateMessages"
+                }
+                AppMenuSeparator {}
+                SettingAction {
+                    text: qsTr("Show a notification")
+                    target: Client.notifier
+                    setting: "popups"
+                }
+                SettingAction {
+                    text: qsTr("Play a sound")
+                    target: Client.notifier
+                    setting: "sound"
+                }
+                SettingAction {
+                    text: Qt.platform.os === "osx" ? qsTr("Bounce the Dock icon") : qsTr("Flash the taskbar")
+                    target: Client.notifier
+                    setting: "flash"
+                }
+                AppMenuSeparator {}
+                AppAction {
+                    text: qsTr("Try them")
+                    onTriggered: Client.notifier.preview()
+                }
             }
             AppMenuSeparator {}
             AppAction {
@@ -350,6 +402,46 @@ ApplicationWindow {
     QuickSwitcher { id: switcher }
     ConfirmDialog { id: confirmDialog }
     AboutDialog { id: aboutDialog }
+
+    // The icon in the notification area, which shows the desktop
+    // notifications (mentions, private messages: Client.notifier)
+    Platform.SystemTrayIcon {
+        id: tray
+        visible: Client.notifier.popups
+        icon.source: "qrc:/icons/adirc-32.png"
+        tooltip: "adIRC"
+        menu: Platform.Menu {
+            Platform.MenuItem {
+                text: qsTr("Show adIRC")
+                onTriggered: window.bringToFront()
+            }
+            Platform.MenuSeparator {}
+            Platform.MenuItem {
+                text: qsTr("Quit")
+                onTriggered: Qt.quit()
+            }
+        }
+        onActivated: reason => {
+            if (reason !== Platform.SystemTrayIcon.Context)
+                window.bringToFront()
+        }
+        onMessageClicked: {
+            window.bringToFront()
+            if (window.notifiedBuffer)
+                Client.currentBuffer = window.notifiedBuffer
+        }
+    }
+
+    Connections {
+        target: Client.notifier
+        function onPopupRequested(buffer, title, text) {
+            window.notifiedBuffer = buffer
+            tray.showMessage(title, text, Platform.SystemTrayIcon.NoIcon, 8000)
+        }
+        function onFlashRequested() {
+            window.alert(0)
+        }
+    }
 
     Connections {
         target: Client

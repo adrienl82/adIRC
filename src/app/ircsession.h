@@ -102,6 +102,8 @@ signals:
     void startupChannelJoined(Buffer *buffer);
     void bufferAboutToBeRemoved(Buffer *buffer);
     void closeRequested(Buffer *buffer);
+    // A line added to one of the buffers (not the history from the logs)
+    void messageAdded(Buffer *buffer, const MessageLine &line);
 
 private:
     Buffer *createBuffer(const QString &name, Buffer::Type type);

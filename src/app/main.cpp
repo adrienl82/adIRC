@@ -5,6 +5,7 @@
 #include <QCommandLineParser>
 #include <QDir>
 #include <QGuiApplication>
+#include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
 #include <QSettings>
@@ -153,8 +154,13 @@ int main(int argc, char *argv[])
     // are read from the profile's own file instead (ClientController).
     QCoreApplication::setApplicationName(QStringLiteral("adIRC"));
     QCoreApplication::setApplicationVersion(QStringLiteral(ADIRC_VERSION));
-    if (!command)
+    if (!command) {
         QGuiApplication::setDesktopFileName(QStringLiteral("adirc"));
+        QIcon icon;
+        for (int size : {16, 20, 24, 32, 40, 48, 64, 128, 256})
+            icon.addFile(QStringLiteral(":/icons/adirc-%1.png").arg(size), QSize(size, size));
+        QGuiApplication::setWindowIcon(icon);
+    }
 
     QCommandLineParser parser;
     parser.setApplicationDescription(QStringLiteral("adIRC, a modern IRC client"));
