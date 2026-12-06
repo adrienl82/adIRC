@@ -47,7 +47,12 @@ class MessageModel : public QAbstractListModel
 
 public:
     // Stored in the log database: append new kinds at the end only
-    enum Kind { Message, Action, Notice, Join, Part, Quit, Nick, Kick, Mode, Topic, Info, Error, Motd, Separator, Marker };
+    // Netsplit, Netjoin: the departures, then the returns, of a netsplit in
+    // one line (IrcSession)
+    enum Kind {
+        Message, Action, Notice, Join, Part, Quit, Nick, Kick, Mode, Topic, Info, Error, Motd, Separator, Marker,
+        Netsplit, Netjoin
+    };
     Q_ENUM(Kind)
 
     enum Roles {

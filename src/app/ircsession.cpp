@@ -106,6 +106,20 @@ bool isSpoken(int kind)
     return kind == MessageModel::Message || kind == MessageModel::Action || kind == MessageModel::Notice;
 }
 
+// Netsplits: their line is shown once no more departures (or returns) come
+// for kSplitWait ms, kSplitMaxWait ms after the first at the latest. Who
+// left is known to come back for kSplitMemory seconds.
+constexpr int kSplitWait = 1500;
+constexpr int kSplitMaxWait = 10000;
+constexpr qint64 kSplitMemory = 30 * 60;
+// Shown in the line: all of them up to kSplitShown, otherwise the first
+// kSplitShownFirst and how many others
+constexpr qsizetype kSplitShown = 15;
+constexpr qsizetype kSplitShownFirst = 12;
+
+const QLatin1StringView kNetsplitBatch("netsplit");
+const QLatin1StringView kNetjoinBatch("netjoin");
+
 } // namespace
 
 IrcSession::IrcSession(const ServerConfig &config, MessageLog *log, QObject *parent)
@@ -142,6 +156,8 @@ IrcSession::IrcSession(const ServerConfig &config, MessageLog *log, QObject *par
             info(m_server, tr("Friends online: %1").arg(m_friendsFound.join(QStringLiteral(", "))));
         m_friendsFound.clear();
     });
+    m_splitTimer.setSingleShot(true);
+    connect(&m_splitTimer, &QTimer::timeout, this, &IrcSession::showSplitLines);
     connect(m_conn, &IrcConnection::certificateRejected, this,
             [this](const QSslCertificate &certificate, const QList<QSslError> &errors) {
                 const IrcConnection::Settings &s = m_conn->settings();
@@ -269,6 +285,95 @@ QHash<QString, Buffer::NotifyLevel> IrcSession::parseNotifyLevels(const QStringL
         }
     }
     return levels;
+}
+
+// ---------------------------------------------------------------------------
+// Netsplits
+// ---------------------------------------------------------------------------
+
+QString IrcSession::splitText(bool over, const Netsplit &split, const QStringList &nicks)
+{
+    const QString separator = QStringLiteral(", ");
+    QString names;
+    if (nicks.size() == 1)
+        names = nicks.first();
+    else if (nicks.size() <= kSplitShown)
+        names = tr("%1 and %2").arg(nicks.first(nicks.size() - 1).join(separator), nicks.last());
+    else
+        names = tr("%1 and %2 others")
+                    .arg(nicks.first(kSplitShownFirst).join(separator), QString::number(nicks.size() - kSplitShownFirst));
+    const bool one = nicks.size() == 1;
+    if (over)
+        return (one ? tr("Netsplit over (%1 ↔ %2): %3 is back") : tr("Netsplit over (%1 ↔ %2): %3 are back"))
+            .arg(split.server1, split.server2, names);
+    return (one ? tr("Netsplit (%1 ↔ %2): %3 has quit") : tr("Netsplit (%1 ↔ %2): %3 have quit"))
+        .arg(split.server1, split.server2, names);
+}
+
+Netsplit IrcSession::splitOf(const IrcMessage &m, const QString &batchType) const
+{
+    const auto batch = m_splitBatches.constFind(m.tags.value(QStringLiteral("batch")));
+    if (batch != m_splitBatches.cend() && batch->first == batchType && batch->second.isValid())
+        return batch->second;
+    return m.command == QLatin1String("QUIT") ? Netsplit::fromQuitReason(m.param(0)) : Netsplit();
+}
+
+void IrcSession::addToSplitLine(QList<SplitLine> &lines, const QString &channel, const Netsplit &split,
+                                const QString &nick, const QDateTime &time)
+{
+    for (SplitLine &l : lines) {
+        if (l.split == split && sameName(l.channel, channel)) {
+            if (!l.nicks.contains(nick, Qt::CaseInsensitive))
+                l.nicks << nick;
+            return;
+        }
+    }
+    lines.append({channel, split, time, {nick}, {}});
+}
+
+bool IrcSession::holdAfterSplitLine(const QString &channel, const MessageLine &line)
+{
+    for (SplitLine &s : m_splitJoins) {
+        if (sameName(s.channel, channel)) {
+            s.after << line;
+            return true;
+        }
+    }
+    return false;
+}
+
+void IrcSession::waitForSplitLines()
+{
+    // Each one that comes waits for the next, up to kSplitMaxWait
+    if (!m_splitTimer.isActive()) {
+        m_splitWaiting.start();
+        m_splitTimer.start(kSplitWait);
+        return;
+    }
+    m_splitTimer.start(int(std::clamp(qint64(kSplitMaxWait) - m_splitWaiting.elapsed(), qint64(0), qint64(kSplitWait))));
+}
+
+void IrcSession::showSplitLines()
+{
+    m_splitTimer.stop();
+    const QList<SplitLine> quits = std::exchange(m_splitQuits, {});
+    const QList<SplitLine> joins = std::exchange(m_splitJoins, {});
+    const auto show = [this](const SplitLine &s, bool over) {
+        Buffer *b = findBuffer(s.channel);
+        if (!b || b->type() != Buffer::Channel)
+            return; // closed meanwhile
+        b->addMessage(line(over ? MessageModel::Netjoin : MessageModel::Netsplit, splitText(over, s.split, s.nicks),
+                           QString(), s.time));
+        for (const MessageLine &l : s.after)
+            b->addMessage(l);
+    };
+    for (const SplitLine &s : quits)
+        show(s, false);
+    for (const SplitLine &s : joins)
+        show(s, true);
+    // Those who did not come back in time come back as anyone else
+    const QDateTime now = QDateTime::currentDateTime();
+    m_splitAway.removeIf([&now](decltype(m_splitAway)::iterator away) { return away->time.secsTo(now) > kSplitMemory; });
 }
 
 bool IrcSession::hasMention() const
@@ -648,7 +753,16 @@ bool IrcSession::handleBatch(const IrcMessage &m)
         const QString reference = m.param(0);
         if (reference.startsWith(u'+') && isHistoryBatch(m.param(1))) {
             m_batches.insert(reference.mid(1), {m.param(1), m.params.mid(2), {}});
+        } else if (reference.size() > 1 && reference.startsWith(u'+')
+                   && (m.param(1) == kNetsplitBatch || m.param(1) == kNetjoinBatch)) {
+            // Its QUITs or JOINs come as usual, the servers known from here
+            m_splitBatches.insert(reference.mid(1), {m.param(1), Netsplit{m.param(2), m.param(3)}});
         } else if (reference.startsWith(u'-')) {
+            // All of them came: the lines need not wait
+            if (m_splitBatches.remove(reference.mid(1))) {
+                showSplitLines();
+                return true;
+            }
             const auto it = m_batches.constFind(reference.mid(1));
             if (it != m_batches.cend()) {
                 const Batch batch = it.value();
@@ -1045,6 +1159,10 @@ void IrcSession::onStateChanged(IrcConnection::State state)
 {
     m_server->setActive(state == IrcConnection::Connected);
     if (state == IrcConnection::Disconnected) {
+        // The netsplit lines waiting came before
+        showSplitLines();
+        m_splitAway.clear();
+        m_splitBatches.clear();
         for (Buffer *b : std::as_const(m_buffers)) {
             if (b->type() == Buffer::Channel && b->isActive()) {
                 b->setActive(false);
@@ -1434,6 +1552,22 @@ void IrcSession::handleMessage(const IrcMessage &m)
             b->users()->add(nick);
             MessageLine l = line(MessageModel::Join, tr("%1 (%2@%3) has joined").arg(nick, m.ident(), m.host()),
                                  nick, time);
+            // Back from a netsplit (in the channels they were in): one line
+            // for all of them
+            Netsplit split = splitOf(m, kNetjoinBatch);
+            const auto away = m_splitAway.find(nick.toLower());
+            if (away != m_splitAway.end() && away->channels.contains(b->name().toLower())) {
+                if (!split.isValid() && away->time.secsTo(l.time) <= kSplitMemory)
+                    split = away->split;
+                away->channels.removeOne(b->name().toLower());
+                if (away->channels.isEmpty())
+                    m_splitAway.erase(away);
+            }
+            if (split.isValid()) {
+                addToSplitLine(m_splitJoins, b->name(), split, nick, l.time);
+                waitForSplitLines();
+                return;
+            }
             l.quiet = !b->spokeRecently(nick, l.time);
             b->addMessage(l);
         }
@@ -1468,14 +1602,28 @@ void IrcSession::handleMessage(const IrcMessage &m)
     if (cmd == QLatin1String("QUIT")) {
         const QString reason = m.param(0);
         const QString text = reason.isEmpty() ? tr("%1 has quit").arg(nick) : tr("%1 has quit (%2)").arg(nick, reason);
+        // In a netsplit, the channels have one line for all of them; a
+        // private conversation has its own
+        const Netsplit split = self ? Netsplit() : splitOf(m, kNetsplitBatch);
+        const QDateTime when = time.isValid() ? time : QDateTime::currentDateTime();
+        QStringList splitChannels;
         for (Buffer *b : std::as_const(m_buffers)) {
             const bool inChannel = b->type() == Buffer::Channel && b->users()->remove(nick);
             const bool isQuery = b->type() == Buffer::Query && sameName(b->name(), nick);
             if (!inChannel && !isQuery)
                 continue;
-            MessageLine l = line(MessageModel::Quit, text, nick, time);
+            if (inChannel && split.isValid()) {
+                addToSplitLine(m_splitQuits, b->name(), split, nick, when);
+                splitChannels << b->name().toLower();
+                continue;
+            }
+            MessageLine l = line(MessageModel::Quit, text, nick, when);
             l.quiet = inChannel && !b->spokeRecently(nick, l.time);
             b->addMessage(l);
+        }
+        if (!splitChannels.isEmpty()) {
+            m_splitAway.insert(nick.toLower(), {split, when, splitChannels});
+            waitForSplitLines();
         }
         m_users.remove(nick.toLower());
         return;
@@ -1549,7 +1697,12 @@ void IrcSession::handleMessage(const IrcMessage &m)
         if (isChannel(target)) {
             if (Buffer *b = findBuffer(target)) {
                 applyChannelModes(b, m.params.mid(1), m.source, time);
-                b->addMessage(line(MessageModel::Mode, tr("%1 sets mode %2").arg(nick, modes), nick, time));
+                const MessageLine l = line(MessageModel::Mode, tr("%1 sets mode %2").arg(nick, modes), nick, time);
+                // A server giving their ranks back to those of a netsplit:
+                // after the line of their return
+                const bool fromServer = !m.source.contains(u'!') && !m.source.contains(u'@');
+                if (!fromServer || !holdAfterSplitLine(b->name(), l))
+                    b->addMessage(l);
             }
         } else {
             m_server->addMessage(line(MessageModel::Mode, tr("%1 sets mode %2 on %3").arg(nick, modes, target), nick, time));

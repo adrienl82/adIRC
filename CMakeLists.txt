@@ -46,6 +46,7 @@ add_library(adirc_core STATIC
     src/core/clientcertificate.h src/core/clientcertificate.cpp
     src/core/whois.h             src/core/whois.cpp
     src/core/channelmodes.h      src/core/channelmodes.cpp
+    src/core/netsplit.h          src/core/netsplit.cpp
 )
 target_include_directories(adirc_core PUBLIC src/core)
 target_link_libraries(adirc_core PUBLIC Qt6::Core Qt6::Network PRIVATE Qt6::Sql)

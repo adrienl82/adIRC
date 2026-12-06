@@ -10,7 +10,8 @@ static_assert(int(MessageModel::Message) == LogKind::Message && int(MessageModel
               && int(MessageModel::Notice) == LogKind::Notice && int(MessageModel::Join) == LogKind::Join
               && int(MessageModel::Part) == LogKind::Part && int(MessageModel::Quit) == LogKind::Quit
               && int(MessageModel::Nick) == LogKind::Nick && int(MessageModel::Kick) == LogKind::Kick
-              && int(MessageModel::Mode) == LogKind::Mode && int(MessageModel::Topic) == LogKind::Topic);
+              && int(MessageModel::Mode) == LogKind::Mode && int(MessageModel::Topic) == LogKind::Topic
+              && int(MessageModel::Netsplit) == LogKind::Netsplit && int(MessageModel::Netjoin) == LogKind::Netjoin);
 
 MessageModel::MessageModel(QObject *parent)
     : QAbstractListModel(parent)

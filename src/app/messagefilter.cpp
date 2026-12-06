@@ -48,6 +48,10 @@ bool MessageFilter::shows(Events events, int kind, bool self, bool quiet)
     case MessageModel::Quit:
     case MessageModel::Nick:
         return events == AllEvents || self || (events == ActiveEvents && !quiet);
+    // One line for many: what made people leave, or come back
+    case MessageModel::Netsplit:
+    case MessageModel::Netjoin:
+        return events != NoEvents;
     }
     return true;
 }

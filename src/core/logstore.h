@@ -10,7 +10,7 @@
 
 // The kinds of line that are stored (MessageModel::Kind has the same values)
 namespace LogKind {
-enum : int { Message, Action, Notice, Join, Part, Quit, Nick, Kick, Mode, Topic };
+enum : int { Message, Action, Notice, Join, Part, Quit, Nick, Kick, Mode, Topic, Netsplit = 15, Netjoin };
 }
 
 // Where a line comes from

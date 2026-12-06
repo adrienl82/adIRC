@@ -2,6 +2,7 @@
 #include "channelmodes.h"
 #include "ircformatter.h"
 #include "ircmessage.h"
+#include "netsplit.h"
 #include "whois.h"
 
 #include <QTest>
@@ -340,6 +341,53 @@ private slots:
         QCOMPARE(WhoisReply::channelStart(QStringLiteral("&@#adirc"), u"~&@%+", u"#"), 2);
         QCOMPARE(WhoisReply::channelStart(QStringLiteral("@&local"), u"@+", u"#&"), 1);
         QCOMPARE(WhoisReply::channelStart(QStringLiteral("+"), u"@+", u"#&"), 0);
+    }
+
+    // The QUIT reasons of a netsplit: the two servers, and nothing else
+    void netsplitReasons_data()
+    {
+        QTest::addColumn<QString>("reason");
+        QTest::addColumn<QString>("server1");
+        QTest::addColumn<QString>("server2");
+
+        QTest::newRow("servers") << u"irc.east.example.net hub.example.net"_s << u"irc.east.example.net"_s
+                                 << u"hub.example.net"_s;
+        QTest::newRow("hidden") << u"*.net *.split"_s << u"*.net"_s << u"*.split"_s;
+        QTest::newRow("dashes, digits") << u"irc-2.eu.example.org hub_1.example.org"_s << u"irc-2.eu.example.org"_s
+                                        << u"hub_1.example.org"_s;
+        QTest::newRow("upper case") << u"IRC.Example.NET Hub.Example.NET"_s << u"IRC.Example.NET"_s
+                                    << u"Hub.Example.NET"_s;
+
+        const QString none;
+        QTest::newRow("empty") << QString() << none << none;
+        QTest::newRow("a quit") << u"Quit: see you"_s << none << none;
+        QTest::newRow("a quit of two words") << u"Quit: irc.a.net"_s << none << none;
+        QTest::newRow("ping timeout") << u"Ping timeout: 240 seconds"_s << none << none;
+        QTest::newRow("one server") << u"irc.example.net"_s << none << none;
+        QTest::newRow("three words") << u"irc.a.net irc.b.net now"_s << none << none;
+        QTest::newRow("two spaces") << u"irc.a.net  irc.b.net"_s << none << none;
+        QTest::newRow("leading space") << u" irc.a.net irc.b.net"_s << none << none;
+        QTest::newRow("the same twice") << u"irc.a.net IRC.A.NET"_s << none << none;
+        QTest::newRow("no dot") << u"localhost irc.b.net"_s << none << none;
+        QTest::newRow("short top") << u"irc.a.n irc.b.net"_s << none << none;
+        QTest::newRow("digits on top") << u"10.0.0.1 irc.b.net"_s << none << none;
+        QTest::newRow("dot first") << u".irc.a.net irc.b.net"_s << none << none;
+        QTest::newRow("dot last") << u"irc.a.net. irc.b.net"_s << none << none;
+        QTest::newRow("two dots") << u"irc..a.net irc.b.net"_s << none << none;
+        QTest::newRow("an address") << u"https://a.example b.example"_s << none << none;
+        QTest::newRow("a colon") << u"a.example:6667 b.example"_s << none << none;
+        QTest::newRow("not ascii") << u"irc.é.net irc.b.net"_s << none << none;
+    }
+
+    void netsplitReasons()
+    {
+        QFETCH(QString, reason);
+        QFETCH(QString, server1);
+        QFETCH(QString, server2);
+        const Netsplit split = Netsplit::fromQuitReason(reason);
+        QCOMPARE(split.isValid(), !server1.isEmpty());
+        QCOMPARE(split.server1, server1);
+        QCOMPARE(split.server2, server2);
     }
 };
 

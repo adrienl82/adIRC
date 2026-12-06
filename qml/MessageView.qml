@@ -226,10 +226,12 @@ Rectangle {
                     case MessageModel.Message: return line.sender
                     case MessageModel.Action: return "•"
                     case MessageModel.Notice: return "-" + line.sender + "-"
-                    case MessageModel.Join: return "→"
+                    case MessageModel.Join:
+                    case MessageModel.Netjoin: return "→"
                     case MessageModel.Part:
                     case MessageModel.Quit:
-                    case MessageModel.Kick: return "←"
+                    case MessageModel.Kick:
+                    case MessageModel.Netsplit: return "←"
                     case MessageModel.Error: return "!"
                     }
                     return "•"
@@ -239,10 +241,12 @@ Rectangle {
                     case MessageModel.Message:
                     case MessageModel.Notice:
                     case MessageModel.Action: return AppSettings.nickColor(line.senderColor)
-                    case MessageModel.Join: return Theme.join
+                    case MessageModel.Join:
+                    case MessageModel.Netjoin: return Theme.join
                     case MessageModel.Part:
                     case MessageModel.Quit:
-                    case MessageModel.Kick: return Theme.part
+                    case MessageModel.Kick:
+                    case MessageModel.Netsplit: return Theme.part
                     case MessageModel.Error: return Theme.error
                     }
                     return Theme.textMuted

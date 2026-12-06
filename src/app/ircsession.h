@@ -6,8 +6,10 @@
 #include "ignorelist.h"
 #include "ircconnection.h"
 #include "logstore.h"
+#include "netsplit.h"
 #include "whois.h"
 
+#include <QElapsedTimer>
 #include <QHash>
 #include <QObject>
 #include <QPointer>
@@ -94,6 +96,10 @@ public:
     // As the settings write them: "#linux:none", "bob:all"...
     static QStringList formatNotifyLevels(const QHash<QString, Buffer::NotifyLevel> &levels);
     static QHash<QString, Buffer::NotifyLevel> parseNotifyLevels(const QStringList &entries);
+
+    // The line of a netsplit in a channel: who quit, or (over) who came
+    // back, all of them up to 15, otherwise the first 12 and how many others
+    static QString splitText(bool over, const Netsplit &split, const QStringList &nicks);
 
     IrcConnection *connection() const { return m_conn; }
     Buffer *serverBuffer() const { return m_server; }
@@ -244,6 +250,27 @@ private:
     // True when the message was one of them, or a BATCH.
     bool handleBatch(const IrcMessage &m);
     void finishBatch(const QString &type, const QStringList &params, const QList<IrcMessage> &messages);
+    // The netsplit a QUIT or a JOIN belongs to: its IRCv3 batch of this
+    // type (netsplit, netjoin) or, for a QUIT, its reason
+    Netsplit splitOf(const IrcMessage &m, const QString &batchType) const;
+    // Someone of a channel left in a netsplit, or came back: told in one
+    // line per channel, once no more come for a moment
+    struct SplitLine
+    {
+        QString channel;
+        Netsplit split;
+        QDateTime time; // of the first
+        QStringList nicks;
+        // Of a return: the modes the server gives back meanwhile, shown after
+        QList<MessageLine> after;
+    };
+    static void addToSplitLine(QList<SplitLine> &lines, const QString &channel, const Netsplit &split,
+                               const QString &nick, const QDateTime &time);
+    // A line of the server about a channel where some come back from a
+    // netsplit: kept to follow the line of their return. False when none do.
+    bool holdAfterSplitLine(const QString &channel, const MessageLine &line);
+    void waitForSplitLines();
+    void showSplitLines();
     // The answer to our CHATHISTORY, rather than lines the server sends of itself
     bool isAnswer(const QString &batchType, const QString &target) const;
     // What was said in a conversation since its last line before this connection
@@ -331,6 +358,23 @@ private:
     // Friends found online once connected (MONITOR, then ISON), told in one line
     QStringList m_friendsFound;
     QTimer m_friendsFoundTimer;
+    // Netsplits: the lines waiting to be shown (SplitLine), then who left
+    // in one, by lower-case nick, with the channels they were in (lower
+    // case), until they come back
+    QList<SplitLine> m_splitQuits;
+    QList<SplitLine> m_splitJoins;
+    struct SplitAway
+    {
+        Netsplit split;
+        QDateTime time;
+        QStringList channels;
+    };
+    QHash<QString, SplitAway> m_splitAway;
+    // The IRCv3 batches netsplit and netjoin not ended yet, by reference:
+    // their type and servers
+    QHash<QString, std::pair<QString, Netsplit>> m_splitBatches;
+    QTimer m_splitTimer;
+    QElapsedTimer m_splitWaiting;
 
     // ISUPPORT
     QString m_chanTypes = QStringLiteral("#&");

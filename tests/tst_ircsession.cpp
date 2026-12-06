@@ -415,6 +415,115 @@ private slots:
                  (QStringList{u"#linux:none"_s, u"bob:all"_s, u"carol:mentions"_s}));
     }
 
+    // The departures of a netsplit in one line per channel, once they stop
+    // coming, and their return likewise
+    void netsplit()
+    {
+        join();
+        Buffer *b = channel();
+        const auto lastKind = [](const Buffer *buffer) {
+            const MessageModel *model = buffer->messages();
+            return model->data(model->index(model->rowCount() - 1), MessageModel::KindRole).toInt();
+        };
+        for (const char *who : {"carol", "dave", "erin", "frank"})
+            server->send(QByteArray(":") + who + "!" + who + "@x.example JOIN #adirc");
+        server->send(":adrien!u@adrien.example JOIN #second");
+        server->send(":srv 353 adrien = #second :adrien carol dave zed");
+        server->send(":srv 366 adrien #second :End of /NAMES list.");
+        server->send(":dave!dave@x.example PRIVMSG adrien :hi");
+        QTRY_VERIFY(session->findBuffer(u"dave"_s));
+        Buffer *second = session->findBuffer(u"#second"_s);
+        QVERIFY(second);
+        QCOMPARE(b->users()->count(), 7);
+        QCOMPARE(second->users()->count(), 4);
+        const qsizetype before = texts(b).size();
+        const qsizetype secondBefore = texts(second).size();
+
+        // Gone from the lists at once; an ordinary departure among them shows
+        // at once, alone
+        server->send(":carol!carol@x.example QUIT :irc.east.example hub.example.net");
+        server->send(":dave!dave@x.example QUIT :irc.east.example hub.example.net");
+        server->send(":alice!a@alice.example QUIT :Quit: bye");
+        server->send(":erin!erin@x.example QUIT :irc.east.example hub.example.net");
+        QTRY_COMPARE(b->users()->count(), 3);
+        QCOMPARE(second->users()->count(), 2);
+        QCOMPARE(texts(b).mid(before), QStringList{u"alice has quit (Quit: bye)"_s});
+        QCOMPARE(texts(second).size(), secondBefore);
+        // The private conversation has its own line
+        QCOMPARE(texts(session->findBuffer(u"dave"_s)).last(), u"dave has quit (irc.east.example hub.example.net)"_s);
+        // Then one line in each channel
+        QTRY_COMPARE(texts(b).size(), before + 2);
+        QCOMPARE(texts(b).last(), u"Netsplit (irc.east.example ↔ hub.example.net): carol, dave and erin have quit"_s);
+        QCOMPARE(lastKind(b), int(MessageModel::Netsplit));
+        QCOMPARE(texts(second).mid(secondBefore),
+                 QStringList{u"Netsplit (irc.east.example ↔ hub.example.net): carol and dave have quit"_s});
+
+        // Back: one line for those of the split, in the channels they were
+        // in; anyone else's arrival as usual
+        server->send(":carol!carol@x.example JOIN #adirc");
+        server->send(":dave!dave@x.example JOIN #adirc");
+        server->send(":zoe!zoe@x.example JOIN #adirc");
+        server->send(":dave!dave@x.example JOIN #second");
+        server->send(":erin!erin@x.example JOIN #second");
+        server->send(":erin!erin@x.example JOIN #adirc");
+        // The server gives their ranks back: shown after the line of their
+        // return, someone's mode as usual
+        server->send(":irc.east.example MODE #adirc +v dave");
+        server->send(":bob!b@bob.example MODE #adirc +m");
+        QTRY_COMPARE(texts(b).last(), u"bob sets mode +m"_s);
+        QCOMPARE(b->users()->count(), 7);
+        QCOMPARE(second->users()->count(), 4);
+        QCOMPARE(texts(b).at(texts(b).size() - 2), u"zoe (zoe@x.example) has joined"_s);
+        QCOMPARE(texts(second).last(), u"erin (erin@x.example) has joined"_s);
+        QTRY_COMPARE(texts(b).last(), u"irc.east.example sets mode +v dave"_s);
+        QCOMPARE(texts(b).at(texts(b).size() - 2),
+                 u"Netsplit over (irc.east.example ↔ hub.example.net): carol, dave and erin are back"_s);
+        QCOMPARE(texts(second).last(), u"Netsplit over (irc.east.example ↔ hub.example.net): dave is back"_s);
+        QCOMPARE(lastKind(second), int(MessageModel::Netjoin));
+        // Back in all their channels: a later arrival is an ordinary one
+        server->send(":carol!carol@x.example PART #adirc");
+        server->send(":carol!carol@x.example JOIN #adirc");
+        QTRY_COMPARE(texts(b).last(), u"carol (carol@x.example) has joined"_s);
+
+        // An IRCv3 batch tells the servers, whatever the reasons, and its end
+        // shows the line without waiting
+        server->send(":srv BATCH +s1 netsplit irc.west.example hub.example.net");
+        server->send("@batch=s1 :carol!carol@x.example QUIT :Remote host closed the connection");
+        server->send("@batch=s1 :bob!b@bob.example QUIT :irc.west.example hub.example.net");
+        server->send(":srv BATCH -s1");
+        QTRY_COMPARE_WITH_TIMEOUT(texts(b).last(),
+                                  u"Netsplit (irc.west.example ↔ hub.example.net): carol and bob have quit"_s, 1000);
+        server->send(":srv BATCH +j1 netjoin irc.west.example hub.example.net");
+        server->send("@batch=j1 :bob!b@bob.example JOIN #adirc");
+        server->send("@batch=j1 :carol!carol@x.example JOIN #adirc");
+        server->send(":srv BATCH -j1");
+        QTRY_COMPARE_WITH_TIMEOUT(texts(b).last(),
+                                  u"Netsplit over (irc.west.example ↔ hub.example.net): bob and carol are back"_s, 1000);
+        QCOMPARE(b->users()->count(), 7);
+
+        // Disconnected meanwhile: the line comes before
+        server->send(":frank!frank@x.example QUIT :*.net *.split");
+        QTRY_COMPARE(b->users()->count(), 6);
+        session->connection()->close();
+        QTRY_VERIFY(!b->isActive());
+        const QStringList lines = texts(b);
+        QCOMPARE(lines.at(lines.size() - 2), u"Netsplit (*.net ↔ *.split): frank has quit"_s);
+        QCOMPARE(lines.last(), u"Disconnected"_s);
+
+        // Many at once: the first twelve, and how many others
+        QStringList many;
+        for (int i = 1; i <= 20; ++i)
+            many << u"u"_s + QString::number(i).rightJustified(2, u'0');
+        const Netsplit split{u"a.example"_s, u"b.example"_s};
+        QCOMPARE(IrcSession::splitText(false, split, many),
+                 u"Netsplit (a.example ↔ b.example): u01, u02, u03, u04, u05, u06, u07, u08, u09, u10, u11, u12 "
+                 "and 8 others have quit"_s);
+        QCOMPARE(IrcSession::splitText(true, split, many.first(15)),
+                 u"Netsplit over (a.example ↔ b.example): u01, u02, u03, u04, u05, u06, u07, u08, u09, u10, u11, "
+                 "u12, u13, u14 and u15 are back"_s);
+        QCOMPARE(IrcSession::splitText(false, split, {u"solo"_s}), u"Netsplit (a.example ↔ b.example): solo has quit"_s);
+    }
+
     void channelCommand()
     {
         join(false);

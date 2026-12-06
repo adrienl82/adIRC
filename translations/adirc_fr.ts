@@ -2233,6 +2233,30 @@
         <source>Commands: /join /part /msg /query /me /notice /nick /topic /channel /whois /away /back /mode /op /deop /voice /devoice /kick /invite /names /ctcp /dcc /quote /list /motd /who /ignore /unignore /notify /unnotify /friends /close /clear /reconnect /quit</source>
         <translation>Commandes : /join /part /msg /query /me /notice /nick /topic /channel /whois /away /back /mode /op /deop /voice /devoice /kick /invite /names /ctcp /dcc /quote /list /motd /who /ignore /unignore /notify /unnotify /friends /close /clear /reconnect /quit</translation>
     </message>
+    <message>
+        <source>%1 and %2</source>
+        <translation>%1 et %2</translation>
+    </message>
+    <message>
+        <source>%1 and %2 others</source>
+        <translation>%1 et %2 autres</translation>
+    </message>
+    <message>
+        <source>Netsplit over (%1 ↔ %2): %3 is back</source>
+        <translation>Fin du netsplit (%1 ↔ %2) : %3 est de retour</translation>
+    </message>
+    <message>
+        <source>Netsplit over (%1 ↔ %2): %3 are back</source>
+        <translation>Fin du netsplit (%1 ↔ %2) : %3 sont de retour</translation>
+    </message>
+    <message>
+        <source>Netsplit (%1 ↔ %2): %3 has quit</source>
+        <translation>Netsplit (%1 ↔ %2) : %3 a quitté le réseau</translation>
+    </message>
+    <message>
+        <source>Netsplit (%1 ↔ %2): %3 have quit</source>
+        <translation>Netsplit (%1 ↔ %2) : %3 ont quitté le réseau</translation>
+    </message>
 </context>
 <context>
     <name>LinkPreview</name>

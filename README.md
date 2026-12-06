@@ -57,6 +57,7 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 - **Mots surlignés et amis** : des mots, des jokers ou des expressions régulières qui surlignent un message comme ton pseudo, des bots qui ne surlignent jamais ; une liste d'amis, suivis sur tous les réseaux, avec une alerte quand ils se connectent. Voir [Mots surlignés et amis](#mots-surlignés-et-amis).
 - **Qui est-ce ?** (`/whois pseudo`, ou *Qui est-ce ?* dans le menu d'un membre) : une fenêtre avec ce que le serveur dit de la personne : présence ou message d'absence, adresse (et la vraie quand le serveur la donne), compte, canaux (un clic y mène, ou les rejoint), serveur, inactivité, connexion depuis, connexion sécurisée et empreinte de son certificat, opérateur, bot. Boutons *Écrire*, *Ajouter aux amis* et *Actualiser*. Pour un pseudo que personne n'utilise, la fenêtre le dit, et propose de l'ajouter aux amis pour savoir quand il arrive. Le `/whois` d'un canal ou d'un masque (`*`, `?`) s'affiche dans la console du serveur.
 - **Arrivées et départs** (*Affichage › Arrivées et départs*) : tous, seulement ceux des personnes qui ont parlé dans les 10 dernières minutes (arrivées, départs, déconnexions et changements de pseudo), ou aucun. Les tiens restent toujours affichés, et le réglage s'applique aussi à l'historique.
+- **Netsplits** : quand deux serveurs du réseau perdent leur lien, les personnes de l'autre côté quittent toutes à la fois, avec le nom des deux serveurs pour raison. Elles disparaissent aussitôt de la liste des membres, et chaque canal les nomme en une seule ligne, une seconde et demie après la dernière : « Netsplit (irc.a.net ↔ irc.b.net) : alice, bob et carol ont quitté le réseau ». Leur retour s'affiche de même (« Fin du netsplit… sont de retour »), suivi des modes que le serveur leur rend. Au-delà de 15 personnes, la ligne nomme les 12 premières et compte les autres. Une conversation privée garde sa propre ligne. Ces lignes restent affichées avec *seulement ceux qui ont parlé*, sont masquées avec *aucun*, et vont dans les logs. Les lots IRCv3 `netsplit` et `netjoin` sont pris en compte quand le serveur en envoie.
 - Survoler l'heure d'un message affiche la date complète. La ligne entre les pseudos et le texte, visible au survol, se déplace pour régler la largeur de la colonne des pseudos (double-clic : largeur par défaut).
 - Palette de navigation rapide (**Ctrl+K**), complétion des pseudos et canaux (**Tab**), historique de saisie (**↑/↓**)
 - **Mise en forme** : gras, italique, souligné (**Ctrl+B**, **Ctrl+I**, **Ctrl+U**) et les couleurs mIRC, avec un aperçu dans la zone de saisie, qui s'agrandit avec le message. Voir [Mise en forme](#mise-en-forme).
@@ -234,8 +235,9 @@ src/core/   Protocole IRC, sans dépendance GUI (testable)
   dcc             Requêtes DCC (lecture, écriture), adresses, noms de fichiers sans danger
   whois           Réponses à WHOIS (311 à 318) rassemblées en une fiche
   channelmodes    Modes de canal : leur sorte (CHANMODES, PREFIX), lecture d'un changement de modes
+  netsplit        Netsplits : les deux serveurs dans la raison d'un QUIT
 src/app/    Modèles exposés au QML
-  ircsession      Un réseau : messages → buffers, saisie → commandes, réglages
+  ircsession      Un réseau : messages → buffers, saisie → commandes, réglages ; les netsplits en une ligne
   buffer          Console serveur, canal ou conversation privée ; ses non-lus et ses notifications (tous les messages, mentions, coupées)
   *model          Scrollback, liste des membres, liste des buffers
   messagefilter   Le scrollback affiché, sans les arrivées et départs masqués
@@ -283,6 +285,7 @@ tests/      Tests unitaires (Qt Test)
 - [x] Mise en forme au clavier (Ctrl+B, Ctrl+I, Ctrl+U) et palette des couleurs mIRC
 - [x] Fenêtre de whois
 - [x] Réglages d'un canal : sujet, modes, bannissements et exceptions
+- [x] Netsplits regroupés en une ligne, au départ comme au retour
 - [x] Interface en français et en anglais
 
 ## Licence

@@ -150,6 +150,14 @@ private slots:
         f.setEvents(MessageFilter::AllEvents);
         QCOMPARE(f.markerRow(), 6);
         QCOMPARE(f.rowCount(), m.count());
+
+        // The one line of a netsplit, or of its end: hidden with the arrivals
+        // and departures only, quiet or not
+        for (const int kind : {int(MessageModel::Netsplit), int(MessageModel::Netjoin)}) {
+            QVERIFY(MessageFilter::shows(MessageFilter::AllEvents, kind, false, true));
+            QVERIFY(MessageFilter::shows(MessageFilter::ActiveEvents, kind, false, true));
+            QVERIFY(!MessageFilter::shows(MessageFilter::NoEvents, kind, false, false));
+        }
     }
 
     // The server's history, or a bouncer's playback: each line in its place
