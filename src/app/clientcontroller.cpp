@@ -9,6 +9,7 @@
 #include "ircsession.h"
 #include "language.h"
 #include "logsearch.h"
+#include "mentionbadge.h"
 #include "messagelog.h"
 #include "notifier.h"
 #include "secretstore.h"
@@ -156,6 +157,7 @@ ClientController::ClientController(QObject *parent)
     });
     connect(m_logSearch, &LogSearch::openRequested, this, &ClientController::openLogBuffer);
     m_notifier = new Notifier(settingsFile(), this);
+    connect(m_notifier, &Notifier::settingsChanged, this, &ClientController::scheduleMentionCount);
     m_dcc = new DccManager(settingsFile(), this);
     connect(m_dcc, &DccManager::bufferRequested, this, &ClientController::setCurrentBuffer);
     // Offers are for the user, like private messages
@@ -200,6 +202,11 @@ ClientController::ClientController(QObject *parent)
     // Away from the window: what arrives in the current buffer comes after
     // the "new messages" line
     connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
+        // Back: what came in the current buffer is in sight
+        if (state == Qt::ApplicationActive && m_unseenInCurrent > 0) {
+            m_unseenInCurrent = 0;
+            scheduleMentionCount();
+        }
         if (!m_current)
             return;
         if (state == Qt::ApplicationActive)
@@ -273,6 +280,8 @@ void ClientController::setCurrentBuffer(Buffer *buffer)
     if (m_current)
         m_current->setCurrent(false);
     m_current = buffer;
+    m_unseenInCurrent = 0;
+    scheduleMentionCount();
     if (m_current) {
         m_current->setCurrent(true);
         // A buffer of a folded server becomes visible when it is selected
@@ -409,6 +418,8 @@ IrcSession *ClientController::createSession(const ServerConfig &config, bool con
     connect(s, &IrcSession::bufferAboutToBeRemoved, this, [this, s](Buffer *b) {
         if (m_current == b)
             setCurrentBuffer(s->serverBuffer());
+        // Its mentions go with it
+        scheduleMentionCount();
     });
     connect(s, &IrcSession::nameChanged, this, [this, s] {
         if (m_current && m_current->session() == s)
@@ -419,8 +430,15 @@ IrcSession *ClientController::createSession(const ServerConfig &config, bool con
     connect(s, &IrcSession::ignoresChanged, this, &ClientController::scheduleSave);
     // Mentions and private messages where the user is not looking
     connect(s, &IrcSession::messageAdded, this, [this](Buffer *b, const MessageLine &l) {
-        m_notifier->notify(b, b->name(), b->type() == Buffer::Query, l, b == m_current,
-                           QGuiApplication::applicationState() == Qt::ApplicationActive);
+        const bool active = QGuiApplication::applicationState() == Qt::ApplicationActive;
+        m_notifier->notify(b, b->name(), b->type() == Buffer::Query, l, b == m_current, active);
+        // The current buffer counts no unread line (Buffer::addMessage):
+        // those meant for the user count here while they are away
+        const bool privateConversation = b->type() == Buffer::Query;
+        if (b == m_current && !active && Buffer::isForUser(l, privateConversation)
+            && (privateConversation ? m_notifier->privateMessages() : m_notifier->mentions()))
+            ++m_unseenInCurrent;
+        scheduleMentionCount();
     });
 
     if (!m_current)
@@ -454,6 +472,7 @@ void ClientController::removeServer(IrcSession *session)
     m_sessions.removeAll(session);
     if (wasCurrent)
         setCurrentBuffer(m_buffers->bufferAt(0));
+    scheduleMentionCount();
     session->deleteLater();
     emit sessionsChanged();
     saveSettings();
@@ -754,6 +773,36 @@ void ClientController::setLanguage(const QString &setting)
     if (QQmlEngine *engine = qmlEngine(this))
         engine->retranslate();
     emit languageChanged();
+}
+
+void ClientController::scheduleMentionCount()
+{
+    if (m_mentionCountScheduled)
+        return;
+    m_mentionCountScheduled = true;
+    QMetaObject::invokeMethod(this, &ClientController::updateMentionCount, Qt::QueuedConnection);
+}
+
+void ClientController::updateMentionCount()
+{
+    m_mentionCountScheduled = false;
+    QList<MentionBadge::Unread> conversations;
+    for (const IrcSession *s : std::as_const(m_sessions)) {
+        conversations << MentionBadge::Unread{false, s->serverBuffer()->mentionCount()};
+        for (const Buffer *b : s->buffers())
+            conversations << MentionBadge::Unread{b->type() == Buffer::Query, b->mentionCount()};
+    }
+    const int count = MentionBadge::count(conversations, m_notifier->mentions(), m_notifier->privateMessages())
+                      + m_unseenInCurrent;
+    if (count != m_mentionCount) {
+        m_mentionCount = count;
+        emit mentionCountChanged();
+    }
+    const qint64 badge = m_notifier->badge() ? count : 0;
+    if (badge != m_badge && !m_shutdown) {
+        m_badge = badge;
+        qGuiApp->setBadgeNumber(badge);
+    }
 }
 
 QString ClientController::keychainName() const

@@ -26,6 +26,9 @@ class Notifier : public QObject
     Q_PROPERTY(bool popups READ popups WRITE setPopups NOTIFY settingsChanged)
     Q_PROPERTY(bool sound READ sound WRITE setSound NOTIFY settingsChanged)
     Q_PROPERTY(bool flash READ flash WRITE setFlash NOTIFY settingsChanged)
+    // The number of the mentions and private messages not read yet, on
+    // adIRC's icon (ClientController::mentionCount)
+    Q_PROPERTY(bool badge READ badge WRITE setBadge NOTIFY settingsChanged)
     // On Windows the notifications play the system's sound themselves (set
     // in Windows' settings: System > Notifications)
     Q_PROPERTY(bool popupsHaveSound READ popupsHaveSound CONSTANT)
@@ -68,6 +71,8 @@ public:
     void setSound(bool on) { set(m_sound, on, "sound"); }
     bool flash() const { return m_flash; }
     void setFlash(bool on) { set(m_flash, on, "flash"); }
+    bool badge() const { return m_badge; }
+    void setBadge(bool on) { set(m_badge, on, "badge"); }
     static bool popupsHaveSound();
 
     QString highlightWords() const { return m_highlightWords; }
@@ -120,6 +125,7 @@ private:
     bool m_popups = true;
     bool m_sound = true;
     bool m_flash = true;
+    bool m_badge = true;
     QHash<const QObject *, QDateTime> m_lastAlert;
     QDateTime m_lastFriendAlert;
     QString m_highlightWords;

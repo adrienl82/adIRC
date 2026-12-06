@@ -214,6 +214,11 @@ ApplicationWindow {
                     target: Client.notifier
                     setting: "flash"
                 }
+                SettingAction {
+                    text: qsTr("Their number on adIRC's icon")
+                    target: Client.notifier
+                    setting: "badge"
+                }
                 AppMenuSeparator {}
                 AppAction {
                     text: qsTr("Try them")
@@ -644,8 +649,13 @@ ApplicationWindow {
     Platform.SystemTrayIcon {
         id: tray
         visible: Client.notifier.popups || windowSettings.closeToTray
-        icon.source: "qrc:/icons/adirc-32.png"
-        tooltip: "adIRC"
+        // With the number of mentions (ClientController::mentionCount);
+        // on macOS it is on the Dock icon
+        icon.source: Client.notifier.badge && Client.mentionCount > 0 && Qt.platform.os !== "osx"
+                     ? "image://adirc/tray/" + Client.mentionCount : "qrc:/icons/adirc-32.png"
+        tooltip: !Client.notifier.badge || Client.mentionCount === 0 ? "adIRC"
+                 : Client.mentionCount === 1 ? qsTr("adIRC: 1 mention or private message")
+                 : qsTr("adIRC: %1 mentions or private messages").arg(Client.mentionCount)
         menu: Platform.Menu {
             Platform.MenuItem {
                 text: qsTr("Show adIRC")

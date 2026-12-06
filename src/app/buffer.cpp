@@ -49,9 +49,9 @@ void Buffer::setCurrent(bool current)
         m_messages->disarmMarker();
     else
         m_messages->armMarker();
-    if (current && (m_unread || m_mention)) {
+    if (current && (m_unread || m_mentions)) {
         m_unread = 0;
-        m_mention = false;
+        m_mentions = 0;
         emit unreadChanged();
     }
 }
@@ -83,8 +83,8 @@ void Buffer::addMessage(const MessageLine &line)
         return;
 
     ++m_unread;
-    if (line.highlight || m_type == Query)
-        m_mention = true;
+    if (isForUser(line, m_type == Query))
+        ++m_mentions;
     emit unreadChanged();
 }
 

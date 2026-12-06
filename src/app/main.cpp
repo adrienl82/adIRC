@@ -2,6 +2,7 @@
 #include "hexchatlog.h"
 #include "language.h"
 #include "logstore.h"
+#include "mentionbadge.h"
 #include "singleinstance.h"
 
 #include <QCommandLineParser>
@@ -246,6 +247,7 @@ int main(int argc, char *argv[])
                         .toString());
 
     QQmlApplicationEngine engine;
+    engine.addImageProvider(QStringLiteral("adirc"), new BadgeImageProvider);
     QObject::connect(
         &engine, &QQmlApplicationEngine::objectCreationFailed, app.get(), [] { QCoreApplication::exit(-1); },
         Qt::QueuedConnection);

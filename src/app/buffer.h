@@ -24,6 +24,9 @@ class Buffer : public QObject
     Q_PROPERTY(QString topicText READ topicText NOTIFY topicChanged)
     Q_PROPERTY(int unreadCount READ unreadCount NOTIFY unreadChanged)
     Q_PROPERTY(bool mention READ mention NOTIFY unreadChanged)
+    // The unread messages meant for the user: those that mention them, and
+    // all of those of a private conversation
+    Q_PROPERTY(int mentionCount READ mentionCount NOTIFY unreadChanged)
     Q_PROPERTY(bool active READ isActive NOTIFY activeChanged)
     Q_PROPERTY(MessageModel *messages READ messages CONSTANT)
     Q_PROPERTY(UserListModel *users READ users CONSTANT)
@@ -51,7 +54,8 @@ public:
     void setTopic(const QString &topic);
 
     int unreadCount() const { return m_unread; }
-    bool mention() const { return m_mention; }
+    bool mention() const { return m_mentions > 0; }
+    int mentionCount() const { return m_mentions; }
 
     // Joined (channel) / connected (server)
     bool isActive() const { return m_active; }
@@ -67,6 +71,15 @@ public:
     IrcSession *session() const { return m_session; }
 
     void addMessage(const MessageLine &line);
+
+    // Whether a line is meant for the user: a message, action or notice of
+    // someone else that mentions them, or any of a private conversation
+    static bool isForUser(const MessageLine &line, bool privateConversation)
+    {
+        const bool spoken = line.kind == MessageModel::Message || line.kind == MessageModel::Action
+                            || line.kind == MessageModel::Notice;
+        return spoken && !line.self && (line.highlight || privateConversation);
+    }
 
     // Whether someone spoke here in the ActiveSeconds before `time`
     bool spokeRecently(const QString &nick, const QDateTime &time) const;
@@ -86,7 +99,7 @@ private:
     Type m_type;
     QString m_topic;
     int m_unread = 0;
-    bool m_mention = false;
+    int m_mentions = 0;
     bool m_active = false;
     bool m_current = false;
     QHash<QString, QDateTime> m_lastSpoke; // by lower-case nick

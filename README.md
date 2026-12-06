@@ -24,7 +24,7 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 - **Préférences** (*adIRC › Préférences…*, **Ctrl+P**) : tous les réglages de l'interface au même endroit, appliqués tout de suite.
   - *Fenêtre* : langue, thème, zone de notification, canaux en liste à gauche ou en onglets, liste des membres.
   - *Messages* : taille du texte, police à chasse fixe, heure sur 24 heures (avec ou sans secondes), sur 12 heures ou cachée, pseudos colorés ou non, arrivées et départs, avec un aperçu.
-  - *Notifications* : quand et comment alerter, et l'essai ; les mots à surligner et les pseudos qui ne surlignent jamais.
+  - *Notifications* : quand et comment alerter, le nombre sur l'icône d'adIRC, et l'essai ; les mots à surligner et les pseudos qui ne surlignent jamais.
   - *Transferts* : dossier des fichiers reçus, adresse et ports pour le DCC, DCC passif.
   - *Historique* : le garder ou non, dossier du profil.
 
@@ -43,6 +43,7 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 - **Notifications** : quand on mentionne ton pseudo (ou un de tes [mots à surligner](#mots-surlignés-et-amis)) ou qu'on t'écrit en privé dans une conversation que tu n'as pas sous les yeux, et quand un ami se connecte. Fenêtre en arrière-plan : notification du système, bouton d'adIRC qui clignote dans la barre des tâches et son ; fenêtre au premier plan (une autre conversation est affichée) : le son seulement. Un clic sur la notification ouvre la conversation. L'historique rejoué par un bouncer ne déclenche rien, et une même conversation n'alerte pas plus d'une fois toutes les 5 secondes. Réglages dans *adIRC › Notifications* (*Les essayer* pour essayer).
   - Windows : les notifications jouent elles-mêmes le son du système, réglable dans *Paramètres › Système › Notifications › adIRC* ; le son d'adIRC est « Notification de message instantané » du thème sonore de Windows. Aucun son pendant un jeu, une vidéo ou une présentation en plein écran.
   - Linux : les notifications passent par l'icône de la zone de notification (StatusNotifierItem) ; sous GNOME, il faut l'extension *AppIndicator*. Le son est celui du thème (`canberra-gtk-play`, sinon `pw-play` ou `paplay`).
+- **Nombre sur l'icône** : les mentions et les messages privés pas encore lus s'affichent en nombre sur l'icône d'adIRC : sur son bouton dans la barre des tâches (Windows), sur l'icône du Dock (macOS), sur l'icône de la zone de notification (Windows, Linux) et, sous Linux, sur le lanceur quand le bureau le montre (KDE Plasma, Ubuntu Dock, Dash to Dock). Ils comptent comme pour les notifications : les mentions si *Quand on mentionne mon pseudo* est coché, les messages privés si *Pour les messages privés* l'est. Lire la conversation les retire ; ce qui arrive dans la conversation affichée pendant que la fenêtre est en arrière-plan compte jusqu'à ce que tu y reviennes. Réglage : *adIRC › Notifications › Leur nombre sur l'icône d'adIRC*, ou *Préférences › Notifications*.
 - **Zone de notification** : la croix ferme la fenêtre, mais adIRC reste connecté, avec son icône dans la zone de notification (à côté de l'horloge). Un clic sur l'icône rouvre la fenêtre ; clic droit, *Quitter* pour quitter, comme *adIRC › Quitter* (**Ctrl+Q**). Pour que la croix quitte adIRC, décocher *adIRC › Fermer dans la zone de notification*. Sous macOS, adIRC reste dans le Dock (*Rester ouvert quand la fenêtre est fermée*) ; sans zone de notification (Linux sans StatusNotifierItem), la croix quitte.
 - **Ignorer quelqu'un** : `/ignore pseudo` ou `/ignore *!*@hôte` (jokers `*` et `?`), suivi si besoin de ce qu'il faut ignorer : `channel private notice ctcp invite dcc` (tout, sinon). `/ignore` seul affiche la liste, `/unignore` retire. Aussi dans le menu d'un membre (*Ignorer*, par son hôte quand il est connu, ou *Ne plus ignorer*) et dans *Serveurs et canaux* (section *Ignorés*, une ligne par masque). Une liste par réseau. Ce qui est ignoré n'est ni affiché, ni enregistré, ni notifié, et les requêtes CTCP restent sans réponse.
 - **Mots surlignés et amis** : des mots, des jokers ou des expressions régulières qui surlignent un message comme ton pseudo, des bots qui ne surlignent jamais ; une liste d'amis, suivis sur tous les réseaux, avec une alerte quand ils se connectent. Voir [Mots surlignés et amis](#mots-surlignés-et-amis).
@@ -230,6 +231,7 @@ src/app/    Modèles exposés au QML
   messagelog      logstore dans un thread dédié, écritures groupées
   logsearch       Recherche dans les logs et contexte d'un résultat
   notifier        Notifications : quand alerter, son du système ; mots à surligner
+  mentionbadge    Le nombre sur l'icône d'adIRC : ce qui compte, l'icône de la zone de notification
   inputformatter  La saisie : aperçu de la mise en forme, commandes de style et de couleur, codes collés
   channellist*    Canaux du réseau (LIST) reçus par lots, recherche et tri
   dcctransfer     Un fichier ou un chat direct : connexion, accusés de réception, reprise
@@ -251,7 +253,7 @@ tests/      Tests unitaires (Qt Test)
 - [x] Import des logs HexChat
 - [x] Menus, dialogue serveurs et canaux, liste à gauche ou onglets en bas
 - [x] Notifications système, son et clignotement de la barre des tâches
-- [ ] Nombre de mentions en badge sur l'icône de la barre des tâches
+- [x] Nombre de mentions et de messages privés sur l'icône d'adIRC (barre des tâches, Dock, zone de notification)
 - [x] Mots de passe dans le trousseau système (QtKeychain)
 - [ ] `chathistory` / support des bouncers (soju, ZNC), sans doublons quand l'historique est rejoué
 - [ ] Import de la configuration HexChat / mIRC

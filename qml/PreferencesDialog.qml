@@ -541,6 +541,20 @@ Dialog {
                     setting: "flash"
                 }
                 Hint { text: qsTr("While adIRC is in front (another conversation is shown), only the sound plays.") }
+                SettingSwitch {
+                    text: qsTr("Show their number on adIRC's icon")
+                    target: dialog.notifier
+                    setting: "badge"
+                }
+                Hint {
+                    text: Qt.platform.os === "osx"
+                          ? qsTr("The mentions and private messages not read yet, on the Dock icon.")
+                          : Qt.platform.os === "windows"
+                            ? qsTr("The mentions and private messages not read yet, on the taskbar button and on the icon "
+                                   + "in the notification area.")
+                            : qsTr("The mentions and private messages not read yet, on the icon in the notification "
+                                   + "area, and on the launcher where the desktop shows it (KDE, Dash to Dock).")
+                }
                 AppButton {
                     compact: true
                     text: qsTr("Try them")

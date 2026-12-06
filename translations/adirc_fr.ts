@@ -1927,6 +1927,18 @@
         <source>Show adIRC</source>
         <translation>Afficher adIRC</translation>
     </message>
+    <message>
+        <source>Their number on adIRC&apos;s icon</source>
+        <translation>Leur nombre sur l&apos;icône d&apos;adIRC</translation>
+    </message>
+    <message>
+        <source>adIRC: 1 mention or private message</source>
+        <translation>adIRC : 1 mention ou message privé</translation>
+    </message>
+    <message>
+        <source>adIRC: %1 mentions or private messages</source>
+        <translation>adIRC : %1 mentions ou messages privés</translation>
+    </message>
 </context>
 <context>
     <name>MemberMenu</name>
@@ -2430,6 +2442,22 @@
         <source>None</source>
         <comment>time of the messages</comment>
         <translation>Aucune</translation>
+    </message>
+    <message>
+        <source>Show their number on adIRC&apos;s icon</source>
+        <translation>Afficher leur nombre sur l&apos;icône d&apos;adIRC</translation>
+    </message>
+    <message>
+        <source>The mentions and private messages not read yet, on the Dock icon.</source>
+        <translation>Les mentions et les messages privés pas encore lus, sur l&apos;icône du Dock.</translation>
+    </message>
+    <message>
+        <source>The mentions and private messages not read yet, on the taskbar button and on the icon in the notification area.</source>
+        <translation>Les mentions et les messages privés pas encore lus, sur le bouton de la barre des tâches et sur l&apos;icône de la zone de notification.</translation>
+    </message>
+    <message>
+        <source>The mentions and private messages not read yet, on the icon in the notification area, and on the launcher where the desktop shows it (KDE, Dash to Dock).</source>
+        <translation>Les mentions et les messages privés pas encore lus, sur l&apos;icône de la zone de notification, et sur le lanceur là où le bureau l&apos;affiche (KDE, Dash to Dock).</translation>
     </message>
 </context>
 <context>

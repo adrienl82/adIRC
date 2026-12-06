@@ -88,6 +88,7 @@ Notifier::Notifier(const QString &settingsFile, QObject *parent)
     m_popups = settings.value(settingsGroup + QStringLiteral("popups"), true).toBool();
     m_sound = settings.value(settingsGroup + QStringLiteral("sound"), true).toBool();
     m_flash = settings.value(settingsGroup + QStringLiteral("flash"), true).toBool();
+    m_badge = settings.value(settingsGroup + QStringLiteral("badge"), true).toBool();
     m_highlightWords = settings.value(highlightWordsKey).toString();
     m_highlightExceptions = settings.value(highlightExceptionsKey).toString();
     m_highlighter.setWords(m_highlightWords.split(u'\n'));

@@ -72,6 +72,22 @@ if(TARGET Qt6::lrelease AND TARGET Qt6::lupdate)
     add_test(NAME tst_translations COMMAND tst_translations)
 endif()
 
+# The number on adIRC's icon: what counts, and the icon of the notification
+# area with it
+qt_add_executable(tst_badge tst_badge.cpp
+    ${CMAKE_SOURCE_DIR}/src/app/mentionbadge.h ${CMAKE_SOURCE_DIR}/src/app/mentionbadge.cpp)
+target_include_directories(tst_badge PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
+target_link_libraries(tst_badge PRIVATE adirc_core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Test)
+qt_add_resources(tst_badge "icons" PREFIX "/icons" BASE ${CMAKE_SOURCE_DIR}/packaging/icons FILES
+    ${CMAKE_SOURCE_DIR}/packaging/icons/adirc-16.png ${CMAKE_SOURCE_DIR}/packaging/icons/adirc-32.png
+    ${CMAKE_SOURCE_DIR}/packaging/icons/adirc-64.png)
+add_test(NAME tst_badge COMMAND tst_badge)
+# Without a display there (CI); Windows and macOS draw with their own
+# platform, which has the system's fonts for the number
+if(NOT WIN32 AND NOT APPLE)
+    set_tests_properties(tst_badge PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+endif()
+
 # One adIRC per profile
 qt_add_executable(tst_singleinstance tst_singleinstance.cpp
     ${CMAKE_SOURCE_DIR}/src/app/singleinstance.h ${CMAKE_SOURCE_DIR}/src/app/singleinstance.cpp)

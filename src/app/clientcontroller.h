@@ -59,6 +59,13 @@ class ClientController : public QObject
     Q_PROPERTY(QUrl settingsUrl READ settingsUrl CONSTANT)
     Q_PROPERTY(QString version READ version CONSTANT)
     Q_PROPERTY(QString qtVersion READ qtVersion CONSTANT)
+    // What is meant for the user and not seen yet: the mentions of their
+    // nick and the private messages, as the notifier's settings choose, in
+    // the conversations they are not looking at, and in the one shown while
+    // adIRC is in the background. On adIRC's icon if the notifier's badge
+    // setting is on: the taskbar button, the Dock, the launcher (Qt), and
+    // the icon of the notification area (QML).
+    Q_PROPERTY(int mentionCount READ mentionCount NOTIFY mentionCountChanged)
     // The friends: their presence is followed on every network
     Q_PROPERTY(QStringList friends READ friends NOTIFY friendsChanged)
     // adIRC is quitting (Quit, the system's logoff): Qt closes the window
@@ -88,6 +95,7 @@ public:
     QString version() const;
     QString qtVersion() const;
     QVariantList languages() const;
+    int mentionCount() const { return m_mentionCount; }
     QString systemLanguageName() const;
     bool quitting() const { return m_quitting; }
 
@@ -166,6 +174,7 @@ signals:
     // Who someone is on that network (IrcSession::whoisReceived)
     void whoisReceived(IrcSession *session, const QVariantMap &whois);
     void languageChanged();
+    void mentionCountChanged();
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
@@ -178,6 +187,9 @@ private:
     bool connectWhenRead(IrcSession *session);
     IrcSession *sessionForLogKey(const QString &key) const;
     void updateSearchTarget();
+    // Counts the mentions again once the events of the moment are handled
+    void scheduleMentionCount();
+    void updateMentionCount();
     void loadSettings();
     void saveSettings() const;
     void scheduleSave();
@@ -198,4 +210,10 @@ private:
     QTimer m_saveTimer;
     bool m_shutdown = false;
     bool m_quitting = false;
+    int m_mentionCount = 0;
+    // Mentions in the current buffer while adIRC was in the background
+    int m_unseenInCurrent = 0;
+    bool m_mentionCountScheduled = false;
+    // The number on adIRC's icon, -1 before the first one
+    qint64 m_badge = -1;
 };

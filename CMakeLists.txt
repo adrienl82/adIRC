@@ -157,6 +157,7 @@ qt_add_qml_module(adirc
         src/app/certificateinfo.h    src/app/certificateinfo.cpp
         src/app/inputformatter.h     src/app/inputformatter.cpp
         src/app/language.h           src/app/language.cpp
+        src/app/mentionbadge.h       src/app/mentionbadge.cpp
 )
 
 # The translations of the interface (translations/adirc_<language>.ts),
