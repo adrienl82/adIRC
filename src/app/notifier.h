@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "buffer.h"
 #include "highlighter.h"
 #include "messagemodel.h"
 
@@ -14,7 +15,8 @@
 // words they chose) and private messages, in a conversation they are not
 // looking at, and friends coming online. An alert is a desktop notification
 // and the taskbar button flashing when the window is in the background, and
-// a sound. The choices are kept in the profile.
+// a sound. The choices are kept in the profile; a conversation can have its
+// own (Buffer::notifyLevel), which comes first.
 class Notifier : public QObject
 {
     Q_OBJECT
@@ -83,13 +85,15 @@ public:
     const Highlighter &highlighter() const { return m_highlighter; }
 
     // A line added to a conversation: `where` is its name, `current` whether
-    // it is the one shown, `windowActive` whether the window has the focus
+    // it is the one shown, `windowActive` whether the window has the focus,
+    // `level` what the conversation notifies
     void notify(QObject *buffer, const QString &where, bool privateConversation, const MessageLine &line,
-                bool current, bool windowActive);
+                bool current, bool windowActive, Buffer::NotifyLevel level = Buffer::NotifyDefault);
 
     // Something for the user that is not a message (an offer of a file or of
-    // a chat), as a private message would be
-    void notifyEvent(QObject *buffer, const QString &title, const QString &text, bool windowActive);
+    // a chat), as a private message would be; nothing in a muted conversation
+    void notifyEvent(QObject *buffer, const QString &title, const QString &text, bool windowActive,
+                     Buffer::NotifyLevel level = Buffer::NotifyDefault);
 
     // Friends who came online on a network: a notification and a sound, not
     // the taskbar (nothing waits for an answer), and once in a while only:
@@ -100,7 +104,8 @@ public:
     // What notify() does about a line, without doing it (for the tests).
     // An alert starts the conversation's cooldown.
     Alert decide(const QObject *buffer, const QString &where, bool privateConversation, const MessageLine &line,
-                 bool current, bool windowActive, const QDateTime &now);
+                 bool current, bool windowActive, const QDateTime &now,
+                 Buffer::NotifyLevel level = Buffer::NotifyDefault);
 
     // An example of the alerts, as they are set
     Q_INVOKABLE void preview();

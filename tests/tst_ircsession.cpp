@@ -329,6 +329,92 @@ private slots:
     }
 
     // /channel opens the window of a channel
+    // What a conversation notifies: its unread lines counted as it is set,
+    // and the level kept for when it is open again
+    void notifyLevels()
+    {
+        join();
+        Buffer *b = channel();
+        QSignalSpy levels(session, &IrcSession::notifyLevelsChanged);
+
+        server->send(":alice!a@alice.example PRIVMSG #adirc :hello");
+        server->send(":alice!a@alice.example PRIVMSG #adirc :adrien: look");
+        QTRY_COMPARE(b->allUnreadCount(), 2);
+        QCOMPARE(b->unreadCount(), 2);
+        QCOMPARE(b->highlightCount(), 1);
+        QCOMPARE(b->mentionCount(), 1); // left to the settings: the mention
+
+        // All its messages are for the user
+        session->setNotifyLevel(b, Buffer::NotifyAll);
+        QCOMPARE(b->notifyLevel(), Buffer::NotifyAll);
+        QCOMPARE(b->mentionCount(), 2);
+        QCOMPARE(levels.count(), 1);
+        QCOMPARE(session->config().notifyLevels.value(u"#adirc"_s), Buffer::NotifyAll);
+
+        // Muted: nothing counts, in the session's total neither
+        session->setNotifyLevel(b, Buffer::NotifyNothing);
+        server->send(":bob!b@bob.example PRIVMSG #adirc :adrien: and now?");
+        QTRY_COMPARE(b->allUnreadCount(), 3);
+        QCOMPARE(b->unreadCount(), 0);
+        QCOMPARE(b->mentionCount(), 0);
+        QVERIFY(!b->mention());
+        QCOMPARE(b->highlightCount(), 2);
+        QCOMPARE(session->unreadCount(), session->serverBuffer()->unreadCount());
+
+        // Back to the settings: what came meanwhile shows again
+        session->setNotifyLevel(b, Buffer::NotifyDefault);
+        QCOMPARE(b->unreadCount(), 3);
+        QCOMPARE(b->mentionCount(), 2);
+        QVERIFY(!session->config().notifyLevels.contains(u"#adirc"_s));
+        QCOMPARE(levels.count(), 3);
+        session->setNotifyLevel(b, Buffer::NotifyDefault);
+        QCOMPARE(levels.count(), 3);
+
+        // A private conversation, its mentions only
+        server->send(":Carol!c@carol.example PRIVMSG adrien :hi there");
+        QTRY_VERIFY(session->findBuffer(u"carol"_s));
+        Buffer *carol = session->findBuffer(u"carol"_s);
+        QCOMPARE(carol->mentionCount(), 1); // a private message is for the user
+        session->setNotifyLevel(carol, Buffer::NotifyMentions);
+        QCOMPARE(carol->mentionCount(), 0);
+        server->send(":Carol!c@carol.example PRIVMSG adrien :adrien, are you there?");
+        QTRY_COMPARE(carol->unreadCount(), 2);
+        QCOMPARE(carol->mentionCount(), 1);
+        QCOMPARE(session->config().notifyLevels.value(u"carol"_s), Buffer::NotifyMentions);
+
+        // Closed, then open again: as it was set
+        QPointer<Buffer> closed = carol;
+        session->closeBuffer(carol);
+        QTRY_VERIFY(!closed);
+        server->send(":Carol!c@carol.example PRIVMSG adrien :back");
+        QTRY_VERIFY(session->findBuffer(u"carol"_s));
+        QCOMPARE(session->findBuffer(u"carol"_s)->notifyLevel(), Buffer::NotifyMentions);
+
+        // The server console has no level of its own
+        session->setNotifyLevel(session->serverBuffer(), Buffer::NotifyNothing);
+        QCOMPARE(session->serverBuffer()->notifyLevel(), Buffer::NotifyDefault);
+
+        // From the settings (Servers and channels keeps them)
+        ServerConfig config = session->config();
+        config.notifyLevels.insert(u"#adirc"_s, Buffer::NotifyNothing);
+        session->applyConfig(config);
+        QCOMPARE(b->notifyLevel(), Buffer::NotifyNothing);
+        QCOMPARE(b->unreadCount(), 0);
+
+        // As the settings write them, and read them
+        QCOMPARE(IrcSession::formatNotifyLevels(session->config().notifyLevels),
+                 (QStringList{u"#adirc:none"_s, u"carol:mentions"_s}));
+        const auto read = IrcSession::parseNotifyLevels({u"#Linux:none"_s, u" bob : all "_s, u"carol:mentions"_s,
+                                                         u"#bad:loud"_s, u"nolevel"_s, u":none"_s,
+                                                         u"two words:all"_s});
+        QCOMPARE(read.size(), 3);
+        QCOMPARE(read.value(u"#linux"_s), Buffer::NotifyNothing);
+        QCOMPARE(read.value(u"bob"_s), Buffer::NotifyAll);
+        QCOMPARE(read.value(u"carol"_s), Buffer::NotifyMentions);
+        QCOMPARE(IrcSession::formatNotifyLevels(read),
+                 (QStringList{u"#linux:none"_s, u"bob:all"_s, u"carol:mentions"_s}));
+    }
+
     void channelCommand()
     {
         join(false);

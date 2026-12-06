@@ -59,6 +59,8 @@ Rectangle {
             required property int unread
             required property bool mention
             required property bool active
+            // Notifies nothing, counts nothing as unread
+            required property bool muted
 
             readonly property bool isServer: type === Buffer.Server
             readonly property bool isCurrent: Client.currentBuffer === buffer
@@ -124,9 +126,16 @@ Rectangle {
                     elide: Text.ElideRight
                     font.weight: tab.isServer || tab.unread > 0 ? Font.DemiBold : Font.Normal
                     color: tab.mention ? Theme.mention
-                         : (!tab.active && !tab.isServer) ? Theme.textMuted
+                         : (!tab.active && !tab.isServer) || (tab.muted && !tab.isCurrent) ? Theme.textMuted
                          : (tab.isCurrent || tab.isServer || tab.unread > 0) ? Theme.text
                          : Theme.textSecondary
+                }
+
+                Label {
+                    visible: tab.muted
+                    text: "🔕"
+                    font.pixelSize: 10
+                    opacity: 0.6
                 }
 
                 Rectangle {

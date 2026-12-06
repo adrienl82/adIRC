@@ -120,6 +120,7 @@ IrcSession::IrcSession(const ServerConfig &config, MessageLog *log, QObject *par
     , m_ignores(IgnoreList::fromLines(config.ignores))
     , m_autoConnect(config.autoConnect)
     , m_collapsed(config.collapsed)
+    , m_notifyLevels(config.notifyLevels)
 {
     m_conn->setSettings(config.connection);
 
@@ -212,6 +213,64 @@ int IrcSession::unreadCount() const
     return count;
 }
 
+void IrcSession::setNotifyLevel(Buffer *buffer, Buffer::NotifyLevel level)
+{
+    if (!buffer || buffer == m_server || !m_buffers.contains(buffer))
+        return;
+    const QString key = buffer->name().toLower();
+    bool changed = false;
+    if (level == Buffer::NotifyDefault) {
+        changed = m_notifyLevels.remove(key);
+    } else {
+        changed = m_notifyLevels.value(key, Buffer::NotifyDefault) != level;
+        m_notifyLevels.insert(key, level);
+    }
+    buffer->setNotifyLevel(level);
+    if (changed)
+        emit notifyLevelsChanged();
+}
+
+namespace {
+
+const std::pair<Buffer::NotifyLevel, QLatin1StringView> notifyLevelNames[] = {
+    {Buffer::NotifyAll, QLatin1StringView("all")},
+    {Buffer::NotifyMentions, QLatin1StringView("mentions")},
+    {Buffer::NotifyNothing, QLatin1StringView("none")},
+};
+
+} // namespace
+
+QStringList IrcSession::formatNotifyLevels(const QHash<QString, Buffer::NotifyLevel> &levels)
+{
+    QStringList entries;
+    for (auto it = levels.cbegin(); it != levels.cend(); ++it) {
+        for (const auto &[level, name] : notifyLevelNames) {
+            if (level == it.value() && !it.key().isEmpty())
+                entries << it.key() + u':' + name;
+        }
+    }
+    entries.sort();
+    return entries;
+}
+
+QHash<QString, Buffer::NotifyLevel> IrcSession::parseNotifyLevels(const QStringList &entries)
+{
+    QHash<QString, Buffer::NotifyLevel> levels;
+    for (const QString &entry : entries) {
+        // Neither a channel nor a nick has a colon
+        const qsizetype colon = entry.lastIndexOf(u':');
+        const QString name = entry.left(colon).trimmed().toLower();
+        const QString word = entry.mid(colon + 1).trimmed().toLower();
+        if (colon <= 0 || name.isEmpty() || name.contains(u' '))
+            continue;
+        for (const auto &[level, levelName] : notifyLevelNames) {
+            if (word == levelName)
+                levels.insert(name, level);
+        }
+    }
+    return levels;
+}
+
 bool IrcSession::hasMention() const
 {
     if (m_server->mention())
@@ -241,6 +300,9 @@ Buffer *IrcSession::ensureBuffer(const QString &name, Buffer::Type type)
 Buffer *IrcSession::createBuffer(const QString &name, Buffer::Type type)
 {
     auto *b = new Buffer(name, type, this, this);
+    // As set the last time it was open
+    if (type != Buffer::Server)
+        b->setNotifyLevel(m_notifyLevels.value(name.toLower(), Buffer::NotifyDefault));
     b->users()->setPrefixOrder(m_prefixSymbols, m_prefixModes);
     b->users()->setUserInfo(&m_users);
     if (type == Buffer::Query)
@@ -323,6 +385,7 @@ ServerConfig IrcSession::config() const
     c.logKey = m_logKey;
     c.autoConnect = m_autoConnect;
     c.collapsed = m_collapsed;
+    c.notifyLevels = m_notifyLevels;
     return c;
 }
 
@@ -343,6 +406,11 @@ bool IrcSession::applyConfig(const ServerConfig &config)
     m_commands = config.commands;
     m_ignores = IgnoreList::fromLines(config.ignores);
     m_autoConnect = config.autoConnect;
+    if (config.notifyLevels != m_notifyLevels) {
+        m_notifyLevels = config.notifyLevels;
+        for (Buffer *b : std::as_const(m_buffers))
+            b->setNotifyLevel(m_notifyLevels.value(b->name().toLower(), Buffer::NotifyDefault));
+    }
     updateName();
 
     // Channels removed from the list are left, new ones joined

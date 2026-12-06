@@ -16,6 +16,12 @@ AppMenu {
     readonly property bool isChannel: buffer !== null && buffer.type === Buffer.Channel
     readonly property bool isQuery: buffer !== null && buffer.type === Buffer.Query
     readonly property bool online: session !== null && session.connected
+    // What the Preferences give the conversation (Buffer::effectiveLevel),
+    // and what it notifies in effect
+    readonly property int defaultLevel: isQuery && Client.notifier.privateMessages ? Buffer.NotifyAll
+                                      : Client.notifier.mentions ? Buffer.NotifyMentions : Buffer.NotifyNothing
+    readonly property int notifyLevel: buffer && buffer.notifyLevel !== Buffer.NotifyDefault ? buffer.notifyLevel
+                                                                                             : defaultLevel
 
     signal editServerRequested(IrcSession session)
     signal removeServerRequested(IrcSession session)
@@ -26,7 +32,29 @@ AppMenu {
 
     function show(target) {
         buffer = target
+        // A server has no notifications of its own: each of its conversations has
+        for (let i = 0; i < count; ++i) {
+            const item = itemAt(i)
+            if (item && item.subMenu === notifyMenu)
+                item.visible = isChannel || isQuery
+        }
         popup()
+    }
+
+    // A level of notifications for `target`, checked when it is the one in effect
+    component NotifyChoice: AppAction {
+        required property int level
+        property int current
+        property int byDefault
+        property Buffer target
+
+        checkable: true
+        checked: current === level
+        hint: level === byDefault ? qsTr("default") : ""
+        onTriggered: {
+            Client.setNotifyLevel(target, level)
+            checked = Qt.binding(() => current === level)
+        }
     }
 
     // Server
@@ -94,6 +122,34 @@ AppMenu {
         enabled: menu.online
         text: qsTr("Chat directly (DCC)")
         onTriggered: Client.runCommand(menu.buffer, "/dcc chat")
+    }
+
+    // Channel and conversation: what alerts, and counts
+    AppMenu {
+        id: notifyMenu
+        title: qsTr("Notifications")
+
+        NotifyChoice {
+            level: Buffer.NotifyAll
+            current: menu.notifyLevel
+            byDefault: menu.defaultLevel
+            target: menu.buffer
+            text: qsTr("All messages")
+        }
+        NotifyChoice {
+            level: Buffer.NotifyMentions
+            current: menu.notifyLevel
+            byDefault: menu.defaultLevel
+            target: menu.buffer
+            text: qsTr("Mentions only")
+        }
+        NotifyChoice {
+            level: Buffer.NotifyNothing
+            current: menu.notifyLevel
+            byDefault: menu.defaultLevel
+            target: menu.buffer
+            text: qsTr("Muted")
+        }
     }
 
     AppMenuItem {

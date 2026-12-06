@@ -33,6 +33,9 @@ struct ServerConfig
     QString logKey;                     // identifies the network in the log database
     bool autoConnect = true;
     bool collapsed = false;             // folded in the sidebar
+    // What the conversations set apart notify (Buffer::notifyLevel), by
+    // lower-case name, open or not; none is NotifyDefault
+    QHash<QString, Buffer::NotifyLevel> notifyLevels;
 };
 
 // One network: owns the connection and its buffers, turns protocol
@@ -80,8 +83,17 @@ public:
 
     bool isCollapsed() const { return m_collapsed; }
     void setCollapsed(bool collapsed);
+    // Of the conversations not muted
     int unreadCount() const;
     bool hasMention() const;
+
+    // What a channel or private conversation notifies (Buffer::notifyLevel),
+    // kept for when it is open again; NotifyDefault forgets it
+    void setNotifyLevel(Buffer *buffer, Buffer::NotifyLevel level);
+    QHash<QString, Buffer::NotifyLevel> notifyLevels() const { return m_notifyLevels; }
+    // As the settings write them: "#linux:none", "bob:all"...
+    static QStringList formatNotifyLevels(const QHash<QString, Buffer::NotifyLevel> &levels);
+    static QHash<QString, Buffer::NotifyLevel> parseNotifyLevels(const QStringList &entries);
 
     IrcConnection *connection() const { return m_conn; }
     Buffer *serverBuffer() const { return m_server; }
@@ -177,6 +189,7 @@ signals:
     void channelsChanged();
     void collapsedChanged();
     void unreadChanged();
+    void notifyLevelsChanged();
     void buffersChanged();
     void bufferActivated(Buffer *buffer);
     void startupChannelJoined(Buffer *buffer);
@@ -309,6 +322,7 @@ private:
     bool m_autoConnect = true;
     QVariantMap m_rejectedCertificate;
     bool m_collapsed = false;
+    QHash<QString, Buffer::NotifyLevel> m_notifyLevels;
     QRegularExpression m_nickPattern;
     const Highlighter *m_highlighter = nullptr;
     QStringList m_focusOnJoin;

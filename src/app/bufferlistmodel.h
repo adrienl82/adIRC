@@ -17,7 +17,16 @@ class BufferListModel : public QAbstractListModel
     QML_UNCREATABLE("Owned by Client")
 
 public:
-    enum Roles { BufferRole = Qt::UserRole + 1, NameRole, TypeRole, UnreadRole, MentionRole, ActiveRole, NetworkRole };
+    enum Roles {
+        BufferRole = Qt::UserRole + 1,
+        NameRole,
+        TypeRole,
+        UnreadRole,
+        MentionRole,
+        ActiveRole,
+        NetworkRole,
+        MutedRole, // notifies nothing (Buffer::NotifyNothing)
+    };
 
     explicit BufferListModel(QObject *parent = nullptr);
 

@@ -488,6 +488,10 @@ Dialog {
                     setting: "privateMessages"
                 }
                 Hint { text: qsTr("Only in the conversations you are not looking at.") }
+                Hint {
+                    text: qsTr("A channel or a private conversation can have its own: all its messages, its mentions "
+                               + "only, or nothing at all. Right-click it, then Notifications.")
+                }
                 SettingSwitch {
                     text: qsTr("When a friend comes online")
                     target: dialog.notifier

@@ -73,6 +73,8 @@ Rectangle {
                 required property int unread
                 required property bool mention
                 required property bool active
+                // Notifies nothing, counts nothing as unread
+                required property bool muted
 
                 readonly property IrcSession session: buffer ? buffer.session : null
                 readonly property bool isServer: type === Buffer.Server
@@ -168,9 +170,17 @@ Rectangle {
                         elide: Text.ElideRight
                         font.weight: row.isServer || row.unread > 0 ? Font.DemiBold : Font.Normal
                         color: row.shownMention ? Theme.mention
-                             : (!row.active && !row.isServer) ? Theme.textMuted
+                             : (!row.active && !row.isServer) || (row.muted && !row.isCurrent) ? Theme.textMuted
                              : (row.isCurrent || row.isServer || row.unread > 0) ? Theme.text
                              : Theme.textSecondary
+                    }
+
+                    Label {
+                        objectName: "mutedMark"
+                        visible: row.muted && !rowButton.visible
+                        text: "🔕"
+                        font.pixelSize: 11
+                        opacity: 0.6
                     }
 
                     Rectangle {

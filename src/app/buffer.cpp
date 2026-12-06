@@ -119,18 +119,34 @@ void Buffer::setCurrent(bool current)
         m_messages->disarmMarker();
     else
         m_messages->armMarker();
-    if (current && (m_unread || m_mentions)) {
+    if (current && (m_unread || m_highlights)) {
         m_unread = 0;
-        m_mentions = 0;
+        m_highlights = 0;
         emit unreadChanged();
     }
 }
 
+int Buffer::mentionCount() const
+{
+    // Each line as the conversation wants it, the settings aside
+    const bool query = m_type == Query;
+    return (wants(m_notifyLevel, query, true, true, true) ? m_highlights : 0)
+           + (wants(m_notifyLevel, query, false, true, true) ? m_unread - m_highlights : 0);
+}
+
+void Buffer::setNotifyLevel(NotifyLevel level)
+{
+    if (m_notifyLevel == level)
+        return;
+    m_notifyLevel = level;
+    emit notifyLevelChanged();
+    if (m_unread > 0)
+        emit unreadChanged();
+}
+
 void Buffer::noteSpeaker(const MessageLine &line)
 {
-    const bool spoken = line.kind == MessageModel::Message || line.kind == MessageModel::Action
-                        || line.kind == MessageModel::Notice;
-    if (spoken && !line.self && !line.sender.isEmpty() && m_type == Channel) {
+    if (isSpokenByOthers(line) && !line.sender.isEmpty() && m_type == Channel) {
         QDateTime &last = m_lastSpoke[line.sender.toLower()];
         if (!last.isValid() || last < line.time)
             last = line.time;
@@ -145,9 +161,7 @@ void Buffer::noteSpeaker(const MessageLine &line)
 
 bool Buffer::countsAsUnread(const MessageLine &line) const
 {
-    return !m_current && !line.self
-           && (line.kind == MessageModel::Message || line.kind == MessageModel::Action
-               || line.kind == MessageModel::Notice);
+    return !m_current && isSpokenByOthers(line);
 }
 
 void Buffer::addMessage(const MessageLine &line)
@@ -161,8 +175,8 @@ void Buffer::addMessage(const MessageLine &line)
     if (!countsAsUnread(line))
         return;
     ++m_unread;
-    if (isForUser(line, m_type == Query))
-        ++m_mentions;
+    if (line.highlight)
+        ++m_highlights;
     emit unreadChanged();
 }
 
@@ -176,8 +190,8 @@ QList<MessageLine> Buffer::addHistory(const QList<MessageLine> &lines)
         if (!countsAsUnread(line))
             continue;
         ++m_unread;
-        if (isForUser(line, m_type == Query))
-            ++m_mentions;
+        if (line.highlight)
+            ++m_highlights;
         unread = true;
     }
     if (unread)

@@ -142,13 +142,14 @@ bool Notifier::popupsHaveSound()
 }
 
 Notifier::Alert Notifier::decide(const QObject *buffer, const QString &where, bool privateConversation,
-                                 const MessageLine &line, bool current, bool windowActive, const QDateTime &now)
+                                 const MessageLine &line, bool current, bool windowActive, const QDateTime &now,
+                                 Buffer::NotifyLevel level)
 {
     Alert alert;
     // Said while the user was away (the server's history): counted, not announced
     if (line.self || line.replayed || (line.kind != MessageModel::Message && line.kind != MessageModel::Action))
         return alert;
-    const bool wanted = (privateConversation && m_privateMessages) || (line.highlight && m_mentions);
+    const bool wanted = Buffer::wants(level, privateConversation, line.highlight, m_mentions, m_privateMessages);
     // Being read already
     if (!wanted || (current && windowActive))
         return alert;
@@ -187,10 +188,10 @@ Notifier::Alert Notifier::decide(const QObject *buffer, const QString &where, bo
 }
 
 void Notifier::notify(QObject *buffer, const QString &where, bool privateConversation, const MessageLine &line,
-                      bool current, bool windowActive)
+                      bool current, bool windowActive, Buffer::NotifyLevel level)
 {
     const Alert alert = decide(buffer, where, privateConversation, line, current, windowActive,
-                               QDateTime::currentDateTimeUtc());
+                               QDateTime::currentDateTimeUtc(), level);
     if (alert.popup)
         emit popupRequested(buffer, alert.title, alert.text);
     if (alert.flash)
@@ -199,9 +200,11 @@ void Notifier::notify(QObject *buffer, const QString &where, bool privateConvers
         playSound();
 }
 
-void Notifier::notifyEvent(QObject *buffer, const QString &title, const QString &text, bool windowActive)
+void Notifier::notifyEvent(QObject *buffer, const QString &title, const QString &text, bool windowActive,
+                           Buffer::NotifyLevel level)
 {
-    if (!m_privateMessages)
+    // As a private message, or as the conversation is set
+    if (level == Buffer::NotifyDefault ? !m_privateMessages : level == Buffer::NotifyNothing)
         return;
     // In front, adIRC shows it: a sound only
     const bool popup = m_popups && !windowActive;

@@ -7,9 +7,11 @@
 int MentionBadge::count(const QList<Unread> &conversations, bool mentions, bool privateMessages)
 {
     int total = 0;
-    for (const Unread &conversation : conversations) {
-        if (conversation.privateConversation ? privateMessages : mentions)
-            total += conversation.mentions;
+    for (const Unread &c : conversations) {
+        if (Buffer::wants(c.level, c.privateConversation, true, mentions, privateMessages))
+            total += c.highlights;
+        if (Buffer::wants(c.level, c.privateConversation, false, mentions, privateMessages))
+            total += c.unread - c.highlights;
     }
     return total;
 }

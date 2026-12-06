@@ -150,6 +150,52 @@ private slots:
         QVERIFY(!n.decide(&other, u"bob"_s, true, line(u"tester: hi"_s, true), false, false, m_now).isEmpty());
     }
 
+    // A conversation's own level comes before the settings: all its
+    // messages, its mentions only, or nothing
+    void levels()
+    {
+        Notifier n(settingsFile());
+        QObject a, b, c, d, e, f, g;
+
+        QVERIFY(!n.decide(&a, u"#adirc"_s, false, line(u"hello"_s), false, false, m_now, Buffer::NotifyAll).isEmpty());
+        QVERIFY(n.decide(&b, u"bob"_s, true, line(u"psst"_s), false, false, m_now, Buffer::NotifyMentions).isEmpty());
+        QVERIFY(!n.decide(&b, u"bob"_s, true, line(u"tester: psst"_s, true), false, false, m_now,
+                          Buffer::NotifyMentions)
+                     .isEmpty());
+        // Muted: a mention neither
+        QVERIFY(n.decide(&c, u"#muted"_s, false, line(u"tester: hi"_s, true), false, false, m_now,
+                         Buffer::NotifyNothing)
+                    .isEmpty());
+        QVERIFY(n.decide(&d, u"carol"_s, true, line(u"hi"_s), false, false, m_now, Buffer::NotifyNothing).isEmpty());
+
+        // Whatever the settings say
+        n.setMentions(false);
+        n.setPrivateMessages(false);
+        QVERIFY(n.decide(&e, u"#adirc"_s, false, line(u"tester: hi"_s, true), false, false, m_now).isEmpty());
+        QVERIFY(!n.decide(&e, u"#adirc"_s, false, line(u"tester: hi"_s, true), false, false, m_now,
+                          Buffer::NotifyMentions)
+                     .isEmpty());
+        QVERIFY(!n.decide(&f, u"dave"_s, true, line(u"hi"_s), false, false, m_now, Buffer::NotifyAll).isEmpty());
+        // Still neither what is being read, nor the user's own words, nor notices
+        QVERIFY(n.decide(&g, u"#adirc"_s, false, line(u"hello"_s), true, true, m_now, Buffer::NotifyAll).isEmpty());
+        MessageLine mine = line(u"hello"_s);
+        mine.self = true;
+        QVERIFY(n.decide(&g, u"#adirc"_s, false, mine, false, false, m_now, Buffer::NotifyAll).isEmpty());
+        QVERIFY(n.decide(&g, u"#adirc"_s, false, line(u"note"_s, false, MessageModel::Notice), false, false, m_now,
+                         Buffer::NotifyAll)
+                    .isEmpty());
+
+        // An offer: as a private message, or as its conversation is set
+        QSignalSpy popups(&n, &Notifier::popupRequested);
+        n.notifyEvent(&a, u"bob"_s, u"offers to send you a file"_s, false);
+        QCOMPARE(popups.count(), 0);
+        n.notifyEvent(&a, u"bob"_s, u"offers to send you a file"_s, false, Buffer::NotifyMentions);
+        QCOMPARE(popups.count(), 1);
+        n.setPrivateMessages(true);
+        n.notifyEvent(&a, u"bob"_s, u"offers to send you a file"_s, false, Buffer::NotifyNothing);
+        QCOMPARE(popups.count(), 1);
+    }
+
     void settings()
     {
         {

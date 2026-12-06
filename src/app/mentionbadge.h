@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "buffer.h"
+
 #include <QImage>
 #include <QList>
 #include <QQuickImageProvider>
@@ -12,17 +14,19 @@
 // supports it); the icon of the notification area gets it from here.
 namespace MentionBadge {
 
-// The unread lines of a conversation meant for the user
-// (Buffer::mentionCount, Buffer::isForUser)
+// The unread lines of a conversation (Buffer::allUnreadCount), those of
+// them that mention the user (Buffer::highlightCount), and what it notifies
 struct Unread
 {
     bool privateConversation = false;
-    int mentions = 0;
+    int unread = 0;
+    int highlights = 0;
+    Buffer::NotifyLevel level = Buffer::NotifyDefault;
 };
 
-// What the conversations hold for the user: the mentions of the channels
-// and of the server consoles if `mentions`, the messages of the private
-// conversations if `privateMessages` (Notifier's settings)
+// What the conversations hold for the user, as each is set, or else as the
+// settings choose (Buffer::wants): the mentions if `mentions`, all the
+// messages of the private conversations if `privateMessages` (Notifier's)
 int count(const QList<Unread> &conversations, bool mentions, bool privateMessages);
 
 // The number as the icon of the notification area shows it: there is room

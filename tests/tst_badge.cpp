@@ -41,6 +41,7 @@ class TestBadge : public QObject
 private slots:
     void forUser();
     void count();
+    void levels();
     void label();
     void trayIcon();
     void provider();
@@ -74,19 +75,78 @@ void TestBadge::forUser()
 // All of them, as the settings choose
 void TestBadge::count()
 {
+    // Unread lines, of them those that mention the user
     const QList<MentionBadge::Unread> all{
-        {false, 1}, // a server console: a notice with the user's nick
-        {false, 2}, // a channel: two mentions
-        {false, 0}, // another one: messages, none for the user
-        {true, 1},  // a private conversation
-        {true, 0},  // another one, read
+        {false, 1, 1}, // a server console: a notice with the user's nick
+        {false, 5, 2}, // a channel: five messages, two of them mentions
+        {false, 3, 0}, // another one: messages, none for the user
+        {true, 1, 0},  // a private conversation
+        {true, 0, 0},  // another one, read
     };
     QCOMPARE(MentionBadge::count(all, true, true), 4);
     QCOMPARE(MentionBadge::count(all, true, false), 3);
     QCOMPARE(MentionBadge::count(all, false, true), 1);
     QCOMPARE(MentionBadge::count(all, false, false), 0);
     QCOMPARE(MentionBadge::count({}, true, true), 0);
-    QCOMPARE(MentionBadge::count({{true, 250}, {false, 3}}, true, true), 253);
+    QCOMPARE(MentionBadge::count({{true, 250, 0}, {false, 4, 3}}, true, true), 253);
+    // Without the private messages, a mention in private still is one
+    QCOMPARE(MentionBadge::count({{true, 4, 1}}, true, false), 1);
+    QCOMPARE(MentionBadge::count({{true, 4, 1}}, false, false), 0);
+}
+
+// What a conversation set apart wants (Buffer::wants), what it has in
+// effect (Buffer::effectiveLevel), and what it counts
+void TestBadge::levels()
+{
+    // Compared with ==: QCOMPARE would print the enum, and Buffer's moc is
+    // not linked here
+    using B = Buffer;
+    // Left to the settings: the mentions, and all of a private conversation
+    QVERIFY(B::wants(B::NotifyDefault, false, true, true, true));
+    QVERIFY(!B::wants(B::NotifyDefault, false, false, true, true));
+    QVERIFY(B::wants(B::NotifyDefault, true, false, true, true));
+    QVERIFY(!B::wants(B::NotifyDefault, true, false, true, false));
+    QVERIFY(B::wants(B::NotifyDefault, true, true, true, false));
+    QVERIFY(!B::wants(B::NotifyDefault, false, true, false, true));
+    QVERIFY(B::effectiveLevel(B::NotifyDefault, false, true, true) == B::NotifyMentions);
+    QVERIFY(B::effectiveLevel(B::NotifyDefault, true, true, true) == B::NotifyAll);
+    QVERIFY(B::effectiveLevel(B::NotifyDefault, true, true, false) == B::NotifyMentions);
+    QVERIFY(B::effectiveLevel(B::NotifyDefault, false, false, true) == B::NotifyNothing);
+    QVERIFY(B::effectiveLevel(B::NotifyDefault, true, false, false) == B::NotifyNothing);
+
+    const B::NotifyLevel all[] = {B::NotifyDefault, B::NotifyAll, B::NotifyMentions, B::NotifyNothing};
+    for (const bool mentions : {false, true}) {
+        for (const bool privateMessages : {false, true}) {
+            for (const bool privateConversation : {false, true}) {
+                // Set: whatever the settings say
+                QVERIFY(B::wants(B::NotifyAll, privateConversation, false, mentions, privateMessages));
+                QVERIFY(B::wants(B::NotifyMentions, privateConversation, true, mentions, privateMessages));
+                QVERIFY(!B::wants(B::NotifyMentions, privateConversation, false, mentions, privateMessages));
+                QVERIFY(!B::wants(B::NotifyNothing, privateConversation, true, mentions, privateMessages));
+                for (const B::NotifyLevel level : all) {
+                    // The level in effect wants the same lines
+                    const B::NotifyLevel effective =
+                        B::effectiveLevel(level, privateConversation, mentions, privateMessages);
+                    QVERIFY(effective != B::NotifyDefault);
+                    QVERIFY(level == B::NotifyDefault || effective == level);
+                    for (const bool highlight : {false, true}) {
+                        QVERIFY(B::wants(effective, privateConversation, highlight, false, false)
+                                == B::wants(level, privateConversation, highlight, mentions, privateMessages));
+                    }
+                }
+            }
+        }
+    }
+
+    // The number: each conversation as it is set, whatever the settings
+    const QList<MentionBadge::Unread> set{
+        {false, 5, 2, B::NotifyAll},      // a channel: all its messages
+        {true, 4, 1, B::NotifyMentions},  // a private conversation: its mention
+        {false, 6, 3, B::NotifyNothing},  // muted
+        {true, 2, 0, B::NotifyNothing},   // muted
+    };
+    QCOMPARE(MentionBadge::count(set, true, true), 6);
+    QCOMPARE(MentionBadge::count(set, false, false), 6);
 }
 
 void TestBadge::label()

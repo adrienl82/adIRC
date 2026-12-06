@@ -45,6 +45,21 @@ Rectangle {
             }
         }
 
+        // Muted (Buffer::NotifyNothing)
+        Label {
+            objectName: "mutedMark"
+            visible: root.buffer !== null && root.buffer.notifyLevel === Buffer.NotifyNothing
+            text: "🔕"
+            font.pixelSize: 13
+            opacity: 0.7
+
+            HoverHandler { id: mutedHover }
+            ToolTip.visible: mutedHover.hovered
+            ToolTip.text: qsTr("Muted: nothing here notifies, nor counts as unread.\n"
+                               + "Right-click the conversation, then Notifications, to change it.")
+            ToolTip.delay: 300
+        }
+
         Rectangle {
             visible: subtitle.text.length > 0
             Layout.preferredWidth: 1

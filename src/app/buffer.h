@@ -37,11 +37,15 @@ class Buffer : public QObject
     Q_PROPERTY(bool modesKnown READ modesKnown NOTIFY modesChanged)
     // When the channel was created (with its modes), invalid if unknown
     Q_PROPERTY(QDateTime created READ created NOTIFY modesChanged)
+    // The unread messages; none shown while the conversation is muted
     Q_PROPERTY(int unreadCount READ unreadCount NOTIFY unreadChanged)
     Q_PROPERTY(bool mention READ mention NOTIFY unreadChanged)
     // The unread messages meant for the user: those that mention them, and
-    // all of those of a private conversation
+    // all of those of a private conversation; or as its notifyLevel says
     Q_PROPERTY(int mentionCount READ mentionCount NOTIFY unreadChanged)
+    // What of the conversation is for the user, chosen for it; Default: as
+    // the settings have it
+    Q_PROPERTY(NotifyLevel notifyLevel READ notifyLevel NOTIFY notifyLevelChanged)
     Q_PROPERTY(bool active READ isActive NOTIFY activeChanged)
     Q_PROPERTY(MessageModel *messages READ messages CONSTANT)
     Q_PROPERTY(UserListModel *users READ users CONSTANT)
@@ -52,6 +56,13 @@ class Buffer : public QObject
 public:
     enum Type { Server, Channel, Query };
     Q_ENUM(Type)
+
+    // What of a conversation is for the user (what alerts, and counts on
+    // adIRC's icon): all its messages, its mentions, or nothing (muted: its
+    // messages are not even counted as unread). Default: as the settings
+    // choose, the mentions and all of a private conversation.
+    enum NotifyLevel { NotifyDefault, NotifyAll, NotifyMentions, NotifyNothing };
+    Q_ENUM(NotifyLevel)
 
     // The arrivals, departures and nick changes of people who have not
     // spoken in a channel for this long are "quiet" (MessageLine::quiet)
@@ -88,9 +99,17 @@ public:
     MaskListModel *ensureMaskList(QChar mode);
     MaskListModel *existingMaskList(QChar mode) const { return m_maskLists.value(mode); }
 
-    int unreadCount() const { return m_unread; }
-    bool mention() const { return m_mentions > 0; }
-    int mentionCount() const { return m_mentions; }
+    int unreadCount() const { return m_notifyLevel == NotifyNothing ? 0 : m_unread; }
+    bool mention() const { return mentionCount() > 0; }
+    int mentionCount() const;
+    // Of the unread messages, counted even while muted: all of them, and
+    // those that mention the user
+    int allUnreadCount() const { return m_unread; }
+    int highlightCount() const { return m_highlights; }
+
+    NotifyLevel notifyLevel() const { return m_notifyLevel; }
+    void setNotifyLevel(NotifyLevel level);
+    bool isMuted() const { return m_notifyLevel == NotifyNothing; }
 
     // Joined (channel) / connected (server)
     bool isActive() const { return m_active; }
@@ -112,13 +131,50 @@ public:
     // Returns the lines added.
     QList<MessageLine> addHistory(const QList<MessageLine> &lines);
 
+    // A message, action or notice of someone else
+    static bool isSpokenByOthers(const MessageLine &line)
+    {
+        const bool spoken = line.kind == MessageModel::Message || line.kind == MessageModel::Action
+                            || line.kind == MessageModel::Notice;
+        return spoken && !line.self;
+    }
+
     // Whether a line is meant for the user: a message, action or notice of
     // someone else that mentions them, or any of a private conversation
     static bool isForUser(const MessageLine &line, bool privateConversation)
     {
-        const bool spoken = line.kind == MessageModel::Message || line.kind == MessageModel::Action
-                            || line.kind == MessageModel::Notice;
-        return spoken && !line.self && (line.highlight || privateConversation);
+        return isSpokenByOthers(line) && (line.highlight || privateConversation);
+    }
+
+    // Whether a line spoken by someone else is for the user: as chosen for
+    // the conversation, or as the settings choose (Notifier's `mentions` and
+    // `privateMessages`) for one left to them
+    static bool wants(NotifyLevel level, bool privateConversation, bool highlight, bool mentions,
+                      bool privateMessages)
+    {
+        switch (level) {
+        case NotifyAll:
+            return true;
+        case NotifyMentions:
+            return highlight;
+        case NotifyNothing:
+            return false;
+        case NotifyDefault:
+            break;
+        }
+        return (privateConversation && privateMessages) || (highlight && mentions);
+    }
+
+    // The level a conversation has in effect: its own, or the one the
+    // settings give it
+    static NotifyLevel effectiveLevel(NotifyLevel level, bool privateConversation, bool mentions,
+                                      bool privateMessages)
+    {
+        if (level != NotifyDefault)
+            return level;
+        if (privateConversation && privateMessages)
+            return NotifyAll;
+        return mentions ? NotifyMentions : NotifyNothing;
     }
 
     // Whether someone spoke here in the ActiveSeconds before `time`
@@ -132,6 +188,7 @@ signals:
     void topicChanged();
     void modesChanged();
     void unreadChanged();
+    void notifyLevelChanged();
     void activeChanged();
     void messageAdded(const MessageLine &line);
     // An error line: what the server refused here (a change of mode...)
@@ -153,7 +210,8 @@ private:
     QDateTime m_created;
     QHash<QChar, MaskListModel *> m_maskLists;
     int m_unread = 0;
-    int m_mentions = 0;
+    int m_highlights = 0; // of m_unread, those that mention the user
+    NotifyLevel m_notifyLevel = NotifyDefault;
     bool m_active = false;
     bool m_current = false;
     QHash<QString, QDateTime> m_lastSpoke; // by lower-case nick

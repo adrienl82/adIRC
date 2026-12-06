@@ -186,6 +186,9 @@ public:
     // skipFolded: ignore the buffers of collapsed servers (sidebar layout)
     Q_INVOKABLE void selectRelative(int delta, bool skipFolded = false);
     Q_INVOKABLE void selectNextUnread();
+    // What a channel or private conversation notifies (Buffer::NotifyLevel):
+    // the level the settings give it already leaves it to them
+    Q_INVOKABLE void setNotifyLevel(Buffer *buffer, int level);
     Q_INVOKABLE QVariantList searchBuffers(const QString &query) const;
 
 signals:

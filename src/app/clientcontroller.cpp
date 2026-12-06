@@ -56,6 +56,7 @@ ServerConfig configFromMap(const QVariantMap &c)
 {
     static const QRegularExpression listSeparator(QStringLiteral("[,\\s]+"));
     static const QRegularExpression lineSeparator(QStringLiteral("[\\r\\n]+"));
+    static const QRegularExpression commaSeparator(QStringLiteral(","));
 
     ServerConfig config;
     IrcConnection::Settings &s = config.connection;
@@ -88,6 +89,8 @@ ServerConfig configFromMap(const QVariantMap &c)
         config.logKey = s.host.toLower();
     config.autoConnect = c.value(QStringLiteral("autoConnect"), true).toBool();
     config.collapsed = c.value(QStringLiteral("collapsed"), false).toBool();
+    config.notifyLevels =
+        IrcSession::parseNotifyLevels(toStringList(c.value(QStringLiteral("notifications")), commaSeparator));
     return config;
 }
 
@@ -270,7 +273,8 @@ ClientController::ClientController(QObject *parent)
         const QString text = t->isChat() ? tr("offers to chat with you directly")
                                          : t->size() >= 0 ? tr("offers to send you %1 (%2)").arg(t->fileName(), Dcc::formatSize(t->size()))
                                                           : tr("offers to send you %1").arg(t->fileName());
-        m_notifier->notifyEvent(b, t->nick(), text, QGuiApplication::applicationState() == Qt::ApplicationActive);
+        m_notifier->notifyEvent(b, t->nick(), text, QGuiApplication::applicationState() == Qt::ApplicationActive,
+                                b ? b->notifyLevel() : Buffer::NotifyDefault);
     });
 
     // The passwords and commands on connect, in the system's keychain
@@ -628,6 +632,7 @@ bool ClientController::updateServer(IrcSession *session, const QVariantMap &map)
         config.ignores = current.ignores;
     config.logKey = current.logKey;
     config.collapsed = current.collapsed;
+    config.notifyLevels = current.notifyLevels;
     config.connection.autoReconnect = current.connection.autoReconnect;
     // Trusted in the certificate dialog, forgotten with forgetCertificates()
     config.connection.trustedCertificates = current.connection.trustedCertificates;
@@ -687,15 +692,18 @@ IrcSession *ClientController::createSession(const ServerConfig &config, bool con
     connect(s, &IrcSession::channelsChanged, this, &ClientController::scheduleSave);
     connect(s, &IrcSession::collapsedChanged, this, &ClientController::scheduleSave);
     connect(s, &IrcSession::ignoresChanged, this, &ClientController::scheduleSave);
+    connect(s, &IrcSession::notifyLevelsChanged, this, &ClientController::scheduleSave);
+    connect(s, &IrcSession::notifyLevelsChanged, this, &ClientController::scheduleMentionCount);
     // Mentions and private messages where the user is not looking
     connect(s, &IrcSession::messageAdded, this, [this](Buffer *b, const MessageLine &l) {
         const bool active = QGuiApplication::applicationState() == Qt::ApplicationActive;
-        m_notifier->notify(b, b->name(), b->type() == Buffer::Query, l, b == m_current, active);
+        const bool privateConversation = b->type() == Buffer::Query;
+        m_notifier->notify(b, b->name(), privateConversation, l, b == m_current, active, b->notifyLevel());
         // The current buffer counts no unread line (Buffer::addMessage):
         // those meant for the user count here while they are away
-        const bool privateConversation = b->type() == Buffer::Query;
-        if (b == m_current && !active && Buffer::isForUser(l, privateConversation)
-            && (privateConversation ? m_notifier->privateMessages() : m_notifier->mentions()))
+        if (b == m_current && !active && Buffer::isSpokenByOthers(l)
+            && Buffer::wants(b->notifyLevel(), privateConversation, l.highlight, m_notifier->mentions(),
+                             m_notifier->privateMessages()))
             ++m_unseenInCurrent;
         scheduleMentionCount();
     });
@@ -959,6 +967,18 @@ void ClientController::selectNextUnread()
         setCurrentBuffer(firstUnread);
 }
 
+void ClientController::setNotifyLevel(Buffer *buffer, int level)
+{
+    if (!buffer || buffer->type() == Buffer::Server || level < Buffer::NotifyDefault || level > Buffer::NotifyNothing)
+        return;
+    auto chosen = Buffer::NotifyLevel(level);
+    // Left to the settings, and to their changes
+    if (chosen == Buffer::effectiveLevel(Buffer::NotifyDefault, buffer->type() == Buffer::Query,
+                                         m_notifier->mentions(), m_notifier->privateMessages()))
+        chosen = Buffer::NotifyDefault;
+    buffer->session()->setNotifyLevel(buffer, chosen);
+}
+
 QVariantList ClientController::searchBuffers(const QString &query) const
 {
     QVariantList out;
@@ -1057,9 +1077,12 @@ void ClientController::updateMentionCount()
     m_mentionCountScheduled = false;
     QList<MentionBadge::Unread> conversations;
     for (const IrcSession *s : std::as_const(m_sessions)) {
-        conversations << MentionBadge::Unread{false, s->serverBuffer()->mentionCount()};
-        for (const Buffer *b : s->buffers())
-            conversations << MentionBadge::Unread{b->type() == Buffer::Query, b->mentionCount()};
+        const Buffer *console = s->serverBuffer();
+        conversations << MentionBadge::Unread{false, console->allUnreadCount(), console->highlightCount()};
+        for (const Buffer *b : s->buffers()) {
+            conversations << MentionBadge::Unread{b->type() == Buffer::Query, b->allUnreadCount(), b->highlightCount(),
+                                                  b->notifyLevel()};
+        }
     }
     const int count = MentionBadge::count(conversations, m_notifier->mentions(), m_notifier->privateMessages())
                       + m_unseenInCurrent;
@@ -1162,6 +1185,9 @@ void ClientController::saveSettings() const
         settings.setValue(QStringLiteral("logKey"), config.logKey);
         settings.setValue(QStringLiteral("autoConnect"), config.autoConnect);
         settings.setValue(QStringLiteral("collapsed"), config.collapsed);
+        const QStringList notifyLevels = IrcSession::formatNotifyLevels(config.notifyLevels);
+        if (!notifyLevels.isEmpty())
+            settings.setValue(QStringLiteral("notifications"), notifyLevels.join(u','));
     }
     settings.endArray();
     if (m_friends.isEmpty())

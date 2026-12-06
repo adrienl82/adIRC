@@ -29,6 +29,7 @@ QVariant BufferListModel::data(const QModelIndex &index, int role) const
     case MentionRole: return b->mention();
     case ActiveRole:  return b->isActive();
     case NetworkRole: return b->session()->name();
+    case MutedRole:   return b->isMuted();
     }
     return {};
 }
@@ -37,7 +38,7 @@ QHash<int, QByteArray> BufferListModel::roleNames() const
 {
     return {
         {BufferRole, "buffer"}, {NameRole, "name"},     {TypeRole, "type"},       {UnreadRole, "unread"},
-        {MentionRole, "mention"}, {ActiveRole, "active"}, {NetworkRole, "network"},
+        {MentionRole, "mention"}, {ActiveRole, "active"}, {NetworkRole, "network"}, {MutedRole, "muted"},
     };
 }
 
@@ -87,6 +88,7 @@ void BufferListModel::rebuild()
         auto update = [this, b] { bufferUpdated(b); };
         connect(b, &Buffer::nameChanged, this, update);
         connect(b, &Buffer::unreadChanged, this, update);
+        connect(b, &Buffer::notifyLevelChanged, this, update);
         connect(b, &Buffer::activeChanged, this, update);
     }
     endResetModel();

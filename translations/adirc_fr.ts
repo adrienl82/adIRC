@@ -102,6 +102,26 @@
         <source>Channel settings…</source>
         <translation>Réglages du canal…</translation>
     </message>
+    <message>
+        <source>default</source>
+        <translation>par défaut</translation>
+    </message>
+    <message>
+        <source>Notifications</source>
+        <translation>Notifications</translation>
+    </message>
+    <message>
+        <source>All messages</source>
+        <translation>Tous les messages</translation>
+    </message>
+    <message>
+        <source>Mentions only</source>
+        <translation>Seulement les mentions</translation>
+    </message>
+    <message>
+        <source>Muted</source>
+        <translation>Coupées</translation>
+    </message>
 </context>
 <context>
     <name>CertificateDialog</name>
@@ -3046,6 +3066,10 @@
         <source>A Preview button on the messages with a link shows the title, description and picture of the page, or the image. Nothing is loaded before you click it: the site then sees your IP address, as when you open the link.</source>
         <translation>Un bouton Aperçu sur les messages qui contiennent un lien affiche le titre, la description et l&apos;image de la page, ou l&apos;image elle-même. Rien n&apos;est chargé avant que vous cliquiez dessus : le site voit alors votre adresse IP, comme lorsque vous ouvrez le lien.</translation>
     </message>
+    <message>
+        <source>A channel or a private conversation can have its own: all its messages, its mentions only, or nothing at all. Right-click it, then Notifications.</source>
+        <translation>Un canal ou une conversation privée peut avoir ses propres réglages : tous ses messages, seulement ses mentions, ou rien du tout. Clic droit dessus, puis Notifications.</translation>
+    </message>
 </context>
 <context>
     <name>QuickSwitcher</name>
@@ -3438,6 +3462,12 @@
     <message>
         <source>Click for the settings of the channel: topic, modes, bans</source>
         <translation>Cliquez pour les réglages du canal : sujet, modes, bannissements</translation>
+    </message>
+    <message>
+        <source>Muted: nothing here notifies, nor counts as unread.
+Right-click the conversation, then Notifications, to change it.</source>
+        <translation>Notifications coupées : rien ici ne notifie, ni ne compte comme non lu.
+Clic droit sur la conversation, puis Notifications, pour changer cela.</translation>
     </message>
 </context>
 <context>
