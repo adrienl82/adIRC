@@ -35,7 +35,7 @@ Dialog {
     }
     onRejected: callback = null
 
-    Overlay.modal: Rectangle { color: "#a0000000" }
+    Overlay.modal: Rectangle { color: Theme.overlay }
 
     background: Rectangle {
         color: Theme.panel

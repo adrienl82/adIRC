@@ -21,14 +21,36 @@ enum Code : char16_t {
     Underline = 0x1F,
 };
 
-// Rich text (Qt subset of HTML) with styles and clickable links.
-QString toHtml(const QString &text, const QString &linkColor = QStringLiteral("#7aa2f7"));
+// The colors of the theme in the HTML made here: links, `code`, the text
+// and the background that reverse (^R) swaps when it has no colors of its
+// own, and the matches of a search
+struct ThemeColors
+{
+    QString link = QStringLiteral("#7aa2f7");
+    QString code = QStringLiteral("#e5c07b");
+    QString codeBackground = QStringLiteral("#2b3040");
+    QString text = QStringLiteral("#e6e9ef");
+    QString background = QStringLiteral("#15171c");
+    QString match = QStringLiteral("#ffffff");
+    QString matchBackground = QStringLiteral("#3d4475");
+
+    bool operator==(const ThemeColors &) const = default;
+};
+
+// The colors from now on, the dark theme's at first. From the thread of
+// the interface only.
+void setThemeColors(const ThemeColors &colors);
+const ThemeColors &themeColors();
+
+// Rich text (Qt subset of HTML) with styles and clickable links, in the
+// colors of the theme; links in this color when one is given.
+QString toHtml(const QString &text, const QString &linkColor = {});
 
 // Plain text with every formatting code removed.
 QString strip(const QString &text);
 
 // Escapes HTML and turns URLs into links. No IRC formatting handling.
-QString linkify(const QString &plain, const QString &linkColor = QStringLiteral("#7aa2f7"));
+QString linkify(const QString &plain, const QString &linkColor = {});
 
 // Color 0 to 15 of the mIRC palette, "#rrggbb"; empty for the others (99 is
 // the default color).

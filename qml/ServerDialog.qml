@@ -153,7 +153,7 @@ Dialog {
     padding: 0
     closePolicy: Popup.CloseOnEscape
 
-    Overlay.modal: Rectangle { color: "#a0000000" }
+    Overlay.modal: Rectangle { color: Theme.overlay }
 
     background: Rectangle {
         color: Theme.panel

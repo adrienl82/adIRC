@@ -200,6 +200,26 @@ void walk(const QString &text, StyleFn onStyle, TextFn onText, bool withCode = f
 
 } // namespace
 
+namespace {
+
+IrcFormatter::ThemeColors &theme()
+{
+    static IrcFormatter::ThemeColors colors;
+    return colors;
+}
+
+} // namespace
+
+void IrcFormatter::setThemeColors(const ThemeColors &colors)
+{
+    theme() = colors;
+}
+
+const IrcFormatter::ThemeColors &IrcFormatter::themeColors()
+{
+    return theme();
+}
+
 QString IrcFormatter::linkify(const QString &plain, const QString &linkColor)
 {
     static const QRegularExpression urlRe(
@@ -227,7 +247,7 @@ QString IrcFormatter::linkify(const QString &plain, const QString &linkColor)
                                  ? QStringLiteral("https://") + url
                                  : url;
         out += QStringLiteral("<a href=\"%1\"><span style=\"color:%2\">%3</span></a>")
-                   .arg(href.toHtmlEscaped(), linkColor, url.toHtmlEscaped());
+                   .arg(href.toHtmlEscaped(), linkColor.isEmpty() ? theme().link : linkColor, url.toHtmlEscaped());
         last = start + url.size();
     }
     out += escape(plain.mid(last));
@@ -241,8 +261,8 @@ QString IrcFormatter::toHtml(const QString &text, const QString &linkColor)
         text, [](const Style &) {},
         [&](const QString &run, const Style &st) {
             if (st.code) { // as written: no links, no colors
-                out += QStringLiteral("<span style=\"%1;background-color:#2b3040;color:#e5c07b\">%2</span>")
-                           .arg(kMonoFamilies, escape(run));
+                out += QStringLiteral("<span style=\"%1;background-color:%2;color:%3\">%4</span>")
+                           .arg(kMonoFamilies, theme().codeBackground, theme().code, escape(run));
                 return;
             }
             const QString body = linkify(run, linkColor);
@@ -253,8 +273,8 @@ QString IrcFormatter::toHtml(const QString &text, const QString &linkColor)
             QString fg = st.fg;
             QString bg = st.bg;
             if (st.reverse) {
-                fg = st.bg.isEmpty() ? QStringLiteral("#15171c") : st.bg;
-                bg = st.fg.isEmpty() ? QStringLiteral("#e6e9ef") : st.fg;
+                fg = st.bg.isEmpty() ? theme().background : st.bg;
+                bg = st.fg.isEmpty() ? theme().text : st.fg;
             } else if (fg.isEmpty() && !bg.isEmpty()) {
                 fg = textColorOn(bg); // the color of the theme may not show on it
             }

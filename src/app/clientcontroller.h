@@ -119,6 +119,11 @@ public:
     Q_INVOKABLE void disconnectServer(IrcSession *session);
     Q_INVOKABLE void reconnectServer(IrcSession *session);
     Q_INVOKABLE void setAllCollapsed(bool collapsed);
+    // The theme: scheme ("dark", "light" or "system") for the title bar and
+    // the dialogs of the system, and the colors of the HTML of the messages
+    // (IrcFormatter::ThemeColors: link, code, codeBackground, text,
+    // background, match, matchBackground)
+    Q_INVOKABLE void setTheme(const QString &scheme, const QVariantMap &colors);
 
     Q_INVOKABLE void sendInput(const QString &text);
     Q_INVOKABLE void runCommand(Buffer *buffer, const QString &text);

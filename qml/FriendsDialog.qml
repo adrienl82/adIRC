@@ -75,7 +75,7 @@ Dialog {
         function onSessionsChanged() { dialog.refresh() }
     }
 
-    Overlay.modal: Rectangle { color: "#a0000000" }
+    Overlay.modal: Rectangle { color: Theme.overlay }
 
     background: Rectangle {
         color: Theme.panel

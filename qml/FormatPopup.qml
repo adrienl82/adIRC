@@ -252,7 +252,7 @@ Popup {
                                 radius: 6
                                 color: box.colors[swatch.index] || "transparent"
                                 border.width: swatch.marked ? 2 : 1
-                                border.color: swatch.marked ? Theme.accent : Qt.rgba(1, 1, 1, 0.14)
+                                border.color: swatch.marked ? Theme.accent : Theme.swatchBorder
                             }
                         }
                     }

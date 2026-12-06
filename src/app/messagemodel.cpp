@@ -34,7 +34,10 @@ QVariant MessageModel::data(const QModelIndex &index, int role) const
     case SenderRole:      return l.sender;
     case SenderColorRole: return nickColor(l.sender);
     case TextRole:        return l.text;
-    case HtmlRole:        return l.html;
+    case HtmlRole:
+        if (l.html.isEmpty() && l.kind != Separator && !l.text.isEmpty())
+            l.html = IrcFormatter::toHtml(l.text);
+        return l.html;
     case HighlightRole:   return l.highlight;
     case SelfRole:        return l.self;
     case QuietRole:       return l.quiet;
@@ -74,16 +77,8 @@ MessageLine MessageModel::separator(const QDateTime &time)
     return l;
 }
 
-void MessageModel::prepare(MessageLine &line)
-{
-    if (line.html.isEmpty() && line.kind != Separator)
-        line.html = IrcFormatter::toHtml(line.text);
-}
-
 void MessageModel::append(MessageLine line)
 {
-    prepare(line);
-
     // Trim the scrollback in chunks to keep removals rare
     if (m_lines.size() >= m_maxLines) {
         const int drop = qMin<int>(500, int(m_lines.size()));
@@ -160,7 +155,6 @@ void MessageModel::prependHistory(QList<MessageLine> lines)
             day = l.time.date();
             block.append(separator(l.time));
         }
-        prepare(l);
         block.append(std::move(l));
     }
     if (block.isEmpty())
@@ -185,6 +179,15 @@ void MessageModel::prependHistory(QList<MessageLine> lines)
         emit markerChanged();
     }
     emit countChanged();
+}
+
+void MessageModel::refreshHtml()
+{
+    if (m_lines.isEmpty())
+        return;
+    for (const MessageLine &l : std::as_const(m_lines))
+        l.html.clear();
+    emit dataChanged(index(0), index(int(m_lines.size()) - 1), {HtmlRole});
 }
 
 void MessageModel::clear()

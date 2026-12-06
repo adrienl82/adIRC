@@ -13,6 +13,7 @@
 #include "secretstore.h"
 #include "serversecrets.h"
 
+#include <QColor>
 #include <QCoreApplication>
 #include <QDesktopServices>
 #include <QDir>
@@ -21,6 +22,7 @@
 #include <QRegularExpression>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QStyleHints>
 #include <QUuid>
 
 namespace {
@@ -485,6 +487,46 @@ void ClientController::setAllCollapsed(bool collapsed)
 {
     for (IrcSession *s : std::as_const(m_sessions))
         s->setCollapsed(collapsed);
+}
+
+void ClientController::setTheme(const QString &scheme, const QVariantMap &colors)
+{
+    IrcFormatter::ThemeColors theme;
+    const auto color = [&colors](const char *key, QString &value) {
+        const QColor c = colors.value(QLatin1String(key)).value<QColor>();
+        if (c.isValid())
+            value = c.name();
+    };
+    color("link", theme.link);
+    color("code", theme.code);
+    color("codeBackground", theme.codeBackground);
+    color("text", theme.text);
+    color("background", theme.background);
+    color("match", theme.match);
+    color("matchBackground", theme.matchBackground);
+    if (!(theme == IrcFormatter::themeColors())) {
+        IrcFormatter::setThemeColors(theme);
+        for (IrcSession *s : std::as_const(m_sessions)) {
+            s->serverBuffer()->messages()->refreshHtml();
+            for (Buffer *b : s->buffers())
+                b->messages()->refreshHtml();
+        }
+        m_logSearch->results()->refreshHtml();
+        m_logSearch->context()->refreshHtml();
+    }
+
+#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+    // The title bar in the same colors (Windows)
+    QStyleHints *hints = QGuiApplication::styleHints();
+    if (scheme == QLatin1String("dark"))
+        hints->setColorScheme(Qt::ColorScheme::Dark);
+    else if (scheme == QLatin1String("light"))
+        hints->setColorScheme(Qt::ColorScheme::Light);
+    else
+        hints->unsetColorScheme();
+#else
+    Q_UNUSED(scheme)
+#endif
 }
 
 void ClientController::sendInput(const QString &text)

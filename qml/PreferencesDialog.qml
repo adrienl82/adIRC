@@ -56,7 +56,7 @@ Dialog {
         onTriggered: dialog.saveHighlights()
     }
 
-    Overlay.modal: Rectangle { color: "#a0000000" }
+    Overlay.modal: Rectangle { color: Theme.overlay }
 
     background: Rectangle {
         color: Theme.panel
@@ -222,6 +222,26 @@ Dialog {
 
             // Window
             Page {
+                Heading { text: qsTr("Theme") }
+                SettingChoice {
+                    text: qsTr("Dark")
+                    target: dialog.view
+                    setting: "theme"
+                    value: "dark"
+                }
+                SettingChoice {
+                    text: qsTr("Light")
+                    target: dialog.view
+                    setting: "theme"
+                    value: "light"
+                }
+                SettingChoice {
+                    text: qsTr("Match the system")
+                    target: dialog.view
+                    setting: "theme"
+                    value: "system"
+                }
+
                 Heading { text: qsTr("Closing the window") }
                 SettingSwitch {
                     text: Qt.platform.os === "osx" ? qsTr("Keep running when the window is closed")

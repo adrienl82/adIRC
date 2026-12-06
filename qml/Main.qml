@@ -34,8 +34,8 @@ ApplicationWindow {
         mid: Theme.border
         light: Theme.hover
         dark: Theme.sidebar
-        toolTipBase: Theme.surface
-        toolTipText: Theme.text
+        toolTipBase: Theme.tooltip
+        toolTipText: Theme.tooltipText
     }
 
     // The preferences, kept between sessions
@@ -144,6 +144,15 @@ ApplicationWindow {
                               .arg(session.name),
                           qsTr("Remove"),
                           () => Client.removeServer(session))
+    }
+
+    // The theme where C++ makes the colors: the HTML of the messages (links,
+    // code...), the title bar
+    function applyTheme() {
+        Client.setTheme(viewSettings.theme, {
+            link: Theme.link, code: Theme.code, codeBackground: Theme.codeBackground, text: Theme.text,
+            background: Theme.bg, match: Theme.matchText, matchBackground: Theme.match
+        })
     }
 
     function popupOpen() {
@@ -326,6 +335,27 @@ ApplicationWindow {
                     target: viewSettings
                     setting: "events"
                     value: "none"
+                }
+            }
+            AppMenu {
+                title: qsTr("Theme")
+                SettingAction {
+                    text: qsTr("Dark")
+                    target: viewSettings
+                    setting: "theme"
+                    value: "dark"
+                }
+                SettingAction {
+                    text: qsTr("Light")
+                    target: viewSettings
+                    setting: "theme"
+                    value: "light"
+                }
+                SettingAction {
+                    text: qsTr("Match the system")
+                    target: viewSettings
+                    setting: "theme"
+                    value: "system"
                 }
             }
             AppAction {
@@ -585,7 +615,7 @@ ApplicationWindow {
             anchors.margins: 12
             visible: fileDrop.containsDrag
             radius: 14
-            color: "#d0111317"
+            color: Qt.rgba(Theme.sidebar.r, Theme.sidebar.g, Theme.sidebar.b, 0.82)
             border.width: 2
             border.color: Theme.accent
 
@@ -694,7 +724,17 @@ ApplicationWindow {
         }
     }
 
+    Connections {
+        target: Theme
+        function onDarkChanged() { window.applyTheme() }
+    }
+    Connections {
+        target: window.viewSettings
+        function onThemeChanged() { window.applyTheme() }
+    }
+
     Component.onCompleted: {
+        applyTheme()
         if (Client.sessionCount === 0)
             connectDialog.open()
         else

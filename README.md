@@ -16,11 +16,12 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 - Pseudo déjà pris à la connexion (souvent par votre propre fantôme après une coupure) : adIRC se connecte en `pseudo_`, puis reprend votre pseudo dès qu'il se libère (départ du fantôme, `MONITOR`, ou vérification `ISON` chaque minute). Un pseudo choisi avec `/nick` n'est jamais remplacé.
 
 **Interface**
-- Thème sombre, couleurs de pseudo stables, codes mIRC (gras, italique, couleurs…) et liens cliquables
-- Le `code` entre accents graves, comme en Markdown, s'affiche en police à chasse fixe sur fond sombre, sans les accents graves, sans lien ni mise en forme à l'intérieur (``` ``a ` b`` ``` pour un code qui contient un accent grave)
+- **Thème sombre ou clair** (*View › Theme*, ou *Preferences › Window*) : sombre par défaut, clair, ou celui du système (*Match the system*), suivi dès qu'il change. Les pseudos gardent leur couleur, en plus foncé sur fond clair ; les liens, le code et les résultats de recherche suivent le thème.
+- Couleurs de pseudo stables, codes mIRC (gras, italique, couleurs…) et liens cliquables
+- Le `code` entre accents graves, comme en Markdown, s'affiche en police à chasse fixe sur un fond à part, sans les accents graves, sans lien ni mise en forme à l'intérieur (``` ``a ` b`` ``` pour un code qui contient un accent grave)
 - Barre de menus (*adIRC*, *Server*, *View*, *Help*) et menu contextuel (clic droit) sur les serveurs et les canaux ; le clic du milieu ferme un canal
 - **Préférences** (*adIRC › Preferences…*, **Ctrl+P**) : tous les réglages de l'interface au même endroit, appliqués tout de suite.
-  - *Window* : zone de notification, canaux en liste à gauche ou en onglets, liste des membres.
+  - *Window* : thème, zone de notification, canaux en liste à gauche ou en onglets, liste des membres.
   - *Messages* : taille du texte, police à chasse fixe, heure sur 24 heures (avec ou sans secondes), sur 12 heures ou cachée, pseudos colorés ou non, arrivées et départs, avec un aperçu.
   - *Notifications* : quand et comment alerter, et l'essai ; les mots à surligner et les pseudos qui ne surlignent jamais.
   - *Transfers* : dossier des fichiers reçus, adresse et ports pour le DCC, DCC passif.
@@ -201,7 +202,7 @@ src/core/   Protocole IRC, sans dépendance GUI (testable)
   ircconnection   Socket TLS, certificats acceptés, enregistrement, CAP, SASL, anti-flood, reconnexion,
                   présence des amis et du pseudo à reprendre (MONITOR, ISON)
   clientcertificate  Certificat client (CertFP) : le fichier PEM, sa clé RSA ou EC
-  ircformatter    Codes mIRC → HTML, détection des liens ; la mise en forme dans la saisie (gras, couleurs…)
+  ircformatter    Codes mIRC → HTML aux couleurs du thème, détection des liens ; la mise en forme dans la saisie (gras, couleurs…)
   logstore        Base SQLite des logs, recherche FTS5 (repli sur LIKE)
   hexchatlog      Import des logs HexChat
   ignorelist      Masques ignorés (nick!user@host, jokers) et ce qu'ils couvrent
@@ -241,7 +242,7 @@ tests/      Tests unitaires (Qt Test)
 - [ ] Import de la configuration HexChat / mIRC
 - [ ] Aperçu des liens et images
 - [x] Préférences : fenêtre, apparence des messages, notifications, logs
-- [ ] Thème clair
+- [x] Thème clair, ou celui du système
 - [ ] Scripting (QJSEngine)
 - [x] Liste des canaux (`/list`) avec recherche et tri
 - [x] DCC : fichiers (reprise, DCC passif) et chats directs

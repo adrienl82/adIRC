@@ -113,7 +113,7 @@ Dialog {
         function onFriendsChanged() { dialog.isFriend = Client.isFriend(dialog.nick) }
     }
 
-    Overlay.modal: Rectangle { color: "#a0000000" }
+    Overlay.modal: Rectangle { color: Theme.overlay }
 
     background: Rectangle {
         color: Theme.panel
@@ -172,7 +172,7 @@ Dialog {
                 id: nickLabel
                 Layout.maximumWidth: parent.width - 150
                 text: dialog.nick
-                color: dialog.whois.color || Theme.text
+                color: dialog.whois.color ? AppSettings.nickColor(dialog.whois.color) : Theme.text
                 textFormat: Text.PlainText
                 font.pixelSize: 18
                 font.weight: Font.DemiBold

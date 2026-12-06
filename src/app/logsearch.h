@@ -40,7 +40,7 @@ public:
         LogEntry entry;
         QString networkLabel;
         QString bufferLabel;
-        QString html; // the text with the matches emphasized
+        QString marked; // the text, LogStore's markers around the matches
     };
 
     explicit SearchResultModel(QObject *parent = nullptr);
@@ -53,6 +53,8 @@ public:
     const Row *rowAt(int row) const;
     void setRows(QList<Row> rows);
     void clear() { setRows({}); }
+    // The colors of the theme changed
+    void refreshHtml();
 
 signals:
     void countChanged();

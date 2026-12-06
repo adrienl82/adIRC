@@ -24,6 +24,8 @@ QtObject {
         // A Qt time format; empty: no time
         property string timeFormat: "HH:mm"
         property bool nickColors: true
+        // "dark", "light", or "system": as the system is
+        property string theme: "dark"
     }
 
     // How the window behaves
@@ -40,8 +42,9 @@ QtObject {
     readonly property int minFontSize: 11
     readonly property int maxFontSize: 22
 
-    // The color of a nick, or that of the text when nicks are not colored
+    // The color of a nick (nickColor() of the models) in the theme, or that
+    // of the text when nicks are not colored
     function nickColor(color) {
-        return view.nickColors ? color : Theme.text
+        return view.nickColors ? Theme.nickColor(color) : Theme.text
     }
 }

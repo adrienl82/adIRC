@@ -144,6 +144,38 @@ private slots:
         QVERIFY(www.contains(QStringLiteral("href=\"https://www.example.org\"")));
     }
 
+    // The colors of the theme: links, code, reverse without colors
+    void formatterTheme()
+    {
+        const IrcFormatter::ThemeColors dark = IrcFormatter::themeColors();
+        const QString text = QStringLiteral("see https://example.org, `code` and \x16reversed");
+        const QString before = IrcFormatter::toHtml(text);
+        QVERIFY(before.contains(QStringLiteral("color:#7aa2f7")));
+        QVERIFY(before.contains(QStringLiteral("background-color:#2b3040;color:#e5c07b")));
+        QVERIFY(before.contains(QStringLiteral("color:#15171c;background-color:#e6e9ef")));
+
+        IrcFormatter::ThemeColors light;
+        light.link = QStringLiteral("#2f62d6");
+        light.code = QStringLiteral("#a0461b");
+        light.codeBackground = QStringLiteral("#eef0f4");
+        light.text = QStringLiteral("#1f2430");
+        light.background = QStringLiteral("#ffffff");
+        QVERIFY(!(light == dark));
+        IrcFormatter::setThemeColors(light);
+        const QString html = IrcFormatter::toHtml(text);
+        QVERIFY(html.contains(QStringLiteral("color:#2f62d6")));
+        QVERIFY(html.contains(QStringLiteral("background-color:#eef0f4;color:#a0461b")));
+        QVERIFY(html.contains(QStringLiteral("color:#ffffff;background-color:#1f2430")));
+        QVERIFY(!html.contains(QStringLiteral("#7aa2f7")));
+        // Colors of their own, and a link color given, stay
+        QVERIFY(IrcFormatter::toHtml(QStringLiteral("\x16\x03" "04,08x")).contains(QStringLiteral("color:#ffff00;background-color:#ff0000")));
+        QVERIFY(IrcFormatter::linkify(QStringLiteral("https://a.example"), QStringLiteral("#123456"))
+                    .contains(QStringLiteral("color:#123456")));
+
+        IrcFormatter::setThemeColors(dark);
+        QCOMPARE(IrcFormatter::toHtml(text), before);
+    }
+
     void whoisReplies()
     {
         WhoisReply w;

@@ -36,7 +36,7 @@ Popup {
         query.forceActiveFocus()
     }
 
-    Overlay.modal: Rectangle { color: "#80000000" }
+    Overlay.modal: Rectangle { color: Theme.overlaySoft }
 
     background: Rectangle {
         color: Theme.panel

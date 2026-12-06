@@ -61,7 +61,7 @@ Dialog {
 
     onClosed: Qt.callLater(next)
 
-    Overlay.modal: Rectangle { color: "#a0000000" }
+    Overlay.modal: Rectangle { color: Theme.overlay }
 
     background: Rectangle {
         color: Theme.panel

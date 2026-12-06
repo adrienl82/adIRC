@@ -11,7 +11,9 @@ struct MessageLine
     int kind = 0; // MessageModel::Kind
     QString sender;
     QString text; // raw text, with IRC formatting codes
-    QString html; // computed on append
+    // The text in HTML: made when it is first shown, and again after a
+    // change of theme (MessageModel::refreshHtml)
+    mutable QString html;
     bool highlight = false;
     bool self = false;
     bool persist = true; // written to the log database
@@ -66,6 +68,10 @@ public:
 
     Q_INVOKABLE void clear();
 
+    // The colors of the theme changed (IrcFormatter::setThemeColors): the
+    // lines are shown in the new ones
+    void refreshHtml();
+
     // The user stops looking at the buffer: the Marker line leaves its place
     // and goes before the next line that arrives
     void armMarker();
@@ -80,7 +86,6 @@ signals:
 
 private:
     static MessageLine separator(const QDateTime &time);
-    static void prepare(MessageLine &line);
     void removeMarker();
 
     QList<MessageLine> m_lines;

@@ -28,7 +28,8 @@ Rectangle {
     }
 
     function lineHtml(kind, sender, senderColor, html) {
-        const nick = "<span style=\"color:" + senderColor + "; font-weight:600\">" + Theme.escapeHtml(sender) + "</span>"
+        const nick = "<span style=\"color:" + AppSettings.nickColor(senderColor) + "; font-weight:600\">"
+                     + Theme.escapeHtml(sender) + "</span>"
         switch (kind) {
         case MessageModel.Message: return nick + "&nbsp; " + html
         case MessageModel.Action: return "• " + nick + " " + html

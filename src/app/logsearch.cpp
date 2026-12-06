@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "logsearch.h"
 
+#include "ircformatter.h"
 #include "ircsession.h"
 #include "messagelog.h"
 #include "nickcolor.h"
@@ -23,8 +24,8 @@ QString shortTime(const QDateTime &time)
 // Plain text with LogStore match markers -> HTML
 QString markedToHtml(const QString &marked)
 {
-    static const QString open = QStringLiteral(
-        "<span style=\"background-color:#3d4475; color:#ffffff; font-weight:600\">");
+    const QString open = QStringLiteral("<span style=\"background-color:%1; color:%2; font-weight:600\">")
+                             .arg(IrcFormatter::themeColors().matchBackground, IrcFormatter::themeColors().match);
     QString out;
     QString chunk;
     bool inMatch = false;
@@ -82,7 +83,7 @@ QVariant SearchResultModel::data(const QModelIndex &index, int role) const
     case KindRole:        return r.entry.kind;
     case SenderRole:      return r.entry.sender;
     case SenderColorRole: return nickColor(r.entry.sender);
-    case HtmlRole:        return r.html;
+    case HtmlRole:        return markedToHtml(r.marked);
     case SelfRole:        return r.entry.self;
     }
     return {};
@@ -108,6 +109,12 @@ void SearchResultModel::setRows(QList<Row> rows)
     m_rows = std::move(rows);
     endResetModel();
     emit countChanged();
+}
+
+void SearchResultModel::refreshHtml()
+{
+    if (!m_rows.isEmpty())
+        emit dataChanged(index(0), index(int(m_rows.size()) - 1), {HtmlRole});
 }
 
 // ---------------------------------------------------------------------------
@@ -216,7 +223,7 @@ void LogSearch::onSearchFinished(int requestId, const QList<LogHit> &hits)
         row.entry = hit.entry;
         row.networkLabel = networkName(hit.entry.network);
         row.bufferLabel = hit.entry.buffer == IrcSession::serverLogName() ? row.networkLabel : hit.entry.buffer;
-        row.html = markedToHtml(hit.marked);
+        row.marked = hit.marked;
         rows << row;
     }
     m_results->setRows(std::move(rows));
