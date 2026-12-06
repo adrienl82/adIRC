@@ -796,6 +796,41 @@ private slots:
         QVERIFY(!server->sent("AUTHENTICATE PLAIN"));
     }
 
+    // The history kept by the server (soju, Ergo), or ZNC's playback module
+    // where there is none: never both
+    void historyCaps_data()
+    {
+        QTest::addColumn<QString>("offered");
+        QTest::addColumn<QString>("wanted");
+        QTest::addColumn<QString>("unwanted");
+        QTest::newRow("soju") << "batch server-time draft/chathistory znc.in/playback" << "draft/chathistory"
+                              << "znc.in/playback";
+        QTest::newRow("ratified") << "batch server-time chathistory" << "chathistory" << "znc.in/playback";
+        QTest::newRow("znc") << "batch server-time znc.in/playback" << "znc.in/playback" << "chathistory";
+    }
+
+    void historyCaps()
+    {
+        QFETCH(QString, offered);
+        QFETCH(QString, wanted);
+        QFETCH(QString, unwanted);
+        IrcConnection::Settings s;
+        s.host = QStringLiteral("127.0.0.1");
+        s.port = server->port();
+        s.tls = false;
+        s.nick = QStringLiteral("adrien");
+        s.autoReconnect = false;
+        conn->setSettings(s);
+        conn->open();
+        QTRY_VERIFY(server->sent("CAP LS 302"));
+        server->send(":srv CAP * LS :" + offered.toUtf8());
+        QTRY_VERIFY(!server->lineStarting("CAP REQ").isEmpty());
+        const QStringList asked = server->lineStarting("CAP REQ").section(u':', 1).split(u' ', Qt::SkipEmptyParts);
+        QVERIFY2(asked.contains(wanted), qPrintable(asked.join(u' ')));
+        QVERIFY2(asked.contains(QStringLiteral("batch")), qPrintable(asked.join(u' ')));
+        QVERIFY2(!asked.contains(unwanted), qPrintable(asked.join(u' ')));
+    }
+
     void unusableClientCertificate()
     {
         // Not without it: the network would not know us

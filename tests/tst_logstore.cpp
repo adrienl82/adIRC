@@ -2,6 +2,7 @@
 #include "logstore.h"
 
 #include <QSqlDatabase>
+#include <QSqlQuery>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -279,6 +280,58 @@ private slots:
         if (store.hasFullTextSearch())
             QCOMPARE(searchTexts(QStringLiteral("old")), QStringList());
         QCOMPARE(searchTexts(QStringLiteral("live")), (QStringList{QStringLiteral("live two"), QStringLiteral("live one")}));
+    }
+
+    // The newest line logged on a network: what was said after it was missed
+    void lastSeen()
+    {
+        const QString path = newPath();
+        const QDateTime base = QDateTime::currentDateTime().addDays(-3);
+        const auto at = [&](const QString &network, int seconds, int origin = LogOrigin::Live) {
+            LogEntry e = entry(QStringLiteral("#chan"), QStringLiteral("alice"), QStringLiteral("hi"));
+            e.network = network;
+            e.time = base.addSecs(seconds);
+            e.origin = origin;
+            return e;
+        };
+        const QString other = QStringLiteral("other.net");
+        {
+            LogStore store;
+            QVERIFY2(store.open(path), qPrintable(store.lastError()));
+            QVERIFY(!store.lastSeen(kNetwork).isValid());
+            QVERIFY2(store.append({at(kNetwork, 10), at(kNetwork, 30), at(other, 50)}), qPrintable(store.lastError()));
+            QCOMPARE(store.lastSeen(kNetwork), base.addSecs(30));
+            QCOMPARE(store.lastSeen(other), base.addSecs(50));
+            // Older lines (history put in its place) and imports do not take it back
+            QVERIFY(store.append({at(kNetwork, 20), at(kNetwork, 40, LogOrigin::HexChat)}));
+            QCOMPARE(store.lastSeen(kNetwork), base.addSecs(30));
+            QVERIFY(store.append({at(kNetwork, 60)}));
+            QCOMPARE(store.lastSeen(kNetwork), base.addSecs(60));
+        }
+        {
+            // Kept with the logs
+            LogStore store;
+            QVERIFY(store.open(path));
+            QCOMPARE(store.lastSeen(kNetwork), base.addSecs(60));
+            QVERIFY(!store.lastSeen(QStringLiteral("new.net")).isValid());
+        }
+        {
+            // Logs written before adIRC kept it
+            QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), QStringLiteral("raw"));
+            db.setDatabaseName(path);
+            QVERIFY(db.open());
+            QVERIFY(QSqlQuery(db).exec(QStringLiteral("DELETE FROM meta WHERE key LIKE 'seen:%'")));
+            db.close();
+        }
+        QSqlDatabase::removeDatabase(QStringLiteral("raw"));
+        LogStore store;
+        QVERIFY(store.open(path));
+        QVERIFY(store.metaValue(QStringLiteral("seen:") + kNetwork).isEmpty());
+        // Their first new line: the newest of all is kept
+        QVERIFY(store.append({at(other, 5)}));
+        QCOMPARE(store.lastSeen(other), base.addSecs(50));
+        QCOMPARE(store.lastSeen(kNetwork), base.addSecs(60));
+        QVERIFY(!store.metaValue(QStringLiteral("seen:") + kNetwork).isEmpty());
     }
 
     // "PRIVMSG #chan :" and lines without a sender are written too

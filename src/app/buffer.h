@@ -71,6 +71,11 @@ public:
     IrcSession *session() const { return m_session; }
 
     void addMessage(const MessageLine &line);
+    // Lines of the past (the server's history, a bouncer's playback), each
+    // in its place by time, without those already here: unread like the
+    // others, after the "new messages" line when the buffer is not shown.
+    // Returns the lines added.
+    QList<MessageLine> addHistory(const QList<MessageLine> &lines);
 
     // Whether a line is meant for the user: a message, action or notice of
     // someone else that mentions them, or any of a private conversation
@@ -95,6 +100,11 @@ signals:
     void messageAdded(const MessageLine &line);
 
 private:
+    // Who spoke when (spokeRecently)
+    void noteSpeaker(const MessageLine &line);
+    // A message, action or notice of someone else, while the buffer is not shown
+    bool countsAsUnread(const MessageLine &line) const;
+
     QString m_name;
     Type m_type;
     QString m_topic;

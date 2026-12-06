@@ -1911,6 +1911,10 @@
         <source>/dcc [send &lt;nick&gt; [file] | chat &lt;nick&gt;]</source>
         <translation>/dcc [send &lt;pseudo&gt; [fichier] | chat &lt;pseudo&gt;]</translation>
     </message>
+    <message>
+        <source>Only the last %1 messages said since you left were fetched from the server.</source>
+        <translation>Seuls les %1 derniers messages échangés depuis votre départ ont été récupérés sur le serveur.</translation>
+    </message>
 </context>
 <context>
     <name>Main</name>

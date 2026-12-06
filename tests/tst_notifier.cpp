@@ -103,6 +103,13 @@ private slots:
         // A server clock a little ahead is no reason to stay quiet
         const MessageLine ahead = line(u"ahead"_s, false, MessageModel::Message, -30);
         QVERIFY(!n.decide(&third, u"carol"_s, true, ahead, false, false, m_now).isEmpty());
+
+        // From the server's history, however recent: said while the user was
+        // away, not announced
+        QObject fourth;
+        MessageLine replayed = line(u"tester: while you were away"_s, true);
+        replayed.replayed = true;
+        QVERIFY(n.decide(&fourth, u"dave"_s, true, replayed, false, false, m_now).isEmpty());
     }
 
     void actionsAndLongLines()

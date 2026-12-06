@@ -152,6 +152,146 @@ private slots:
         QCOMPARE(f.rowCount(), m.count());
     }
 
+    // The server's history, or a bouncer's playback: each line in its place
+    void insertInTheirPlace()
+    {
+        const auto at = [](int h, int m, int s = 0, int days = 0) {
+            return QDateTime(QDate(2026, 12, 5).addDays(days), QTime(h, m, s));
+        };
+        MessageModel m;
+        m.prependHistory({line(QStringLiteral("logged"), MessageModel::Message, false, at(9, 0))});
+        m.append(line(QStringLiteral("You have joined"), MessageModel::Join, true, at(12, 0)));
+        QCOMPARE(m.count(), 3);
+
+        // Said while the user was away: after the logs, before the arrival
+        QSignalSpy counted(&m, &MessageModel::countChanged);
+        const QList<MessageLine> added = m.insertLines(
+            {line(QStringLiteral("b"), MessageModel::Message, false, at(11, 0)),
+             line(QStringLiteral("a"), MessageModel::Action, false, at(10, 0))});
+        QCOMPARE(added.size(), 2);
+        QCOMPARE(added.at(0).text, QStringLiteral("a"));
+        QCOMPARE(m.count(), 5);
+        QCOMPARE(textAt(m, 1), QStringLiteral("logged"));
+        QCOMPARE(textAt(m, 2), QStringLiteral("a"));
+        QCOMPARE(textAt(m, 3), QStringLiteral("b"));
+        QCOMPARE(textAt(m, 4), QStringLiteral("You have joined"));
+        QCOMPARE(counted.count(), 1);
+        QCOMPARE(m.markerRow(), -1); // not asked for
+
+        // Lines already here are left out: the same message within a second,
+        // whatever the case of the nick
+        MessageLine again = line(QStringLiteral("a"), MessageModel::Action, false, at(10, 0).addMSecs(600));
+        again.sender = QStringLiteral("Alice");
+        MessageLine logged = line(QStringLiteral("logged"), MessageModel::Message, false, at(9, 0));
+        QVERIFY(m.insertLines({again, logged}).isEmpty());
+        QCOMPARE(m.count(), 5);
+
+        // Not the same: another text, another kind, two seconds apart
+        const QList<MessageLine> others = m.insertLines(
+            {line(QStringLiteral("a!"), MessageModel::Action, false, at(10, 0)),
+             line(QStringLiteral("a"), MessageModel::Message, false, at(10, 0)),
+             line(QStringLiteral("a"), MessageModel::Action, false, at(10, 0, 2))});
+        QCOMPARE(others.size(), 3);
+        QCOMPARE(m.count(), 8);
+        QCOMPARE(textAt(m, 7), QStringLiteral("You have joined"));
+
+        // The day before: before the day's separator, with its own
+        m.insertLines({line(QStringLiteral("yesterday"), MessageModel::Message, false, at(23, 0, 0, -1))});
+        QCOMPARE(kindAt(m, 0), int(MessageModel::Separator));
+        QCOMPARE(textAt(m, 1), QStringLiteral("yesterday"));
+        QCOMPARE(kindAt(m, 2), int(MessageModel::Separator));
+        QCOMPARE(textAt(m, 3), QStringLiteral("logged"));
+        // Early in the day: after its separator
+        m.insertLines({line(QStringLiteral("dawn"), MessageModel::Message, false, at(1, 0))});
+        QCOMPARE(kindAt(m, 2), int(MessageModel::Separator));
+        QCOMPARE(textAt(m, 3), QStringLiteral("dawn"));
+        QCOMPARE(textAt(m, 4), QStringLiteral("logged"));
+
+        // What the history is asked after
+        QCOMPARE(m.lastMessageTime(), at(11, 0));
+        QCOMPARE(m.lastMessageTime(at(10, 30)), at(10, 0, 2));
+        QVERIFY(!m.lastMessageTime(at(0, 0, 0, -1)).isValid());
+    }
+
+    void insertMarksWhatIsNew()
+    {
+        const auto at = [](int h, int m) { return QDateTime(QDate(2026, 12, 5), QTime(h, m)); };
+        MessageModel m;
+        m.append(line(QStringLiteral("seen"), MessageModel::Message, false, at(9, 0)));
+        m.append(line(QStringLiteral("You have joined"), MessageModel::Join, true, at(12, 0)));
+
+        // Not shown: the "new messages" line before the first message of others
+        const QList<MessageLine> added = m.insertLines(
+            {line(QStringLiteral("mine"), MessageModel::Message, true, at(10, 0)),
+             line(QStringLiteral("theirs"), MessageModel::Message, false, at(11, 0)),
+             line(QStringLiteral("more"), MessageModel::Notice, false, at(11, 30))},
+            true);
+        QCOMPARE(added.size(), 3);
+        QCOMPARE(textAt(m, 2), QStringLiteral("mine"));
+        QCOMPARE(m.markerRow(), 3);
+        QCOMPARE(kindAt(m, 3), int(MessageModel::Marker));
+        QCOMPARE(textAt(m, 4), QStringLiteral("theirs"));
+        QCOMPARE(m.newLines(), 2);
+
+        // The line stays where it is: older lines go before it, newer ones count
+        m.insertLines({line(QStringLiteral("early"), MessageModel::Message, false, at(9, 30))}, true);
+        QCOMPARE(m.markerRow(), 4);
+        QCOMPARE(m.newLines(), 2);
+        m.insertLines({line(QStringLiteral("late"), MessageModel::Message, false, at(11, 45))}, true);
+        QCOMPARE(m.markerRow(), 4);
+        QCOMPARE(m.newLines(), 3);
+        QCOMPARE(textAt(m, m.count() - 1), QStringLiteral("You have joined"));
+    }
+
+    // A conversation opened by the server's history before its logs are read
+    void logsAfterTheServer()
+    {
+        const auto at = [](int h, int m) { return QDateTime(QDate(2026, 12, 5), QTime(h, m)); };
+        MessageModel m;
+        m.insertLines({line(QStringLiteral("new 1"), MessageModel::Message, false, at(11, 0)),
+                       line(QStringLiteral("new 2"), MessageModel::Message, false, at(11, 5))},
+                      true);
+        QCOMPARE(m.markerRow(), 0);
+        QCOMPARE(kindAt(m, 1), int(MessageModel::Separator));
+
+        // The logs go on top; the day is shown once
+        m.prependHistory({line(QStringLiteral("old 1"), MessageModel::Message, false, at(9, 0)),
+                          line(QStringLiteral("old 2"), MessageModel::Message, false, at(9, 5))});
+        QCOMPARE(m.count(), 6);
+        QCOMPARE(kindAt(m, 0), int(MessageModel::Separator));
+        QCOMPARE(textAt(m, 1), QStringLiteral("old 1"));
+        QCOMPARE(textAt(m, 2), QStringLiteral("old 2"));
+        QCOMPARE(m.markerRow(), 3);
+        QCOMPARE(kindAt(m, 3), int(MessageModel::Marker));
+        QCOMPARE(textAt(m, 4), QStringLiteral("new 1"));
+        QCOMPARE(m.newLines(), 2);
+    }
+
+    // Pages of history, the newest first, many lines within a second:
+    // each in its place, none taken for another
+    void pagesOfABurst()
+    {
+        const QDateTime start(QDate(2026, 12, 5), QTime(12, 0));
+        MessageModel m;
+        m.append(line(QStringLiteral("You have joined"), MessageModel::Join, true, start.addSecs(60)));
+        constexpr int total = 1200, page = 300;
+        for (int end = total; end > 0; end -= page) {
+            QList<MessageLine> lines;
+            for (int i = end - page; i < end; ++i)
+                lines << line(QStringLiteral("burst %1").arg(i), MessageModel::Message, false, start.addMSecs(i / 2));
+            QCOMPARE(m.insertLines(lines).size(), page);
+        }
+        QCOMPARE(m.count(), total + 2);
+        for (int i = 0; i < total; ++i)
+            QCOMPARE(textAt(m, i + 1), QStringLiteral("burst %1").arg(i));
+        QCOMPARE(textAt(m, total + 1), QStringLiteral("You have joined"));
+        // Again: all there already
+        QList<MessageLine> again;
+        for (int i = 0; i < total; i += 7)
+            again << line(QStringLiteral("burst %1").arg(i), MessageModel::Message, false, start.addMSecs(i / 2 + 300));
+        QVERIFY(m.insertLines(again).isEmpty());
+    }
+
     void clearRemovesIt()
     {
         MessageModel m;

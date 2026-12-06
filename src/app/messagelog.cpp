@@ -118,6 +118,17 @@ int MessageLog::requestSearch(const LogSearchQuery &query)
     return id;
 }
 
+int MessageLog::requestLastSeen(const QString &network)
+{
+    const int id = ++m_lastRequest;
+    QMetaObject::invokeMethod(m_worker, [this, worker = m_worker, id, network] {
+        worker->flush();
+        const QDateTime time = worker->store.lastSeen(network);
+        QMetaObject::invokeMethod(this, [this, id, time] { emit lastSeenLoaded(id, time); }, Qt::QueuedConnection);
+    }, Qt::QueuedConnection);
+    return id;
+}
+
 int MessageLog::requestAround(qint64 entryId, int before, int after)
 {
     const int id = ++m_lastRequest;

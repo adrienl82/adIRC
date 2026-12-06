@@ -60,6 +60,13 @@ class IrcSession : public QObject
 public:
     // Lines of history shown when a buffer is opened
     static constexpr int Backlog = 200;
+    // The server's history (chathistory): messages asked at once (each
+    // request waits its turn under flood control: few and large ones), those
+    // shown of a conversation never seen here, and the most for one
+    // conversation on connecting
+    static constexpr int HistoryPage = 500;
+    static constexpr int HistoryContext = 100;
+    static constexpr int HistoryMax = 1000;
 
     IrcSession(const ServerConfig &config, MessageLog *log, QObject *parent = nullptr);
 
@@ -193,7 +200,35 @@ private:
     void watchBuffer(Buffer *buffer);
     void requestHistory(Buffer *buffer);
     void onHistoryLoaded(int requestId, const QList<LogEntry> &entries);
+    void onLastSeenLoaded(int requestId, const QDateTime &time);
+    bool isLogPending(const Buffer *buffer) const;
     void logLine(const Buffer *buffer, const MessageLine &line);
+
+    // The history kept by the server (IRCv3 chathistory: soju, Ergo) or a
+    // bouncer (ZNC): what was said while we were away, each line in its place
+    bool hasServerHistory() const;
+    // IRCv3 batches: those of history are gathered, then added at once.
+    // True when the message was one of them, or a BATCH.
+    bool handleBatch(const IrcMessage &m);
+    void finishBatch(const QString &type, const QStringList &params, const QList<IrcMessage> &messages);
+    // The answer to our CHATHISTORY, rather than lines the server sends of itself
+    bool isAnswer(const QString &batchType, const QString &target) const;
+    // What was said in a conversation since its last line before this connection
+    void requestServerHistory(Buffer *buffer);
+    void fetchHistory(const QString &target, const QDateTime &after);
+    void addServerHistory(const QString &target, const QString &batchType, const QList<IrcMessage> &messages);
+    // Lines of the server's history in their conversation: the buffer, or null
+    Buffer *showHistory(const QString &target, const QString &batchType, QList<MessageLine> lines);
+    // A message of the server's history as it is shown: false for what is
+    // not (the ignored, CTCP requests and DCC offers of the past, our own
+    // identification)
+    bool historyLine(const IrcMessage &m, MessageLine *line) const;
+    // At the end of the welcome: the conversations with something new since
+    // the last connection (CHATHISTORY TARGETS, ZNC's *playback)
+    void requestMissed();
+    // At most `wanted` messages, within what the server gives at once
+    int historyLimit(int wanted) const;
+    void resetServerHistory();
     void updateName();
     void addAutojoin(const QString &channel);
     void removeAutojoin(const QString &channel);
@@ -281,4 +316,37 @@ private:
         WhoisReply reply;
     };
     QHash<QString, PendingWhois> m_whois;
+
+    // The server's history
+    struct Batch
+    {
+        QString type;
+        QStringList params;
+        QList<IrcMessage> messages;
+    };
+    QHash<QString, Batch> m_batches; // history batches not ended yet, by reference
+    // A bouncer's playback, kept until the logs tell when the last line was
+    QList<Batch> m_heldBatches;
+    // Asked of the server, by lower-case target: from when, how many came
+    struct HistoryFetch
+    {
+        QDateTime after;
+        int received = 0;
+        int limit = 0; // asked of the last request: when fewer came, no more are left
+        QList<MessageLine> lines; // shown once all have come
+    };
+    QHash<QString, HistoryFetch> m_historyFetches;
+    QSet<QString> m_historyAsked; // lower-case targets, this connection
+    // The time of the last message of a conversation before this connection
+    // (invalid: none); not there yet for those whose logs are being read
+    QHash<const Buffer *, QDateTime> m_historyAfter;
+    QSet<const Buffer *> m_historyAfterLogs; // to be asked once their logs are read
+    QDateTime m_lastSeen;     // the newest line logged on this network
+    bool m_lastSeenKnown = false;
+    int m_lastSeenRequest = 0;
+    QDateTime m_seenBefore;   // m_lastSeen when this connection began
+    bool m_seenBeforeKnown = false;
+    QDateTime m_welcomeTime;  // 001
+    bool m_missedAsked = false;
+    bool m_missedWaiting = false; // for the logs to say when the last connection ended
 };

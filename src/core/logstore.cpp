@@ -17,6 +17,12 @@ constexpr int kSchemaVersion = 2;
 
 QAtomicInt s_connectionId;
 
+// meta: the time of the newest line logged on a network (LogStore::lastSeen)
+QString seenKey(const QString &network)
+{
+    return QStringLiteral("seen:") + network;
+}
+
 const QString kColumns = QStringLiteral(
     "m.id, m.network, m.buffer, m.ts, m.kind, m.sender, COALESCE(m.raw, m.text), m.self, m.highlight, m.searchable");
 
@@ -249,6 +255,7 @@ void LogStore::close()
     m_connection.clear();
     m_open = false;
     m_fts = false;
+    m_seenChecked.clear();
 }
 
 // append() keeps the index up to date only while full-text search is
@@ -296,9 +303,14 @@ bool LogStore::append(const QList<LogEntry> &entries, const QHash<QString, QStri
     const auto notNull = [](const QString &s) { return s.isNull() ? QStringLiteral("") : s; };
 
     bool ok = true;
+    QHash<QString, qint64> seen; // the newest line of each network, logged by adIRC
     for (const LogEntry &e : entries) {
         const QString plain = notNull(IrcFormatter::strip(e.text));
         const QDateTime time = e.time.isValid() ? e.time : QDateTime::currentDateTime();
+        if (e.origin == LogOrigin::Live) {
+            qint64 &newest = seen[e.network];
+            newest = qMax(newest, time.toMSecsSinceEpoch());
+        }
         insert.bindValue(0, notNull(e.network));
         insert.bindValue(1, notNull(e.buffer));
         insert.bindValue(2, notNull(e.buffer.toLower()));
@@ -329,6 +341,14 @@ bool LogStore::append(const QList<LogEntry> &entries, const QHash<QString, QStri
 
     for (auto it = meta.cbegin(); ok && it != meta.cend(); ++it)
         ok = setMetaValue(it.key(), it.value());
+    for (auto it = seen.cbegin(); ok && it != seen.cend(); ++it) {
+        // From the lines logged before adIRC kept it, once
+        if (!m_seenChecked.contains(it.key())) {
+            lastSeenMs(it.key());
+            m_seenChecked.insert(it.key());
+        }
+        ok = noteSeen(it.key(), it.value());
+    }
 
     if (ok) {
         ok = db.commit();
@@ -503,6 +523,38 @@ bool LogStore::exec(const QString &sql, const QVariantList &values) const
         return false;
     }
     return true;
+}
+
+QDateTime LogStore::lastSeen(const QString &network) const
+{
+    if (!m_open)
+        return {};
+    const qint64 ms = lastSeenMs(network);
+    return ms < 0 ? QDateTime() : QDateTime::fromMSecsSinceEpoch(ms);
+}
+
+qint64 LogStore::lastSeenMs(const QString &network) const
+{
+    const QString stored = metaValue(seenKey(network));
+    if (!stored.isEmpty())
+        return stored.toLongLong();
+    // Logged before adIRC kept it: the newest of the lines, once
+    QSqlQuery q(QSqlDatabase::database(m_connection));
+    q.prepare(QStringLiteral("SELECT MAX(ts) FROM messages WHERE network = ?"));
+    q.bindValue(0, network);
+    if (!q.exec() || !q.next() || q.value(0).isNull())
+        return -1;
+    const qint64 ms = q.value(0).toLongLong();
+    noteSeen(network, ms);
+    return ms;
+}
+
+// The newer of the two, whoever wrote the other
+bool LogStore::noteSeen(const QString &network, qint64 ms) const
+{
+    return exec(QStringLiteral("INSERT INTO meta(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET"
+                               " value = MAX(CAST(value AS INTEGER), CAST(excluded.value AS INTEGER))"),
+                {seenKey(network), QString::number(ms)});
 }
 
 QDateTime LogStore::firstTime(const QString &network, const QString &buffer, int origin) const

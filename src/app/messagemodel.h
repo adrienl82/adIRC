@@ -20,6 +20,9 @@ struct MessageLine
     // An arrival, departure or nick change of someone who had not spoken
     // lately: the "smart" filter hides it (MessageFilter)
     bool quiet = false;
+    // From the server's history (IRCv3 chathistory, a bouncer's playback):
+    // said while the user was away, not announced as it comes
+    bool replayed = false;
 };
 
 // The scrollback of one buffer. A Separator line is inserted before the
@@ -65,6 +68,15 @@ public:
 
     // Older lines (oldest first) loaded from the logs, inserted at the top
     void prependHistory(QList<MessageLine> lines);
+    // Lines of the past (the server's history, a bouncer's playback), each
+    // put in its place by time, with the day's separator it needs. Those
+    // already here (the same message, the same second) are left out.
+    // markNew: the "new messages" line goes before the first of the others'
+    // messages, when there is none yet. Returns the lines added, oldest first.
+    QList<MessageLine> insertLines(QList<MessageLine> lines, bool markNew = false);
+    // The time of the last message, action or notice before `before` (any
+    // time when invalid); invalid when there is none
+    QDateTime lastMessageTime(const QDateTime &before = {}) const;
 
     Q_INVOKABLE void clear();
 
@@ -87,6 +99,10 @@ signals:
 private:
     static MessageLine separator(const QDateTime &time);
     void removeMarker();
+    // Drops the oldest lines when there are too many
+    void trim(int room);
+    // Whether the same line is near `row`, the place of one of this time
+    bool hasSame(int row, const MessageLine &line) const;
 
     QList<MessageLine> m_lines;
     int m_maxLines = 5000;

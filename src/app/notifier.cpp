@@ -145,7 +145,8 @@ Notifier::Alert Notifier::decide(const QObject *buffer, const QString &where, bo
                                  const MessageLine &line, bool current, bool windowActive, const QDateTime &now)
 {
     Alert alert;
-    if (line.self || (line.kind != MessageModel::Message && line.kind != MessageModel::Action))
+    // Said while the user was away (the server's history): counted, not announced
+    if (line.self || line.replayed || (line.kind != MessageModel::Message && line.kind != MessageModel::Action))
         return alert;
     const bool wanted = (privateConversation && m_privateMessages) || (line.highlight && m_mentions);
     // Being read already

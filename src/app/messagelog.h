@@ -28,12 +28,15 @@ public:
     int requestRecent(const QString &network, const QString &buffer, int limit);
     int requestSearch(const LogSearchQuery &query);
     int requestAround(qint64 id, int before, int after);
+    // The time of the newest line logged on a network (LogStore::lastSeen)
+    int requestLastSeen(const QString &network);
 
 signals:
     void readyChanged();
     void recentLoaded(int requestId, const QList<LogEntry> &entries);
     void searchFinished(int requestId, const QList<LogHit> &hits);
     void aroundLoaded(int requestId, const QList<LogEntry> &entries);
+    void lastSeenLoaded(int requestId, const QDateTime &time);
 
 private:
     QString m_path;

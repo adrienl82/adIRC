@@ -12,6 +12,7 @@
 #include <QSysInfo>
 
 #include <algorithm>
+#include <utility>
 
 namespace {
 
@@ -76,6 +77,35 @@ QStringList splitUtf8(const QString &text, int maxBytes)
 
 const QChar kCtcp(0x01);
 
+// The server's history: the conversations asked for at once (TARGETS), how
+// far back when no line was ever logged, and the most kept of one batch
+constexpr int kTargetsMax = 50;
+constexpr int kFirstHistoryDays = 1;
+constexpr int kBatchMax = 5000;
+
+// A time of the server's history: "2026-12-06T10:00:00.000Z"
+QString historyTime(const QDateTime &time)
+{
+    return time.toUTC().toString(Qt::ISODateWithMs);
+}
+
+bool isTargetsBatch(const QString &type)
+{
+    return type == QLatin1String("draft/chathistory-targets") || type == QLatin1String("chathistory-targets");
+}
+
+// Batches whose lines are of the past: the server's history, a bouncer's
+// playback (ZNC), the conversations with something new
+bool isHistoryBatch(const QString &type)
+{
+    return type == QLatin1String("chathistory") || type == QLatin1String("znc.in/playback") || isTargetsBatch(type);
+}
+
+bool isSpoken(int kind)
+{
+    return kind == MessageModel::Message || kind == MessageModel::Action || kind == MessageModel::Notice;
+}
+
 } // namespace
 
 IrcSession::IrcSession(const ServerConfig &config, MessageLog *log, QObject *parent)
@@ -132,8 +162,12 @@ IrcSession::IrcSession(const ServerConfig &config, MessageLog *log, QObject *par
                                     .arg(s.host));
                 emit certificateRejected();
             });
-    if (m_log)
+    if (m_log) {
         connect(m_log, &MessageLog::recentLoaded, this, &IrcSession::onHistoryLoaded);
+        // When the last connection ended: what came after was missed
+        connect(m_log, &MessageLog::lastSeenLoaded, this, &IrcSession::onLastSeenLoaded);
+        m_lastSeenRequest = m_log->requestLastSeen(m_logKey);
+    }
 
     watchBuffer(m_server);
     requestHistory(m_server);
@@ -241,6 +275,8 @@ void IrcSession::closeBuffer(Buffer *buffer)
         m_channelList->setJoined(buffer->name(), false);
     }
     emit bufferAboutToBeRemoved(buffer);
+    m_historyAfter.remove(buffer);
+    m_historyAfterLogs.remove(buffer);
     m_buffers.removeAll(buffer);
     emit buffersChanged();
     emit unreadChanged();
@@ -381,7 +417,21 @@ void IrcSession::onHistoryLoaded(int requestId, const QList<LogEntry> &entries)
         return; // another session's request
     const QPointer<Buffer> buffer = it.value();
     m_historyRequests.erase(it);
-    if (!buffer || entries.isEmpty())
+    if (!buffer)
+        return;
+
+    // Opened during this connection: what the server's history is asked after
+    if (m_conn->state() == IrcConnection::Connected && !m_historyAfter.contains(buffer)) {
+        QDateTime last;
+        for (const LogEntry &e : entries) {
+            if (isSpoken(e.kind) && (!last.isValid() || e.time > last))
+                last = e.time;
+        }
+        m_historyAfter.insert(buffer, last);
+    }
+    if (m_historyAfterLogs.remove(buffer))
+        requestServerHistory(buffer);
+    if (entries.isEmpty())
         return;
 
     // Who spoke when, for the arrivals and departures of the history
@@ -425,7 +475,7 @@ void IrcSession::onHistoryLoaded(int requestId, const QList<LogEntry> &entries)
 
 void IrcSession::logLine(const Buffer *buffer, const MessageLine &l)
 {
-    if (!m_log || !l.persist)
+    if (!l.persist)
         return;
     switch (l.kind) {
     case MessageModel::Info:
@@ -435,6 +485,11 @@ void IrcSession::logLine(const Buffer *buffer, const MessageLine &l)
     case MessageModel::Marker:
         return;
     }
+    // What the server's history is asked after on the next connection
+    if (!m_lastSeen.isValid() || l.time > m_lastSeen)
+        m_lastSeen = l.time;
+    if (!m_log)
+        return;
 
     LogEntry e;
     e.network = m_logKey;
@@ -448,6 +503,298 @@ void IrcSession::logLine(const Buffer *buffer, const MessageLine &l)
     e.searchable = l.kind == MessageModel::Message || l.kind == MessageModel::Action
                    || l.kind == MessageModel::Notice || l.kind == MessageModel::Topic;
     m_log->append(e);
+}
+
+bool IrcSession::isLogPending(const Buffer *buffer) const
+{
+    for (const QPointer<Buffer> &b : m_historyRequests) {
+        if (b.data() == buffer)
+            return true;
+    }
+    return false;
+}
+
+void IrcSession::onLastSeenLoaded(int requestId, const QDateTime &time)
+{
+    if (requestId != m_lastSeenRequest)
+        return; // another session's
+    m_lastSeenRequest = 0;
+    m_lastSeenKnown = true;
+    if (time.isValid() && (!m_lastSeen.isValid() || time > m_lastSeen))
+        m_lastSeen = time;
+    // Connected before the logs answered (perhaps not for the first time)
+    if (m_conn->state() == IrcConnection::Connected && !m_seenBeforeKnown) {
+        if (time.isValid() && (!m_seenBefore.isValid() || time > m_seenBefore))
+            m_seenBefore = time;
+        m_seenBeforeKnown = true;
+        const QList<Batch> held = std::exchange(m_heldBatches, {});
+        for (const Batch &batch : held)
+            addServerHistory(batch.params.value(0), batch.type, batch.messages);
+        if (m_missedWaiting)
+            requestMissed();
+    }
+}
+
+// ---------------------------------------------------------------------------
+// The server's history
+// ---------------------------------------------------------------------------
+
+bool IrcSession::hasServerHistory() const
+{
+    return m_conn->hasCap(QStringLiteral("draft/chathistory")) || m_conn->hasCap(QStringLiteral("chathistory"));
+}
+
+int IrcSession::historyLimit(int wanted) const
+{
+    // CHATHISTORY=<most messages per request> (0: no limit)
+    const int most = m_conn->isupport(QStringLiteral("CHATHISTORY")).toInt();
+    return most > 0 ? qMin(most, wanted) : wanted;
+}
+
+void IrcSession::resetServerHistory()
+{
+    m_batches.clear();
+    m_heldBatches.clear();
+    m_historyFetches.clear();
+    m_historyAsked.clear();
+    m_historyAfter.clear();
+    m_historyAfterLogs.clear();
+    m_missedAsked = false;
+    m_missedWaiting = false;
+    m_seenBeforeKnown = false;
+}
+
+bool IrcSession::handleBatch(const IrcMessage &m)
+{
+    if (m.command == QLatin1String("BATCH")) {
+        const QString reference = m.param(0);
+        if (reference.startsWith(u'+') && isHistoryBatch(m.param(1))) {
+            m_batches.insert(reference.mid(1), {m.param(1), m.params.mid(2), {}});
+        } else if (reference.startsWith(u'-')) {
+            const auto it = m_batches.constFind(reference.mid(1));
+            if (it != m_batches.cend()) {
+                const Batch batch = it.value();
+                m_batches.erase(it);
+                finishBatch(batch.type, batch.params, batch.messages);
+            }
+        }
+        return true;
+    }
+    // The others' lines are shown as they come
+    const QString reference = m.tags.value(QStringLiteral("batch"));
+    if (reference.isEmpty())
+        return false;
+    const auto it = m_batches.find(reference);
+    if (it == m_batches.end())
+        return false;
+    if (it->messages.size() < kBatchMax)
+        it->messages << m;
+    return true;
+}
+
+void IrcSession::finishBatch(const QString &type, const QStringList &params, const QList<IrcMessage> &messages)
+{
+    if (!isTargetsBatch(type)) {
+        // A playback goes after the last line logged: wait for the logs to tell
+        if (!m_seenBeforeKnown && !isAnswer(type, params.value(0)))
+            m_heldBatches.append({type, params, messages});
+        else
+            addServerHistory(params.value(0), type, messages);
+        return;
+    }
+    // CHATHISTORY TARGETS <target> <time>: the conversations with someone
+    // (the channels are asked for when joined)
+    for (const IrcMessage &m : messages) {
+        const QString target = m.param(1);
+        if (m.command != QLatin1String("CHATHISTORY") || target.isEmpty() || isChannel(target)
+            || sameName(target, m_conn->nick()))
+            continue;
+        if (Buffer *b = findBuffer(target))
+            requestServerHistory(b);
+        else if (!m_historyAsked.contains(target.toLower()))
+            fetchHistory(target, m_seenBefore);
+    }
+}
+
+bool IrcSession::isAnswer(const QString &batchType, const QString &target) const
+{
+    return batchType == QLatin1String("chathistory") && m_historyFetches.contains(target.toLower());
+}
+
+void IrcSession::requestServerHistory(Buffer *buffer)
+{
+    if (!buffer || !hasServerHistory() || buffer->type() == Buffer::Server || buffer->isDirectChat()
+        || m_historyAsked.contains(buffer->name().toLower()))
+        return;
+    if (!m_historyAfter.contains(buffer)) {
+        if (isLogPending(buffer)) {
+            m_historyAfterLogs.insert(buffer); // once its logs are read
+            return;
+        }
+        m_historyAfter.insert(buffer, {}); // opened now, without logs
+    }
+    fetchHistory(buffer->name(), m_historyAfter.value(buffer));
+}
+
+// The newest messages since `after` (all of the last ones when invalid)
+void IrcSession::fetchHistory(const QString &target, const QDateTime &after)
+{
+    const QString key = target.toLower();
+    const int limit = historyLimit(after.isValid() ? HistoryPage : HistoryContext);
+    m_historyAsked.insert(key);
+    m_historyFetches.insert(key, {after, 0, limit});
+    m_conn->send(IrcMessage::make(QStringLiteral("CHATHISTORY"),
+                                  {QStringLiteral("LATEST"), target,
+                                   after.isValid() ? QStringLiteral("timestamp=") + historyTime(after)
+                                                   : QStringLiteral("*"),
+                                   QString::number(limit)}));
+}
+
+void IrcSession::addServerHistory(const QString &target, const QString &batchType, const QList<IrcMessage> &messages)
+{
+    if (target.isEmpty())
+        return;
+    const QString key = target.toLower();
+    const bool asked = isAnswer(batchType, target);
+    // What we asked for comes after the line given. A bouncer's playback
+    // (ZNC: the last lines of each conversation, seen or not) is taken after
+    // the last line logged on this network: the lines before it were seen.
+    const QDateTime after = asked ? m_historyFetches.value(key).after : m_seenBefore;
+    QList<MessageLine> lines;
+    QDateTime oldest;
+    for (const IrcMessage &m : messages) {
+        const QDateTime time = m.time();
+        if (!oldest.isValid() || time < oldest)
+            oldest = time;
+        MessageLine l;
+        if (historyLine(m, &l) && (!after.isValid() || l.time > after))
+            lines << l;
+    }
+    if (!asked) {
+        showHistory(target, batchType, lines);
+        return;
+    }
+
+    // Page after page, back to the last line before this connection, then
+    // shown at once: the "new messages" line goes before the first of them
+    HistoryFetch &fetch = m_historyFetches[key];
+    fetch.received += int(messages.size());
+    fetch.lines += lines;
+    const bool more = messages.size() >= fetch.limit && after.isValid() && oldest.isValid() && oldest > after;
+    if (more && fetch.received < HistoryMax) {
+        fetch.limit = historyLimit(qMin(HistoryPage, HistoryMax - fetch.received));
+        m_conn->send(IrcMessage::make(QStringLiteral("CHATHISTORY"),
+                                      {QStringLiteral("BEFORE"), target, QStringLiteral("timestamp=") + historyTime(oldest),
+                                       QString::number(fetch.limit)}));
+        return;
+    }
+    const HistoryFetch done = m_historyFetches.take(key);
+    Buffer *b = showHistory(target, batchType, done.lines);
+    if (more && b) {
+        // Where the messages left on the server would be
+        b->addHistory({line(MessageModel::Info,
+                            tr("Only the last %1 messages said since you left were fetched from the server.")
+                                .arg(done.received),
+                            {}, oldest.addMSecs(-1))});
+    }
+}
+
+Buffer *IrcSession::showHistory(const QString &target, const QString &batchType, QList<MessageLine> lines)
+{
+    if (lines.isEmpty())
+        return nullptr;
+    // The channel; the conversation with someone, opened if they wrote;
+    // their notices go where the live ones would
+    const bool spoken = std::any_of(lines.cbegin(), lines.cend(),
+                                    [](const MessageLine &l) { return l.kind != MessageModel::Notice; });
+    Buffer *b = nullptr;
+    if (isChannel(target))
+        b = batchType == QLatin1String("chathistory") ? findBuffer(target) : ensureBuffer(target, Buffer::Channel);
+    else if (spoken)
+        b = ensureBuffer(target, Buffer::Query);
+    else
+        b = findBuffer(target) ? findBuffer(target) : m_server;
+    if (!b)
+        return nullptr;
+    if (b == m_server) {
+        for (MessageLine &l : lines)
+            l.highlight = false;
+    }
+    b->addHistory(lines);
+    return b;
+}
+
+bool IrcSession::historyLine(const IrcMessage &m, MessageLine *out) const
+{
+    const bool notice = m.command == QLatin1String("NOTICE");
+    if (!notice && m.command != QLatin1String("PRIVMSG"))
+        return false;
+    const QString target = m.param(0);
+    QString text = m.param(1);
+    const QString nick = m.nick();
+    const bool self = sameName(nick, m_conn->nick()) || sameName(nick, m_conn->wantedNick());
+    int kind = notice ? MessageModel::Notice : MessageModel::Message;
+
+    // Actions only: no answer to CTCP requests, nor DCC offers, of the past
+    if (text.size() > 1 && text.startsWith(kCtcp)) {
+        QString body = text.mid(1);
+        if (body.endsWith(kCtcp))
+            body.chop(1);
+        if (body.section(u' ', 0, 0).compare(QLatin1String("ACTION"), Qt::CaseInsensitive) != 0)
+            return false;
+        kind = MessageModel::Action;
+        text = body.section(u' ', 1);
+    }
+    if (!self && m.source.contains(u'!')) {
+        const IgnoreList::Type type = notice              ? IgnoreList::Notice
+                                      : isChannel(target) ? IgnoreList::Channel
+                                                          : IgnoreList::Private;
+        if (m_ignores.ignores(m.source, type))
+            return false;
+    }
+    // Our identification (NickServ IDENTIFY...): neither shown nor logged
+    if (self && isSensitive(text))
+        return false;
+
+    MessageLine l = line(kind, text, nick.isEmpty() ? m.source : nick, m.time());
+    l.self = self;
+    l.highlight = !self && isHighlight(m.source.contains(u'!') ? m.source : addressOf(nick), text);
+    // Server notices are not worth keeping
+    l.persist = !(notice && !m.source.contains(u'!'));
+    l.replayed = true;
+    *out = l;
+    return true;
+}
+
+void IrcSession::requestMissed()
+{
+    if (m_missedAsked || m_conn->state() != IrcConnection::Connected)
+        return;
+    if (!m_seenBeforeKnown) {
+        m_missedWaiting = true; // for the logs
+        return;
+    }
+    m_missedAsked = true;
+    m_missedWaiting = false;
+    // Since the last line logged here; at first, the last day
+    const QDateTime welcome = m_welcomeTime.isValid() ? m_welcomeTime : QDateTime::currentDateTime();
+    const QDateTime since = m_seenBefore.isValid() ? m_seenBefore : welcome.addDays(-kFirstHistoryDays);
+    if (hasServerHistory()) {
+        // The conversations open here, then those with something new
+        for (Buffer *b : std::as_const(m_buffers)) {
+            if (b->type() == Buffer::Query)
+                requestServerHistory(b);
+        }
+        m_conn->send(IrcMessage::make(QStringLiteral("CHATHISTORY"),
+                                      {QStringLiteral("TARGETS"), QStringLiteral("timestamp=") + historyTime(since),
+                                       QStringLiteral("timestamp=") + historyTime(welcome),
+                                       QString::number(kTargetsMax)}));
+    } else if (m_conn->hasCap(QStringLiteral("znc.in/playback"))) {
+        // ZNC's playback module: what its buffers kept since then (seconds)
+        m_conn->send(IrcMessage::make(QStringLiteral("PRIVMSG"),
+                                      {QStringLiteral("*playback"),
+                                       QStringLiteral("PLAY * %1").arg(since.toMSecsSinceEpoch() / 1000.0, 0, 'f', 3)}));
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -636,6 +983,7 @@ void IrcSession::onStateChanged(IrcConnection::State state)
             m_channelList->fail(tr("The connection was lost."));
         m_friendsFound.clear();
         m_friendsFoundTimer.stop();
+        resetServerHistory();
         emit presenceChanged(); // unknown now
     }
     emit stateChanged();
@@ -651,6 +999,16 @@ void IrcSession::requestChannelList(const QString &args)
 
 void IrcSession::onRegistered()
 {
+    // What was here before this connection: the server's history is asked
+    // from there (lines that come now are not taken for it)
+    resetServerHistory();
+    m_seenBefore = m_lastSeen;
+    m_seenBeforeKnown = m_lastSeenKnown || !m_log;
+    for (const Buffer *b : std::as_const(m_buffers)) {
+        if (!isLogPending(b))
+            m_historyAfter.insert(b, b->messages()->lastMessageTime());
+    }
+
     if (!m_rejectedCertificate.isEmpty()) {
         m_rejectedCertificate.clear();
         emit rejectedCertificateChanged();
@@ -768,6 +1126,21 @@ void IrcSession::handleMessage(const IrcMessage &m)
     const bool self = sameName(nick, m_conn->nick());
     const QDateTime time = m.time();
 
+    if (handleBatch(m))
+        return;
+    if (cmd == QLatin1String("001"))
+        m_welcomeTime = time;
+    else if (cmd == QLatin1String("376") || cmd == QLatin1String("422"))
+        requestMissed(); // the end of the welcome
+    // The server's history asked by adIRC: not for the user
+    if (cmd == QLatin1String("FAIL") && m.param(0).compare(QLatin1String("CHATHISTORY"), Qt::CaseInsensitive) == 0) {
+        // FAIL CHATHISTORY <code> <subcommand> <target> ...: the pages that came are shown
+        const QString target = m.param(3);
+        if (m_historyFetches.contains(target.toLower()))
+            showHistory(target, QStringLiteral("chathistory"), m_historyFetches.take(target.toLower()).lines);
+        return;
+    }
+
     if (handleUserInfo(m) || handleWhois(m))
         return;
 
@@ -787,6 +1160,8 @@ void IrcSession::handleMessage(const IrcMessage &m)
             MessageLine l = line(MessageModel::Join, tr("You have joined %1").arg(channel), nick, time);
             l.self = true;
             b->addMessage(l);
+            // What was said while we were away
+            requestServerHistory(b);
             const qsizetype idx = m_focusOnJoin.indexOf(channel.toLower());
             if (idx >= 0) {
                 m_focusOnJoin.removeAt(idx);
@@ -1010,7 +1385,7 @@ void IrcSession::handleMessage(const IrcMessage &m)
 
     static const QStringList silent = {
         QStringLiteral("PING"),   QStringLiteral("PONG"),    QStringLiteral("CAP"),
-        QStringLiteral("AUTHENTICATE"), QStringLiteral("BATCH"),
+        QStringLiteral("AUTHENTICATE"),
         QStringLiteral("333"),    QStringLiteral("ERROR"),
     };
     if (silent.contains(cmd))

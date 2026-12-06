@@ -4,6 +4,7 @@
 #include <QDateTime>
 #include <QHash>
 #include <QList>
+#include <QSet>
 #include <QString>
 #include <QVariant>
 
@@ -89,6 +90,11 @@ public:
     // Time of the oldest line of a buffer that comes from `origin`, invalid when there is none
     QDateTime firstTime(const QString &network, const QString &buffer, int origin) const;
 
+    // Time of the newest line adIRC logged on a network (LogOrigin::Live),
+    // whatever the order they were written in: what was said after it was
+    // missed. Kept by append(); invalid when there is none.
+    QDateTime lastSeen(const QString &network) const;
+
     // Number of lines that come from `origin`
     qint64 count(int origin) const;
 
@@ -106,9 +112,14 @@ private:
     bool exec(const QString &sql, const QVariantList &values = {}) const;
     bool migrate();
     void syncFullTextIndex();
+    // lastSeen() in milliseconds, -1 when there is none
+    qint64 lastSeenMs(const QString &network) const;
+    bool noteSeen(const QString &network, qint64 ms) const;
 
     QString m_connection;
     bool m_open = false;
     bool m_fts = false;
     mutable QString m_error;
+    // The networks whose lastSeen() was there before this connection wrote to it
+    mutable QSet<QString> m_seenChecked;
 };

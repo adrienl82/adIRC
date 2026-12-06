@@ -64,6 +64,10 @@ const QSet<QString> kWantedCaps = {
     QStringLiteral("away-notify"),
     QStringLiteral("batch"),
     QStringLiteral("cap-notify"),
+    // The history kept by the server or a bouncer (soju, Ergo): what was
+    // said while we were away, asked for by IrcSession
+    QStringLiteral("chathistory"),
+    QStringLiteral("draft/chathistory"),
     QStringLiteral("chghost"),
     QStringLiteral("echo-message"),
     QStringLiteral("extended-join"),
@@ -73,6 +77,9 @@ const QSet<QString> kWantedCaps = {
     QStringLiteral("server-time"),
     QStringLiteral("setname"),
     QStringLiteral("userhost-in-names"),
+    // ZNC's playback module: its buffers are played back when asked, from
+    // where we left (IrcSession), not all of them on each connection
+    QStringLiteral("znc.in/playback"),
 };
 
 } // namespace
@@ -889,6 +896,11 @@ bool IrcConnection::wantsCap(const QString &cap) const
 {
     if (cap == QLatin1String("sasl"))
         return m_capNegotiating && !saslMechanisms().isEmpty();
+    // Not both ways of getting the history: chathistory, when there is
+    if (cap == QLatin1String("znc.in/playback")
+        && (m_availableCaps.contains(QStringLiteral("draft/chathistory"))
+            || m_availableCaps.contains(QStringLiteral("chathistory"))))
+        return false;
     return kWantedCaps.contains(cap);
 }
 

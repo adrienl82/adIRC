@@ -56,7 +56,7 @@ void Buffer::setCurrent(bool current)
     }
 }
 
-void Buffer::addMessage(const MessageLine &line)
+void Buffer::noteSpeaker(const MessageLine &line)
 {
     const bool spoken = line.kind == MessageModel::Message || line.kind == MessageModel::Action
                         || line.kind == MessageModel::Notice;
@@ -71,21 +71,46 @@ void Buffer::addMessage(const MessageLine &line)
             });
         }
     }
+}
 
+bool Buffer::countsAsUnread(const MessageLine &line) const
+{
+    return !m_current && !line.self
+           && (line.kind == MessageModel::Message || line.kind == MessageModel::Action
+               || line.kind == MessageModel::Notice);
+}
+
+void Buffer::addMessage(const MessageLine &line)
+{
+    noteSpeaker(line);
     m_messages->append(line);
     emit messageAdded(line);
 
-    if (m_current || line.self)
+    if (!countsAsUnread(line))
         return;
-    const bool counts = line.kind == MessageModel::Message || line.kind == MessageModel::Action
-                        || line.kind == MessageModel::Notice;
-    if (!counts)
-        return;
-
     ++m_unread;
     if (isForUser(line, m_type == Query))
         ++m_mentions;
     emit unreadChanged();
+}
+
+QList<MessageLine> Buffer::addHistory(const QList<MessageLine> &lines)
+{
+    const QList<MessageLine> added = m_messages->insertLines(lines, !m_current);
+    bool unread = false;
+    for (const MessageLine &line : added) {
+        noteSpeaker(line);
+        emit messageAdded(line);
+        if (!countsAsUnread(line))
+            continue;
+        ++m_unread;
+        if (isForUser(line, m_type == Query))
+            ++m_mentions;
+        unread = true;
+    }
+    if (unread)
+        emit unreadChanged();
+    return added;
 }
 
 bool Buffer::spokeRecently(const QString &nick, const QDateTime &time) const
