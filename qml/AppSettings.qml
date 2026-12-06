@@ -7,6 +7,12 @@ import AdIrc
 // The preferences of the interface, kept in the profile's adIRC.ini. The
 // notifications and the logs are the client's (Client.notifier,
 // Client.loggingEnabled).
+//
+// When Settings finds a key missing from adIRC.ini, it writes its
+// properties as they are at that moment: those it reads afterwards still
+// have their default values, which would replace what adIRC.ini has (a
+// theme, a language) at the next start. Each Settings here says a property
+// changed once all are read, to have them written as read.
 QtObject {
     // What is shown, and how
     readonly property Settings view: Settings {
@@ -29,6 +35,8 @@ QtObject {
         // The language of the interface: "system" (the system's, if adIRC
         // speaks it, English otherwise), or a code from Client.languages
         property string language: "system"
+
+        Component.onCompleted: bufferListChanged()
     }
 
     // How the window behaves
@@ -40,6 +48,8 @@ QtObject {
         property bool closeToTray: true
         // The notification that says so, the first time
         property bool trayHintShown: false
+
+        Component.onCompleted: closeToTrayChanged()
     }
 
     readonly property int minFontSize: 11
