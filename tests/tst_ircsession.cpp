@@ -539,6 +539,29 @@ private slots:
         QCOMPARE(requested.count(), 2);
         QVERIFY(texts(session->serverBuffer()).last().contains(u"/channel [#channel]"_s));
     }
+
+    // Another proxy, or none: to be connected again; its password comes
+    // with the other secrets
+    void proxyChange()
+    {
+        join();
+        using Proxy = IrcConnection::Settings::Proxy;
+        ServerConfig config = session->config();
+        QVERIFY(!session->applyConfig(config));
+        config.connection.proxy = {Proxy::Socks5, u"127.0.0.1"_s, 9050, {}, {}};
+        QVERIFY(session->applyConfig(config));
+        QCOMPARE(session->config().connection.proxy, config.connection.proxy);
+        QVERIFY(!session->applyConfig(config));
+
+        session->setSecrets({}, {}, {}, u"proxy pass"_s);
+        QCOMPARE(session->connection()->settings().proxy.password, u"proxy pass"_s);
+        config = session->config();
+        config.connection.proxy.type = Proxy::Http;
+        QVERIFY(session->applyConfig(config));
+        config.connection.proxy = {};
+        QVERIFY(session->applyConfig(config));
+        QVERIFY(!session->connection()->settings().proxy.isUsed());
+    }
 };
 
 QTEST_GUILESS_MAIN(TestIrcSession)

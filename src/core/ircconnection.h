@@ -63,6 +63,27 @@ public:
         // shown to the server with TLS, and used to sign in (SASL EXTERNAL).
         // Read at each connection; not connecting when it cannot be used.
         QString clientCertificate;
+
+        // A proxy between adIRC and the server: SOCKS5, or HTTP (CONNECT).
+        // The proxy finds the server by its name: adIRC asks no DNS server
+        // of its own (as Tor wants). Without its address and port, adIRC
+        // does not connect, rather than connect directly.
+        struct Proxy
+        {
+            enum Type { None, Socks5, Http };
+            Type type = None;
+            QString host;
+            quint16 port = 0;
+            QString user;
+            QString password;
+
+            bool isUsed() const { return type != None; }
+            bool operator==(const Proxy &other) const = default;
+            // As adIRC.ini and the dialogs write it: "socks5", "http", or ""
+            static QString nameOf(Type type);
+            static Type typeNamed(const QString &name);
+        };
+        Proxy proxy;
     };
 
     explicit IrcConnection(QObject *parent = nullptr);

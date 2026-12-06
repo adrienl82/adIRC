@@ -159,9 +159,10 @@ public:
     ServerConfig config() const;
     // Returns true when the connection settings changed and need a reconnection
     bool applyConfig(const ServerConfig &config);
-    // The secrets of the server (passwords, commands on connect), once read
-    // from the keychain
-    void setSecrets(const QString &password, const QString &saslPassword, const QStringList &commands);
+    // The secrets of the server (passwords, the proxy's too, commands on
+    // connect), once read from the keychain
+    void setSecrets(const QString &password, const QString &saslPassword, const QStringList &commands,
+                    const QString &proxyPassword);
     // A line in the server's console
     void serverLine(const QString &text, bool isError = false);
 

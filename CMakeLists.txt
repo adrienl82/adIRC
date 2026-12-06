@@ -141,6 +141,7 @@ qt_add_qml_module(adirc
         qml/HexChatImportDialog.qml
         qml/LinkPreview.qml
         qml/ChannelDialog.qml
+        qml/ProxyFields.qml
         qml/emoji.js
     SOURCES
         src/app/nickcolor.h

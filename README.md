@@ -9,6 +9,7 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 **Protocole**
 - Connexion TLS, multi-serveurs, reconnexion automatique avec backoff, keepalive
 - Certificats TLS : un certificat que l'on ne peut pas vérifier (auto-signé…) est montré, et accepté par son empreinte ; certificat client (CertFP). Voir [Certificats TLS](#certificats-tls)
+- **Proxy SOCKS5 ou HTTP**, par serveur (*Serveurs et canaux › Proxy*, ou dès la fenêtre *Se connecter à un réseau*), avec un compte s'il en demande un ; son mot de passe va dans le trousseau avec les autres. Le proxy trouve le serveur par son nom, sans requête DNS d'adIRC, comme le veut Tor (`127.0.0.1`, port 9050). Sans l'adresse du proxy, adIRC ne se connecte pas, plutôt que de se connecter directement. Le DCC ne passe pas par le proxy : accepter un fichier ou un chat direct se connecte directement à l'autre côté, et pour en proposer un, adIRC ne donne que l'adresse indiquée dans *Préférences › Transferts*, jamais une adresse trouvée seul.
 - IRCv3 : `CAP LS 302`, SASL PLAIN et EXTERNAL, `server-time`, `message-tags`, `multi-prefix`, `echo-message`, `away-notify`, `account-notify`, `extended-join`, `chghost`, `cap-notify`, `batch`, `setname`, `userhost-in-names`
 - ISUPPORT (`NETWORK`, `PREFIX`, `CHANTYPES`, `CHANMODES`, `TOPICLEN`, `WHOX`), CTCP (`ACTION`, `VERSION`, `PING`, `TIME`)
 - Ce que le réseau dit des membres (ident@hôte, nom réel, compte, absence) : `WHO`/`WHOX` discret en arrivant sur un canal (jusqu'à 500 membres), puis `userhost-in-names`, `extended-join`, `away-notify`, `account-notify`, `chghost`, `setname` et les réponses de `/whois`
@@ -33,7 +34,7 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 - Deux dispositions, au choix dans le menu *Affichage* :
   - **liste à gauche** : arbre repliable par serveur (chevron ou double-clic) ; les serveurs ont leur propre fond, et un serveur replié affiche le total des non-lus et mentions de ses canaux ;
   - **onglets en bas**, groupés par serveur.
-- Dialogue *Serveurs et canaux* (**Ctrl+,**, ou menu *adIRC*) : nom, adresse, port, TLS, connexion au démarrage, pseudo, canaux, **commandes à la connexion** (ex. `msg NickServ IDENTIFY …`, envoyées avant de rejoindre les canaux, ni affichées ni enregistrées), SASL, mot de passe serveur (gardés dans le trousseau du système, voir [Mots de passe](#mots-de-passe)), certificat client. Les changements s'appliquent tout de suite : canaux rejoints ou quittés, reconnexion proposée si l'adresse ou l'identité change.
+- Dialogue *Serveurs et canaux* (**Ctrl+,**, ou menu *adIRC*) : nom, adresse, port, TLS, connexion au démarrage, pseudo, canaux, **commandes à la connexion** (ex. `msg NickServ IDENTIFY …`, envoyées avant de rejoindre les canaux, ni affichées ni enregistrées), SASL, mot de passe serveur (gardés dans le trousseau du système, voir [Mots de passe](#mots-de-passe)), certificat client, proxy. Les changements s'appliquent tout de suite : canaux rejoints ou quittés, reconnexion proposée si l'adresse, l'identité ou le proxy change.
 - La liste des canaux se tient à jour : rejoindre ou quitter un canal l'ajoute ou le retire des canaux rejoints à la connexion.
 - **Canaux du réseau** (*Serveur › Liste des canaux…*, **Ctrl+L**, `/list` ou clic droit sur un serveur) : tous les canaux, avec leur nombre de membres et leur sujet, triés par membres ou par nom (clic sur le titre de la colonne). On cherche dans les noms et les sujets (tous les mots tapés), avec un minimum de membres ; double-clic ou **Entrée** pour rejoindre, et les canaux où l'on est déjà sont cochés. La liste arrive au fur et à mesure, même avec des dizaines de milliers de canaux, puis reste en mémoire : *Actualiser* la redemande, et si le serveur refuse (trop tôt après la précédente), la liste affichée reste. `/list` accepte les filtres du serveur (`/list >100`, `/list #linux*`).
 - Compteurs de non-lus et mentions, liste des membres triée par rang, séparateurs de jour
@@ -69,7 +70,7 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 - **Envoyer** : clic droit sur un pseudo › *Envoyer un fichier…*, glisser des fichiers sur la conversation avec la personne, ou `/dcc send pseudo [fichier]`.
 - **Chat direct** : *Discuter en direct (DCC)* dans le menu d'un membre ou `/dcc chat pseudo`. La conversation « =pseudo » passe d'un ordinateur à l'autre sans passer par le serveur, et `/me` y fonctionne.
 - Le panneau montre la progression, le débit, le temps restant et les erreurs ; *Afficher dans le dossier* montre le fichier reçu.
-- **Connexion** : pour recevoir tes fichiers, l'autre côté se connecte à toi. adIRC lui donne l'adresse de ton ordinateur, ou, derrière une box, celle que le serveur voit. Il faut alors rediriger vers ton ordinateur les ports choisis dans *Préférences › Transferts*. Sinon, le **DCC passif** demande à l'autre côté d'ouvrir la connexion. Les offres passives reçues fonctionnent aussi : c'est alors adIRC qui attend la connexion.
+- **Connexion** : pour recevoir tes fichiers, l'autre côté se connecte à toi. adIRC lui donne l'adresse de ton ordinateur, ou, derrière une box, celle que le serveur voit. Il faut alors rediriger vers ton ordinateur les ports choisis dans *Préférences › Transferts*. Derrière un proxy, seule l'adresse indiquée dans ces préférences est donnée. Sinon, le **DCC passif** demande à l'autre côté d'ouvrir la connexion. Les offres passives reçues fonctionnent aussi : c'est alors adIRC qui attend la connexion.
 - Compatible avec mIRC, HexChat et les autres : `DCC SEND`, `DCC CHAT`, `RESUME`/`ACCEPT`, DCC passif (jeton), `REJECT`.
 
 **Logs et recherche**
@@ -131,7 +132,7 @@ Le dossier est affiché dans *Aide › À propos d'adIRC* et dans *Préférences
 
 ### Mots de passe
 
-Les mots de passe des serveurs (serveur, SASL) et les commandes à la connexion, qui contiennent souvent un `IDENTIFY`, sont rangés dans le trousseau du système : le Gestionnaire d'identification sous Windows, le Trousseau sous macOS, le Secret Service (GNOME Keyring, KeePassXC…) ou KWallet sous Linux. `adIRC.ini` indique seulement qu'ils y sont (`keychain=true`). Ceux qu'une version précédente d'adIRC avait laissés en clair dans `adIRC.ini` passent dans le trousseau au lancement suivant.
+Les mots de passe des serveurs (serveur, SASL, proxy) et les commandes à la connexion, qui contiennent souvent un `IDENTIFY`, sont rangés dans le trousseau du système : le Gestionnaire d'identification sous Windows, le Trousseau sous macOS, le Secret Service (GNOME Keyring, KeePassXC…) ou KWallet sous Linux. `adIRC.ini` indique seulement qu'ils y sont (`keychain=true`). Ceux qu'une version précédente d'adIRC avait laissés en clair dans `adIRC.ini` passent dans le trousseau au lancement suivant.
 
 - **Sans trousseau**, ils restent en clair dans `adIRC.ini`, comme avant, ce que signale le dialogue *Serveurs et canaux* ; si le trousseau les refuse, ils y restent aussi, et la console du serveur le dit.
 - **Chaque profil a son identifiant** (`[profile]` `id=` dans `adIRC.ini`), qui préfixe ses entrées dans le trousseau : deux profils (`--profile`) ne mélangent pas leurs mots de passe.
@@ -223,8 +224,8 @@ Pousser un tag `v*` (ex. `git tag v0.1.0 && git push --tags`) crée une release 
 ```
 src/core/   Protocole IRC, sans dépendance GUI (testable)
   ircmessage      Parsing / sérialisation, tags IRCv3
-  ircconnection   Socket TLS, certificats acceptés, enregistrement, CAP, SASL, anti-flood, reconnexion,
-                  présence des amis et du pseudo à reprendre (MONITOR, ISON)
+  ircconnection   Socket TLS (directe ou par un proxy SOCKS5/HTTP), certificats acceptés, enregistrement,
+                  CAP, SASL, anti-flood, reconnexion, présence des amis et du pseudo à reprendre (MONITOR, ISON)
   clientcertificate  Certificat client (CertFP) : le fichier PEM, sa clé RSA ou EC
   ircformatter    Codes mIRC → HTML aux couleurs du thème, détection des liens ; la mise en forme dans la saisie (gras, couleurs…)
   logstore        Base SQLite des logs, recherche FTS5 (repli sur LIKE)
@@ -286,6 +287,7 @@ tests/      Tests unitaires (Qt Test)
 - [x] Fenêtre de whois
 - [x] Réglages d'un canal : sujet, modes, bannissements et exceptions
 - [x] Netsplits regroupés en une ligne, au départ comme au retour
+- [x] Proxy SOCKS5 ou HTTP par serveur (Tor), son mot de passe dans le trousseau
 - [x] Interface en français et en anglais
 
 ## Licence

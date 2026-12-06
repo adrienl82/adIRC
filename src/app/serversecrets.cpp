@@ -35,6 +35,8 @@ QString ServerSecrets::encode(const Secrets &secrets)
         object.insert("saslPassword"_L1, secrets.saslPassword);
     if (!secrets.commands.isEmpty())
         object.insert("commands"_L1, QJsonArray::fromStringList(secrets.commands));
+    if (!secrets.proxyPassword.isEmpty())
+        object.insert("proxyPassword"_L1, secrets.proxyPassword);
     return QString::fromUtf8(QJsonDocument(object).toJson(QJsonDocument::Compact));
 }
 
@@ -51,6 +53,7 @@ std::optional<ServerSecrets::Secrets> ServerSecrets::decode(const QString &text)
     const QJsonArray commands = object.value("commands"_L1).toArray();
     for (const QJsonValue &command : commands)
         secrets.commands << command.toString();
+    secrets.proxyPassword = object.value("proxyPassword"_L1).toString();
     return secrets;
 }
 

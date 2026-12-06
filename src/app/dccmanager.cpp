@@ -558,16 +558,19 @@ void DccManager::launch(DccTransfer *t)
     // We listen when we offer, or answer a passive offer: the other side
     // is to be told where to connect
     const bool listening = t->isIncoming() == t->isPassive();
+    const bool proxied = s->connection()->settings().proxy.isUsed();
     m_launching.insert(t);
     const QPointer<DccTransfer> guard(t);
-    withAddress(s, [this, guard, listening](const QHostAddress &address) {
+    withAddress(s, [this, guard, listening, proxied](const QHostAddress &address) {
         if (!guard)
             return;
         m_launching.remove(guard);
         if (guard->isFinished())
             return;
         if (listening && address.isNull()) {
-            guard->abort(tr("This computer's address is unknown: set it in Preferences › Transfers."));
+            guard->abort(proxied ? tr("Through a proxy, this computer's address is unknown: set it in "
+                                      "Preferences › Transfers.")
+                                 : tr("This computer's address is unknown: set it in Preferences › Transfers."));
             return;
         }
         DccTransfer::Listening how;
@@ -579,7 +582,8 @@ void DccManager::launch(DccTransfer *t)
 }
 
 // Our address as the other side can reach it: the one set, or that of the
-// connection to the server, or, behind a router, the one the server sees
+// connection to the server, or, behind a router, the one the server sees.
+// None through a proxy, unless set.
 void DccManager::withAddress(IrcSession *s, const std::function<void(const QHostAddress &)> &then)
 {
     if (!m_address.isEmpty()) {
@@ -593,6 +597,13 @@ void DccManager::withAddress(IrcSession *s, const std::function<void(const QHost
             const QHostAddress any = firstPublic(found);
             then(!any.isNull() ? any : found.isEmpty() ? QHostAddress() : plain(found.constFirst()));
         });
+        return;
+    }
+    // Through a proxy, the server sees the proxy, and our end of the
+    // connection is the proxy's (SOCKS5) or one on the way to it: ours is
+    // unknown unless set, and not given away (Tor)
+    if (s->connection()->settings().proxy.isUsed()) {
+        then({});
         return;
     }
     const QHostAddress local = plain(s->localAddress());

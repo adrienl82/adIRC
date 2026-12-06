@@ -109,7 +109,8 @@ struct Loaded
 
 Secrets sample()
 {
-    return {u"pass word"_s, u"sasl é 😀 \"q\""_s, {u"msg NickServ IDENTIFY tester s3cret"_s, u"mode tester +x"_s}};
+    return {u"pass word"_s, u"sasl é 😀 \"q\""_s, {u"msg NickServ IDENTIFY tester s3cret"_s, u"mode tester +x"_s},
+            u"proxy pass"_s};
 }
 
 } // namespace
@@ -134,6 +135,8 @@ private slots:
         QVERIFY(ServerSecrets::decode(text) == sample());
         // Empty fields are left out
         QCOMPARE(ServerSecrets::encode({u"p"_s, {}, {}}), uR"({"password":"p"})"_s);
+        QCOMPARE(ServerSecrets::encode({{}, {}, {}, u"x"_s}), uR"({"proxyPassword":"x"})"_s);
+        QVERIFY(!(Secrets{{}, {}, {}, u"x"_s}).isEmpty());
         QCOMPARE(ServerSecrets::encode({}), u"{}"_s);
         QVERIFY(ServerSecrets::decode(u"{}"_s) == Secrets());
         QVERIFY(!ServerSecrets::decode(u"not json"_s));

@@ -1066,6 +1066,10 @@
         <source>Import from HexChat…</source>
         <translation>Importer depuis HexChat…</translation>
     </message>
+    <message>
+        <source>Proxy</source>
+        <translation>Proxy</translation>
+    </message>
 </context>
 <context>
     <name>Dcc</name>
@@ -1223,6 +1227,10 @@
     <message>
         <source>This direct chat is closed: /dcc chat %1 offers a new one.</source>
         <translation>Cette discussion en direct est fermée : /dcc chat %1 en propose une nouvelle.</translation>
+    </message>
+    <message>
+        <source>Through a proxy, this computer&apos;s address is unknown: set it in Preferences › Transfers.</source>
+        <translation>Derrière un proxy, l&apos;adresse de cet ordinateur est inconnue : indiquez-la dans Préférences › Transferts.</translation>
     </message>
 </context>
 <context>
@@ -1789,6 +1797,22 @@
     <message>
         <source>The SASL account %1 has no password: not signed in to it.</source>
         <translation>Le compte SASL %1 n&apos;a pas de mot de passe : pas de connexion à ce compte.</translation>
+    </message>
+    <message>
+        <source>Proxy %1:%2: %3</source>
+        <translation>Proxy %1:%2 : %3</translation>
+    </message>
+    <message>
+        <source>Not connecting: the proxy has no address or no port.</source>
+        <translation>Pas de connexion : le proxy n&apos;a pas d&apos;adresse ou pas de port.</translation>
+    </message>
+    <message>
+        <source>Connecting to %1:%2%3 through the SOCKS5 proxy %4:%5…</source>
+        <translation>Connexion à %1:%2%3 par le proxy SOCKS5 %4:%5…</translation>
+    </message>
+    <message>
+        <source>Connecting to %1:%2%3 through the HTTP proxy %4:%5…</source>
+        <translation>Connexion à %1:%2%3 par le proxy HTTP %4:%5…</translation>
     </message>
 </context>
 <context>
@@ -3096,6 +3120,49 @@
     </message>
 </context>
 <context>
+    <name>ProxyFields</name>
+    <message>
+        <source>None</source>
+        <translation>Aucun</translation>
+    </message>
+    <message>
+        <source>Proxy</source>
+        <translation>Proxy</translation>
+    </message>
+    <message>
+        <source>Port</source>
+        <translation>Port</translation>
+    </message>
+    <message>
+        <source>Account</source>
+        <translation>Compte</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation>Mot de passe</translation>
+    </message>
+    <message>
+        <source>If it asks for one</source>
+        <translation>S&apos;il en demande un</translation>
+    </message>
+    <message>
+        <source>adIRC connects to the server directly.</source>
+        <translation>adIRC se connecte directement au serveur.</translation>
+    </message>
+    <message>
+        <source>The proxy finds the server by its name: adIRC asks no DNS server of its own. For Tor: 127.0.0.1, port 9050.</source>
+        <translation>Le proxy trouve le serveur par son nom : adIRC n&apos;interroge lui-même aucun serveur DNS. Pour Tor : 127.0.0.1, port 9050.</translation>
+    </message>
+    <message>
+        <source>The proxy must let adIRC through to the server&apos;s port (CONNECT).</source>
+        <translation>Le proxy doit laisser adIRC joindre le port du serveur (CONNECT).</translation>
+    </message>
+    <message>
+        <source>Without its address, adIRC does not connect. Transfers and direct chats (DCC) do not go through it.</source>
+        <translation>Sans son adresse, adIRC ne se connecte pas. Les transferts et les discussions en direct (DCC) ne passent pas par lui.</translation>
+    </message>
+</context>
+<context>
     <name>QuickSwitcher</name>
     <message>
         <source>Jump to a channel or conversation…</source>
@@ -3401,6 +3468,10 @@
     <message>
         <source>#channel</source>
         <translation>#canal</translation>
+    </message>
+    <message>
+        <source>Proxy</source>
+        <translation>Proxy</translation>
     </message>
 </context>
 <context>

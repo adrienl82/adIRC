@@ -72,6 +72,11 @@ ServerConfig configFromMap(const QVariantMap &c)
     for (const QString &fingerprint : toStringList(c.value(QStringLiteral("trustedCertificates")), listSeparator))
         s.trustedCertificates << fingerprint.toLower();
     s.clientCertificate = c.value(QStringLiteral("clientCertificate")).toString().trimmed();
+    s.proxy.type = IrcConnection::Settings::Proxy::typeNamed(c.value(QStringLiteral("proxyType")).toString());
+    s.proxy.host = c.value(QStringLiteral("proxyHost")).toString().trimmed();
+    s.proxy.port = quint16(c.value(QStringLiteral("proxyPort")).toUInt());
+    s.proxy.user = c.value(QStringLiteral("proxyUser")).toString().trimmed();
+    s.proxy.password = c.value(QStringLiteral("proxyPassword")).toString();
     for (QString channel : toStringList(c.value(QStringLiteral("channels")), listSeparator)) {
         if (!channel.startsWith(u'#') && !channel.startsWith(u'&'))
             channel.prepend(u'#');
@@ -121,7 +126,8 @@ QString profileId()
 
 ServerSecrets::Secrets secretsOf(const ServerConfig &config)
 {
-    return {config.connection.password, config.connection.saslPassword, config.commands};
+    return {config.connection.password, config.connection.saslPassword, config.commands,
+            config.connection.proxy.password};
 }
 
 // `notConnected`: it was to connect at startup, and did not. Not without its
@@ -291,7 +297,7 @@ ClientController::ClientController(QObject *parent)
                     reportUnreadSecrets(s, error, connectNow);
                     return;
                 }
-                s->setSecrets(secrets.password, secrets.saslPassword, secrets.commands);
+                s->setSecrets(secrets.password, secrets.saslPassword, secrets.commands, secrets.proxyPassword);
                 if (connectNow)
                     s->connection()->open();
             });
@@ -617,6 +623,11 @@ QVariantMap ClientController::serverConfig(IrcSession *session) const
         {QStringLiteral("secretsError"), m_secrets->readError(c.logKey)},
         {QStringLiteral("trustedCertificates"), s.trustedCertificates},
         {QStringLiteral("clientCertificate"), s.clientCertificate},
+        {QStringLiteral("proxyType"), IrcConnection::Settings::Proxy::nameOf(s.proxy.type)},
+        {QStringLiteral("proxyHost"), s.proxy.host},
+        {QStringLiteral("proxyPort"), s.proxy.port},
+        {QStringLiteral("proxyUser"), s.proxy.user},
+        {QStringLiteral("proxyPassword"), s.proxy.password},
     };
 }
 
@@ -1107,7 +1118,7 @@ void ClientController::forgetSecrets(IrcSession *session)
     if (!session || !m_sessions.contains(session))
         return;
     m_secrets->forget(session->logKey());
-    session->setSecrets({}, {}, {});
+    session->setSecrets({}, {}, {}, {});
 }
 
 void ClientController::trustCertificate(IrcSession *session, const QString &fingerprint)
@@ -1175,12 +1186,21 @@ void ClientController::saveSettings() const
                 settings.setValue(QStringLiteral("saslPassword"), c.saslPassword);
             if (!config.commands.isEmpty())
                 settings.setValue(QStringLiteral("commands"), config.commands.join(u'\n'));
+            if (!c.proxy.password.isEmpty())
+                settings.setValue(QStringLiteral("proxyPassword"), c.proxy.password);
         }
         settings.setValue(QStringLiteral("channels"), c.autojoin.join(u','));
         if (!c.trustedCertificates.isEmpty())
             settings.setValue(QStringLiteral("trustedCertificates"), c.trustedCertificates.join(u','));
         if (!c.clientCertificate.isEmpty())
             settings.setValue(QStringLiteral("clientCertificate"), c.clientCertificate);
+        if (c.proxy.type != IrcConnection::Settings::Proxy::None) {
+            settings.setValue(QStringLiteral("proxyType"), IrcConnection::Settings::Proxy::nameOf(c.proxy.type));
+            settings.setValue(QStringLiteral("proxyHost"), c.proxy.host);
+            settings.setValue(QStringLiteral("proxyPort"), c.proxy.port);
+            if (!c.proxy.user.isEmpty())
+                settings.setValue(QStringLiteral("proxyUser"), c.proxy.user);
+        }
         settings.setValue(QStringLiteral("ignores"), config.ignores.join(u'\n'));
         settings.setValue(QStringLiteral("logKey"), config.logKey);
         settings.setValue(QStringLiteral("autoConnect"), config.autoConnect);

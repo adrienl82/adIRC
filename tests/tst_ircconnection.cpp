@@ -11,6 +11,7 @@
 #include <QTcpSocket>
 #include <QTemporaryFile>
 #include <QTest>
+#include <QtEndian>
 
 #include <algorithm>
 
@@ -25,6 +26,196 @@ QString fingerprintOf(const char *name)
 {
     return IrcConnection::fingerprint(testCertificate(name).certificate);
 }
+
+// A proxy on localhost, SOCKS5 (RFC 1928, with the account of RFC 1929) or
+// HTTP (CONNECT, with Basic): takes its client to the given server whatever
+// it asks for, and keeps what it was asked
+class FakeProxy : public QObject
+{
+public:
+    enum Kind { Socks5, Http };
+
+    // An account to ask for, unless empty
+    FakeProxy(Kind kind, quint16 serverPort, const QByteArray &user = {}, const QByteArray &password = {})
+        : m_kind(kind)
+        , m_serverPort(serverPort)
+        , m_user(user)
+        , m_password(password)
+    {
+        connect(&m_listener, &QTcpServer::pendingConnectionAvailable, this, [this] {
+            // One client at a time: the last one
+            m_client = m_listener.nextPendingConnection();
+            m_buffer.clear();
+            m_stage = m_kind == Socks5 ? Greeting : Request;
+            ++connections;
+            connect(m_client, &QTcpSocket::readyRead, this, [this, client = m_client] {
+                if (client == m_client)
+                    read();
+            });
+        });
+        m_listener.listen(QHostAddress::LocalHost);
+    }
+
+    quint16 port() const { return m_listener.serverPort(); }
+
+    int connections = 0;
+    QByteArray host;     // the server asked for: a name, or an address
+    quint16 hostPort = 0;
+    QByteArray user;     // the account given
+    QByteArray password;
+    QList<QByteArray> requests; // HTTP: each request, with its headers
+
+private:
+    enum Stage { Greeting, Account, Request, Relaying };
+
+    void read()
+    {
+        m_buffer += m_client->readAll();
+        if (m_stage == Relaying)
+            relay();
+        else if (m_kind == Socks5)
+            readSocks();
+        else
+            readHttp();
+    }
+
+    void readSocks()
+    {
+        if (m_stage == Greeting) {
+            // 05, the number of methods, the methods
+            if (m_buffer.size() < 2 || m_buffer.size() < 2 + uchar(m_buffer.at(1)))
+                return;
+            const QByteArray methods = m_buffer.mid(2, uchar(m_buffer.at(1)));
+            m_buffer.remove(0, 2 + methods.size());
+            const char wanted = m_user.isEmpty() ? 0x00 : 0x02;
+            if (!methods.contains(wanted)) {
+                m_client->write(QByteArray("\x05\xff", 2));
+                m_client->disconnectFromHost();
+                return;
+            }
+            m_client->write(QByteArray("\x05", 1) + wanted);
+            m_stage = wanted == 0x02 ? Account : Request;
+        }
+        if (m_stage == Account) {
+            // 01, the account and the password, each after its length
+            if (m_buffer.size() < 2)
+                return;
+            const int userSize = uchar(m_buffer.at(1));
+            if (m_buffer.size() < 3 + userSize)
+                return;
+            const int passwordSize = uchar(m_buffer.at(2 + userSize));
+            if (m_buffer.size() < 3 + userSize + passwordSize)
+                return;
+            user = m_buffer.mid(2, userSize);
+            password = m_buffer.mid(3 + userSize, passwordSize);
+            m_buffer.remove(0, 3 + userSize + passwordSize);
+            const bool known = user == m_user && password == m_password;
+            m_client->write(known ? QByteArray("\x01\x00", 2) : QByteArray("\x01\x01", 2));
+            if (!known) {
+                m_client->disconnectFromHost();
+                return;
+            }
+            m_stage = Request;
+        }
+        if (m_stage == Request) {
+            // 05 01 (CONNECT) 00, the kind of address, the address, the port
+            if (m_buffer.size() < 5)
+                return;
+            const char kind = m_buffer.at(3);
+            const int start = kind == 0x03 ? 5 : 4;
+            const int size = kind == 0x03 ? uchar(m_buffer.at(4)) : kind == 0x04 ? 16 : 4;
+            if (m_buffer.size() < start + size + 2)
+                return;
+            const QByteArray address = m_buffer.mid(start, size);
+            if (kind == 0x03) {
+                host = address;
+            } else {
+                QHostAddress ip;
+                if (kind == 0x04)
+                    ip.setAddress(reinterpret_cast<const quint8 *>(address.constData()));
+                else
+                    ip.setAddress(qFromBigEndian<quint32>(address.constData()));
+                host = ip.toString().toLatin1();
+            }
+            hostPort = qFromBigEndian<quint16>(m_buffer.constData() + start + size);
+            m_buffer.remove(0, start + size + 2);
+            // Succeeded, from 0.0.0.0:0 (as Tor says)
+            startRelay(QByteArray("\x05\x00\x00\x01\x00\x00\x00\x00\x00\x00", 10));
+        }
+    }
+
+    void readHttp()
+    {
+        const qsizetype end = m_buffer.indexOf("\r\n\r\n");
+        if (end < 0)
+            return;
+        const QByteArray request = m_buffer.left(end + 2);
+        m_buffer.remove(0, end + 4);
+        requests << request;
+        const QList<QByteArray> lines = request.split('\n');
+        // CONNECT name:port HTTP/1.1
+        const QList<QByteArray> words = lines.constFirst().trimmed().split(' ');
+        const QByteArray target = words.value(1);
+        host = target.left(target.lastIndexOf(':'));
+        hostPort = target.mid(target.lastIndexOf(':') + 1).toUShort();
+        if (words.value(0) != "CONNECT") {
+            m_client->write("HTTP/1.1 405 Method Not Allowed\r\nContent-Length: 0\r\n\r\n");
+            m_client->disconnectFromHost();
+            return;
+        }
+        if (!m_user.isEmpty()) {
+            const QByteArray expected = "Basic " + (m_user + ':' + m_password).toBase64();
+            const bool given = std::any_of(lines.cbegin(), lines.cend(), [&expected](const QByteArray &line) {
+                const qsizetype colon = line.indexOf(':');
+                return colon > 0 && line.left(colon).trimmed().toLower() == "proxy-authorization"
+                       && line.mid(colon + 1).trimmed() == expected;
+            });
+            if (!given) {
+                m_client->write("HTTP/1.1 407 Proxy Authentication Required\r\n"
+                                "Proxy-Authenticate: Basic realm=\"fake\"\r\nContent-Length: 0\r\n\r\n");
+                return; // asked again, with the account
+            }
+            user = m_user;
+            password = m_password;
+        }
+        startRelay("HTTP/1.1 200 Connection established\r\n\r\n");
+    }
+
+    // From now on, what one says goes to the other
+    void startRelay(const QByteArray &reply)
+    {
+        m_stage = Relaying;
+        auto *server = new QTcpSocket(this);
+        m_server = server;
+        QTcpSocket *client = m_client;
+        connect(server, &QTcpSocket::connected, this, [this, client, reply] {
+            client->write(reply);
+            relay();
+        });
+        connect(server, &QTcpSocket::readyRead, this, [server, client] { client->write(server->readAll()); });
+        connect(server, &QTcpSocket::disconnected, client, &QTcpSocket::disconnectFromHost);
+        connect(client, &QTcpSocket::disconnected, server, &QTcpSocket::disconnectFromHost);
+        server->connectToHost(QHostAddress::LocalHost, m_serverPort);
+    }
+
+    void relay()
+    {
+        if (m_server && m_server->state() == QAbstractSocket::ConnectedState && !m_buffer.isEmpty()) {
+            m_server->write(m_buffer);
+            m_buffer.clear();
+        }
+    }
+
+    Kind m_kind;
+    quint16 m_serverPort;
+    QByteArray m_user;
+    QByteArray m_password;
+    QTcpServer m_listener;
+    QTcpSocket *m_client = nullptr;
+    QTcpSocket *m_server = nullptr;
+    QByteArray m_buffer;
+    Stage m_stage = Greeting;
+};
 
 } // namespace
 
@@ -118,6 +309,23 @@ class TestIrcConnection : public QObject
         conn->open();
         QTRY_VERIFY(tls.sent("CAP LS 302"));
         tls.send(":srv CAP * LS :" + capLs);
+    }
+
+    // A client of a server known by its name only (not to be looked up
+    // here: RFC 2606), through a proxy on localhost
+    static IrcConnection::Settings proxiedSettings(IrcConnection::Settings::Proxy::Type type, quint16 proxyPort,
+                                                   const QString &user = {}, const QString &password = {})
+    {
+        IrcConnection::Settings s;
+        s.host = QStringLiteral("irc.example.invalid");
+        s.port = 6667;
+        s.tls = false;
+        s.nick = QStringLiteral("adrien");
+        s.user = QStringLiteral("u");
+        s.realName = QStringLiteral("Real Name");
+        s.autoReconnect = false;
+        s.proxy = {type, QStringLiteral("127.0.0.1"), proxyPort, user, password};
+        return s;
     }
 
     bool hasStatus(const char *text) const
@@ -762,6 +970,144 @@ private slots:
         QCOMPARE(conn->state(), IrcConnection::Disconnected);
         QTest::qWait(200);
         QCOMPARE(tls.handshakes, 0);
+    }
+
+    void proxyTypeNames()
+    {
+        using Proxy = IrcConnection::Settings::Proxy;
+        for (const Proxy::Type type : {Proxy::None, Proxy::Socks5, Proxy::Http})
+            QCOMPARE(Proxy::typeNamed(Proxy::nameOf(type)), type);
+        QCOMPARE(Proxy::nameOf(Proxy::Socks5), QStringLiteral("socks5"));
+        QCOMPARE(Proxy::nameOf(Proxy::Http), QStringLiteral("http"));
+        QCOMPARE(Proxy::typeNamed(QStringLiteral(" SOCKS5 ")), Proxy::Socks5);
+        QCOMPARE(Proxy::typeNamed(QStringLiteral("socks")), Proxy::Socks5);
+        QCOMPARE(Proxy::typeNamed(QStringLiteral("HTTPS")), Proxy::Http);
+        QCOMPARE(Proxy::typeNamed(QStringLiteral("socks4")), Proxy::None);
+        QCOMPARE(Proxy::typeNamed(QString()), Proxy::None);
+    }
+
+    // Through a SOCKS5 proxy, given the account it asks for: it is told
+    // the server's name, which is not looked up here
+    void socks5Proxy()
+    {
+        FakeProxy proxy(FakeProxy::Socks5, server->port(), "proxy user", "s3cret pass");
+        conn->setSettings(proxiedSettings(IrcConnection::Settings::Proxy::Socks5, proxy.port(),
+                                          QStringLiteral("proxy user"), QStringLiteral("s3cret pass")));
+        conn->open();
+        QVERIFY(hasStatus(qPrintable(
+            QStringLiteral("Connecting to irc.example.invalid:6667 through the SOCKS5 proxy 127.0.0.1:%1")
+                .arg(proxy.port()))));
+        QTRY_VERIFY(server->sent("USER u 0 * :Real Name"));
+        QVERIFY(server->sent("NICK adrien"));
+        QCOMPARE(proxy.host, QByteArray("irc.example.invalid"));
+        QCOMPARE(proxy.hostPort, quint16(6667));
+        QCOMPARE(proxy.user, QByteArray("proxy user"));
+        QCOMPARE(proxy.password, QByteArray("s3cret pass"));
+        QCOMPARE(proxy.connections, 1);
+
+        server->send(":srv 001 adrien :Welcome");
+        server->send(":srv 376 adrien :End of /MOTD command.");
+        QTRY_COMPARE(conn->state(), IrcConnection::Connected);
+        conn->sendRaw(QStringLiteral("PRIVMSG #adirc :through the proxy"));
+        QTRY_VERIFY(server->sent("PRIVMSG #adirc :through the proxy"));
+    }
+
+    // TLS with the server, through the proxy: the certificate is checked
+    // against the server's name
+    void tlsThroughProxy()
+    {
+        FakeServer tls(QStringLiteral(":/tls/server-a.pem"));
+        FakeProxy proxy(FakeProxy::Socks5, tls.port());
+        IrcConnection::Settings s = proxiedSettings(IrcConnection::Settings::Proxy::Socks5, proxy.port());
+        s.host = QStringLiteral("irc.adirc.test");
+        s.port = 6697;
+        s.tls = true;
+        s.trustedCertificates = {fingerprintOf("server-a.pem")};
+        conn->setSettings(s);
+        bool rejected = false;
+        connect(conn, &IrcConnection::certificateRejected, conn, [&rejected] { rejected = true; });
+        conn->open();
+        QVERIFY(hasStatus("irc.adirc.test:6697 (TLS) through the SOCKS5 proxy"));
+        QTRY_VERIFY(tls.sent("USER u 0 * :Real Name"));
+        QCOMPARE(proxy.host, QByteArray("irc.adirc.test"));
+        QCOMPARE(proxy.hostPort, quint16(6697));
+        QVERIFY(proxy.user.isEmpty()); // not asked for
+        QCOMPARE(tls.handshakes, 1);
+        QVERIFY(!rejected);
+    }
+
+    // Through an HTTP proxy (CONNECT), which asks for the account
+    void httpProxy()
+    {
+        FakeProxy proxy(FakeProxy::Http, server->port(), "proxy user", "s3cret pass");
+        conn->setSettings(proxiedSettings(IrcConnection::Settings::Proxy::Http, proxy.port(),
+                                          QStringLiteral("proxy user"), QStringLiteral("s3cret pass")));
+        conn->open();
+        QVERIFY(hasStatus(qPrintable(
+            QStringLiteral("Connecting to irc.example.invalid:6667 through the HTTP proxy 127.0.0.1:%1")
+                .arg(proxy.port()))));
+        QTRY_VERIFY(server->sent("USER u 0 * :Real Name"));
+        QCOMPARE(proxy.host, QByteArray("irc.example.invalid"));
+        QCOMPARE(proxy.hostPort, quint16(6667));
+        QCOMPARE(proxy.user, QByteArray("proxy user"));
+        // Asked for the account (407), then given it
+        QCOMPARE(proxy.requests.size(), 2);
+        QVERIFY2(proxy.requests.constFirst().startsWith("CONNECT irc.example.invalid:6667 HTTP/1.1\r\n"),
+                 proxy.requests.constFirst().constData());
+        QVERIFY(!proxy.requests.constFirst().contains("Proxy-Authorization"));
+        QVERIFY(proxy.requests.constLast().contains("Proxy-Authorization: Basic "));
+        server->send(":srv 001 adrien :Welcome");
+        QTRY_COMPARE(conn->state(), IrcConnection::Connected);
+    }
+
+    // A proxy without its address or its port: not connected at all, rather
+    // than directly
+    void incompleteProxy()
+    {
+        IrcConnection::Settings s = proxiedSettings(IrcConnection::Settings::Proxy::Socks5, 0);
+        s.host = QStringLiteral("127.0.0.1");
+        s.port = server->port();
+        s.autoReconnect = true;
+        conn->setSettings(s);
+        conn->open();
+        QVERIFY(hasStatus("Not connecting: the proxy has no address or no port."));
+        QCOMPARE(conn->state(), IrcConnection::Disconnected);
+
+        statuses.clear();
+        s.proxy.port = 1080;
+        s.proxy.host.clear();
+        conn->setSettings(s);
+        conn->open();
+        QVERIFY(hasStatus("Not connecting: the proxy has no address or no port."));
+        QTest::qWait(300);
+        QCOMPARE(conn->state(), IrcConnection::Disconnected);
+        QVERIFY(server->lines.isEmpty());
+    }
+
+    // What goes wrong with the proxy says which one
+    void proxyErrors()
+    {
+        quint16 nothing = 0; // a port nobody listens on
+        {
+            QTcpServer gone;
+            QVERIFY(gone.listen(QHostAddress::LocalHost));
+            nothing = gone.serverPort();
+        }
+        conn->setSettings(proxiedSettings(IrcConnection::Settings::Proxy::Socks5, nothing));
+        conn->open();
+        QTRY_VERIFY_WITH_TIMEOUT(hasStatus(qPrintable(QStringLiteral("Proxy 127.0.0.1:%1: ").arg(nothing))), 10000);
+        QTRY_COMPARE(conn->state(), IrcConnection::Disconnected);
+
+        // An account it does not know
+        statuses.clear();
+        FakeProxy proxy(FakeProxy::Socks5, server->port(), "proxy user", "s3cret pass");
+        conn->setSettings(proxiedSettings(IrcConnection::Settings::Proxy::Socks5, proxy.port(),
+                                          QStringLiteral("proxy user"), QStringLiteral("wrong")));
+        conn->open();
+        QTRY_VERIFY(hasStatus(qPrintable(QStringLiteral("Proxy 127.0.0.1:%1: ").arg(proxy.port()))));
+        QTRY_COMPARE(conn->state(), IrcConnection::Disconnected);
+        QCOMPARE(proxy.password, QByteArray("wrong"));
+        QVERIFY(server->lines.isEmpty());
     }
 };
 

@@ -501,7 +501,7 @@ bool IrcSession::applyConfig(const ServerConfig &config)
     const bool reconnectNeeded = s.host != old.host || s.port != old.port || s.tls != old.tls
                                  || s.user != old.user || s.realName != old.realName || s.password != old.password
                                  || s.saslUser != old.saslUser || s.saslPassword != old.saslPassword
-                                 || s.clientCertificate != old.clientCertificate;
+                                 || s.clientCertificate != old.clientCertificate || s.proxy != old.proxy;
 
     m_conn->setSettings(s);
     if (s.nick != old.nick && m_conn->state() != IrcConnection::Disconnected)
@@ -542,11 +542,13 @@ bool IrcSession::applyConfig(const ServerConfig &config)
     return reconnectNeeded && m_conn->state() != IrcConnection::Disconnected;
 }
 
-void IrcSession::setSecrets(const QString &password, const QString &saslPassword, const QStringList &commands)
+void IrcSession::setSecrets(const QString &password, const QString &saslPassword, const QStringList &commands,
+                            const QString &proxyPassword)
 {
     IrcConnection::Settings s = m_conn->settings();
     s.password = password;
     s.saslPassword = saslPassword;
+    s.proxy.password = proxyPassword;
     m_conn->setSettings(s);
     m_commands = commands;
 }

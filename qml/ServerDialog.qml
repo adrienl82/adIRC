@@ -23,6 +23,7 @@ Dialog {
                                            ? Client.clientCertificateInfo(certificateField.text) : ({})
 
     readonly property bool valid: hostField.text.trim().length > 0 && nickField.text.trim().length > 0
+                                  && proxyFields.valid
     readonly property bool dirty: session !== null && JSON.stringify(values()) !== JSON.stringify(original)
 
     signal addServerRequested()
@@ -47,7 +48,7 @@ Dialog {
     function values() {
         const channels = splitList(channelsArea.text, /[\s,]+/)
                          .map(c => c.startsWith("#") || c.startsWith("&") ? c : "#" + c)
-        return {
+        return Object.assign({
             name: nameField.text.trim(),
             host: hostField.text.trim(),
             port: parseInt(portField.text) || (tlsSwitch.checked ? 6697 : 6667),
@@ -63,7 +64,7 @@ Dialog {
             commands: splitList(commandsArea.text, /[\r\n]+/),
             ignores: splitList(ignoresArea.text, /[\r\n]+/),
             autoConnect: autoConnectSwitch.checked
-        }
+        }, proxyFields.values())
     }
 
     function load() {
@@ -86,6 +87,8 @@ Dialog {
         trustedCount = c.trustedCertificates ? c.trustedCertificates.length : 0
         secretsError = c.secretsError || ""
         authToggle.checked = !!(c.password || c.saslUser || c.saslPassword || c.clientCertificate || secretsError)
+        proxyFields.load(c)
+        proxyToggle.checked = proxyFields.type !== ""
         original = values()
     }
 
@@ -513,6 +516,27 @@ Dialog {
                 }
 
                 Button {
+                    id: proxyToggle
+                    checkable: true
+                    flat: true
+                    leftPadding: 0
+                    text: (checked ? "▾  " : "▸  ") + qsTr("Proxy")
+                          + (proxyFields.type === "socks5" ? "  (SOCKS5)" : proxyFields.type === "http" ? "  (HTTP)" : "")
+                    contentItem: Label {
+                        text: proxyToggle.text
+                        color: proxyToggle.hovered ? Theme.text : Theme.textSecondary
+                        font.weight: Font.DemiBold
+                    }
+                    background: null
+                }
+
+                ProxyFields {
+                    id: proxyFields
+                    visible: proxyToggle.checked
+                    Layout.fillWidth: true
+                }
+
+                Button {
                     id: ignoreToggle
                     readonly property int count: dialog.splitList(ignoresArea.text, /[\r\n]+/).length
                     checkable: true
@@ -602,8 +626,13 @@ Dialog {
                 color: Theme.mention
                 font.pixelSize: Theme.smallFontSize
             }
+            // On two lines rather than pushing the buttons out (in French)
             Label {
                 visible: !dialog.dirty && dialog.reconnectSuggested
+                Layout.fillWidth: true
+                Layout.maximumWidth: implicitWidth
+                horizontalAlignment: Text.AlignRight
+                wrapMode: Text.Wrap
                 text: qsTr("Saved: reconnect to use the new settings.")
                 color: Theme.textSecondary
                 font.pixelSize: Theme.smallFontSize

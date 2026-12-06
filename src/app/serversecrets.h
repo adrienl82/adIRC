@@ -25,8 +25,12 @@ public:
         QString password; // the server's (PASS)
         QString saslPassword;
         QStringList commands; // run on connect
+        QString proxyPassword;
 
-        bool isEmpty() const { return password.isEmpty() && saslPassword.isEmpty() && commands.isEmpty(); }
+        bool isEmpty() const
+        {
+            return password.isEmpty() && saslPassword.isEmpty() && commands.isEmpty() && proxyPassword.isEmpty();
+        }
         bool operator==(const Secrets &other) const = default;
     };
 

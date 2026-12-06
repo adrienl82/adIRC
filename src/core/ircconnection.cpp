@@ -5,6 +5,7 @@
 
 #include <QCryptographicHash>
 #include <QDir>
+#include <QNetworkProxy>
 #include <QRandomGenerator>
 #include <QSslConfiguration>
 #include <QSslKey>
@@ -82,7 +83,45 @@ const QSet<QString> kWantedCaps = {
     QStringLiteral("znc.in/playback"),
 };
 
+bool isProxyError(QAbstractSocket::SocketError error)
+{
+    switch (error) {
+    case QAbstractSocket::ProxyAuthenticationRequiredError:
+    case QAbstractSocket::ProxyConnectionRefusedError:
+    case QAbstractSocket::ProxyConnectionClosedError:
+    case QAbstractSocket::ProxyConnectionTimeoutError:
+    case QAbstractSocket::ProxyNotFoundError:
+    case QAbstractSocket::ProxyProtocolError:
+        return true;
+    default:
+        return false;
+    }
+}
+
 } // namespace
+
+QString IrcConnection::Settings::Proxy::nameOf(Type type)
+{
+    switch (type) {
+    case Socks5:
+        return QStringLiteral("socks5");
+    case Http:
+        return QStringLiteral("http");
+    case None:
+        break;
+    }
+    return {};
+}
+
+IrcConnection::Settings::Proxy::Type IrcConnection::Settings::Proxy::typeNamed(const QString &name)
+{
+    const QString lower = name.trimmed().toLower();
+    if (lower == QLatin1String("socks5") || lower == QLatin1String("socks"))
+        return Socks5;
+    if (lower == QLatin1String("http") || lower == QLatin1String("https"))
+        return Http;
+    return None;
+}
 
 IrcConnection::IrcConnection(QObject *parent)
     : QObject(parent)
@@ -109,9 +148,16 @@ IrcConnection::IrcConnection(QObject *parent)
             emit statusMessage(tr("TLS error: %1").arg(e.errorString()), true);
         emit certificateRejected(certificate, errors);
     });
-    connect(m_socket, &QAbstractSocket::errorOccurred, this, [this](QAbstractSocket::SocketError) {
-        if (!m_certificateRejected) // the refused certificate was told already
-            emit statusMessage(m_socket->errorString(), true);
+    connect(m_socket, &QAbstractSocket::errorOccurred, this, [this](QAbstractSocket::SocketError error) {
+        if (!m_certificateRejected) { // the refused certificate was told already
+            // The errors of the proxy say which one
+            const QString text = isProxyError(error) ? tr("Proxy %1:%2: %3")
+                                                           .arg(m_settings.proxy.host,
+                                                                QString::number(m_settings.proxy.port),
+                                                                m_socket->errorString())
+                                                     : m_socket->errorString();
+            emit statusMessage(text, true);
+        }
         if (m_socket->state() == QAbstractSocket::UnconnectedState)
             handleClosed();
     });
@@ -203,6 +249,12 @@ void IrcConnection::open()
     m_userClosed = false;
     m_certificateRejected = false;
 
+    // Not around a proxy that is to be used
+    if (m_settings.proxy.isUsed() && (m_settings.proxy.host.isEmpty() || m_settings.proxy.port == 0)) {
+        emit statusMessage(tr("Not connecting: the proxy has no address or no port."), true);
+        return;
+    }
+
     // Our certificate, read anew each time (it may have been renewed). Not
     // without it: the network would not know us.
     m_clientCertificateInUse = false;
@@ -233,11 +285,27 @@ void IrcConnection::open()
     setNick(m_wantedNick);
     setState(Connecting);
 
-    emit statusMessage(tr("Connecting to %1:%2%3…")
-                           .arg(m_settings.host)
-                           .arg(m_settings.port)
-                           .arg(m_settings.tls ? tr(" (TLS)") : QString()),
-                       false);
+    // Through the proxy, which finds the server by its name; otherwise as
+    // the application has it (directly)
+    const Settings::Proxy &proxy = m_settings.proxy;
+    const QString secure = m_settings.tls ? tr(" (TLS)") : QString();
+    if (proxy.isUsed()) {
+        QNetworkProxy through(proxy.type == Settings::Proxy::Socks5 ? QNetworkProxy::Socks5Proxy
+                                                                     : QNetworkProxy::HttpProxy,
+                              proxy.host, proxy.port, proxy.user, proxy.password);
+        through.setCapabilities(through.capabilities() | QNetworkProxy::TunnelingCapability
+                                | QNetworkProxy::HostNameLookupCapability);
+        m_socket->setProxy(through);
+        const QString text = proxy.type == Settings::Proxy::Socks5
+                                 ? tr("Connecting to %1:%2%3 through the SOCKS5 proxy %4:%5…")
+                                 : tr("Connecting to %1:%2%3 through the HTTP proxy %4:%5…");
+        emit statusMessage(text.arg(m_settings.host, QString::number(m_settings.port), secure, proxy.host,
+                                    QString::number(proxy.port)),
+                           false);
+    } else {
+        m_socket->setProxy(QNetworkProxy(QNetworkProxy::DefaultProxy));
+        emit statusMessage(tr("Connecting to %1:%2%3…").arg(m_settings.host).arg(m_settings.port).arg(secure), false);
+    }
 
     if (m_settings.tls)
         m_socket->connectToHostEncrypted(m_settings.host, m_settings.port);
