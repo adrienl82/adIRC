@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "channelmodes.h"
 #include "ircformatter.h"
 #include "ircmessage.h"
 #include "whois.h"
@@ -175,6 +176,53 @@ private slots:
         QFETCH(QString, text);
         QFETCH(QStringList, links);
         QCOMPARE(IrcFormatter::links(text), links);
+    }
+
+    // The changes of a MODE, as the network tells what its modes take
+    void modeChanges_data()
+    {
+        QTest::addColumn<QString>("support"); // PREFIX's modes and CHANMODES; empty: the defaults
+        QTest::addColumn<QString>("modes");   // the arguments of the MODE
+        QTest::addColumn<QStringList>("changes");
+
+        QTest::newRow("flags") << QString() << u"+nt"_s << QStringList{u"+n"_s, u"+t"_s};
+        QTest::newRow("ranks and a key") << QString() << u"+ov-k alice bob secret"_s
+                                         << QStringList{u"+o alice"_s, u"+v bob"_s, u"-k secret"_s};
+        QTest::newRow("a limit, set and unset") << QString() << u"+l-l+m 50"_s
+                                                << QStringList{u"+l 50"_s, u"-l"_s, u"+m"_s};
+        QTest::newRow("unset limit before a key") << QString() << u"-l+k key"_s << QStringList{u"-l"_s, u"+k key"_s};
+        QTest::newRow("lists") << QString() << u"+b-b+eI *!*@a.example *!*@b.example *!*@c.example $a:bob"_s
+                               << QStringList{u"+b *!*@a.example"_s, u"-b *!*@b.example"_s, u"+e *!*@c.example"_s,
+                                              u"+I $a:bob"_s};
+        QTest::newRow("arguments missing") << QString() << u"+kl key"_s << QStringList{u"+k key"_s, u"+l"_s};
+        QTest::newRow("not told") << QString() << u"+X-Y"_s << QStringList{u"+X"_s, u"-Y"_s};
+        QTest::newRow("no sign") << QString() << u"b"_s << QStringList{u"+b"_s};
+        QTest::newRow("the modes of a channel") << QString() << u"+ntkl secret 50"_s
+                                                << QStringList{u"+n"_s, u"+t"_s, u"+k secret"_s, u"+l 50"_s};
+        // InspIRCd, UnrealIRCd: q is a rank (owner), f a value when set
+        QTest::newRow("owner") << u"qaohv eIbq,k,flj,CFLMPQScgimnprstuz"_s << u"+qf-a alice [5:10] bob"_s
+                               << QStringList{u"+q alice"_s, u"+f [5:10]"_s, u"-a bob"_s};
+        // Solanum (Libera): q is a list (quiet)
+        QTest::newRow("quiet") << u"ov eIbq,k,flj,CFLMPQScgimnprstuz"_s << u"+q-j *!*@spam.example"_s
+                               << QStringList{u"+q *!*@spam.example"_s, u"-j"_s};
+    }
+
+    void modeChanges()
+    {
+        QFETCH(QString, support);
+        QFETCH(QString, modes);
+        QFETCH(QStringList, changes);
+
+        ChannelModeKinds kinds;
+        if (!support.isEmpty()) {
+            const QStringList groups = support.section(u' ', 1).split(u',');
+            kinds = {support.section(u' ', 0, 0), groups.value(0), groups.value(1), groups.value(2), groups.value(3)};
+        }
+        QStringList found;
+        for (const ModeChange &c : parseModeChanges(modes.split(u' '), kinds))
+            found << (c.set ? u"+"_s : u"-"_s) + c.mode + (c.argument.isEmpty() ? QString() : u' ' + c.argument);
+        QCOMPARE(found, changes);
+        QVERIFY(parseModeChanges({}, kinds).isEmpty());
     }
 
     // The colors of the theme: links, code, reverse without colors

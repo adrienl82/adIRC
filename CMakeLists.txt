@@ -45,6 +45,7 @@ add_library(adirc_core STATIC
     src/core/dcc.h               src/core/dcc.cpp
     src/core/clientcertificate.h src/core/clientcertificate.cpp
     src/core/whois.h             src/core/whois.cpp
+    src/core/channelmodes.h      src/core/channelmodes.cpp
 )
 target_include_directories(adirc_core PUBLIC src/core)
 target_link_libraries(adirc_core PUBLIC Qt6::Core Qt6::Network PRIVATE Qt6::Sql)
@@ -138,6 +139,7 @@ qt_add_qml_module(adirc
         qml/WhoisDialog.qml
         qml/HexChatImportDialog.qml
         qml/LinkPreview.qml
+        qml/ChannelDialog.qml
         qml/emoji.js
     SOURCES
         src/app/nickcolor.h
@@ -162,6 +164,7 @@ qt_add_qml_module(adirc
         src/app/language.h           src/app/language.cpp
         src/app/mentionbadge.h       src/app/mentionbadge.cpp
         src/app/linkpreviewer.h      src/app/linkpreviewer.cpp
+        src/app/masklistmodel.h      src/app/masklistmodel.cpp
 )
 
 # The translations of the interface (translations/adirc_<language>.ts),

@@ -6,7 +6,7 @@ import AdIrc
 TextField {
     id: control
 
-    color: Theme.text
+    color: control.enabled ? Theme.text : Theme.textSecondary
     placeholderTextColor: Theme.textMuted
     selectionColor: Theme.accent
     selectedTextColor: Theme.accentText
@@ -18,6 +18,7 @@ TextField {
 
     background: Rectangle {
         radius: 8
+        opacity: control.enabled ? 1 : 0.55
         color: Theme.surface
         border.width: 1
         border.color: control.activeFocus ? Theme.accent : Theme.border

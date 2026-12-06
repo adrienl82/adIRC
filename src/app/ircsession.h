@@ -2,6 +2,7 @@
 #pragma once
 
 #include "buffer.h"
+#include "channelmodes.h"
 #include "ignorelist.h"
 #include "ircconnection.h"
 #include "logstore.h"
@@ -100,6 +101,23 @@ public:
     // The channel modes of this network (ISUPPORT PREFIX and CHANMODES):
     // {mode, param ("nick", "mask", "value" or ""), symbol (ranks), description}
     Q_INVOKABLE QVariantList modeOptions() const;
+    ChannelModeKinds modeKinds() const;
+
+    // The settings of a channel (ChannelDialog). Its modes and when it was
+    // created (Buffer::modes, created), asked of the server without showing
+    // the answer
+    Q_INVOKABLE void requestChannelModes(Buffer *channel);
+    // One of its lists (Buffer::maskList), asked of the server likewise: "b"
+    // bans, "e" ban exceptions, "I" invite exceptions
+    Q_INVOKABLE void requestMaskList(Buffer *channel, const QString &mode);
+    // A new topic; "" takes it away
+    Q_INVOKABLE void setTopic(Buffer *channel, const QString &topic);
+    // Sets or unsets a mode of a channel, with its value: the key, the
+    // limit, a mask (the key known when it is unset without one)
+    Q_INVOKABLE void setChannelMode(Buffer *channel, const QString &mode, bool set, const QString &value = QString());
+    // The longest topic the server keeps, in bytes (ISUPPORT TOPICLEN); 0
+    // when it did not say
+    Q_INVOKABLE int topicLength() const;
 
     // DCC: a CTCP DCC request (or, `reply`, a CTCP reply) to someone
     void sendCtcp(const QString &nick, const QString &text, bool reply = false);
@@ -187,6 +205,8 @@ signals:
     void friendEdited(const QString &nick, bool add);
     // /friends: the friends are to be shown
     void friendsRequested();
+    // /channel: the settings of a channel are to be shown
+    void channelSettingsRequested(Buffer *channel);
     // Friends came online here (not those found online when connecting)
     void friendsCameOnline(const QStringList &nicks);
     // What is known of the friends here changed (presenceOf)
@@ -250,7 +270,11 @@ private:
     void forgetUser(const QString &nick);
     void forgetAbsentUsers();
     void requestWho(Buffer *channel);
-    void applyChannelModes(Buffer *buffer, const QStringList &args);
+    // A MODE on a channel: its ranks, modes and lists as they become
+    void applyChannelModes(Buffer *buffer, const QStringList &args, const QString &source, const QDateTime &time);
+    // The replies about a channel's modes, topic and lists: true when one
+    // was handled and is not to be shown
+    bool handleChannelReply(const IrcMessage &m);
     void replyCtcp(const QString &nick, const QString &command, const QString &arg);
     void onStateChanged(IrcConnection::State state);
     void onRegistered();
@@ -308,6 +332,13 @@ private:
     QHash<QString, UserInfo> m_users;
     QSet<QString> m_whoOnJoin;  // channels just joined: WHO after NAMES
     QSet<QString> m_whoPending; // channels whose WHO replies are not shown
+    // The settings of channels asked by adIRC, by lower-case channel: the
+    // answers are not shown. Their modes (RPL_CHANNELMODEIS), then when they
+    // were created (RPL_CREATIONTIME, which follows); their lists, in the
+    // order they were asked.
+    QSet<QString> m_modeRequests;
+    QString m_creationRequest;
+    QHash<QString, QList<QChar>> m_listRequests;
 
     // whois() asked, by lower-case nick: the replies until the end
     struct PendingWhois

@@ -10,7 +10,7 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 - Connexion TLS, multi-serveurs, reconnexion automatique avec backoff, keepalive
 - Certificats TLS : un certificat que l'on ne peut pas vérifier (auto-signé…) est montré, et accepté par son empreinte ; certificat client (CertFP). Voir [Certificats TLS](#certificats-tls)
 - IRCv3 : `CAP LS 302`, SASL PLAIN et EXTERNAL, `server-time`, `message-tags`, `multi-prefix`, `echo-message`, `away-notify`, `account-notify`, `extended-join`, `chghost`, `cap-notify`, `batch`, `setname`, `userhost-in-names`
-- ISUPPORT (`NETWORK`, `PREFIX`, `CHANTYPES`, `CHANMODES`, `WHOX`), CTCP (`ACTION`, `VERSION`, `PING`, `TIME`)
+- ISUPPORT (`NETWORK`, `PREFIX`, `CHANTYPES`, `CHANMODES`, `TOPICLEN`, `WHOX`), CTCP (`ACTION`, `VERSION`, `PING`, `TIME`)
 - Ce que le réseau dit des membres (ident@hôte, nom réel, compte, absence) : `WHO`/`WHOX` discret en arrivant sur un canal (jusqu'à 500 membres), puis `userhost-in-names`, `extended-join`, `away-notify`, `account-notify`, `chghost`, `setname` et les réponses de `/whois`
 - Anti-flood (token bucket), découpage automatique des messages longs (UTF-8)
 - Pseudo déjà pris à la connexion (souvent par votre propre fantôme après une coupure) : adIRC se connecte en `pseudo_`, puis reprend votre pseudo dès qu'il se libère (départ du fantôme, `MONITOR`, ou vérification `ISON` chaque minute). Un pseudo choisi avec `/nick` n'est jamais remplacé.
@@ -38,6 +38,11 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 - **Canaux du réseau** (*Serveur › Liste des canaux…*, **Ctrl+L**, `/list` ou clic droit sur un serveur) : tous les canaux, avec leur nombre de membres et leur sujet, triés par membres ou par nom (clic sur le titre de la colonne). On cherche dans les noms et les sujets (tous les mots tapés), avec un minimum de membres ; double-clic ou **Entrée** pour rejoindre, et les canaux où l'on est déjà sont cochés. La liste arrive au fur et à mesure, même avec des dizaines de milliers de canaux, puis reste en mémoire : *Actualiser* la redemande, et si le serveur refuse (trop tôt après la précédente), la liste affichée reste. `/list` accepte les filtres du serveur (`/list >100`, `/list #linux*`).
 - Compteurs de non-lus et mentions, liste des membres triée par rang, séparateurs de jour
 - **Membres** : au survol, ce que le réseau dit de chacun (rangs, ident@hôte, nom réel, compte, message d'absence) ; les absents sont grisés. Clic droit : conversation privée, whois et, pour les opérateurs du canal, donner ou retirer un rang (`+q +a +o +h +v` selon le serveur, ceux qu'on a le droit de donner), kick, ban (`*!*@hôte`), kick et ban.
+- **Réglages du canal** (`/channel`, clic sur le nom ou le sujet du canal en haut de la conversation, *Serveur › Réglages du canal…* ou clic droit sur le canal) : chaque changement part tout de suite au serveur et s'affiche une fois fait, comme ceux des autres opérateurs ; ce que le serveur refuse s'affiche en bas de la fenêtre.
+  - *Sujet* : le modifier avec sa mise en forme (**Ctrl+B**, **Ctrl+I**, **Ctrl+U**…), **Entrée** pour l'appliquer ; qui l'a défini et quand, et le nombre d'octets que le serveur garde (`TOPICLEN`).
+  - *Modes* : des interrupteurs pour `+n`, `+t`, `+i` et `+m`, la clé (`+k`) et le nombre maximal de membres (`+l`), puis les autres modes du canal avec leur sens.
+  - *Bannissements*, *Exceptions aux bannissements*, *Exceptions à l'invitation* (`+b`, `+e`, `+I`, selon ce que le réseau connaît) : chaque masque avec qui l'a posé et quand, les plus récents en tête, une recherche dans les longues listes ; ajouter un masque, ou le retirer au survol.
+  - Sans être opérateur, on voit tout sans pouvoir le changer, sauf le sujet s'il n'est pas protégé ; une liste refusée (les exceptions sont souvent réservées aux opérateurs) est redemandée quand on le devient. Ce que la fenêtre demande au serveur n'encombre pas la conversation, alors que `/mode #canal +b` tapé à la main affiche la liste.
 - **Suggestions pendant la saisie** : `/` liste les commandes avec leur syntaxe, puis leurs arguments (canaux, membres avec leurs infos, modes avec leur sens, requêtes CTCP) ; `@` propose les membres, `:` et deux lettres les emoji (`:smil`). **↑/↓** pour choisir, **Tab** ou **Entrée** pour compléter, **Échap** pour fermer.
 - **Emoji** : bouton 🙂 dans la barre de saisie, par catégorie, récents ou recherche par nom (en anglais) ; un clic insère l'emoji et laisse la boîte ouverte.
 - **Ligne « Nouveaux messages »** : quand tu quittes un canal ou la fenêtre d'adIRC, ce qui arrive ensuite est précédé d'une ligne rouge, qui reste en place jusqu'à ce que tu repartes. Si elle est plus haut que l'écran, un bouton « ↑ N nouveaux messages » y ramène.
@@ -96,7 +101,7 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 | `Ctrl+Shift+K` | Styles et couleurs |
 | `Shift+Entrée` | Une ligne de plus (un message de plus) |
 
-Commandes : `/join /part /msg /query /me /notice /nick /topic /whois /away /back /mode /op /deop /voice /devoice /kick /invite /names /ctcp /quote /list /motd /who /ignore /unignore /notify /unnotify /friends /dcc /close /clear /reconnect /quit /help` ; taper `/` les liste avec leur syntaxe. Toute commande inconnue est envoyée telle quelle au serveur.
+Commandes : `/join /part /msg /query /me /notice /nick /topic /channel /whois /away /back /mode /op /deop /voice /devoice /kick /invite /names /ctcp /quote /list /motd /who /ignore /unignore /notify /unnotify /friends /dcc /close /clear /reconnect /quit /help` ; taper `/` les liste avec leur syntaxe. Toute commande inconnue est envoyée telle quelle au serveur.
 
 ### Mise en forme
 
@@ -227,6 +232,7 @@ src/core/   Protocole IRC, sans dépendance GUI (testable)
   highlighter     Mots à surligner (jokers, expressions régulières) et pseudos qui ne surlignent jamais
   dcc             Requêtes DCC (lecture, écriture), adresses, noms de fichiers sans danger
   whois           Réponses à WHOIS (311 à 318) rassemblées en une fiche
+  channelmodes    Modes de canal : leur sorte (CHANMODES, PREFIX), lecture d'un changement de modes
 src/app/    Modèles exposés au QML
   ircsession      Un réseau : messages → buffers, saisie → commandes, réglages
   buffer          Console serveur, canal ou conversation privée
@@ -239,6 +245,7 @@ src/app/    Modèles exposés au QML
   inputformatter  La saisie : aperçu de la mise en forme, commandes de style et de couleur, codes collés
   linkpreviewer   Aperçus des liens : page (titre, description, image), image ou fichier, sans cookies et dans des limites
   channellist*    Canaux du réseau (LIST) reçus par lots, recherche et tri
+  masklistmodel   Bannissements et exceptions d'un canal (+b, +e, +I) : réponse du serveur, changements en direct, recherche
   dcctransfer     Un fichier ou un chat direct : connexion, accusés de réception, reprise
   dccmanager      Les transferts : offres, réponses, dossier, réglages [dcc]
   singleinstance  Un adIRC par profil : le relancer ramène sa fenêtre
@@ -273,6 +280,7 @@ tests/      Tests unitaires (Qt Test)
 - [x] Mots à surligner (jokers, expressions régulières), liste d'amis avec alerte à leur connexion
 - [x] Mise en forme au clavier (Ctrl+B, Ctrl+I, Ctrl+U) et palette des couleurs mIRC
 - [x] Fenêtre de whois
+- [x] Réglages d'un canal : sujet, modes, bannissements et exceptions
 - [x] Interface en français et en anglais
 
 ## Licence

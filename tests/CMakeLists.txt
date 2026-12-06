@@ -9,7 +9,7 @@ qt_add_executable(tst_logstore tst_logstore.cpp)
 target_link_libraries(tst_logstore PRIVATE adirc_core Qt6::Sql Qt6::Test)
 add_test(NAME tst_logstore COMMAND tst_logstore)
 
-qt_add_executable(tst_ircconnection tst_ircconnection.cpp)
+qt_add_executable(tst_ircconnection tst_ircconnection.cpp fakeserver.h)
 target_link_libraries(tst_ircconnection PRIVATE adirc_core Qt6::Network Qt6::Test)
 # Self-signed certificates and keys made for the tests (data/tls/README.md)
 qt_add_resources(tst_ircconnection "tls" PREFIX "/tls" BASE data/tls FILES
@@ -126,3 +126,17 @@ qt_add_executable(tst_linkpreview tst_linkpreview.cpp
 target_include_directories(tst_linkpreview PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
 target_link_libraries(tst_linkpreview PRIVATE adirc_core Qt6::Network Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Test)
 add_test(NAME tst_linkpreview COMMAND tst_linkpreview)
+
+# A session against a scripted server: the settings of a channel (its
+# topic, modes and lists) and what is shown of the answers
+set(ADIRC_SESSION_SOURCES ircsession buffer messagemodel userlistmodel channellistmodel messagelog
+    certificateinfo masklistmodel)
+list(TRANSFORM ADIRC_SESSION_SOURCES PREPEND ${CMAKE_SOURCE_DIR}/src/app/ OUTPUT_VARIABLE session_files)
+set(session_sources)
+foreach(file IN LISTS session_files)
+    list(APPEND session_sources ${file}.h ${file}.cpp)
+endforeach()
+qt_add_executable(tst_ircsession tst_ircsession.cpp fakeserver.h ${session_sources})
+target_include_directories(tst_ircsession PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
+target_link_libraries(tst_ircsession PRIVATE adirc_core Qt6::Network Qt6::Qml Qt6::Test)
+add_test(NAME tst_ircsession COMMAND tst_ircsession)

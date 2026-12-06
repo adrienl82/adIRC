@@ -14,6 +14,7 @@ Switch {
         implicitWidth: 38
         implicitHeight: 22
         radius: 11
+        opacity: control.enabled ? 1 : 0.45
         color: control.checked ? Theme.accent : Theme.surface
         border.color: control.checked ? Theme.accent : Theme.border
         Behavior on color { ColorAnimation { duration: 120 } }
@@ -31,7 +32,7 @@ Switch {
 
     contentItem: Label {
         text: control.text
-        color: Theme.text
+        color: control.enabled ? Theme.text : Theme.textMuted
         leftPadding: control.indicator.width + 10
         verticalAlignment: Text.AlignVCenter
     }

@@ -173,6 +173,10 @@ public:
 
     Q_INVOKABLE void sendInput(const QString &text);
     Q_INVOKABLE void runCommand(Buffer *buffer, const QString &text);
+    // Text as an input shows its formatting codes (InputFormatter: ␂ bold,
+    // ␃ color...), and back
+    Q_INVOKABLE QString toMarkers(const QString &text) const;
+    Q_INVOKABLE QString fromMarkers(const QString &text) const;
     Q_INVOKABLE void closeBuffer(Buffer *buffer);
     Q_INVOKABLE void openQuery(const QString &nick);
     // On that network
@@ -200,6 +204,8 @@ signals:
     void friendsRequested();
     // Who someone is on that network (IrcSession::whoisReceived)
     void whoisReceived(IrcSession *session, const QVariantMap &whois);
+    // /channel: the settings of a channel are to be shown
+    void channelSettingsRequested(Buffer *channel);
     void languageChanged();
     void mentionCountChanged();
 

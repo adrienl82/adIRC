@@ -159,7 +159,7 @@ ApplicationWindow {
         return connectDialog.visible || serverDialog.visible || switcher.visible || confirmDialog.visible
                || aboutDialog.visible || bufferMenu.visible || channelListDialog.visible || preferencesDialog.visible
                || sendFileDialog.visible || certificateDialog.visible || friendsDialog.visible
-               || whoisDialog.visible || hexChatDialog.visible
+               || whoisDialog.visible || hexChatDialog.visible || channelDialog.visible
     }
 
     menuBar: AppMenuBar {
@@ -269,6 +269,11 @@ ApplicationWindow {
                 text: qsTr("Channel list…")
                 hint: "Ctrl+L"
                 onTriggered: channelListDialog.openFor(window.currentSession)
+            }
+            AppAction {
+                enabled: window.current !== null && window.current.type === Buffer.Channel
+                text: qsTr("Channel settings…")
+                onTriggered: channelDialog.openFor(window.current, 0)
             }
             AppAction {
                 enabled: window.currentSession !== null
@@ -486,6 +491,7 @@ ApplicationWindow {
                         }
                     }
                     onTransfersRequested: window.toggleTransfers()
+                    onChannelSettingsRequested: channelDialog.openFor(Client.currentBuffer, 0)
                     onSearchRequested: window.searchOpen ? window.closeSearch()
                                                          : window.openSearch(LogSearch.ThisBuffer)
                 }
@@ -556,6 +562,7 @@ ApplicationWindow {
             window.openSearch(LogSearch.ThisBuffer)
         }
         onChannelListRequested: session => channelListDialog.openFor(session)
+        onChannelSettingsRequested: buffer => channelDialog.openFor(buffer, 0)
     }
 
     ConnectDialog {
@@ -588,6 +595,9 @@ ApplicationWindow {
 
     // /whois, Who is it? in the menu of a nick
     WhoisDialog { id: whoisDialog }
+
+    // /channel, Channel settings… in the menus, a click on the topic
+    ChannelDialog { id: channelDialog }
 
     // /dcc send nick, Send a file… in the menus
     FileDialog {
@@ -738,6 +748,9 @@ ApplicationWindow {
         }
         function onWhoisReceived(session, whois) {
             whoisDialog.show(session, whois)
+        }
+        function onChannelSettingsRequested(channel) {
+            channelDialog.openFor(channel, 0)
         }
         function onCurrentBufferChanged() {
             if (!window.popupOpen() && !searchPanel.searchFocused)

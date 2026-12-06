@@ -22,6 +22,7 @@ AppMenu {
     signal joinRequested(Buffer buffer)
     signal searchRequested(Buffer buffer)
     signal channelListRequested(IrcSession session)
+    signal channelSettingsRequested(Buffer buffer)
 
     function show(target) {
         buffer = target
@@ -68,6 +69,11 @@ AppMenu {
         enabled: menu.online
         text: menu.buffer && menu.buffer.active ? qsTr("Leave the channel") : qsTr("Join the channel")
         onTriggered: Client.runCommand(menu.buffer, menu.buffer.active ? "/part" : "/join " + menu.buffer.name)
+    }
+    AppMenuItem {
+        visible: menu.isChannel
+        text: qsTr("Channel settings…")
+        onTriggered: menu.channelSettingsRequested(menu.buffer)
     }
 
     // Conversation

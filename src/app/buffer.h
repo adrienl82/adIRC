@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "masklistmodel.h"
 #include "messagemodel.h"
 #include "userlistmodel.h"
 
 #include <QDateTime>
 #include <QHash>
+#include <QMap>
 #include <QObject>
+#include <QVariantMap>
 #include <QtQml/qqmlregistration.h>
 
 class IrcSession;
@@ -22,6 +25,18 @@ class Buffer : public QObject
     Q_PROPERTY(Type type READ type CONSTANT)
     Q_PROPERTY(QString topic READ topic NOTIFY topicChanged)
     Q_PROPERTY(QString topicText READ topicText NOTIFY topicChanged)
+    // Who set the topic (a nick, or nick!user@host) and when, as far as the
+    // server said; empty and invalid otherwise
+    Q_PROPERTY(QString topicSetBy READ topicSetBy NOTIFY topicChanged)
+    Q_PROPERTY(QDateTime topicTime READ topicTime NOTIFY topicChanged)
+    // The modes of a channel: each letter set, with its value for those that
+    // have one ("k": the key, "l": the limit), "" for the others; not its
+    // lists (bans...) nor its ranks. Known once the server told them all
+    // (IrcSession::requestChannelModes), then followed as they change.
+    Q_PROPERTY(QVariantMap modes READ modesMap NOTIFY modesChanged)
+    Q_PROPERTY(bool modesKnown READ modesKnown NOTIFY modesChanged)
+    // When the channel was created (with its modes), invalid if unknown
+    Q_PROPERTY(QDateTime created READ created NOTIFY modesChanged)
     Q_PROPERTY(int unreadCount READ unreadCount NOTIFY unreadChanged)
     Q_PROPERTY(bool mention READ mention NOTIFY unreadChanged)
     // The unread messages meant for the user: those that mention them, and
@@ -51,7 +66,27 @@ public:
 
     QString topic() const { return m_topic; }
     QString topicText() const; // without formatting codes
-    void setTopic(const QString &topic);
+    QString topicSetBy() const { return m_topicSetBy; }
+    QDateTime topicTime() const { return m_topicTime; }
+    // A topic, and who set it when (unknown when empty and invalid)
+    void setTopic(const QString &topic, const QString &setBy = {}, const QDateTime &time = {});
+    // Who set the topic (RPL_TOPICWHOTIME, after RPL_TOPIC)
+    void setTopicAuthor(const QString &setBy, const QDateTime &time);
+
+    QMap<QChar, QString> modes() const { return m_modes; }
+    QVariantMap modesMap() const;
+    bool modesKnown() const { return m_modesKnown; }
+    // All of them, as the server told (RPL_CHANNELMODEIS): known
+    void setModes(const QMap<QChar, QString> &modes);
+    // One of them set or unset (MODE)
+    void setMode(QChar mode, bool set, const QString &value = {});
+    QDateTime created() const { return m_created; }
+    void setCreated(const QDateTime &created);
+    // A list of the channel: "b" its bans, "e" its ban exceptions, "I" its
+    // invite exceptions (made when first asked for)
+    Q_INVOKABLE MaskListModel *maskList(const QString &mode);
+    MaskListModel *ensureMaskList(QChar mode);
+    MaskListModel *existingMaskList(QChar mode) const { return m_maskLists.value(mode); }
 
     int unreadCount() const { return m_unread; }
     bool mention() const { return m_mentions > 0; }
@@ -95,9 +130,12 @@ public:
 signals:
     void nameChanged();
     void topicChanged();
+    void modesChanged();
     void unreadChanged();
     void activeChanged();
     void messageAdded(const MessageLine &line);
+    // An error line: what the server refused here (a change of mode...)
+    void errorAdded(const QString &text);
 
 private:
     // Who spoke when (spokeRecently)
@@ -108,6 +146,12 @@ private:
     QString m_name;
     Type m_type;
     QString m_topic;
+    QString m_topicSetBy;
+    QDateTime m_topicTime;
+    QMap<QChar, QString> m_modes;
+    bool m_modesKnown = false;
+    QDateTime m_created;
+    QHash<QChar, MaskListModel *> m_maskLists;
     int m_unread = 0;
     int m_mentions = 0;
     bool m_active = false;

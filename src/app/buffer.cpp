@@ -26,12 +26,73 @@ QString Buffer::topicText() const
     return IrcFormatter::strip(m_topic);
 }
 
-void Buffer::setTopic(const QString &topic)
+void Buffer::setTopic(const QString &topic, const QString &setBy, const QDateTime &time)
 {
-    if (m_topic == topic)
+    if (m_topic == topic && m_topicSetBy == setBy && m_topicTime == time)
         return;
     m_topic = topic;
+    m_topicSetBy = setBy;
+    m_topicTime = time;
     emit topicChanged();
+}
+
+void Buffer::setTopicAuthor(const QString &setBy, const QDateTime &time)
+{
+    if (m_topicSetBy == setBy && m_topicTime == time)
+        return;
+    m_topicSetBy = setBy;
+    m_topicTime = time;
+    emit topicChanged();
+}
+
+QVariantMap Buffer::modesMap() const
+{
+    QVariantMap map;
+    for (auto it = m_modes.cbegin(); it != m_modes.cend(); ++it)
+        map.insert(QString(it.key()), it.value());
+    return map;
+}
+
+void Buffer::setModes(const QMap<QChar, QString> &modes)
+{
+    if (m_modesKnown && m_modes == modes)
+        return;
+    m_modes = modes;
+    m_modesKnown = true;
+    emit modesChanged();
+}
+
+void Buffer::setMode(QChar mode, bool set, const QString &value)
+{
+    if (set) {
+        if (m_modes.contains(mode) && m_modes.value(mode) == value)
+            return;
+        m_modes.insert(mode, value);
+    } else if (m_modes.remove(mode) == 0) {
+        return;
+    }
+    emit modesChanged();
+}
+
+void Buffer::setCreated(const QDateTime &created)
+{
+    if (m_created == created)
+        return;
+    m_created = created;
+    emit modesChanged();
+}
+
+MaskListModel *Buffer::maskList(const QString &mode)
+{
+    return mode.size() == 1 && m_type == Channel ? ensureMaskList(mode.at(0)) : nullptr;
+}
+
+MaskListModel *Buffer::ensureMaskList(QChar mode)
+{
+    MaskListModel *&list = m_maskLists[mode];
+    if (!list)
+        list = new MaskListModel(mode, this);
+    return list;
 }
 
 void Buffer::setActive(bool active)
@@ -39,6 +100,15 @@ void Buffer::setActive(bool active)
     if (m_active == active)
         return;
     m_active = active;
+    // Out of the channel: its modes and lists are no longer followed
+    if (!active && m_type == Channel) {
+        m_modes.clear();
+        m_modesKnown = false;
+        m_created = {};
+        emit modesChanged();
+        for (MaskListModel *list : std::as_const(m_maskLists))
+            list->reset();
+    }
     emit activeChanged();
 }
 
@@ -85,6 +155,8 @@ void Buffer::addMessage(const MessageLine &line)
     noteSpeaker(line);
     m_messages->append(line);
     emit messageAdded(line);
+    if (line.kind == MessageModel::Error)
+        emit errorAdded(line.text);
 
     if (!countsAsUnread(line))
         return;

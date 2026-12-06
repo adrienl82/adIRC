@@ -673,6 +673,7 @@ IrcSession *ClientController::createSession(const ServerConfig &config, bool con
     connect(s, &IrcSession::channelListRequested, this, [this, s] { emit channelListRequested(s); });
     connect(s, &IrcSession::certificateRejected, this, [this, s] { emit certificateRejected(s); });
     connect(s, &IrcSession::whoisReceived, this, [this, s](const QVariantMap &whois) { emit whoisReceived(s, whois); });
+    connect(s, &IrcSession::channelSettingsRequested, this, &ClientController::channelSettingsRequested);
     connect(s, &IrcSession::bufferAboutToBeRemoved, this, [this, s](Buffer *b) {
         if (m_current == b)
             setCurrentBuffer(s->serverBuffer());
@@ -819,6 +820,16 @@ void ClientController::runCommand(Buffer *buffer, const QString &text)
 {
     if (buffer)
         buffer->session()->sendInput(buffer, text);
+}
+
+QString ClientController::toMarkers(const QString &text) const
+{
+    return IrcFormatter::toMarkers(text);
+}
+
+QString ClientController::fromMarkers(const QString &text) const
+{
+    return IrcFormatter::fromMarkers(text);
 }
 
 void ClientController::closeBuffer(Buffer *buffer)

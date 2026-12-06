@@ -98,6 +98,10 @@
         <source>Close</source>
         <translation>Fermer</translation>
     </message>
+    <message>
+        <source>Channel settings…</source>
+        <translation>Réglages du canal…</translation>
+    </message>
 </context>
 <context>
     <name>CertificateDialog</name>
@@ -164,6 +168,257 @@
     <message>
         <source>Trust and connect</source>
         <translation>Approuver et se connecter</translation>
+    </message>
+</context>
+<context>
+    <name>ChannelDialog</name>
+    <message>
+        <source>Topic</source>
+        <translation>Sujet</translation>
+    </message>
+    <message>
+        <source>Modes</source>
+        <translation>Modes</translation>
+    </message>
+    <message>
+        <source>Bans</source>
+        <translation>Bannissements</translation>
+    </message>
+    <message>
+        <source>Nobody is banned.</source>
+        <translation>Personne n&apos;est banni.</translation>
+    </message>
+    <message>
+        <source>1 ban</source>
+        <translation>1 bannissement</translation>
+    </message>
+    <message>
+        <source>%1 bans</source>
+        <translation>%1 bannissements</translation>
+    </message>
+    <message>
+        <source>Whoever matches a ban cannot join the channel and, on most networks, cannot write in it either.</source>
+        <translation>Quiconque correspond à un bannissement ne peut pas rejoindre le canal et, sur la plupart des réseaux, ne peut pas non plus y écrire.</translation>
+    </message>
+    <message>
+        <source>Ban exceptions</source>
+        <translation>Exceptions aux bannissements</translation>
+    </message>
+    <message>
+        <source>No ban exceptions.</source>
+        <translation>Aucune exception aux bannissements.</translation>
+    </message>
+    <message>
+        <source>1 exception</source>
+        <translation>1 exception</translation>
+    </message>
+    <message>
+        <source>%1 exceptions</source>
+        <translation>%1 exceptions</translation>
+    </message>
+    <message>
+        <source>Whoever matches an exception can join even when a ban matches them.</source>
+        <translation>Quiconque correspond à une exception peut rejoindre le canal, même si un bannissement lui correspond aussi.</translation>
+    </message>
+    <message>
+        <source>Invite exceptions</source>
+        <translation>Exceptions à l&apos;invitation</translation>
+    </message>
+    <message>
+        <source>No invite exceptions.</source>
+        <translation>Aucune exception à l&apos;invitation.</translation>
+    </message>
+    <message>
+        <source>Whoever matches one can join without an invitation when the channel is invite only (+i).</source>
+        <translation>Quiconque correspond à l&apos;une d&apos;elles peut rejoindre le canal sans invitation quand il est sur invitation seulement (+i).</translation>
+    </message>
+    <message>
+        <source>No messages from outside</source>
+        <translation>Pas de messages de l&apos;extérieur</translation>
+    </message>
+    <message>
+        <source>Only its members can write to the channel.</source>
+        <translation>Seuls ses membres peuvent écrire sur le canal.</translation>
+    </message>
+    <message>
+        <source>Protected topic</source>
+        <translation>Sujet protégé</translation>
+    </message>
+    <message>
+        <source>Only its operators can change the topic.</source>
+        <translation>Seuls ses opérateurs peuvent changer le sujet.</translation>
+    </message>
+    <message>
+        <source>Invite only</source>
+        <translation>Sur invitation seulement</translation>
+    </message>
+    <message>
+        <source>Joining takes an invitation (/invite), or a mask among the invite exceptions.</source>
+        <translation>Pour le rejoindre, il faut une invitation (/invite), ou un masque parmi les exceptions à l&apos;invitation.</translation>
+    </message>
+    <message>
+        <source>Moderated</source>
+        <translation>Modéré</translation>
+    </message>
+    <message>
+        <source>Only its operators and voiced members (+v) can write.</source>
+        <translation>Seuls ses opérateurs et les membres qui ont la parole (+v) peuvent écrire.</translation>
+    </message>
+    <message>
+        <source>Key</source>
+        <translation>Clé</translation>
+    </message>
+    <message>
+        <source>A password to join the channel.</source>
+        <translation>Un mot de passe pour rejoindre le canal.</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation>Mot de passe</translation>
+    </message>
+    <message>
+        <source>Member limit</source>
+        <translation>Nombre maximal de membres</translation>
+    </message>
+    <message>
+        <source>How many members the channel can have at most.</source>
+        <translation>Le nombre de membres que le canal peut avoir au plus.</translation>
+    </message>
+    <message>
+        <source>Number</source>
+        <translation>Nombre</translation>
+    </message>
+    <message>
+        <source>Created on %1</source>
+        <translation>Créé le %1</translation>
+    </message>
+    <message>
+        <source>Not connected</source>
+        <translation>Pas connecté</translation>
+    </message>
+    <message>
+        <source>Not in the channel</source>
+        <translation>Pas sur le canal</translation>
+    </message>
+    <message>
+        <source>You can change its settings</source>
+        <translation>Vous pouvez changer ses réglages</translation>
+    </message>
+    <message>
+        <source>You can change its topic</source>
+        <translation>Vous pouvez changer son sujet</translation>
+    </message>
+    <message>
+        <source>Only its operators can change its settings</source>
+        <translation>Seuls ses opérateurs peuvent changer ses réglages</translation>
+    </message>
+    <message>
+        <source>No topic: write one</source>
+        <translation>Pas de sujet : écrivez-en un</translation>
+    </message>
+    <message>
+        <source>No topic</source>
+        <translation>Pas de sujet</translation>
+    </message>
+    <message>
+        <source>Set by %1 on %2</source>
+        <translation>Défini par %1 le %2</translation>
+    </message>
+    <message>
+        <source>Set by %1</source>
+        <translation>Défini par %1</translation>
+    </message>
+    <message>
+        <source>Change the topic</source>
+        <translation>Changer le sujet</translation>
+    </message>
+    <message>
+        <source>Remove the topic</source>
+        <translation>Retirer le sujet</translation>
+    </message>
+    <message>
+        <source>Cancel the changes</source>
+        <translation>Annuler les modifications</translation>
+    </message>
+    <message>
+        <source>The server keeps only the first %1 bytes.</source>
+        <translation>Le serveur ne garde que les %1 premiers octets.</translation>
+    </message>
+    <message>
+        <source>Join the channel to change its topic.</source>
+        <translation>Rejoignez le canal pour changer son sujet.</translation>
+    </message>
+    <message>
+        <source>Enter changes it. Ctrl+B bold, Ctrl+I italic, Ctrl+U underline, Ctrl+O plain.</source>
+        <translation>Entrée le change. Ctrl+B gras, Ctrl+I italique, Ctrl+U souligné, Ctrl+O normal.</translation>
+    </message>
+    <message>
+        <source>Only its operators can change the topic (+t).</source>
+        <translation>Seuls ses opérateurs peuvent changer le sujet (+t).</translation>
+    </message>
+    <message>
+        <source>Only its operators can change the modes of the channel.</source>
+        <translation>Seuls ses opérateurs peuvent changer les modes du canal.</translation>
+    </message>
+    <message>
+        <source>Join the channel to see its modes.</source>
+        <translation>Rejoignez le canal pour voir ses modes.</translation>
+    </message>
+    <message>
+        <source>Asking the server…</source>
+        <translation>Demande au serveur…</translation>
+    </message>
+    <message>
+        <source>Type the value, then turn it on, or press Enter to change it.</source>
+        <translation>Tapez la valeur, puis activez le mode, ou appuyez sur Entrée pour la changer.</translation>
+    </message>
+    <message>
+        <source>Other modes</source>
+        <translation>Autres modes</translation>
+    </message>
+    <message>
+        <source>Change them with /mode, e.g. /mode %1 -%2.</source>
+        <translation>Changez-les avec /mode, par exemple /mode %1 -%2.</translation>
+    </message>
+    <message>
+        <source>nick!user@host, with * and ? for any part</source>
+        <translation>pseudo!user@hôte, avec * et ? comme jokers</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Ajouter</translation>
+    </message>
+    <message>
+        <source>The server did not give the list: %1</source>
+        <translation>Le serveur n&apos;a pas donné la liste : %1</translation>
+    </message>
+    <message>
+        <source>Join the channel to see this list.</source>
+        <translation>Rejoignez le canal pour voir cette liste.</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>Chercher</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>Actualiser</translation>
+    </message>
+    <message>
+        <source>by %1</source>
+        <translation>par %1</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Retirer</translation>
+    </message>
+    <message>
+        <source>Nothing matches.</source>
+        <translation>Rien ne correspond.</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fermer</translation>
     </message>
 </context>
 <context>
@@ -696,6 +951,10 @@
     <message>
         <source>&lt;nick|mask&gt;</source>
         <translation>&lt;pseudo|masque&gt;</translation>
+    </message>
+    <message>
+        <source>The settings of a channel: topic, modes, bans</source>
+        <translation>Les réglages d&apos;un canal : sujet, modes, bannissements</translation>
     </message>
 </context>
 <context>
@@ -1847,10 +2106,6 @@
         <translation>Le pseudo sera %1 à la prochaine connexion.</translation>
     </message>
     <message>
-        <source>Commands: /join /part /msg /query /me /notice /nick /topic /whois /away /back /mode /op /deop /voice /devoice /kick /invite /names /ctcp /dcc /quote /list /motd /who /ignore /unignore /notify /unnotify /friends /close /clear /reconnect /quit</source>
-        <translation>Commandes : /join /part /msg /query /me /notice /nick /topic /whois /away /back /mode /op /deop /voice /devoice /kick /invite /names /ctcp /dcc /quote /list /motd /who /ignore /unignore /notify /unnotify /friends /close /clear /reconnect /quit</translation>
-    </message>
-    <message>
         <source>Shortcuts: Ctrl+K quick switcher · Alt+↑/↓ previous/next buffer · Alt+A next unread · Ctrl+F search this buffer · Ctrl+Shift+F search all logs · Ctrl+J join a channel · Ctrl+L channel list · Ctrl+T transfers · Ctrl+, servers and channels · Ctrl+P preferences · Ctrl+N new server · Ctrl+W close buffer · Tab nick completion</source>
         <translation>Raccourcis : Ctrl+K aller à… · Alt+↑/↓ fenêtre précédente/suivante · Alt+A prochaine non lue · Ctrl+F chercher dans cette fenêtre · Ctrl+Maj+F chercher dans tout l&apos;historique · Ctrl+J rejoindre un canal · Ctrl+L liste des canaux · Ctrl+T transferts · Ctrl+, serveurs et canaux · Ctrl+P préférences · Ctrl+N nouveau serveur · Ctrl+W fermer la fenêtre · Tab compléter un pseudo</translation>
     </message>
@@ -1941,6 +2196,22 @@
     <message>
         <source>Only the last %1 messages said since you left were fetched from the server.</source>
         <translation>Seuls les %1 derniers messages échangés depuis votre départ ont été récupérés sur le serveur.</translation>
+    </message>
+    <message>
+        <source>Modes of %1: %2</source>
+        <translation>Modes de %1 : %2</translation>
+    </message>
+    <message>
+        <source>%1 was created on %2</source>
+        <translation>%1 a été créé le %2</translation>
+    </message>
+    <message>
+        <source>/channel [#channel] (a channel open here)</source>
+        <translation>/channel [#canal] (un canal ouvert ici)</translation>
+    </message>
+    <message>
+        <source>Commands: /join /part /msg /query /me /notice /nick /topic /channel /whois /away /back /mode /op /deop /voice /devoice /kick /invite /names /ctcp /dcc /quote /list /motd /who /ignore /unignore /notify /unnotify /friends /close /clear /reconnect /quit</source>
+        <translation>Commandes : /join /part /msg /query /me /notice /nick /topic /channel /whois /away /back /mode /op /deop /voice /devoice /kick /invite /names /ctcp /dcc /quote /list /motd /who /ignore /unignore /notify /unnotify /friends /close /clear /reconnect /quit</translation>
     </message>
 </context>
 <context>
@@ -2230,6 +2501,10 @@
     <message>
         <source>Import from HexChat…</source>
         <translation>Importer depuis HexChat…</translation>
+    </message>
+    <message>
+        <source>Channel settings…</source>
+        <translation>Réglages du canal…</translation>
     </message>
 </context>
 <context>
@@ -3159,6 +3434,10 @@
     <message>
         <source>Show or hide the members</source>
         <translation>Afficher ou masquer les membres</translation>
+    </message>
+    <message>
+        <source>Click for the settings of the channel: topic, modes, bans</source>
+        <translation>Cliquez pour les réglages du canal : sujet, modes, bannissements</translation>
     </message>
 </context>
 <context>

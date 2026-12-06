@@ -31,6 +31,8 @@ Popup {
     readonly property var commands: [
         { name: "away", usage: qsTr("[message]"), text: qsTr("Mark yourself as away"), args: [] },
         { name: "back", usage: "", text: qsTr("Come back from being away"), args: [] },
+        { name: "channel", usage: qsTr("[#channel]"), text: qsTr("The settings of a channel: topic, modes, bans"),
+          args: ["channel"] },
         { name: "clear", usage: "", text: qsTr("Clear this window"), args: [] },
         { name: "close", usage: "", text: qsTr("Close this window"), args: [] },
         { name: "ctcp", usage: qsTr("<nick> <request>"), text: qsTr("Ask someone's client: VERSION, PING, TIME…"),

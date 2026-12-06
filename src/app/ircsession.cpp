@@ -262,6 +262,16 @@ void IrcSession::watchBuffer(Buffer *buffer)
         emit messageAdded(buffer, l);
     });
     connect(buffer, &Buffer::unreadChanged, this, &IrcSession::unreadChanged);
+    // Left: what was asked of the channel no longer matters
+    connect(buffer, &Buffer::activeChanged, this, [this, buffer] {
+        if (buffer->type() == Buffer::Channel && !buffer->isActive()) {
+            const QString key = buffer->name().toLower();
+            m_modeRequests.remove(key);
+            m_listRequests.remove(key);
+            if (m_creationRequest == key)
+                m_creationRequest.clear();
+        }
+    });
 }
 
 void IrcSession::closeBuffer(Buffer *buffer)
@@ -977,6 +987,9 @@ void IrcSession::onStateChanged(IrcConnection::State state)
         m_users.clear();
         m_whoOnJoin.clear();
         m_whoPending.clear();
+        m_modeRequests.clear();
+        m_creationRequest.clear();
+        m_listRequests.clear();
         m_whois.clear();
         m_whox = false;
         if (m_channelList->isLoading())
@@ -1098,25 +1111,195 @@ void IrcSession::handleIsupport(const IrcMessage &m)
     }
 }
 
-void IrcSession::applyChannelModes(Buffer *buffer, const QStringList &args)
+ChannelModeKinds IrcSession::modeKinds() const
 {
-    if (args.isEmpty())
-        return;
-    bool adding = true;
-    int paramIndex = 1;
-    for (QChar c : args.at(0)) {
-        if (c == u'+') {
-            adding = true;
-        } else if (c == u'-') {
-            adding = false;
-        } else if (const qsizetype p = m_prefixModes.indexOf(c); p >= 0) {
-            const QString nick = args.value(paramIndex++);
-            if (p < m_prefixSymbols.size())
-                buffer->users()->setPrefix(nick, m_prefixSymbols.at(p), adding);
-        } else if (m_chanModesA.contains(c) || m_chanModesB.contains(c) || (adding && m_chanModesC.contains(c))) {
-            ++paramIndex;
+    return {m_prefixModes, m_chanModesA, m_chanModesB, m_chanModesC, m_chanModesD};
+}
+
+void IrcSession::applyChannelModes(Buffer *buffer, const QStringList &args, const QString &source,
+                                   const QDateTime &time)
+{
+    const ChannelModeKinds kinds = modeKinds();
+    for (const ModeChange &change : parseModeChanges(args, kinds)) {
+        switch (kinds.kindOf(change.mode)) {
+        case ChannelModeKinds::Rank:
+            if (const qsizetype p = m_prefixModes.indexOf(change.mode); p < m_prefixSymbols.size())
+                buffer->users()->setPrefix(change.argument, m_prefixSymbols.at(p), change.set);
+            break;
+        case ChannelModeKinds::List:
+            if (MaskListModel *list = buffer->existingMaskList(change.mode); list && !change.argument.isEmpty()) {
+                if (change.set)
+                    list->added({change.argument, source, time});
+                else
+                    list->removed(change.argument);
+            }
+            break;
+        default:
+            buffer->setMode(change.mode, change.set, change.argument);
+            break;
         }
     }
+}
+
+bool IrcSession::handleChannelReply(const IrcMessage &m)
+{
+    if (!m.isNumeric())
+        return false;
+    const int code = m.command.toInt();
+    const QString channel = m.param(1);
+    const QString key = channel.toLower();
+    Buffer *b = findBuffer(channel);
+    if (b && b->type() != Buffer::Channel)
+        b = nullptr;
+    const auto secondsSinceEpoch = [](const QString &text) {
+        bool ok = false;
+        const qint64 seconds = text.toLongLong(&ok);
+        return ok && seconds > 0 ? QDateTime::fromSecsSinceEpoch(seconds) : QDateTime();
+    };
+
+    switch (code) {
+    case 324: { // RPL_CHANNELMODEIS <me> <channel> <modes> [<argument>...]
+        if (b) {
+            const ChannelModeKinds kinds = modeKinds();
+            QMap<QChar, QString> modes;
+            for (const ModeChange &change : parseModeChanges(m.params.mid(2), kinds)) {
+                const ChannelModeKinds::Kind kind = kinds.kindOf(change.mode);
+                if (change.set && kind != ChannelModeKinds::Rank && kind != ChannelModeKinds::List)
+                    modes.insert(change.mode, change.argument);
+            }
+            b->setModes(modes);
+        }
+        if (m_modeRequests.remove(key)) {
+            m_creationRequest = key;
+            return true;
+        }
+        m_creationRequest.clear();
+        // /mode #channel
+        info(b ? b : m_server, tr("Modes of %1: %2").arg(channel, m.params.mid(2).join(u' ')));
+        return true;
+    }
+    case 329: { // RPL_CREATIONTIME <me> <channel> <time>
+        const QDateTime created = secondsSinceEpoch(m.param(2));
+        if (b)
+            b->setCreated(created);
+        if (m_creationRequest == key) {
+            m_creationRequest.clear();
+            return true;
+        }
+        if (created.isValid())
+            info(b ? b : m_server, tr("%1 was created on %2").arg(channel, QLocale().toString(created, QLocale::ShortFormat)));
+        return true;
+    }
+    case 333: // RPL_TOPICWHOTIME <me> <channel> <who> <time>
+        if (b)
+            b->setTopicAuthor(m.param(2), secondsSinceEpoch(m.param(3)));
+        return true;
+    case 331: // RPL_NOTOPIC: shown too
+        if (b)
+            b->setTopic({});
+        return false;
+    case 367: // RPL_BANLIST <me> <channel> <mask> [<who> <time>]
+    case 368: // RPL_ENDOFBANLIST
+    case 348: // RPL_EXCEPTLIST
+    case 349: // RPL_ENDOFEXCEPTLIST
+    case 346: // RPL_INVEXLIST
+    case 347: { // RPL_ENDOFINVEXLIST
+        const QChar mode = code >= 367 ? u'b' : code >= 348 ? u'e' : u'I';
+        const bool end = code == 368 || code == 349 || code == 347;
+        if (b) {
+            MaskListModel *list = b->ensureMaskList(mode);
+            if (end)
+                list->finish();
+            else
+                list->receive({m.param(2), m.param(3), secondsSinceEpoch(m.param(4))});
+        }
+        auto asked = m_listRequests.find(key);
+        if (asked == m_listRequests.end() || !asked->contains(mode))
+            return false; // /mode #channel +b: shown
+        if (end) {
+            asked->removeOne(mode);
+            if (asked->isEmpty())
+                m_listRequests.erase(asked);
+        }
+        return true;
+    }
+    case 482: // ERR_CHANOPRIVSNEEDED <me> <channel> :reason
+    case 442: // ERR_NOTONCHANNEL
+    case 403: { // ERR_NOSUCHCHANNEL
+        // The answer to the first list still asked of that channel
+        auto asked = m_listRequests.find(key);
+        if (asked == m_listRequests.end() || asked->isEmpty())
+            return false;
+        const QChar mode = asked->takeFirst();
+        if (asked->isEmpty())
+            m_listRequests.erase(asked);
+        if (b) {
+            if (MaskListModel *list = b->existingMaskList(mode))
+                list->refuse(m.params.mid(2).join(u' '));
+        }
+        return true;
+    }
+    default:
+        break;
+    }
+    return false;
+}
+
+void IrcSession::requestChannelModes(Buffer *channel)
+{
+    if (!channel || channel->type() != Buffer::Channel || !channel->isActive() || !isConnected())
+        return;
+    m_modeRequests.insert(channel->name().toLower());
+    m_conn->send(IrcMessage::make(QStringLiteral("MODE"), {channel->name()}));
+}
+
+void IrcSession::requestMaskList(Buffer *channel, const QString &mode)
+{
+    if (!channel || channel->type() != Buffer::Channel || !channel->isActive() || !isConnected()
+        || mode.size() != 1 || modeKinds().kindOf(mode.at(0)) != ChannelModeKinds::List) {
+        return;
+    }
+    QList<QChar> &asked = m_listRequests[channel->name().toLower()];
+    if (asked.contains(mode.at(0)))
+        return; // the answer is on its way
+    asked << mode.at(0);
+    channel->ensureMaskList(mode.at(0))->request();
+    m_conn->send(IrcMessage::make(QStringLiteral("MODE"), {channel->name(), QStringLiteral("+") + mode}));
+}
+
+void IrcSession::setTopic(Buffer *channel, const QString &topic)
+{
+    if (!channel || channel->type() != Buffer::Channel || !isConnected())
+        return;
+    // One line
+    QString text = topic;
+    text.replace(u'\r', u' ').replace(u'\n', u' ');
+    m_conn->send(IrcMessage::make(QStringLiteral("TOPIC"), {channel->name(), text}));
+}
+
+void IrcSession::setChannelMode(Buffer *channel, const QString &mode, bool set, const QString &value)
+{
+    if (!channel || channel->type() != Buffer::Channel || !isConnected() || mode.size() != 1)
+        return;
+    const QChar letter = mode.at(0);
+    QStringList params{channel->name(), (set ? QStringLiteral("+") : QStringLiteral("-")) + mode};
+    if (modeKinds().takesArgument(letter, set)) {
+        QString argument = value.trimmed();
+        // The key to unset it: the one known, or any
+        if (argument.isEmpty() && !set)
+            argument = channel->modes().value(letter);
+        if (argument.isEmpty() && !set)
+            argument = QStringLiteral("*");
+        if (argument.isEmpty() || argument.contains(u' '))
+            return;
+        params << argument;
+    }
+    m_conn->send(IrcMessage::make(QStringLiteral("MODE"), params));
+}
+
+int IrcSession::topicLength() const
+{
+    return m_conn->isupport(QStringLiteral("TOPICLEN")).toInt();
 }
 
 void IrcSession::handleMessage(const IrcMessage &m)
@@ -1141,7 +1324,7 @@ void IrcSession::handleMessage(const IrcMessage &m)
         return;
     }
 
-    if (handleUserInfo(m) || handleWhois(m))
+    if (handleUserInfo(m) || handleWhois(m) || handleChannelReply(m))
         return;
 
     if (cmd == QLatin1String("PRIVMSG") || cmd == QLatin1String("NOTICE")) {
@@ -1286,7 +1469,7 @@ void IrcSession::handleMessage(const IrcMessage &m)
 
     if (cmd == QLatin1String("TOPIC")) {
         if (Buffer *b = findBuffer(m.param(0))) {
-            b->setTopic(m.param(1));
+            b->setTopic(m.param(1), nick, time);
             b->addMessage(line(MessageModel::Topic, tr("%1 changed the topic to: %2").arg(nick, m.param(1)), nick, time));
         }
         return;
@@ -1297,7 +1480,7 @@ void IrcSession::handleMessage(const IrcMessage &m)
         const QString modes = m.params.mid(1).join(u' ');
         if (isChannel(target)) {
             if (Buffer *b = findBuffer(target)) {
-                applyChannelModes(b, m.params.mid(1));
+                applyChannelModes(b, m.params.mid(1), m.source, time);
                 b->addMessage(line(MessageModel::Mode, tr("%1 sets mode %2").arg(nick, modes), nick, time));
             }
         } else {
@@ -1319,7 +1502,10 @@ void IrcSession::handleMessage(const IrcMessage &m)
 
     if (cmd == QLatin1String("332")) { // RPL_TOPIC
         if (Buffer *b = findBuffer(m.param(1))) {
-            b->setTopic(m.param(2));
+            // Who set it follows (RPL_TOPICWHOTIME); the same topic asked
+            // again (/topic) keeps its author meanwhile
+            if (b->topic() != m.param(2))
+                b->setTopic(m.param(2));
             MessageLine l = line(MessageModel::Topic, tr("Topic: %1").arg(m.param(2)), {}, time);
             l.persist = false; // repeated on every join
             b->addMessage(l);
@@ -2138,8 +2324,13 @@ void IrcSession::processCommand(Buffer *buffer, const QString &command, const QS
         notifyCommand(buffer, args, true);
     } else if (command == QLatin1String("friends")) {
         emit friendsRequested();
+    } else if (command == QLatin1String("channel")) {
+        Buffer *channel = argv.isEmpty() ? buffer : findBuffer(argv.at(0));
+        if (!channel || channel->type() != Buffer::Channel)
+            return usage(tr("/channel [#channel] (a channel open here)"));
+        emit channelSettingsRequested(channel);
     } else if (command == QLatin1String("help")) {
-        info(buffer, tr("Commands: /join /part /msg /query /me /notice /nick /topic /whois /away /back /mode "
+        info(buffer, tr("Commands: /join /part /msg /query /me /notice /nick /topic /channel /whois /away /back /mode "
                         "/op /deop /voice /devoice /kick /invite /names /ctcp /dcc /quote /list /motd /who /ignore "
                         "/unignore /notify /unnotify /friends /close /clear /reconnect /quit"));
         info(buffer, tr("Shortcuts: Ctrl+K quick switcher · Alt+↑/↓ previous/next buffer · Alt+A next unread · "

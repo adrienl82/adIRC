@@ -14,6 +14,8 @@ Rectangle {
     signal toggleNickList()
     signal searchRequested()
     signal transfersRequested()
+    // A click on the name or the topic of a channel
+    signal channelSettingsRequested()
 
     readonly property bool isServer: buffer !== null && buffer.type === Buffer.Server
     readonly property bool isChannel: buffer !== null && buffer.type === Buffer.Channel
@@ -32,6 +34,15 @@ Rectangle {
             color: Theme.text
             font.pixelSize: 16
             font.weight: Font.DemiBold
+
+            HoverHandler {
+                enabled: root.isChannel
+                cursorShape: Qt.PointingHandCursor
+            }
+            TapHandler {
+                enabled: root.isChannel
+                onTapped: root.channelSettingsRequested()
+            }
         }
 
         Rectangle {
@@ -57,9 +68,18 @@ Rectangle {
                 return root.buffer.topicText
             }
 
-            HoverHandler { id: topicHover }
-            ToolTip.visible: topicHover.hovered && truncated
-            ToolTip.text: text
+            HoverHandler {
+                id: topicHover
+                cursorShape: root.isChannel ? Qt.PointingHandCursor : Qt.ArrowCursor
+            }
+            TapHandler {
+                enabled: root.isChannel
+                onTapped: root.channelSettingsRequested()
+            }
+            ToolTip.visible: topicHover.hovered && (truncated || root.isChannel)
+            ToolTip.text: root.isChannel ? (truncated ? text + "\n\n" : "")
+                                           + qsTr("Click for the settings of the channel: topic, modes, bans")
+                                         : text
             ToolTip.delay: 400
         }
 
