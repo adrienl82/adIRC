@@ -21,6 +21,8 @@ Rectangle {
     readonly property string timeFormat: AppSettings.view.timeFormat
     // Where the nicks start: after the time, as wide as it can be
     readonly property int nickX: timeFormat.length > 0 ? 16 + Math.ceil(timeMetrics.advanceWidth) + 13 : 16
+    // A Preview button on the messages with links
+    readonly property bool previewsOffered: AppSettings.view.linkPreviews
 
     color: Theme.bg
 
@@ -44,6 +46,8 @@ Rectangle {
 
         // Follow new messages only when the user is at the bottom
         property bool stick: true
+        // Where the view was when it was last at the bottom
+        property real stuckAt: 0
         // The row at the top of the view
         readonly property int firstVisible: {
             contentY
@@ -54,6 +58,7 @@ Rectangle {
         function scrollToEnd() {
             positionViewAtEnd()
             stick = true
+            stuckAt = contentY
         }
 
         anchors.fill: parent
@@ -67,8 +72,16 @@ Rectangle {
 
         onModelChanged: Qt.callLater(scrollToEnd)
         onCountChanged: if (stick) Qt.callLater(scrollToEnd)
-        onContentYChanged: stick = atYEnd || (contentY + height >= contentHeight + originY + bottomMargin - 24)
+        onContentYChanged: {
+            stick = atYEnd || (contentY + height >= contentHeight + originY + bottomMargin - 24)
+            if (stick)
+                stuckAt = contentY
+        }
         onHeightChanged: if (stick) Qt.callLater(scrollToEnd)
+        // The last lines grow (their previews open) while the view is at the
+        // bottom: it stays there. Not when it moved: the lines a scroll brings
+        // change the height of the content before the scroll is told.
+        onContentHeightChanged: if (stick && contentY === stuckAt) Qt.callLater(scrollToEnd)
 
         delegate: Item {
             id: line
@@ -81,6 +94,10 @@ Rectangle {
             required property string html
             required property bool highlight
             required property bool self
+            required property var links
+            required property bool previewOpen
+            // To write previewOpen
+            required property var model
 
             readonly property bool isSeparator: kind === MessageModel.Separator
             readonly property bool isMarker: kind === MessageModel.Marker
@@ -89,9 +106,16 @@ Rectangle {
                                             && kind !== MessageModel.Action
                                             && kind !== MessageModel.Notice
             readonly property int nickColumn: root.nickColumn
+            // The links that can be previewed, three at most
+            readonly property var previewLinks: root.previewsOffered && isLine && links
+                                                ? Array.prototype.slice.call(links, 0, 3) : []
+            readonly property bool previewsShown: previewOpen && previewLinks.length > 0
 
             width: ListView.view.width
-            height: isSeparator ? 38 : isMarker ? 24 : Math.max(body.implicitHeight, 20) + (isEvent ? 2 : 6)
+            height: isSeparator ? 38
+                  : isMarker ? 24
+                  : Math.max(body.implicitHeight, 20) + (isEvent ? 2 : 6)
+                    + (previewsShown ? previews.implicitHeight + 6 : 0)
 
             // Day separator
             Item {
@@ -252,6 +276,60 @@ Rectangle {
 
                 HoverHandler {
                     cursorShape: body.hoveredLink.length > 0 ? Qt.PointingHandCursor : Qt.IBeamCursor
+                }
+            }
+
+            // The previews of the links, once asked for
+            Column {
+                id: previews
+                visible: line.previewsShown
+                x: body.x
+                y: body.y + Math.max(body.implicitHeight, 20) + 4
+                spacing: 6
+
+                Repeater {
+                    model: line.previewsShown ? line.previewLinks : []
+                    delegate: LinkPreview {
+                        required property string modelData
+                        url: modelData
+                        maxWidth: Math.min(480, body.width)
+                    }
+                }
+            }
+
+            // Shows or hides the previews of the links: on the lines with
+            // links, under the mouse
+            AbstractButton {
+                id: previewButton
+                objectName: "previewButton"
+                visible: line.previewLinks.length > 0 && hover.hovered
+                anchors.right: parent.right
+                anchors.rightMargin: 14
+                y: 2
+                implicitWidth: previewLabel.implicitWidth + leftPadding + rightPadding
+                implicitHeight: previewLabel.implicitHeight + topPadding + bottomPadding
+                leftPadding: 8
+                rightPadding: 8
+                topPadding: 2
+                bottomPadding: 2
+                focusPolicy: Qt.NoFocus
+                hoverEnabled: true
+                onClicked: {
+                    if (!line.previewOpen)
+                        Client.previews.load(line.previewLinks)
+                    line.model.previewOpen = !line.previewOpen
+                }
+
+                contentItem: Label {
+                    id: previewLabel
+                    text: line.previewOpen ? qsTr("Hide preview") : qsTr("Preview")
+                    color: previewButton.hovered ? Theme.text : Theme.textSecondary
+                    font.pixelSize: Theme.smallFontSize
+                }
+                background: Rectangle {
+                    radius: 6
+                    color: previewButton.hovered ? Theme.selection : Theme.surface
+                    border.color: Theme.border
                 }
             }
         }

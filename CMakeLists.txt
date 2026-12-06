@@ -137,6 +137,7 @@ qt_add_qml_module(adirc
         qml/FormatPopup.qml
         qml/WhoisDialog.qml
         qml/HexChatImportDialog.qml
+        qml/LinkPreview.qml
         qml/emoji.js
     SOURCES
         src/app/nickcolor.h
@@ -160,6 +161,7 @@ qt_add_qml_module(adirc
         src/app/inputformatter.h     src/app/inputformatter.cpp
         src/app/language.h           src/app/language.cpp
         src/app/mentionbadge.h       src/app/mentionbadge.cpp
+        src/app/linkpreviewer.h      src/app/linkpreviewer.cpp
 )
 
 # The translations of the interface (translations/adirc_<language>.ts),

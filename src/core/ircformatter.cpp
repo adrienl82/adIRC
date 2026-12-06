@@ -220,20 +220,28 @@ const IrcFormatter::ThemeColors &IrcFormatter::themeColors()
     return theme();
 }
 
-QString IrcFormatter::linkify(const QString &plain, const QString &linkColor)
+namespace {
+
+// A URL in plain text: where it is, and where it leads
+struct UrlMatch
+{
+    qsizetype start = 0;
+    QString text;
+    QString href;
+};
+
+QList<UrlMatch> findUrls(const QString &plain)
 {
     static const QRegularExpression urlRe(
         QStringLiteral(R"((?:https?|ftp|ircs?)://[^\s<>"]+|www\.[^\s<>"]+)"),
         QRegularExpression::CaseInsensitiveOption);
     static const QString trailing = QStringLiteral(".,;:!?'\")]}>");
 
-    QString out;
-    qsizetype last = 0;
+    QList<UrlMatch> urls;
     auto it = urlRe.globalMatch(plain);
     while (it.hasNext()) {
         const auto match = it.next();
         QString url = match.captured();
-        const qsizetype start = match.capturedStart();
         while (!url.isEmpty() && trailing.contains(url.back())) {
             if (url.back() == u')' && url.count(u'(') >= url.count(u')'))
                 break; // keep balanced parentheses (wikipedia links)
@@ -241,16 +249,47 @@ QString IrcFormatter::linkify(const QString &plain, const QString &linkColor)
         }
         if (url.isEmpty())
             continue;
-
-        out += escape(plain.mid(last, start - last));
         const QString href = url.startsWith(QLatin1String("www."), Qt::CaseInsensitive)
                                  ? QStringLiteral("https://") + url
                                  : url;
+        urls.append({match.capturedStart(), url, href});
+    }
+    return urls;
+}
+
+} // namespace
+
+QString IrcFormatter::linkify(const QString &plain, const QString &linkColor)
+{
+    QString out;
+    qsizetype last = 0;
+    for (const UrlMatch &url : findUrls(plain)) {
+        out += escape(plain.mid(last, url.start - last));
         out += QStringLiteral("<a href=\"%1\"><span style=\"color:%2\">%3</span></a>")
-                   .arg(href.toHtmlEscaped(), linkColor.isEmpty() ? theme().link : linkColor, url.toHtmlEscaped());
-        last = start + url.size();
+                   .arg(url.href.toHtmlEscaped(), linkColor.isEmpty() ? theme().link : linkColor,
+                        url.text.toHtmlEscaped());
+        last = url.start + url.text.size();
     }
     out += escape(plain.mid(last));
+    return out;
+}
+
+QStringList IrcFormatter::links(const QString &text)
+{
+    QStringList out;
+    walk(
+        text, [](const Style &) {},
+        [&](const QString &run, const Style &st) {
+            if (st.code)
+                return;
+            for (const UrlMatch &url : findUrls(run)) {
+                const bool web = url.href.startsWith(QLatin1String("http://"), Qt::CaseInsensitive)
+                                 || url.href.startsWith(QLatin1String("https://"), Qt::CaseInsensitive);
+                if (web && !out.contains(url.href))
+                    out << url.href;
+            }
+        },
+        true);
     return out;
 }
 

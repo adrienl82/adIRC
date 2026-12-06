@@ -303,6 +303,45 @@ private slots:
         m.append(line(QStringLiteral("after")));
         QCOMPARE(m.markerRow(), -1);
     }
+
+    // The links of a line, and whether their previews are shown: written by
+    // the view through the filter, kept with the line
+    void linksAndPreviews()
+    {
+        MessageModel m;
+        MessageFilter f;
+        f.setMessages(&m);
+        m.append(line(QStringLiteral("see https://example.org/a and www.example.com, `https://no.example`")));
+        m.append(line(QStringLiteral("nothing to see")));
+        const int row = 1; // after the day's separator
+        QCOMPARE(m.data(m.index(0), MessageModel::LinksRole).toStringList(), QStringList());
+        QCOMPARE(m.data(m.index(row), MessageModel::LinksRole).toStringList(),
+                 (QStringList{QStringLiteral("https://example.org/a"), QStringLiteral("https://www.example.com")}));
+        QCOMPARE(m.data(m.index(row + 1), MessageModel::LinksRole).toStringList(), QStringList());
+        QCOMPARE(m.roleNames().value(MessageModel::LinksRole), QByteArray("links"));
+        QCOMPARE(m.roleNames().value(MessageModel::PreviewOpenRole), QByteArray("previewOpen"));
+
+        QSignalSpy changed(&m, &QAbstractItemModel::dataChanged);
+        QVERIFY(!f.index(row, 0).data(MessageModel::PreviewOpenRole).toBool());
+        QVERIFY(f.setData(f.index(row, 0), true, MessageModel::PreviewOpenRole));
+        QVERIFY(m.data(m.index(row), MessageModel::PreviewOpenRole).toBool());
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(changed.at(0).at(0).toModelIndex().row(), row);
+        QCOMPARE(changed.at(0).at(2).value<QList<int>>(), QList<int>{MessageModel::PreviewOpenRole});
+        QVERIFY(f.setData(f.index(row, 0), true, MessageModel::PreviewOpenRole)); // as it was: nothing said
+        QCOMPARE(changed.count(), 1);
+
+        // Nothing else is written
+        QVERIFY(!m.setData(m.index(row), QStringLiteral("changed"), MessageModel::TextRole));
+        QCOMPARE(textAt(m, row).left(3), QStringLiteral("see"));
+
+        // Still open after a change of theme and lines coming after it
+        m.refreshHtml();
+        m.append(line(QStringLiteral("later")));
+        QVERIFY(m.data(m.index(row), MessageModel::PreviewOpenRole).toBool());
+        QVERIFY(f.setData(f.index(row, 0), false, MessageModel::PreviewOpenRole));
+        QVERIFY(!m.data(m.index(row), MessageModel::PreviewOpenRole).toBool());
+    }
 };
 
 QTEST_GUILESS_MAIN(TestMessageModel)

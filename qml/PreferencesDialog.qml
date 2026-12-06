@@ -425,6 +425,18 @@ Dialog {
                     }
                 }
 
+                Heading { text: qsTr("Links") }
+                SettingSwitch {
+                    text: qsTr("Offer a preview of links")
+                    target: dialog.view
+                    setting: "linkPreviews"
+                }
+                Hint {
+                    text: qsTr("A Preview button on the messages with a link shows the title, description and "
+                               + "picture of the page, or the image. Nothing is loaded before you click it: the "
+                               + "site then sees your IP address, as when you open the link.")
+                }
+
                 Heading { text: qsTr("Joins and departures") }
                 SettingChoice {
                     text: qsTr("All of them")

@@ -14,6 +14,7 @@
 
 class DccManager;
 class IrcSession;
+class LinkPreviewer;
 class LogSearch;
 class MessageLog;
 class Notifier;
@@ -22,6 +23,7 @@ class ServerSecrets;
 struct ServerConfig;
 Q_MOC_INCLUDE("dccmanager.h")
 Q_MOC_INCLUDE("ircsession.h")
+Q_MOC_INCLUDE("linkpreviewer.h")
 Q_MOC_INCLUDE("logsearch.h")
 Q_MOC_INCLUDE("notifier.h")
 
@@ -41,6 +43,8 @@ class ClientController : public QObject
     Q_PROPERTY(Notifier *notifier READ notifier CONSTANT)
     // Files and direct chats (DCC), and their settings
     Q_PROPERTY(DccManager *dcc READ dcc CONSTANT)
+    // The previews of links, loaded when the user asks for them
+    Q_PROPERTY(LinkPreviewer *previews READ previews CONSTANT)
     // Where the passwords and commands on connect are kept: the system's
     // keychain ("Windows Credential Manager"...), or "" when there is none
     // (they stay in adIRC.ini)
@@ -86,6 +90,7 @@ public:
     LogSearch *logSearch() const { return m_logSearch; }
     Notifier *notifier() const { return m_notifier; }
     DccManager *dcc() const { return m_dcc; }
+    LinkPreviewer *previews() const { return m_previews; }
     QString keychainName() const;
     QString logPath() const;
     bool loggingEnabled() const;
@@ -222,6 +227,7 @@ private:
     LogSearch *m_logSearch = nullptr;
     Notifier *m_notifier = nullptr;
     DccManager *m_dcc = nullptr;
+    LinkPreviewer *m_previews = nullptr;
     SecretStore *m_secretStore = nullptr;
     ServerSecrets *m_secrets = nullptr;
     // Servers to connect once their secrets are read from the keychain

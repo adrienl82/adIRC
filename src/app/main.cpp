@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "hexchatlog.h"
 #include "language.h"
+#include "linkpreviewer.h"
 #include "logstore.h"
 #include "mentionbadge.h"
 #include "singleinstance.h"
@@ -248,6 +249,7 @@ int main(int argc, char *argv[])
 
     QQmlApplicationEngine engine;
     engine.addImageProvider(QStringLiteral("adirc"), new BadgeImageProvider);
+    engine.addImageProvider(QStringLiteral("preview"), new PreviewImageProvider);
     QObject::connect(
         &engine, &QQmlApplicationEngine::objectCreationFailed, app.get(), [] { QCoreApplication::exit(-1); },
         Qt::QueuedConnection);

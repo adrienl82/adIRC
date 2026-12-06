@@ -9,6 +9,7 @@
 #include "ircformatter.h"
 #include "ircsession.h"
 #include "language.h"
+#include "linkpreviewer.h"
 #include "logsearch.h"
 #include "mentionbadge.h"
 #include "messagelog.h"
@@ -263,6 +264,7 @@ ClientController::ClientController(QObject *parent)
     m_hexChatFolder = QDir::toNativeSeparators(HexChatConfig::defaultFolder());
     m_dcc = new DccManager(settingsFile(), this);
     connect(m_dcc, &DccManager::bufferRequested, this, &ClientController::setCurrentBuffer);
+    m_previews = new LinkPreviewer(this);
     // Offers are for the user, like private messages
     connect(m_dcc, &DccManager::offerReceived, this, [this](DccTransfer *t, Buffer *b) {
         const QString text = t->isChat() ? tr("offers to chat with you directly")

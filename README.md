@@ -19,11 +19,12 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 - **En français ou en anglais** : la langue du système (l'anglais si ce n'est ni l'une ni l'autre), ou celle choisie dans *Préférences › Fenêtre › Langue*, appliquée tout de suite ; les messages déjà affichés et l'historique restent dans la langue où ils ont été écrits. Les libellés de l'interface sont cités ici en français. Voir [Traductions](#traductions).
 - **Thème sombre ou clair** (*Affichage › Thème*, ou *Préférences › Fenêtre*) : sombre par défaut, clair, ou celui du système (*Celui du système*), suivi dès qu'il change. Les pseudos gardent leur couleur, en plus foncé sur fond clair ; les liens, le code et les résultats de recherche suivent le thème.
 - Couleurs de pseudo stables, codes mIRC (gras, italique, couleurs…) et liens cliquables
+- **Aperçu des liens** : au survol d'un message qui contient un lien, le bouton *Aperçu* affiche dessous le titre, la description et l'image de la page, l'image elle-même en réduction, ou le nom, le type et la taille d'un autre fichier (pour les trois premiers liens du message). Rien n'est chargé avant ce clic ; le site voit alors l'adresse IP, comme quand on ouvre le lien. adIRC n'envoie ni cookie ni page d'origine (`Referer`), ne lit que le début d'une page (1 Mo au plus) et les images de 10 Mo au plus, et ne suit pas une redirection de `https` vers `http`, ni d'un site vers le réseau local. Un clic sur l'aperçu ouvre le lien, *Masquer l'aperçu* le referme. Réglage : *Préférences › Messages › Proposer un aperçu des liens*.
 - Le `code` entre accents graves, comme en Markdown, s'affiche en police à chasse fixe sur un fond à part, sans les accents graves, sans lien ni mise en forme à l'intérieur (``` ``a ` b`` ``` pour un code qui contient un accent grave)
 - Barre de menus (*adIRC*, *Serveur*, *Affichage*, *Aide*) et menu contextuel (clic droit) sur les serveurs et les canaux ; le clic du milieu ferme un canal
 - **Préférences** (*adIRC › Préférences…*, **Ctrl+P**) : tous les réglages de l'interface au même endroit, appliqués tout de suite.
   - *Fenêtre* : langue, thème, zone de notification, canaux en liste à gauche ou en onglets, liste des membres.
-  - *Messages* : taille du texte, police à chasse fixe, heure sur 24 heures (avec ou sans secondes), sur 12 heures ou cachée, pseudos colorés ou non, arrivées et départs, avec un aperçu.
+  - *Messages* : taille du texte, police à chasse fixe, heure sur 24 heures (avec ou sans secondes), sur 12 heures ou cachée, pseudos colorés ou non, aperçu des liens, arrivées et départs, avec un aperçu.
   - *Notifications* : quand et comment alerter, le nombre sur l'icône d'adIRC, et l'essai ; les mots à surligner et les pseudos qui ne surlignent jamais.
   - *Transferts* : dossier des fichiers reçus, adresse et ports pour le DCC, DCC passif.
   - *Historique* : le garder ou non, dossier du profil.
@@ -236,6 +237,7 @@ src/app/    Modèles exposés au QML
   notifier        Notifications : quand alerter, son du système ; mots à surligner
   mentionbadge    Le nombre sur l'icône d'adIRC : ce qui compte, l'icône de la zone de notification
   inputformatter  La saisie : aperçu de la mise en forme, commandes de style et de couleur, codes collés
+  linkpreviewer   Aperçus des liens : page (titre, description, image), image ou fichier, sans cookies et dans des limites
   channellist*    Canaux du réseau (LIST) reçus par lots, recherche et tri
   dcctransfer     Un fichier ou un chat direct : connexion, accusés de réception, reprise
   dccmanager      Les transferts : offres, réponses, dossier, réglages [dcc]
@@ -261,7 +263,7 @@ tests/      Tests unitaires (Qt Test)
 - [x] `chathistory` / support des bouncers (soju, ZNC), sans doublons quand l'historique est rejoué
 - [x] Import de la configuration HexChat, sans les mots de passe
 - [ ] Import de la configuration mIRC
-- [ ] Aperçu des liens et images
+- [x] Aperçu des liens et images, chargé seulement sur demande
 - [x] Préférences : fenêtre, apparence des messages, notifications, logs
 - [x] Thème clair, ou celui du système
 - [ ] Scripting (QJSEngine)

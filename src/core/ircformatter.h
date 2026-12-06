@@ -3,6 +3,7 @@
 
 #include <QList>
 #include <QString>
+#include <QStringList>
 
 // Converts mIRC-style formatting codes (bold, italic, colors...) to HTML,
 // and edits them in the message being written.
@@ -51,6 +52,11 @@ QString strip(const QString &text);
 
 // Escapes HTML and turns URLs into links. No IRC formatting handling.
 QString linkify(const QString &plain, const QString &linkColor = {});
+
+// The web addresses of the text as toHtml makes links of them, http and
+// https (www.example.com as https://www.example.com), each once, in order:
+// those a preview can be made of. None in `code`.
+QStringList links(const QString &text);
 
 // Color 0 to 15 of the mIRC palette, "#rrggbb"; empty for the others (99 is
 // the default color).

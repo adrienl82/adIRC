@@ -3,6 +3,7 @@
 
 #include <QAbstractListModel>
 #include <QDateTime>
+#include <QStringList>
 #include <QtQml/qqmlregistration.h>
 
 struct MessageLine
@@ -14,6 +15,11 @@ struct MessageLine
     // The text in HTML: made when it is first shown, and again after a
     // change of theme (MessageModel::refreshHtml)
     mutable QString html;
+    // Its web addresses (IrcFormatter::links): found when it is first shown
+    mutable QStringList links;
+    mutable bool linksFound = false;
+    // The previews of its links are shown (MessageView)
+    bool previewOpen = false;
     bool highlight = false;
     bool self = false;
     bool persist = true; // written to the log database
@@ -55,12 +61,16 @@ public:
         HighlightRole,
         SelfRole,
         QuietRole,
+        LinksRole,
+        // Writable (setData): the previews of the links are shown
+        PreviewOpenRole,
     };
 
     explicit MessageModel(QObject *parent = nullptr);
 
     int rowCount(const QModelIndex &parent = {}) const override;
     QVariant data(const QModelIndex &index, int role) const override;
+    bool setData(const QModelIndex &index, const QVariant &value, int role) override;
     QHash<int, QByteArray> roleNames() const override;
 
     int count() const { return int(m_lines.size()); }

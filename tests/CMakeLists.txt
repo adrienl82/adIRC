@@ -118,3 +118,11 @@ elseif(APPLE)
     target_link_libraries(tst_notifier PRIVATE "-framework AudioToolbox")
 endif()
 add_test(NAME tst_notifier COMMAND tst_notifier)
+
+# The previews of links: what is read of a page, the pictures, and the
+# requests to a local web server
+qt_add_executable(tst_linkpreview tst_linkpreview.cpp
+    ${CMAKE_SOURCE_DIR}/src/app/linkpreviewer.h ${CMAKE_SOURCE_DIR}/src/app/linkpreviewer.cpp)
+target_include_directories(tst_linkpreview PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
+target_link_libraries(tst_linkpreview PRIVATE adirc_core Qt6::Network Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Test)
+add_test(NAME tst_linkpreview COMMAND tst_linkpreview)

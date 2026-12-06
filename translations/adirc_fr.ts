@@ -789,6 +789,33 @@
     </message>
 </context>
 <context>
+    <name>Dcc</name>
+    <message>
+        <source>1 byte</source>
+        <translation>1 octet</translation>
+    </message>
+    <message>
+        <source>%1 bytes</source>
+        <translation>%1 octets</translation>
+    </message>
+    <message>
+        <source>%1 KB</source>
+        <translation>%1 Ko</translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 Mo</translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 Go</translation>
+    </message>
+    <message>
+        <source>%1 TB</source>
+        <translation>%1 To</translation>
+    </message>
+</context>
+<context>
     <name>DccManager</name>
     <message>
         <source>Not connected to the server: %1 cannot be told.</source>
@@ -1917,6 +1944,56 @@
     </message>
 </context>
 <context>
+    <name>LinkPreview</name>
+    <message>
+        <source>Loading the preview…</source>
+        <translation>Chargement de l&apos;aperçu…</translation>
+    </message>
+    <message>
+        <source>Unknown type</source>
+        <translation>Type inconnu</translation>
+    </message>
+</context>
+<context>
+    <name>LinkPreviewer</name>
+    <message>
+        <source>Only web pages and images can be previewed</source>
+        <translation>Seules les pages web et les images peuvent avoir un aperçu</translation>
+    </message>
+    <message>
+        <source>The server did not answer</source>
+        <translation>Le serveur n&apos;a pas répondu</translation>
+    </message>
+    <message>
+        <source>Redirected to an unsafe address</source>
+        <translation>Redirigé vers une adresse non sûre</translation>
+    </message>
+    <message>
+        <source>The server answered %1</source>
+        <translation>Le serveur a répondu %1</translation>
+    </message>
+    <message>
+        <source>The preview could not be loaded</source>
+        <translation>L&apos;aperçu n&apos;a pas pu être chargé</translation>
+    </message>
+    <message>
+        <source>The server was not found</source>
+        <translation>Le serveur est introuvable</translation>
+    </message>
+    <message>
+        <source>The server&apos;s certificate is not valid</source>
+        <translation>Le certificat du serveur n&apos;est pas valide</translation>
+    </message>
+    <message>
+        <source>Too many redirections</source>
+        <translation>Trop de redirections</translation>
+    </message>
+    <message>
+        <source>The server could not be reached</source>
+        <translation>Le serveur est injoignable</translation>
+    </message>
+</context>
+<context>
     <name>Main</name>
     <message>
         <source>adIRC is still running</source>
@@ -2267,6 +2344,14 @@
     <message>
         <source>Add a server</source>
         <translation>Ajouter un serveur</translation>
+    </message>
+    <message>
+        <source>Hide preview</source>
+        <translation>Masquer l&apos;aperçu</translation>
+    </message>
+    <message>
+        <source>Preview</source>
+        <translation>Aperçu</translation>
     </message>
 </context>
 <context>
@@ -2673,6 +2758,18 @@
     <message>
         <source>The mentions and private messages not read yet, on the icon in the notification area, and on the launcher where the desktop shows it (KDE, Dash to Dock).</source>
         <translation>Les mentions et les messages privés pas encore lus, sur l&apos;icône de la zone de notification, et sur le lanceur là où le bureau l&apos;affiche (KDE, Dash to Dock).</translation>
+    </message>
+    <message>
+        <source>Links</source>
+        <translation>Liens</translation>
+    </message>
+    <message>
+        <source>Offer a preview of links</source>
+        <translation>Proposer un aperçu des liens</translation>
+    </message>
+    <message>
+        <source>A Preview button on the messages with a link shows the title, description and picture of the page, or the image. Nothing is loaded before you click it: the site then sees your IP address, as when you open the link.</source>
+        <translation>Un bouton Aperçu sur les messages qui contiennent un lien affiche le titre, la description et l&apos;image de la page, ou l&apos;image elle-même. Rien n&apos;est chargé avant que vous cliquiez dessus : le site voit alors votre adresse IP, comme lorsque vous ouvrez le lien.</translation>
     </message>
 </context>
 <context>

@@ -41,8 +41,28 @@ QVariant MessageModel::data(const QModelIndex &index, int role) const
     case HighlightRole:   return l.highlight;
     case SelfRole:        return l.self;
     case QuietRole:       return l.quiet;
+    case LinksRole:
+        if (!l.linksFound) {
+            if (l.kind != Separator && l.kind != Marker)
+                l.links = IrcFormatter::links(l.text);
+            l.linksFound = true;
+        }
+        return l.links;
+    case PreviewOpenRole: return l.previewOpen;
     }
     return {};
+}
+
+bool MessageModel::setData(const QModelIndex &index, const QVariant &value, int role)
+{
+    if (role != PreviewOpenRole || !index.isValid() || index.row() >= m_lines.size())
+        return false;
+    MessageLine &l = m_lines[index.row()];
+    if (l.previewOpen != value.toBool()) {
+        l.previewOpen = value.toBool();
+        emit dataChanged(index, index, {PreviewOpenRole});
+    }
+    return true;
 }
 
 QHash<int, QByteArray> MessageModel::roleNames() const
@@ -58,6 +78,8 @@ QHash<int, QByteArray> MessageModel::roleNames() const
         {HighlightRole, "highlight"},
         {SelfRole, "self"},
         {QuietRole, "quiet"},
+        {LinksRole, "links"},
+        {PreviewOpenRole, "previewOpen"},
     };
 }
 

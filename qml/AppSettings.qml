@@ -30,6 +30,9 @@ QtObject {
         // A Qt time format; empty: no time
         property string timeFormat: "HH:mm"
         property bool nickColors: true
+        // A Preview button on the messages with links: nothing is loaded
+        // before it is clicked
+        property bool linkPreviews: true
         // "dark", "light", or "system": as the system is
         property string theme: "dark"
         // The language of the interface: "system" (the system's, if adIRC

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "dcc.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
 #include <QLocale>
@@ -313,16 +314,23 @@ QString partPath(const QString &path)
 
 QString formatSize(qint64 bytes)
 {
-    if (bytes < 1024)
-        return bytes == 1 ? QStringLiteral("1 byte") : QStringLiteral("%1 bytes").arg(qMax<qint64>(bytes, 0));
-    static const char *const units[] = {"KB", "MB", "GB", "TB"};
+    if (bytes < 1024) {
+        return bytes == 1 ? QCoreApplication::translate("Dcc", "1 byte")
+                          : QCoreApplication::translate("Dcc", "%1 bytes").arg(qMax<qint64>(bytes, 0));
+    }
+    static const char *const units[] = {
+        QT_TRANSLATE_NOOP("Dcc", "%1 KB"),
+        QT_TRANSLATE_NOOP("Dcc", "%1 MB"),
+        QT_TRANSLATE_NOOP("Dcc", "%1 GB"),
+        QT_TRANSLATE_NOOP("Dcc", "%1 TB"),
+    };
     double value = bytes / 1024.0;
     int unit = 0;
     while (value >= 1024 && unit < 3) {
         value /= 1024;
         ++unit;
     }
-    return QLocale().toString(value, 'f', value < 10 ? 1 : 0) + u' ' + QLatin1String(units[unit]);
+    return QCoreApplication::translate("Dcc", units[unit]).arg(QLocale().toString(value, 'f', value < 10 ? 1 : 0));
 }
 
 } // namespace Dcc

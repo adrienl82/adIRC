@@ -6,6 +6,8 @@
 #include <QTest>
 #include <QTimeZone>
 
+using namespace Qt::StringLiterals;
+
 class TestIrcCore : public QObject
 {
     Q_OBJECT
@@ -142,6 +144,37 @@ private slots:
 
         const QString www = IrcFormatter::linkify(QStringLiteral("www.example.org"));
         QVERIFY(www.contains(QStringLiteral("href=\"https://www.example.org\"")));
+    }
+
+    // The addresses a preview can be made of: those toHtml links, http and
+    // https only, each once, none in `code`
+    void formatterWebLinks_data()
+    {
+        QTest::addColumn<QString>("text");
+        QTest::addColumn<QStringList>("links");
+
+        QTest::newRow("none") << u"no link here"_s << QStringList();
+        QTest::newRow("one") << u"see https://example.org/a?b=1&c=2."_s
+                             << QStringList{u"https://example.org/a?b=1&c=2"_s};
+        QTest::newRow("www") << u"www.example.org, then"_s << QStringList{u"https://www.example.org"_s};
+        QTest::newRow("parentheses") << u"(https://en.wikipedia.org/wiki/Foo_(bar))"_s
+                                     << QStringList{u"https://en.wikipedia.org/wiki/Foo_(bar)"_s};
+        QTest::newRow("order, once") << u"http://b.example https://a.example http://b.example"_s
+                                     << QStringList{u"http://b.example"_s, u"https://a.example"_s};
+        QTest::newRow("not the web") << u"ftp://example.org irc://irc.libera.chat/#adirc ircs://x.org"_s
+                                     << QStringList();
+        QTest::newRow("case") << u"HTTPS://Example.org/X"_s << QStringList{u"HTTPS://Example.org/X"_s};
+        QTest::newRow("code") << u"`https://example.org/code` and https://example.org/text"_s
+                              << QStringList{u"https://example.org/text"_s};
+        QTest::newRow("formatting") << u"https://example.org/bold " "04https://example.org/red"_s
+                                    << QStringList{u"https://example.org/bold"_s, u"https://example.org/red"_s};
+    }
+
+    void formatterWebLinks()
+    {
+        QFETCH(QString, text);
+        QFETCH(QStringList, links);
+        QCOMPARE(IrcFormatter::links(text), links);
     }
 
     // The colors of the theme: links, code, reverse without colors
