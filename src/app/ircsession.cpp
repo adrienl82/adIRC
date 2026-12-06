@@ -1405,6 +1405,25 @@ QVariantList IrcSession::ignoreEntries() const
     return out;
 }
 
+int IrcSession::addIgnores(const QStringList &lines)
+{
+    int changed = 0;
+    for (const QString &line : lines) {
+        IgnoreList::Entry entry;
+        if (!IgnoreList::parse(line, &entry))
+            continue;
+        for (const IgnoreList::Entry &e : m_ignores.entries()) {
+            if (e.mask.compare(entry.mask, Qt::CaseInsensitive) == 0)
+                entry.types |= e.types;
+        }
+        if (m_ignores.add(entry))
+            ++changed;
+    }
+    if (changed > 0)
+        emit ignoresChanged();
+    return changed;
+}
+
 // /ignore [nick|mask [type...]]
 void IrcSession::ignoreCommand(Buffer *buffer, const QString &args)
 {

@@ -159,7 +159,7 @@ ApplicationWindow {
         return connectDialog.visible || serverDialog.visible || switcher.visible || confirmDialog.visible
                || aboutDialog.visible || bufferMenu.visible || channelListDialog.visible || preferencesDialog.visible
                || sendFileDialog.visible || certificateDialog.visible || friendsDialog.visible
-               || whoisDialog.visible
+               || whoisDialog.visible || hexChatDialog.visible
     }
 
     menuBar: AppMenuBar {
@@ -174,6 +174,10 @@ ApplicationWindow {
                 text: qsTr("Servers and channels…")
                 hint: "Ctrl+,"
                 onTriggered: serverDialog.openFor(window.currentSession)
+            }
+            AppAction {
+                text: qsTr("Import from HexChat…")
+                onTriggered: hexChatDialog.openFor("")
             }
             AppAction {
                 text: qsTr("Preferences…")
@@ -560,6 +564,13 @@ ApplicationWindow {
             if (serverDialog.visible)
                 serverDialog.select(session)
         }
+        onImportRequested: hexChatDialog.openFor("")
+    }
+
+    // adIRC › Import from HexChat…
+    HexChatImportDialog {
+        id: hexChatDialog
+        onServersRequested: session => serverDialog.openFor(session)
     }
 
     ServerDialog {

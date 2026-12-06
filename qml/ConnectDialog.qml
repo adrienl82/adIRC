@@ -20,6 +20,8 @@ Dialog {
     readonly property bool valid: hostField.text.trim().length > 0 && nickField.text.trim().length > 0
 
     signal serverAdded(IrcSession session)
+    // Import from HexChat… instead
+    signal importRequested()
 
     parent: Overlay.overlay
     anchors.centerIn: parent
@@ -204,11 +206,23 @@ Dialog {
 
         RowLayout {
             id: buttons
+            anchors.left: parent.left
             anchors.right: parent.right
+            anchors.leftMargin: 24
             anchors.rightMargin: 24
             anchors.verticalCenter: parent.verticalCenter
             spacing: 10
 
+            // HexChat is there: its networks, rather than one by one
+            AppButton {
+                visible: Client.hexChatFolder.length > 0
+                text: qsTr("Import from HexChat…")
+                onClicked: {
+                    dialog.close()
+                    dialog.importRequested()
+                }
+            }
+            Item { Layout.fillWidth: true }
             AppButton {
                 text: qsTr("Cancel")
                 onClicked: dialog.close()

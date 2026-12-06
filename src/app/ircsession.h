@@ -106,6 +106,9 @@ public:
     Q_INVOKABLE QStringList ignoresOf(const QString &nick) const;
     // The ignore list: {mask, types ("everything" or "private notice"...)}
     Q_INVOKABLE QVariantList ignoreEntries() const;
+    // Adds lines of an ignore list ("mask [type...]"): a mask already there
+    // gets their types too. Returns how many changed the list.
+    int addIgnores(const QStringList &lines);
 
     // Channels to join on (re)connection
     QStringList channelsToRestore() const { return m_autojoin; }

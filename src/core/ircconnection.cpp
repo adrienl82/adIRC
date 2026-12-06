@@ -893,8 +893,8 @@ bool IrcConnection::wantsCap(const QString &cap) const
 }
 
 // The SASL mechanisms to try, in order: our certificate first (no password
-// sent), then the account and its password. A server that lists its own
-// (sasl=PLAIN,EXTERNAL) is not asked for others.
+// sent), then the account and its password, when there is one. A server
+// that lists its own (sasl=PLAIN,EXTERNAL) is not asked for others.
 QStringList IrcConnection::saslMechanisms() const
 {
     const QStringList offered = m_capValues.value(QStringLiteral("sasl")).toUpper().split(u',', Qt::SkipEmptyParts);
@@ -902,7 +902,7 @@ QStringList IrcConnection::saslMechanisms() const
     QStringList mechanisms;
     if (m_clientCertificateInUse && offers(QStringLiteral("EXTERNAL")))
         mechanisms << QStringLiteral("EXTERNAL");
-    if (!m_settings.saslUser.isEmpty() && offers(QStringLiteral("PLAIN")))
+    if (!m_settings.saslUser.isEmpty() && !m_settings.saslPassword.isEmpty() && offers(QStringLiteral("PLAIN")))
         mechanisms << QStringLiteral("PLAIN");
     return mechanisms;
 }
@@ -938,7 +938,13 @@ void IrcConnection::handleCap(const IrcMessage &m)
                 if (wantsCap(name))
                     request << name;
             }
-            if (!m_settings.saslUser.isEmpty() && saslMechanisms().isEmpty())
+            // An account without its password (not entered yet, after
+            // an import): not tried, the server would turn it down
+            if (!m_settings.saslUser.isEmpty() && m_settings.saslPassword.isEmpty() && !m_clientCertificateInUse)
+                emit statusMessage(tr("The SASL account %1 has no password: not signed in to it.")
+                                       .arg(m_settings.saslUser),
+                                   true);
+            else if (!m_settings.saslUser.isEmpty() && saslMechanisms().isEmpty())
                 emit statusMessage(tr("The server does not offer SASL with a password: not signed in to the account %1.")
                                        .arg(m_settings.saslUser),
                                    true);

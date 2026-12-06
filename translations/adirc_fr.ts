@@ -306,6 +306,54 @@
         <source>The passwords and commands on connect of this server could not be stored in %1 (%2): they are kept in adIRC.ini.</source>
         <translation>Les mots de passe et les commandes de connexion de ce serveur n&apos;ont pas pu être enregistrés dans %1 (%2) : ils sont gardés dans adIRC.ini.</translation>
     </message>
+    <message>
+        <source>HexChat signed in to the account %1 with SASL: enter its password in Servers and channels (Ctrl+,).</source>
+        <translation>HexChat se connectait au compte %1 avec SASL : saisissez son mot de passe dans Serveurs et canaux (Ctrl+,).</translation>
+    </message>
+    <message>
+        <source>HexChat sent a server password: enter it in Servers and channels (Ctrl+,).</source>
+        <translation>HexChat envoyait un mot de passe de serveur : saisissez-le dans Serveurs et canaux (Ctrl+,).</translation>
+    </message>
+    <message>
+        <source>HexChat signed in with a client certificate (SASL EXTERNAL): choose it in Servers and channels (Ctrl+,).</source>
+        <translation>HexChat se connectait avec un certificat client (SASL EXTERNAL) : choisissez-le dans Serveurs et canaux (Ctrl+,).</translation>
+    </message>
+    <message>
+        <source>HexChat signed in with a command (QuakeNet&apos;s Q, or one of yours): add it with your password to the commands on connect, in Servers and channels (Ctrl+,).</source>
+        <translation>HexChat se connectait avec une commande (le Q de QuakeNet, ou l&apos;une des vôtres) : ajoutez-la avec votre mot de passe aux commandes à la connexion, dans Serveurs et canaux (Ctrl+,).</translation>
+    </message>
+    <message>
+        <source>A command on connect was left out, as it holds a password: add it again with yours.</source>
+        <translation>Une commande à la connexion a été écartée, car elle contient un mot de passe : ajoutez-la de nouveau avec le vôtre.</translation>
+    </message>
+    <message>
+        <source>%1 commands on connect were left out, as they hold a password: add them again with yours.</source>
+        <translation>%1 commandes à la connexion ont été écartées, car elles contiennent un mot de passe : ajoutez-les de nouveau avec le vôtre.</translation>
+    </message>
+    <message>
+        <source>Not joined, as their key was not imported: %1. Join them with /join #channel key.</source>
+        <translation>Pas rejoints, car leur clé n&apos;a pas été importée : %1. Rejoignez-les avec /join #canal clé.</translation>
+    </message>
+    <message>
+        <source>Imported from HexChat.</source>
+        <translation>Importé depuis HexChat.</translation>
+    </message>
+    <message>
+        <source>An exception of HexChat&apos;s ignore list: adIRC has none.</source>
+        <translation>Une exception de la liste des ignorés de HexChat : adIRC n&apos;en a pas.</translation>
+    </message>
+    <message>
+        <source>%1 exceptions of HexChat&apos;s ignore list: adIRC has none.</source>
+        <translation>%1 exceptions de la liste des ignorés de HexChat : adIRC n&apos;en a pas.</translation>
+    </message>
+    <message>
+        <source>The nicks whose messages always highlight (%1): adIRC has no such list.</source>
+        <translation>Les pseudos dont les messages sont toujours surlignés (%1) : adIRC n&apos;a pas cette liste.</translation>
+    </message>
+    <message>
+        <source>HexChat identified you with NickServ: in Servers and channels (Ctrl+,), enter your account and its password as SASL or, if the network has no SASL, add /msg NickServ IDENTIFY followed by your password to the commands on connect.</source>
+        <translation>HexChat vous identifiait auprès de NickServ : dans Serveurs et canaux (Ctrl+,), saisissez votre compte et son mot de passe en SASL ou, si le réseau n&apos;a pas SASL, ajoutez /msg NickServ IDENTIFY suivi de votre mot de passe aux commandes à la connexion.</translation>
+    </message>
 </context>
 <context>
     <name>CompletionPopup</name>
@@ -734,6 +782,10 @@
     <message>
         <source>#channel, #other</source>
         <translation>#canal, #autre</translation>
+    </message>
+    <message>
+        <source>Import from HexChat…</source>
+        <translation>Importer depuis HexChat…</translation>
     </message>
 </context>
 <context>
@@ -1176,6 +1228,157 @@
     </message>
 </context>
 <context>
+    <name>HexChatImportDialog</name>
+    <message>
+        <source>%1 and %2 other channels</source>
+        <translation>%1 et %2 autres canaux</translation>
+    </message>
+    <message>
+        <source>connects at startup</source>
+        <translation>connexion au démarrage</translation>
+    </message>
+    <message>
+        <source>Already in adIRC</source>
+        <translation>Déjà dans adIRC</translation>
+    </message>
+    <message>
+        <source>SASL password to enter</source>
+        <translation>mot de passe SASL à saisir</translation>
+    </message>
+    <message>
+        <source>server password to enter</source>
+        <translation>mot de passe du serveur à saisir</translation>
+    </message>
+    <message>
+        <source>client certificate to choose</source>
+        <translation>certificat client à choisir</translation>
+    </message>
+    <message>
+        <source>sign-in command to add</source>
+        <translation>commande de connexion à ajouter</translation>
+    </message>
+    <message>
+        <source>a command with a password left out</source>
+        <translation>une commande avec un mot de passe écartée</translation>
+    </message>
+    <message>
+        <source>%1 commands with a password left out</source>
+        <translation>%1 commandes avec un mot de passe écartées</translation>
+    </message>
+    <message>
+        <source>left out, with a key: %1</source>
+        <translation>écartés, car avec une clé : %1</translation>
+    </message>
+    <message>
+        <source>HexChat&apos;s folder</source>
+        <translation>Dossier de HexChat</translation>
+    </message>
+    <message>
+        <source>Import from HexChat</source>
+        <translation>Importer depuis HexChat</translation>
+    </message>
+    <message>
+        <source>Its networks with their server, nick, channels and commands on connect, its friends, its ignore list and its highlighted words. Never a password: you enter yours in adIRC.</source>
+        <translation>Ses réseaux avec leur serveur, pseudo, canaux et commandes à la connexion, ses amis, sa liste des ignorés et ses mots à surligner. Jamais un mot de passe : vous saisissez les vôtres dans adIRC.</translation>
+    </message>
+    <message>
+        <source>From %1</source>
+        <translation>Depuis %1</translation>
+    </message>
+    <message>
+        <source>HexChat&apos;s settings are not in %1.</source>
+        <translation>Les réglages de HexChat ne sont pas dans %1.</translation>
+    </message>
+    <message>
+        <source>HexChat&apos;s settings were not found.</source>
+        <translation>Les réglages de HexChat sont introuvables.</translation>
+    </message>
+    <message>
+        <source>Choose its folder…</source>
+        <translation>Choisir son dossier…</translation>
+    </message>
+    <message>
+        <source>Hide the networks you did not use</source>
+        <translation>Masquer les réseaux que vous n&apos;utilisiez pas</translation>
+    </message>
+    <message>
+        <source>Show the %1 other networks of HexChat&apos;s list</source>
+        <translation>Afficher les %1 autres réseaux de la liste de HexChat</translation>
+    </message>
+    <message>
+        <source>No network in HexChat&apos;s list.</source>
+        <translation>Aucun réseau dans la liste de HexChat.</translation>
+    </message>
+    <message>
+        <source>No network imported.</source>
+        <translation>Aucun réseau importé.</translation>
+    </message>
+    <message>
+        <source>Networks: %1, with 1 channel to join.</source>
+        <translation>Réseaux : %1, avec 1 canal à rejoindre.</translation>
+    </message>
+    <message>
+        <source>Networks: %1, with %2 channels to join.</source>
+        <translation>Réseaux : %1, avec %2 canaux à rejoindre.</translation>
+    </message>
+    <message>
+        <source>Friends added: %1.</source>
+        <translation>Amis ajoutés : %1.</translation>
+    </message>
+    <message>
+        <source>Ignored people: %1, on every network.</source>
+        <translation>Personnes ignorées : %1, sur tous les réseaux.</translation>
+    </message>
+    <message>
+        <source>Highlighted words added: %1; nicks that never highlight: %2.</source>
+        <translation>Mots à surligner ajoutés : %1 ; pseudos qui ne surlignent jamais : %2.</translation>
+    </message>
+    <message>
+        <source>Left out</source>
+        <translation>Laissé de côté</translation>
+    </message>
+    <message>
+        <source>The networks are not connected yet. Those HexChat connected to at startup connect when adIRC starts; the others, from their menu.</source>
+        <translation>Les réseaux ne sont pas encore connectés. Ceux auxquels HexChat se connectait au démarrage se connectent au lancement d&apos;adIRC ; les autres, depuis leur menu.</translation>
+    </message>
+    <message>
+        <source>Friends (%1): %2</source>
+        <translation>Amis (%1) : %2</translation>
+    </message>
+    <message>
+        <source>Ignored people (%1), on every network</source>
+        <translation>Personnes ignorées (%1), sur tous les réseaux</translation>
+    </message>
+    <message>
+        <source>Highlighted words (%1) and nicks that never highlight (%2)</source>
+        <translation>Mots à surligner (%1) et pseudos qui ne surlignent jamais (%2)</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <translation>Importer</translation>
+    </message>
+    <message>
+        <source>Servers and channels…</source>
+        <translation>Serveurs et canaux…</translation>
+    </message>
+    <message>
+        <source>Connect now</source>
+        <translation>Se connecter maintenant</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fermer</translation>
+    </message>
+    <message>
+        <source>NickServ password to enter</source>
+        <translation>mot de passe NickServ à saisir</translation>
+    </message>
+</context>
+<context>
     <name>Highlighter</name>
     <message>
         <source>%1: %2</source>
@@ -1276,6 +1479,10 @@
     <message>
         <source>The server does not offer SASL with a password: not signed in to the account %1.</source>
         <translation>Le serveur ne propose pas SASL avec mot de passe : pas de connexion au compte %1.</translation>
+    </message>
+    <message>
+        <source>The SASL account %1 has no password: not signed in to it.</source>
+        <translation>Le compte SASL %1 n&apos;a pas de mot de passe : pas de connexion à ce compte.</translation>
     </message>
 </context>
 <context>
@@ -1938,6 +2145,10 @@
     <message>
         <source>adIRC: %1 mentions or private messages</source>
         <translation>adIRC : %1 mentions ou messages privés</translation>
+    </message>
+    <message>
+        <source>Import from HexChat…</source>
+        <translation>Importer depuis HexChat…</translation>
     </message>
 </context>
 <context>

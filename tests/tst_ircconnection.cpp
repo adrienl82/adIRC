@@ -773,6 +773,29 @@ private slots:
         QVERIFY(hasStatus("does not offer SASL with a password"));
     }
 
+    void saslAccountWithoutPassword()
+    {
+        // Its password not entered yet: not tried, and the user is told
+        IrcConnection::Settings s;
+        s.host = QStringLiteral("127.0.0.1");
+        s.port = server->port();
+        s.tls = false;
+        s.nick = QStringLiteral("adrien");
+        s.saslUser = QStringLiteral("adrien");
+        s.autoReconnect = false;
+        conn->setSettings(s);
+        conn->open();
+        QTRY_VERIFY(server->sent("CAP LS 302"));
+        server->send(":srv CAP * LS :sasl multi-prefix");
+        QTRY_VERIFY(server->lineStarting("CAP REQ").contains(QLatin1String("multi-prefix")));
+        QVERIFY(!server->lineStarting("CAP REQ").contains(QLatin1String("sasl")));
+        QVERIFY(hasStatus("has no password"));
+        QVERIFY(!hasStatus("does not offer SASL"));
+        server->send(":srv CAP * ACK :multi-prefix");
+        QTRY_VERIFY(server->sent("CAP END"));
+        QVERIFY(!server->sent("AUTHENTICATE PLAIN"));
+    }
+
     void unusableClientCertificate()
     {
         // Not without it: the network would not know us

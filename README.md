@@ -67,6 +67,7 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 - Toutes les conversations sont enregistrées dans une base SQLite ; au démarrage, chaque canal retrouve ses 200 dernières lignes.
 - Recherche plein texte (FTS5) dans le canal, le réseau ou partout (**Ctrl+F**, **Ctrl+Shift+F**) : accents et casse ignorés, dernier mot incomplet accepté, `"phrase exacte"`, `from:pseudo`. Un clic sur un résultat montre la conversation autour, et *Ouvrir* ouvre le canal.
 - Ne sont pas enregistrés : les messages d'information et le MOTD, les notices du serveur, les commandes à la connexion, ni vos messages d'identification (`IDENTIFY`, `LOGIN`, `AUTH`…).
+- **Import de la configuration HexChat** (*adIRC › Importer depuis HexChat…*, ou depuis la fenêtre *Se connecter à un réseau*) : les réseaux de HexChat avec leur serveur, pseudo, nom réel, canaux et commandes à la connexion, les amis, la liste des ignorés (sur tous les réseaux) et les mots à surligner, avec les pseudos qui ne surlignent jamais. La fenêtre coche les réseaux que vous utilisiez (connexion au démarrage, favori, canaux, mot de passe, logs…) ; les autres réseaux de la liste de HexChat s'affichent à la demande, et ceux déjà dans adIRC ne sont pas importés une deuxième fois. **Jamais un mot de passe** : ni ceux des réseaux, ni les commandes qui en contiennent (`IDENTIFY`, `PASS`, `%p`…), ni les canaux à clé ; la fenêtre, puis la console de chaque réseau, disent quoi saisir et où (*Serveurs et canaux* : le mot de passe SASL du compte repris de HexChat, ou `/msg NickServ IDENTIFY` dans les commandes à la connexion là où le réseau n'a pas SASL). Les réseaux importés ne se connectent pas d'eux-mêmes, car HexChat est peut-être encore connecté avec le même pseudo : *Se connecter maintenant* connecte ceux que HexChat connectait au démarrage. Les exceptions de la liste des ignorés et les pseudos toujours surlignés n'ont pas d'équivalent dans adIRC.
 - **Import des logs HexChat** : `adIRC --import-hexchat` (sous Windows : `start /wait adIRC.exe --import-hexchat`) ajoute à vos logs les conversations enregistrées par HexChat, canaux et messages privés ; l'historique apparaît dans les canaux et dans la recherche. Les textes de HexChat en anglais et en français sont compris. Ne sont pas importés : les onglets serveur, les services (NickServ, X, Q…) et vos messages d'identification. Seules les lignes plus anciennes que ce qu'adIRC a enregistré lui-même dans le même canal sont importées, pour ne rien avoir en double. Relancer l'import n'ajoute que ce qui est nouveau ; `adIRC --remove-imported-logs` retire tout ce qui a été importé. Si HexChat n'est pas à sa place habituelle (`%APPDATA%\HexChat`, `~/.config/hexchat`), donner son dossier après l'option.
 
 ### Raccourcis
@@ -219,6 +220,7 @@ src/core/   Protocole IRC, sans dépendance GUI (testable)
   ircformatter    Codes mIRC → HTML aux couleurs du thème, détection des liens ; la mise en forme dans la saisie (gras, couleurs…)
   logstore        Base SQLite des logs, recherche FTS5 (repli sur LIKE)
   hexchatlog      Import des logs HexChat
+  hexchatconfig   Réglages de HexChat : réseaux, amis, ignorés, mots à surligner, sans mot de passe
   ignorelist      Masques ignorés (nick!user@host, jokers) et ce qu'ils couvrent
   highlighter     Mots à surligner (jokers, expressions régulières) et pseudos qui ne surlignent jamais
   dcc             Requêtes DCC (lecture, écriture), adresses, noms de fichiers sans danger
@@ -256,7 +258,8 @@ tests/      Tests unitaires (Qt Test)
 - [x] Nombre de mentions et de messages privés sur l'icône d'adIRC (barre des tâches, Dock, zone de notification)
 - [x] Mots de passe dans le trousseau système (QtKeychain)
 - [ ] `chathistory` / support des bouncers (soju, ZNC), sans doublons quand l'historique est rejoué
-- [ ] Import de la configuration HexChat / mIRC
+- [x] Import de la configuration HexChat, sans les mots de passe
+- [ ] Import de la configuration mIRC
 - [ ] Aperçu des liens et images
 - [x] Préférences : fenêtre, apparence des messages, notifications, logs
 - [x] Thème clair, ou celui du système
