@@ -44,6 +44,7 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 - **Zone de notification** : la croix ferme la fenêtre, mais adIRC reste connecté, avec son icône dans la zone de notification (à côté de l'horloge). Un clic sur l'icône rouvre la fenêtre ; clic droit, *Quit* pour quitter, comme *adIRC › Quit* (**Ctrl+Q**). Pour que la croix quitte adIRC, décocher *adIRC › Close to the notification area*. Sous macOS, adIRC reste dans le Dock (*Keep running when the window is closed*) ; sans zone de notification (Linux sans StatusNotifierItem), la croix quitte.
 - **Ignorer quelqu'un** : `/ignore pseudo` ou `/ignore *!*@hôte` (jokers `*` et `?`), suivi si besoin de ce qu'il faut ignorer : `channel private notice ctcp invite dcc` (tout, sinon). `/ignore` seul affiche la liste, `/unignore` retire. Aussi dans le menu d'un membre (*Ignore*, par son hôte quand il est connu, ou *Stop ignoring*) et dans *Servers and channels* (section *Ignored*, une ligne par masque). Une liste par réseau. Ce qui est ignoré n'est ni affiché, ni enregistré, ni notifié, et les requêtes CTCP restent sans réponse.
 - **Mots surlignés et amis** : des mots, des jokers ou des expressions régulières qui surlignent un message comme ton pseudo, des bots qui ne surlignent jamais ; une liste d'amis, suivis sur tous les réseaux, avec une alerte quand ils se connectent. Voir [Mots surlignés et amis](#mots-surlignés-et-amis).
+- **Qui est-ce ?** (`/whois pseudo`, ou *Who is it?* dans le menu d'un membre) : une fenêtre avec ce que le serveur dit de la personne : présence ou message d'absence, adresse (et la vraie quand le serveur la donne), compte, canaux (un clic y mène, ou les rejoint), serveur, inactivité, connexion depuis, connexion sécurisée et empreinte de son certificat, opérateur, bot. Boutons *Message*, *Add to friends* et *Refresh*. Pour un pseudo que personne n'utilise, la fenêtre le dit, et propose de l'ajouter aux amis pour savoir quand il arrive. Le `/whois` d'un canal ou d'un masque (`*`, `?`) s'affiche dans la console du serveur.
 - **Arrivées et départs** (*View › Joins and departures*) : tous, seulement ceux des personnes qui ont parlé dans les 10 dernières minutes (arrivées, départs, déconnexions et changements de pseudo), ou aucun. Les tiens restent toujours affichés, et le réglage s'applique aussi à l'historique.
 - Survoler l'heure d'un message affiche la date complète. La ligne entre les pseudos et le texte, visible au survol, se déplace pour régler la largeur de la colonne des pseudos (double-clic : largeur par défaut).
 - Palette de navigation rapide (**Ctrl+K**), complétion des pseudos et canaux (**Tab**), historique de saisie (**↑/↓**)
@@ -206,6 +207,7 @@ src/core/   Protocole IRC, sans dépendance GUI (testable)
   ignorelist      Masques ignorés (nick!user@host, jokers) et ce qu'ils couvrent
   highlighter     Mots à surligner (jokers, expressions régulières) et pseudos qui ne surlignent jamais
   dcc             Requêtes DCC (lecture, écriture), adresses, noms de fichiers sans danger
+  whois           Réponses à WHOIS (311 à 318) rassemblées en une fiche
 src/app/    Modèles exposés au QML
   ircsession      Un réseau : messages → buffers, saisie → commandes, réglages
   buffer          Console serveur, canal ou conversation privée
@@ -246,7 +248,7 @@ tests/      Tests unitaires (Qt Test)
 - [x] Certificats TLS : auto-signé accepté par son empreinte, certificat client (CertFP, SASL EXTERNAL)
 - [x] Mots à surligner (jokers, expressions régulières), liste d'amis avec alerte à leur connexion
 - [x] Mise en forme au clavier (Ctrl+B, Ctrl+I, Ctrl+U) et palette des couleurs mIRC
-- [ ] Fenêtre de whois
+- [x] Fenêtre de whois
 - [ ] Traductions (fr, en)
 
 ## Licence

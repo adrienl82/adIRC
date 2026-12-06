@@ -401,6 +401,7 @@ IrcSession *ClientController::createSession(const ServerConfig &config, bool con
     });
     connect(s, &IrcSession::channelListRequested, this, [this, s] { emit channelListRequested(s); });
     connect(s, &IrcSession::certificateRejected, this, [this, s] { emit certificateRejected(s); });
+    connect(s, &IrcSession::whoisReceived, this, [this, s](const QVariantMap &whois) { emit whoisReceived(s, whois); });
     connect(s, &IrcSession::bufferAboutToBeRemoved, this, [this, s](Buffer *b) {
         if (m_current == b)
             setCurrentBuffer(s->serverBuffer());

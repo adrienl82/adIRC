@@ -6,6 +6,7 @@
 #include "highlighter.h"
 #include "ircformatter.h"
 #include "messagelog.h"
+#include "nickcolor.h"
 
 #include <QCoreApplication>
 #include <QSysInfo>
@@ -629,6 +630,7 @@ void IrcSession::onStateChanged(IrcConnection::State state)
         m_users.clear();
         m_whoOnJoin.clear();
         m_whoPending.clear();
+        m_whois.clear();
         m_whox = false;
         if (m_channelList->isLoading())
             m_channelList->fail(tr("The connection was lost."));
@@ -766,7 +768,7 @@ void IrcSession::handleMessage(const IrcMessage &m)
     const bool self = sameName(nick, m_conn->nick());
     const QDateTime time = m.time();
 
-    if (handleUserInfo(m))
+    if (handleUserInfo(m) || handleWhois(m))
         return;
 
     if (cmd == QLatin1String("PRIVMSG") || cmd == QLatin1String("NOTICE")) {
@@ -1126,6 +1128,55 @@ bool IrcSession::handleUserInfo(const IrcMessage &m)
         });
     }
     return false;
+}
+
+void IrcSession::whois(const QString &nick)
+{
+    QString who = nick.trimmed();
+    if (who.startsWith(u'=')) // a DCC chat
+        who.remove(0, 1);
+    if (who.isEmpty() || !isConnected())
+        return;
+    // Channels and masks: the replies are shown as they come
+    if (!isChannel(who) && !who.contains(u',') && !who.contains(u'*') && !who.contains(u'?'))
+        ++m_whois[who.toLower()].count;
+    m_conn->send(IrcMessage::make(QStringLiteral("WHOIS"), {who}));
+}
+
+bool IrcSession::handleWhois(const IrcMessage &m)
+{
+    if (m_whois.isEmpty() || !m.isNumeric())
+        return false;
+    const auto it = m_whois.find(m.param(1).toLower());
+    if (it == m_whois.end())
+        return false;
+    if (m.command != QLatin1String("318"))
+        return it->reply.add(m);
+
+    // The end
+    QVariantMap whois = it->reply.toMap();
+    const QString nick = it->reply.nick.isEmpty() ? m.param(1) : it->reply.nick;
+    whois.insert(QStringLiteral("nick"), nick);
+    whois.insert(QStringLiteral("color"), nickColor(nick));
+    whois.insert(QStringLiteral("self"), sameName(nick, m_conn->nick()));
+    QVariantList channels;
+    for (const QString &entry : std::as_const(it->reply.channels)) {
+        const qsizetype start = WhoisReply::channelStart(entry, m_prefixSymbols, m_chanTypes);
+        const QString name = entry.mid(start);
+        const Buffer *b = findBuffer(name);
+        channels << QVariantMap{
+            {QStringLiteral("name"), name},
+            {QStringLiteral("prefix"), entry.left(start)},
+            {QStringLiteral("joined"), b && b->type() == Buffer::Channel && b->isActive()},
+        };
+    }
+    whois.insert(QStringLiteral("channels"), channels);
+    if (--it->count > 0)
+        it->reply = {};
+    else
+        m_whois.erase(it);
+    emit whoisReceived(whois);
+    return true;
 }
 
 void IrcSession::updateUser(const QString &nick, const std::function<void(UserInfo &)> &change, bool notify)
@@ -1598,10 +1649,8 @@ void IrcSession::processCommand(Buffer *buffer, const QString &command, const QS
     } else if (command == QLatin1String("whois") || command == QLatin1String("wi")) {
         if (argv.isEmpty() && buffer->type() != Buffer::Query)
             return usage(QStringLiteral("/whois <nick>"));
-        QString who = argv.isEmpty() ? buffer->name() : argv.at(0);
-        if (who.startsWith(u'='))
-            who.remove(0, 1);
-        send(QStringLiteral("WHOIS"), {who});
+        if (requireConnection())
+            whois(argv.isEmpty() ? buffer->name() : argv.at(0));
     } else if (command == QLatin1String("away")) {
         send(QStringLiteral("AWAY"), args.isEmpty() ? QStringList{} : QStringList{args});
     } else if (command == QLatin1String("back")) {

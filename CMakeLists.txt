@@ -43,6 +43,7 @@ add_library(adirc_core STATIC
     src/core/highlighter.h       src/core/highlighter.cpp
     src/core/dcc.h               src/core/dcc.cpp
     src/core/clientcertificate.h src/core/clientcertificate.cpp
+    src/core/whois.h             src/core/whois.cpp
 )
 target_include_directories(adirc_core PUBLIC src/core)
 target_link_libraries(adirc_core PUBLIC Qt6::Core Qt6::Network PRIVATE Qt6::Sql)
@@ -133,6 +134,7 @@ qt_add_qml_module(adirc
         qml/CertificateDialog.qml
         qml/FriendsDialog.qml
         qml/FormatPopup.qml
+        qml/WhoisDialog.qml
         qml/emoji.js
     SOURCES
         src/app/nickcolor.h

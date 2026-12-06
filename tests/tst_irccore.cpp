@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ircformatter.h"
 #include "ircmessage.h"
+#include "whois.h"
 
 #include <QTest>
 #include <QTimeZone>
@@ -141,6 +142,91 @@ private slots:
 
         const QString www = IrcFormatter::linkify(QStringLiteral("www.example.org"));
         QVERIFY(www.contains(QStringLiteral("href=\"https://www.example.org\"")));
+    }
+
+    void whoisReplies()
+    {
+        WhoisReply w;
+        const auto add = [&w](const char *line) { return w.add(IrcMessage::parse(line)); };
+        QVERIFY(add(":srv 311 me Bob ~bob host.example * :\x02" "Bob\x02 Smith"));
+        QVERIFY(add(":srv 319 me Bob :@#adirc +#help"));
+        QVERIFY(add(":srv 319 me Bob :#more"));
+        QVERIFY(add(":srv 312 me Bob irc.example.org :Example server"));
+        QVERIFY(add(":srv 313 me Bob :is an IRC operator"));
+        QVERIFY(add(":srv 301 me Bob :gone \x03" "04fishing"));
+        QVERIFY(add(":srv 330 me Bob bobby :is logged in as"));
+        QVERIFY(add(":srv 671 me Bob :is using a secure connection"));
+        QVERIFY(add(":srv 276 me Bob :has client certificate fingerprint ab12cd"));
+        QVERIFY(add(":srv 338 me Bob ~bob@10.0.0.7 10.0.0.7 :actually using host"));
+        QVERIFY(add(":srv 379 me Bob :is using modes +iwx"));
+        QVERIFY(add(":srv 335 me Bob :is a Bot on Example"));
+        QVERIFY(add(":srv 320 me Bob :is a \x02" "VIP"));
+        QVERIFY(add(":srv 317 me Bob 300 1700000000 :seconds idle, signon time"));
+        // The end, and what is not a reply
+        QVERIFY(!add(":srv 318 me Bob :End of /WHOIS list."));
+        QVERIFY(!add(":bob!~bob@host PRIVMSG me :hi"));
+
+        QCOMPARE(w.nick, QStringLiteral("Bob"));
+        QVERIFY(w.found);
+        QCOMPARE(w.user, QStringLiteral("~bob"));
+        QCOMPARE(w.host, QStringLiteral("host.example"));
+        QCOMPARE(w.realName, QStringLiteral("Bob Smith"));
+        QCOMPARE(w.channels, (QStringList{QStringLiteral("@#adirc"), QStringLiteral("+#help"), QStringLiteral("#more")}));
+        QCOMPARE(w.server, QStringLiteral("irc.example.org"));
+        QCOMPARE(w.serverInfo, QStringLiteral("Example server"));
+        QCOMPARE(w.operatorText, QStringLiteral("is an IRC operator"));
+        QCOMPARE(w.away, QStringLiteral("gone fishing"));
+        QCOMPARE(w.account, QStringLiteral("bobby"));
+        QVERIFY(w.secure);
+        QCOMPARE(w.fingerprint, QStringLiteral("ab12cd"));
+        QCOMPARE(w.actualHost, QStringLiteral("~bob@10.0.0.7 10.0.0.7"));
+        QCOMPARE(w.modes, QStringLiteral("+iwx"));
+        QVERIFY(w.bot);
+        QVERIFY(!w.registered);
+        QCOMPARE(w.other, QStringList{QStringLiteral("is a VIP")});
+        QCOMPARE(w.idle, qint64(300));
+        QCOMPARE(w.signon, qint64(1700000000));
+        const QVariantMap map = w.toMap();
+        QCOMPARE(map.value(QStringLiteral("channels")).toStringList(), w.channels);
+        QCOMPARE(map.value(QStringLiteral("idle")).toLongLong(), qint64(300));
+        QCOMPARE(map.value(QStringLiteral("secure")).toBool(), true);
+
+        // Where they connect from (UnrealIRCd, InspIRCd), idle without a
+        // signon time, a registered nick
+        WhoisReply carol;
+        QVERIFY(carol.add(IrcMessage::parse(":srv 378 me carol :is connecting from *@host.example 1.2.3.4")));
+        QVERIFY(carol.add(IrcMessage::parse(":srv 317 me carol 42 :seconds idle")));
+        QVERIFY(carol.add(IrcMessage::parse(":srv 307 me carol :has identified for this nick")));
+        QCOMPARE(carol.nick, QStringLiteral("carol"));
+        QCOMPARE(carol.actualHost, QStringLiteral("*@host.example 1.2.3.4"));
+        QCOMPARE(carol.idle, qint64(42));
+        QCOMPARE(carol.signon, qint64(0));
+        QVERIFY(carol.registered);
+        QVERIFY(carol.channels.isEmpty());
+
+        // The real address in words, or alone
+        WhoisReply dave;
+        QVERIFY(dave.add(IrcMessage::parse(":srv 338 me dave :is actually dave@real.host [5.6.7.8]")));
+        QCOMPARE(dave.actualHost, QStringLiteral("dave@real.host [5.6.7.8]"));
+        QVERIFY(dave.add(IrcMessage::parse(":srv 338 me dave 5.6.7.8 :actually using host")));
+        QCOMPARE(dave.actualHost, QStringLiteral("5.6.7.8"));
+
+        // Nobody by that name
+        WhoisReply nobody;
+        QVERIFY(nobody.add(IrcMessage::parse(":srv 401 me nobody :No such nick/channel")));
+        QVERIFY(!nobody.found);
+        QCOMPARE(nobody.nick, QStringLiteral("nobody"));
+        QCOMPARE(nobody.error, QStringLiteral("No such nick/channel"));
+        QCOMPARE(nobody.toMap().value(QStringLiteral("found")).toBool(), false);
+
+        // The channels, without the status prefixes: "&" is one here,
+        // a channel type there
+        QCOMPARE(WhoisReply::channelStart(QStringLiteral("@#adirc"), u"@+", u"#&"), 1);
+        QCOMPARE(WhoisReply::channelStart(QStringLiteral("#adirc"), u"@+", u"#&"), 0);
+        QCOMPARE(WhoisReply::channelStart(QStringLiteral("~@#adirc"), u"~&@%+", u"#"), 2);
+        QCOMPARE(WhoisReply::channelStart(QStringLiteral("&@#adirc"), u"~&@%+", u"#"), 2);
+        QCOMPARE(WhoisReply::channelStart(QStringLiteral("@&local"), u"@+", u"#&"), 1);
+        QCOMPARE(WhoisReply::channelStart(QStringLiteral("+"), u"@+", u"#&"), 0);
     }
 };
 

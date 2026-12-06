@@ -147,6 +147,8 @@ signals:
     void friendPresenceChanged();
     // /friends: the friends window is to be shown
     void friendsRequested();
+    // Who someone is on that network (IrcSession::whoisReceived)
+    void whoisReceived(IrcSession *session, const QVariantMap &whois);
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;

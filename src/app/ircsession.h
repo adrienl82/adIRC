@@ -5,6 +5,7 @@
 #include "ignorelist.h"
 #include "ircconnection.h"
 #include "logstore.h"
+#include "whois.h"
 
 #include <QHash>
 #include <QObject>
@@ -127,6 +128,9 @@ public:
     // What is known of a friend here: IrcConnection::Presence
     Q_INVOKABLE int presenceOf(const QString &nick) const;
 
+    // Asks the server who someone is: whoisReceived() with the answer
+    Q_INVOKABLE void whois(const QString &nick);
+
     QVariantMap rejectedCertificate() const { return m_rejectedCertificate; }
     // The user trusts this certificate of the server (by its fingerprint),
     // or none any more
@@ -177,6 +181,9 @@ signals:
     void friendsCameOnline(const QStringList &nicks);
     // What is known of the friends here changed (presenceOf)
     void presenceChanged();
+    // The answer to whois(): WhoisReply::toMap(), with channels as {name,
+    // prefix, joined (we are there too)}, color (of the nick), and self
+    void whoisReceived(const QVariantMap &whois);
 
 private:
     Buffer *createBuffer(const QString &name, Buffer::Type type);
@@ -191,6 +198,8 @@ private:
     void handleMessage(const IrcMessage &m);
     void handleTextMessage(const IrcMessage &m, bool notice);
     void handleIsupport(const IrcMessage &m);
+    // A reply to whois(), not shown: true when it is one
+    bool handleWhois(const IrcMessage &m);
     bool handleUserInfo(const IrcMessage &m);
     void updateUser(const QString &nick, const std::function<void(UserInfo &)> &change, bool notify = true);
     void notifyUser(const QString &nick);
@@ -261,4 +270,12 @@ private:
     QHash<QString, UserInfo> m_users;
     QSet<QString> m_whoOnJoin;  // channels just joined: WHO after NAMES
     QSet<QString> m_whoPending; // channels whose WHO replies are not shown
+
+    // whois() asked, by lower-case nick: the replies until the end
+    struct PendingWhois
+    {
+        int count = 0; // asked again before the answer
+        WhoisReply reply;
+    };
+    QHash<QString, PendingWhois> m_whois;
 };

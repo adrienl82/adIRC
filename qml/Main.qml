@@ -150,6 +150,7 @@ ApplicationWindow {
         return connectDialog.visible || serverDialog.visible || switcher.visible || confirmDialog.visible
                || aboutDialog.visible || bufferMenu.visible || channelListDialog.visible || preferencesDialog.visible
                || sendFileDialog.visible || certificateDialog.visible || friendsDialog.visible
+               || whoisDialog.visible
     }
 
     menuBar: AppMenuBar {
@@ -539,6 +540,9 @@ ApplicationWindow {
     // /friends, View › Friends
     FriendsDialog { id: friendsDialog }
 
+    // /whois, Who is it? in the menu of a nick
+    WhoisDialog { id: whoisDialog }
+
     // /dcc send nick, Send a file… in the menus
     FileDialog {
         id: sendFileDialog
@@ -680,6 +684,9 @@ ApplicationWindow {
         }
         function onFriendsRequested() {
             friendsDialog.open()
+        }
+        function onWhoisReceived(session, whois) {
+            whoisDialog.show(session, whois)
         }
         function onCurrentBufferChanged() {
             if (!window.popupOpen() && !searchPanel.searchFocused)
