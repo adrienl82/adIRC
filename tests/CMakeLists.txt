@@ -57,6 +57,21 @@ target_include_directories(tst_dcc PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
 target_link_libraries(tst_dcc PRIVATE adirc_core Qt6::Network Qt6::Qml Qt6::Test)
 add_test(NAME tst_dcc COMMAND tst_dcc)
 
+# The translations: complete, with the texts' placeholders, built into the
+# resources, and up to date with the sources (lupdate)
+if(TARGET Qt6::lrelease AND TARGET Qt6::lupdate)
+    qt_add_executable(tst_translations tst_translations.cpp
+        ${CMAKE_SOURCE_DIR}/src/app/language.h ${CMAKE_SOURCE_DIR}/src/app/language.cpp)
+    target_include_directories(tst_translations PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
+    target_link_libraries(tst_translations PRIVATE Qt6::Core Qt6::Test)
+    qt_add_lrelease(tst_translations TS_FILES ${ADIRC_TS_FILES} QM_FILES_OUTPUT_VARIABLE tst_qm_files)
+    qt_add_resources(tst_translations "translations" PREFIX "/i18n" BASE ${CMAKE_CURRENT_BINARY_DIR} FILES ${tst_qm_files})
+    target_compile_definitions(tst_translations PRIVATE
+        ADIRC_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
+        ADIRC_LUPDATE="$<TARGET_FILE:Qt6::lupdate>")
+    add_test(NAME tst_translations COMMAND tst_translations)
+endif()
+
 # One adIRC per profile
 qt_add_executable(tst_singleinstance tst_singleinstance.cpp
     ${CMAKE_SOURCE_DIR}/src/app/singleinstance.h ${CMAKE_SOURCE_DIR}/src/app/singleinstance.cpp)

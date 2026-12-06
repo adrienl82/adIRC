@@ -92,9 +92,12 @@ QtObject {
 
     // "Ctrl+K" as the platform writes it
     function shortcutText(sequence) {
-        if (Qt.platform.os !== "osx" || !sequence)
+        if (!sequence)
             return sequence
-        return sequence.replace("Ctrl+", "⌘").replace("Shift+", "⇧").replace("Alt+", "⌥")
+        if (Qt.platform.os === "osx")
+            return sequence.replace("Ctrl+", "⌘").replace("Shift+", "⇧").replace("Alt+", "⌥")
+        // The name of the key in the language of the interface ("Maj")
+        return sequence.replace("Shift+", qsTr("Shift", "key") + "+")
     }
 
     function escapeHtml(text) {

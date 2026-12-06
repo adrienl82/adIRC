@@ -156,7 +156,24 @@ qt_add_qml_module(adirc
         src/app/serversecrets.h      src/app/serversecrets.cpp
         src/app/certificateinfo.h    src/app/certificateinfo.cpp
         src/app/inputformatter.h     src/app/inputformatter.cpp
+        src/app/language.h           src/app/language.cpp
 )
+
+# The translations of the interface (translations/adirc_<language>.ts),
+# compiled into the resources as :/i18n/adirc_<language>.qm. Without Qt's
+# Linguist tools, adIRC is only in English.
+find_package(Qt6 QUIET OPTIONAL_COMPONENTS LinguistTools)
+file(GLOB ADIRC_TS_FILES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/translations/adirc_*.ts)
+if(TARGET Qt6::lrelease)
+    qt_add_lrelease(adirc TS_FILES ${ADIRC_TS_FILES} QM_FILES_OUTPUT_VARIABLE adirc_qm_files)
+    qt_add_resources(adirc "translations"
+        PREFIX "/i18n"
+        BASE ${CMAKE_CURRENT_BINARY_DIR}
+        FILES ${adirc_qm_files}
+    )
+else()
+    message(WARNING "Qt's Linguist tools were not found (Qt6LinguistTools): adIRC will only be in English")
+endif()
 
 # The icon at the sizes the window, the taskbar and the system tray use
 qt_add_resources(adirc "icons"

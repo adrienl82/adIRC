@@ -155,7 +155,7 @@ Dialog {
         AppTextField {
             id: channelsField
             Layout.fillWidth: true
-            placeholderText: "#channel, #other"
+            placeholderText: qsTr("#channel, #other")
             onAccepted: dialog.submit()
         }
 

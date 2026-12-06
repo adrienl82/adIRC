@@ -569,7 +569,7 @@ void IrcSession::notifyCommand(Buffer *buffer, const QString &args, bool remove)
     const QStringList argv = args.split(u' ', Qt::SkipEmptyParts);
     if (argv.isEmpty()) {
         if (remove)
-            return error(buffer, tr("Usage: %1").arg(QStringLiteral("/unnotify <nick>…")));
+            return error(buffer, tr("Usage: %1").arg(tr("/unnotify <nick>…")));
         const QStringList friends = m_conn->watchedNicks();
         if (friends.isEmpty())
             return info(buffer, tr("No friends yet: /notify nick adds someone, and adIRC tells you when they come "
@@ -1441,7 +1441,7 @@ void IrcSession::unignoreCommand(Buffer *buffer, const QString &args)
 {
     const QString what = args.trimmed().section(u' ', 0, 0);
     if (what.isEmpty()) {
-        error(buffer, tr("Usage: %1").arg(QStringLiteral("/unignore nick|mask")));
+        error(buffer, tr("Usage: %1").arg(tr("/unignore nick|mask")));
         return;
     }
     QStringList removed;
@@ -1552,7 +1552,7 @@ void IrcSession::processCommand(Buffer *buffer, const QString &command, const QS
 
     if (command == QLatin1String("join") || command == QLatin1String("j")) {
         if (argv.isEmpty())
-            return usage(QStringLiteral("/join #channel [key]"));
+            return usage(tr("/join #channel [key]"));
         if (!requireConnection())
             return;
         QStringList channels = argv.at(0).split(u',', Qt::SkipEmptyParts);
@@ -1575,14 +1575,14 @@ void IrcSession::processCommand(Buffer *buffer, const QString &command, const QS
             reason = args.section(u' ', 1);
         }
         if (channel.isEmpty())
-            return usage(QStringLiteral("/part [#channel] [reason]"));
+            return usage(tr("/part [#channel] [reason]"));
         QStringList params{channel};
         if (!reason.isEmpty())
             params << reason;
         send(QStringLiteral("PART"), params);
     } else if (command == QLatin1String("msg")) {
         if (argv.size() < 2)
-            return usage(QStringLiteral("/msg <target> <message>"));
+            return usage(tr("/msg <target> <message>"));
         // =nick: the direct chat with them
         if (argv.at(0).startsWith(u'=')) {
             Buffer *chat = findBuffer(argv.at(0));
@@ -1595,7 +1595,7 @@ void IrcSession::processCommand(Buffer *buffer, const QString &command, const QS
             sendText(argv.at(0), args.section(u' ', 1), false);
     } else if (command == QLatin1String("query") || command == QLatin1String("q")) {
         if (argv.isEmpty())
-            return usage(QStringLiteral("/query <nick> [message]"));
+            return usage(tr("/query <nick> [message]"));
         Buffer *q = ensureBuffer(argv.at(0), Buffer::Query);
         emit bufferActivated(q);
         if (argv.size() > 1 && requireConnection())
@@ -1611,7 +1611,7 @@ void IrcSession::processCommand(Buffer *buffer, const QString &command, const QS
             sendText(current, args, true);
     } else if (command == QLatin1String("notice")) {
         if (argv.size() < 2)
-            return usage(QStringLiteral("/notice <target> <message>"));
+            return usage(tr("/notice <target> <message>"));
         if (!requireConnection())
             return;
         send(QStringLiteral("NOTICE"), {argv.at(0), args.section(u' ', 1)});
@@ -1622,7 +1622,7 @@ void IrcSession::processCommand(Buffer *buffer, const QString &command, const QS
         }
     } else if (command == QLatin1String("nick")) {
         if (argv.isEmpty())
-            return usage(QStringLiteral("/nick <newnick>"));
+            return usage(tr("/nick <newnick>"));
         if (m_conn->state() != IrcConnection::Disconnected) {
             m_conn->changeNick(argv.at(0));
         } else {
@@ -1644,11 +1644,11 @@ void IrcSession::processCommand(Buffer *buffer, const QString &command, const QS
             topic = args.section(u' ', 1);
         }
         if (channel.isEmpty())
-            return usage(QStringLiteral("/topic [#channel] [new topic]"));
+            return usage(tr("/topic [#channel] [new topic]"));
         send(QStringLiteral("TOPIC"), topic.isEmpty() ? QStringList{channel} : QStringList{channel, topic});
     } else if (command == QLatin1String("whois") || command == QLatin1String("wi")) {
         if (argv.isEmpty() && buffer->type() != Buffer::Query)
-            return usage(QStringLiteral("/whois <nick>"));
+            return usage(tr("/whois <nick>"));
         if (requireConnection())
             whois(argv.isEmpty() ? buffer->name() : argv.at(0));
     } else if (command == QLatin1String("away")) {
@@ -1657,7 +1657,7 @@ void IrcSession::processCommand(Buffer *buffer, const QString &command, const QS
         send(QStringLiteral("AWAY"), {});
     } else if (command == QLatin1String("mode")) {
         if (argv.isEmpty())
-            return usage(QStringLiteral("/mode [target] <modes> [params]"));
+            return usage(tr("/mode [target] <modes> [params]"));
         QStringList params = argv;
         if ((argv.at(0).startsWith(u'+') || argv.at(0).startsWith(u'-')) && !current.isEmpty())
             params.prepend(current);
@@ -1665,24 +1665,24 @@ void IrcSession::processCommand(Buffer *buffer, const QString &command, const QS
     } else if (command == QLatin1String("op") || command == QLatin1String("deop") || command == QLatin1String("voice")
                || command == QLatin1String("devoice")) {
         if (currentChannel.isEmpty() || argv.isEmpty())
-            return usage(QStringLiteral("/%1 <nick> [nick...] (in a channel)").arg(command));
+            return usage(tr("/%1 <nick> [nick...] (in a channel)").arg(command));
         const QString flag = (command.startsWith(QLatin1String("de")) ? QStringLiteral("-") : QStringLiteral("+"))
                              + (command.endsWith(QLatin1String("op")) ? QStringLiteral("o") : QStringLiteral("v"));
         for (const QString &n : argv)
             send(QStringLiteral("MODE"), {currentChannel, flag, n});
     } else if (command == QLatin1String("kick")) {
         if (currentChannel.isEmpty() || argv.isEmpty())
-            return usage(QStringLiteral("/kick <nick> [reason] (in a channel)"));
+            return usage(tr("/kick <nick> [reason] (in a channel)"));
         QStringList params{currentChannel, argv.at(0)};
         if (argv.size() > 1)
             params << args.section(u' ', 1);
         send(QStringLiteral("KICK"), params);
     } else if (command == QLatin1String("invite")) {
         if (argv.isEmpty())
-            return usage(QStringLiteral("/invite <nick> [#channel]"));
+            return usage(tr("/invite <nick> [#channel]"));
         const QString channel = argv.size() > 1 ? argv.at(1) : currentChannel;
         if (channel.isEmpty())
-            return usage(QStringLiteral("/invite <nick> [#channel]"));
+            return usage(tr("/invite <nick> [#channel]"));
         send(QStringLiteral("INVITE"), {argv.at(0), channel});
     } else if (command == QLatin1String("names")) {
         const QString channel = argv.isEmpty() ? currentChannel : argv.at(0);
@@ -1690,7 +1690,7 @@ void IrcSession::processCommand(Buffer *buffer, const QString &command, const QS
             send(QStringLiteral("NAMES"), {channel});
     } else if (command == QLatin1String("ctcp")) {
         if (argv.size() < 2)
-            return usage(QStringLiteral("/ctcp <target> <command> [args]"));
+            return usage(tr("/ctcp <target> <command> [args]"));
         const QString rest = args.section(u' ', 1);
         send(QStringLiteral("PRIVMSG"), {argv.at(0), kCtcp + rest.section(u' ', 0, 0).toUpper()
                                                          + (rest.contains(u' ') ? u' ' + rest.section(u' ', 1) : QString())
@@ -1710,7 +1710,7 @@ void IrcSession::processCommand(Buffer *buffer, const QString &command, const QS
             emit transfersRequested();
         } else if (what == QLatin1String("send")) {
             if (nick.isEmpty())
-                return usage(QStringLiteral("/dcc send <nick> [file]"));
+                return usage(tr("/dcc send <nick> [file]"));
             if (!requireConnection())
                 return;
             QString path = args.section(u' ', 2, -1, QString::SectionSkipEmpty).trimmed();
@@ -1719,18 +1719,18 @@ void IrcSession::processCommand(Buffer *buffer, const QString &command, const QS
             emit dccSendRequested(nick, path);
         } else if (what == QLatin1String("chat")) {
             if (nick.isEmpty())
-                return usage(QStringLiteral("/dcc chat <nick>"));
+                return usage(tr("/dcc chat <nick>"));
             if (requireConnection())
                 emit dccChatRequested(nick);
         } else {
-            usage(QStringLiteral("/dcc [send <nick> [file] | chat <nick>]"));
+            usage(tr("/dcc [send <nick> [file] | chat <nick>]"));
         }
     } else if (command == QLatin1String("raw") || command == QLatin1String("quote")) {
         if (requireConnection())
             m_conn->sendRaw(args);
     } else if (command == QLatin1String("close")) {
         if (buffer == m_server)
-            return error(buffer, tr("The server console cannot be closed: use Server ▸ Remove server."));
+            return error(buffer, tr("The server console cannot be closed: use Server ▸ Remove this server."));
         emit closeRequested(buffer);
     } else if (command == QLatin1String("clear")) {
         buffer->messages()->clear();

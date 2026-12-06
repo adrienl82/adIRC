@@ -7,6 +7,7 @@
 #include "dccmanager.h"
 #include "ircformatter.h"
 #include "ircsession.h"
+#include "language.h"
 #include "logsearch.h"
 #include "messagelog.h"
 #include "notifier.h"
@@ -19,6 +20,7 @@
 #include <QDir>
 #include <QEventLoop>
 #include <QGuiApplication>
+#include <QQmlEngine>
 #include <QRegularExpression>
 #include <QSettings>
 #include <QStandardPaths>
@@ -728,6 +730,30 @@ void ClientController::loadSettings()
         if (!error.isEmpty())
             reportUnreadSecrets(s, error, config.autoConnect);
     }
+}
+
+QVariantList ClientController::languages() const
+{
+    QVariantList out;
+    for (const QString &code : Language::available())
+        out << QVariantMap{{QStringLiteral("code"), code}, {QStringLiteral("name"), Language::nativeName(code)}};
+    return out;
+}
+
+QString ClientController::systemLanguageName() const
+{
+    return Language::nativeName(Language::systemLanguage());
+}
+
+void ClientController::setLanguage(const QString &setting)
+{
+    if (Language::resolve(setting) == Language::current())
+        return;
+    Language::apply(setting);
+    // The bindings that use qsTr() are evaluated again
+    if (QQmlEngine *engine = qmlEngine(this))
+        engine->retranslate();
+    emit languageChanged();
 }
 
 QString ClientController::keychainName() const

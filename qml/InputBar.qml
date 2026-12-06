@@ -268,7 +268,8 @@ Rectangle {
                 placeholderText: !root.buffer ? ""
                                  : root.buffer.type === Buffer.Server ? qsTr("Type a command, e.g. /join #channel")
                                  : root.buffer.directChat ? qsTr("Message %1 directly").arg(root.buffer.name.substring(1))
-                                 : qsTr("Message %1").arg(root.buffer.name)
+                                 : root.buffer.type === Buffer.Channel ? qsTr("Message %1", "channel").arg(root.buffer.name)
+                                 : qsTr("Message %1", "person").arg(root.buffer.name)
 
                 onTextChanged: {
                     if (root.settingText)

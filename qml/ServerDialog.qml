@@ -419,7 +419,7 @@ Dialog {
                             id: channelsArea
                             Layout.fillWidth: true
                             Layout.preferredHeight: 160
-                            placeholderText: "#channel"
+                            placeholderText: qsTr("#channel")
                         }
                         Hint {
                             text: qsTr("One per line, joined on connection. Joining or leaving a channel updates the list.")

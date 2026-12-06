@@ -731,6 +731,7 @@ ApplicationWindow {
     Connections {
         target: window.viewSettings
         function onThemeChanged() { window.applyTheme() }
+        function onLanguageChanged() { Client.setLanguage(window.viewSettings.language) }
     }
 
     Component.onCompleted: {

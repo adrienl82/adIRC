@@ -44,7 +44,12 @@ class ClientController : public QObject
     // Where the passwords and commands on connect are kept: the system's
     // keychain ("Windows Credential Manager"...), or "" when there is none
     // (they stay in adIRC.ini)
-    Q_PROPERTY(QString keychainName READ keychainName CONSTANT)
+    Q_PROPERTY(QString keychainName READ keychainName NOTIFY languageChanged)
+    // The languages of the interface, English first: [{code, name}], each
+    // name in its language
+    Q_PROPERTY(QVariantList languages READ languages CONSTANT)
+    // The name of the system's language, or English if adIRC does not speak it
+    Q_PROPERTY(QString systemLanguageName READ systemLanguageName CONSTANT)
     Q_PROPERTY(QString logPath READ logPath CONSTANT)
     // Whether the conversations are to be logged ([logging] enabled):
     // applied the next time adIRC starts; logPath tells whether they are now
@@ -82,6 +87,8 @@ public:
     QUrl settingsUrl() const;
     QString version() const;
     QString qtVersion() const;
+    QVariantList languages() const;
+    QString systemLanguageName() const;
     bool quitting() const { return m_quitting; }
 
     QStringList friends() const { return m_friends; }
@@ -124,6 +131,10 @@ public:
     // (IrcFormatter::ThemeColors: link, code, codeBackground, text,
     // background, match, matchBackground)
     Q_INVOKABLE void setTheme(const QString &scheme, const QVariantMap &colors);
+    // The language of the interface (view/language: "system", "en", "fr"...),
+    // at once: what is shown is translated again, the messages already
+    // written stay as they are
+    Q_INVOKABLE void setLanguage(const QString &setting);
 
     Q_INVOKABLE void sendInput(const QString &text);
     Q_INVOKABLE void runCommand(Buffer *buffer, const QString &text);
@@ -154,6 +165,7 @@ signals:
     void friendsRequested();
     // Who someone is on that network (IrcSession::whoisReceived)
     void whoisReceived(IrcSession *session, const QVariantMap &whois);
+    void languageChanged();
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;

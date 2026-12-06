@@ -222,6 +222,24 @@ Dialog {
 
             // Window
             Page {
+                Heading { text: qsTr("Language") }
+                SettingChoice {
+                    text: qsTr("Match the system (%1)").arg(Client.systemLanguageName)
+                    target: dialog.view
+                    setting: "language"
+                    value: "system"
+                }
+                Repeater {
+                    model: Client.languages
+                    SettingChoice {
+                        required property var modelData
+                        text: modelData.name
+                        target: dialog.view
+                        setting: "language"
+                        value: modelData.code
+                    }
+                }
+
                 Heading { text: qsTr("Theme") }
                 SettingChoice {
                     text: qsTr("Dark")
@@ -345,7 +363,7 @@ Dialog {
                     value: "h:mm AP"
                 }
                 SettingChoice {
-                    text: qsTr("None")
+                    text: qsTr("None", "time of the messages")
                     target: dialog.view
                     setting: "timeFormat"
                     value: ""

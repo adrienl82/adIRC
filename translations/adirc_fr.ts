@@ -1,0 +1,3146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE TS>
+<TS version="2.1" language="fr" sourcelanguage="en">
+<context>
+    <name>AboutDialog</name>
+    <message>
+        <source>Version %1 · Qt %2</source>
+        <translation>Version %1 · Qt %2</translation>
+    </message>
+    <message>
+        <source>A modern IRC client.</source>
+        <translation>Un client IRC moderne.</translation>
+    </message>
+    <message>
+        <source>Free software, under the GNU General Public License version 3 or later.</source>
+        <translation>Logiciel libre, sous licence publique générale GNU version 3 ou ultérieure.</translation>
+    </message>
+    <message>
+        <source>Profile (settings and logs): %1</source>
+        <translation>Profil (réglages et historique) : %1</translation>
+    </message>
+    <message>
+        <source>Logs are disabled.</source>
+        <translation>L&apos;historique est désactivé.</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fermer</translation>
+    </message>
+</context>
+<context>
+    <name>BufferMenu</name>
+    <message>
+        <source>Disconnect</source>
+        <translation>Se déconnecter</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>Se connecter</translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation>Se reconnecter</translation>
+    </message>
+    <message>
+        <source>Join a channel…</source>
+        <translation>Rejoindre un canal…</translation>
+    </message>
+    <message>
+        <source>Channel list…</source>
+        <translation>Liste des canaux…</translation>
+    </message>
+    <message>
+        <source>Edit server…</source>
+        <translation>Modifier le serveur…</translation>
+    </message>
+    <message>
+        <source>Expand</source>
+        <translation>Déplier</translation>
+    </message>
+    <message>
+        <source>Collapse</source>
+        <translation>Replier</translation>
+    </message>
+    <message>
+        <source>Leave the channel</source>
+        <translation>Quitter le canal</translation>
+    </message>
+    <message>
+        <source>Join the channel</source>
+        <translation>Rejoindre le canal</translation>
+    </message>
+    <message>
+        <source>Who is it?</source>
+        <translation>Qui est-ce ?</translation>
+    </message>
+    <message>
+        <source>Send a file…</source>
+        <translation>Envoyer un fichier…</translation>
+    </message>
+    <message>
+        <source>Chat directly (DCC)</source>
+        <translation>Discuter en direct (DCC)</translation>
+    </message>
+    <message>
+        <source>Search the logs…</source>
+        <translation>Chercher dans l&apos;historique…</translation>
+    </message>
+    <message>
+        <source>Clear the window</source>
+        <translation>Effacer la fenêtre</translation>
+    </message>
+    <message>
+        <source>Remove server…</source>
+        <translation>Supprimer le serveur…</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fermer</translation>
+    </message>
+</context>
+<context>
+    <name>CertificateDialog</name>
+    <message>
+        <source>(no name)</source>
+        <translation>(sans nom)</translation>
+    </message>
+    <message>
+        <source>Untrusted certificate</source>
+        <translation>Certificat non approuvé</translation>
+    </message>
+    <message>
+        <source>The certificate of %1 cannot be verified, so adIRC did not connect:</source>
+        <translation>Le certificat de %1 ne peut pas être vérifié, adIRC ne s&apos;est donc pas connecté :</translation>
+    </message>
+    <message>
+        <source>It is not the certificate you trusted for this server. It may have been renewed, but someone may also be intercepting the connection: trust it only if you know why it changed.</source>
+        <translation>Ce n&apos;est pas le certificat que vous avez approuvé pour ce serveur. Il a peut-être été renouvelé, mais quelqu&apos;un intercepte peut-être aussi la connexion : ne l&apos;approuvez que si vous savez pourquoi il a changé.</translation>
+    </message>
+    <message>
+        <source>Issued to</source>
+        <translation>Délivré à</translation>
+    </message>
+    <message>
+        <source>Issued by</source>
+        <translation>Délivré par</translation>
+    </message>
+    <message>
+        <source>Itself (self-signed)</source>
+        <translation>Lui-même (auto-signé)</translation>
+    </message>
+    <message>
+        <source>For</source>
+        <translation>Pour</translation>
+    </message>
+    <message>
+        <source>Valid</source>
+        <translation>Valide</translation>
+    </message>
+    <message>
+        <source>From %1 to %2</source>
+        <translation>Du %1 au %2</translation>
+    </message>
+    <message>
+        <source>(expired)</source>
+        <translation>(expiré)</translation>
+    </message>
+    <message>
+        <source>(not yet valid)</source>
+        <translation>(pas encore valide)</translation>
+    </message>
+    <message>
+        <source>Fingerprint</source>
+        <translation>Empreinte</translation>
+    </message>
+    <message>
+        <source>Trust it only if you expect it: a server of your own, or a network that publishes this fingerprint (SHA-256). adIRC will then accept this very certificate for this server, not any other that cannot be verified.</source>
+        <translation>Ne l&apos;approuvez que si vous vous y attendez : votre propre serveur, ou un réseau qui publie cette empreinte (SHA-256). adIRC acceptera alors ce certificat précis pour ce serveur, et aucun autre qui ne peut pas être vérifié.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Trust and connect</source>
+        <translation>Approuver et se connecter</translation>
+    </message>
+</context>
+<context>
+    <name>ChannelListDialog</name>
+    <message>
+        <source>Channels of %1</source>
+        <translation>Canaux de %1</translation>
+    </message>
+    <message>
+        <source>Channels</source>
+        <translation>Canaux</translation>
+    </message>
+    <message>
+        <source>Search the names and topics</source>
+        <translation>Chercher dans les noms et les sujets</translation>
+    </message>
+    <message>
+        <source>At least</source>
+        <translation>Au moins</translation>
+    </message>
+    <message>
+        <source>users</source>
+        <translation>utilisateurs</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>Actualiser</translation>
+    </message>
+    <message>
+        <source>Channel</source>
+        <translation>Canal</translation>
+    </message>
+    <message>
+        <source>Users</source>
+        <translation>Utilisateurs</translation>
+    </message>
+    <message>
+        <source>Topic</source>
+        <translation>Sujet</translation>
+    </message>
+    <message>
+        <source>Loading the channels…</source>
+        <translation>Chargement des canaux…</translation>
+    </message>
+    <message>
+        <source>No channel matches.</source>
+        <translation>Aucun canal ne correspond.</translation>
+    </message>
+    <message>
+        <source>Connect to this network to see its channels.</source>
+        <translation>Connectez-vous à ce réseau pour voir ses canaux.</translation>
+    </message>
+    <message>
+        <source>No channel.</source>
+        <translation>Aucun canal.</translation>
+    </message>
+    <message>
+        <source>Loading… %1 channels</source>
+        <translation>Chargement… %1 canaux</translation>
+    </message>
+    <message>
+        <source>%1 channels</source>
+        <translation>%1 canaux</translation>
+    </message>
+    <message>
+        <source>%1 shown</source>
+        <translation>%1 affichés</translation>
+    </message>
+    <message>
+        <source>updated at %1</source>
+        <translation>mis à jour à %1</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fermer</translation>
+    </message>
+    <message>
+        <source>Joined</source>
+        <translation>Rejoint</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>Rejoindre</translation>
+    </message>
+</context>
+<context>
+    <name>ClientCertificate</name>
+    <message>
+        <source>it cannot be read (%1)</source>
+        <translation>il ne peut pas être lu (%1)</translation>
+    </message>
+    <message>
+        <source>there is no certificate in it (a PEM file is expected)</source>
+        <translation>il ne contient pas de certificat (un fichier PEM est attendu)</translation>
+    </message>
+    <message>
+        <source>there is no private key in it</source>
+        <translation>il ne contient pas de clé privée</translation>
+    </message>
+    <message>
+        <source>its private key is protected by a passphrase, which adIRC does not support</source>
+        <translation>sa clé privée est protégée par une phrase de passe, ce qu&apos;adIRC ne prend pas en charge</translation>
+    </message>
+    <message>
+        <source>its kind of key is not supported (RSA or EC keys are)</source>
+        <translation>son type de clé n&apos;est pas pris en charge (les clés RSA ou EC le sont)</translation>
+    </message>
+    <message>
+        <source>its key is not an RSA key, the only kind adIRC can use on this system</source>
+        <translation>sa clé n&apos;est pas une clé RSA, le seul type qu&apos;adIRC peut utiliser sur ce système</translation>
+    </message>
+    <message>
+        <source>its private key cannot be read</source>
+        <translation>sa clé privée ne peut pas être lue</translation>
+    </message>
+</context>
+<context>
+    <name>ClientController</name>
+    <message>
+        <source>The passwords and commands on connect of this server could not be read from %1 (%2), so adIRC did not connect to it: enter them again in Servers and channels (Ctrl+,), or connect without them.</source>
+        <translation>Les mots de passe et les commandes de connexion de ce serveur n&apos;ont pas pu être lus depuis %1 (%2), adIRC ne s&apos;y est donc pas connecté : saisissez-les à nouveau dans Serveurs et canaux (Ctrl+,), ou connectez-vous sans eux.</translation>
+    </message>
+    <message>
+        <source>The passwords and commands on connect of this server could not be read from %1 (%2): enter them again in Servers and channels (Ctrl+,).</source>
+        <translation>Les mots de passe et les commandes de connexion de ce serveur n&apos;ont pas pu être lus depuis %1 (%2) : saisissez-les à nouveau dans Serveurs et canaux (Ctrl+,).</translation>
+    </message>
+    <message>
+        <source>offers to chat with you directly</source>
+        <translation>vous propose de discuter en direct</translation>
+    </message>
+    <message>
+        <source>offers to send you %1 (%2)</source>
+        <translation>vous propose de vous envoyer %1 (%2)</translation>
+    </message>
+    <message>
+        <source>offers to send you %1</source>
+        <translation>vous propose de vous envoyer %1</translation>
+    </message>
+    <message>
+        <source>The passwords and commands on connect of this server could not be stored in %1 (%2): they are kept in adIRC.ini.</source>
+        <translation>Les mots de passe et les commandes de connexion de ce serveur n&apos;ont pas pu être enregistrés dans %1 (%2) : ils sont gardés dans adIRC.ini.</translation>
+    </message>
+</context>
+<context>
+    <name>CompletionPopup</name>
+    <message>
+        <source>Mark yourself as away</source>
+        <translation>Vous signaler absent</translation>
+    </message>
+    <message>
+        <source>Come back from being away</source>
+        <translation>Signaler votre retour</translation>
+    </message>
+    <message>
+        <source>Clear this window</source>
+        <translation>Effacer cette fenêtre</translation>
+    </message>
+    <message>
+        <source>Close this window</source>
+        <translation>Fermer cette fenêtre</translation>
+    </message>
+    <message>
+        <source>Ask someone&apos;s client: VERSION, PING, TIME…</source>
+        <translation>Interroger le client de quelqu&apos;un : VERSION, PING, TIME…</translation>
+    </message>
+    <message>
+        <source>Send a file, or chat directly; alone: the transfers</source>
+        <translation>Fichier ou discussion en direct ; seul : les transferts</translation>
+    </message>
+    <message>
+        <source>Remove operator status (-o)</source>
+        <translation>Retirer le statut d&apos;opérateur (-o)</translation>
+    </message>
+    <message>
+        <source>Remove voice (-v)</source>
+        <translation>Retirer la parole (-v)</translation>
+    </message>
+    <message>
+        <source>Your friends, and the networks where they are online</source>
+        <translation>Vos amis, et les réseaux où ils sont connectés</translation>
+    </message>
+    <message>
+        <source>Commands and shortcuts</source>
+        <translation>Commandes et raccourcis</translation>
+    </message>
+    <message>
+        <source>Hide someone&apos;s messages; alone: the ignore list</source>
+        <translation>Masquer les messages de quelqu&apos;un ; seul : la liste des personnes ignorées</translation>
+    </message>
+    <message>
+        <source>Invite someone to a channel</source>
+        <translation>Inviter quelqu&apos;un sur un canal</translation>
+    </message>
+    <message>
+        <source>Join a channel</source>
+        <translation>Rejoindre un canal</translation>
+    </message>
+    <message>
+        <source>Remove someone from the channel</source>
+        <translation>Exclure quelqu&apos;un du canal</translation>
+    </message>
+    <message>
+        <source>Browse the channels of the network</source>
+        <translation>Parcourir les canaux du réseau</translation>
+    </message>
+    <message>
+        <source>Say what you are doing, e.g. /me waves</source>
+        <translation>Dire ce que vous faites, par exemple /me salue</translation>
+    </message>
+    <message>
+        <source>Change the modes of a channel or a person</source>
+        <translation>Changer les modes d&apos;un canal ou d&apos;une personne</translation>
+    </message>
+    <message>
+        <source>The message of the day of the server</source>
+        <translation>Le message du jour du serveur</translation>
+    </message>
+    <message>
+        <source>Send a private message</source>
+        <translation>Envoyer un message privé</translation>
+    </message>
+    <message>
+        <source>List the members of a channel</source>
+        <translation>Lister les membres d&apos;un canal</translation>
+    </message>
+    <message>
+        <source>Change your nickname</source>
+        <translation>Changer de pseudo</translation>
+    </message>
+    <message>
+        <source>Send a notice</source>
+        <translation>Envoyer une notice</translation>
+    </message>
+    <message>
+        <source>Add a friend: adIRC tells you when they come online; alone: your friends</source>
+        <translation>Ajouter un ami : adIRC vous prévient quand il se connecte ; seul : vos amis</translation>
+    </message>
+    <message>
+        <source>Make operator (+o)</source>
+        <translation>Nommer opérateur (+o)</translation>
+    </message>
+    <message>
+        <source>Leave a channel</source>
+        <translation>Quitter un canal</translation>
+    </message>
+    <message>
+        <source>Open a private conversation</source>
+        <translation>Ouvrir une conversation privée</translation>
+    </message>
+    <message>
+        <source>Disconnect from the server</source>
+        <translation>Se déconnecter du serveur</translation>
+    </message>
+    <message>
+        <source>Send a line to the server as it is</source>
+        <translation>Envoyer une ligne telle quelle au serveur</translation>
+    </message>
+    <message>
+        <source>Connect to the server again</source>
+        <translation>Se reconnecter au serveur</translation>
+    </message>
+    <message>
+        <source>Show or change the topic</source>
+        <translation>Afficher ou changer le sujet</translation>
+    </message>
+    <message>
+        <source>Stop ignoring someone</source>
+        <translation>Ne plus ignorer quelqu&apos;un</translation>
+    </message>
+    <message>
+        <source>Remove a friend</source>
+        <translation>Retirer un ami</translation>
+    </message>
+    <message>
+        <source>Give voice (+v)</source>
+        <translation>Donner la parole (+v)</translation>
+    </message>
+    <message>
+        <source>Look for people</source>
+        <translation>Chercher des personnes</translation>
+    </message>
+    <message>
+        <source>Who is it?</source>
+        <translation>Qui est-ce ?</translation>
+    </message>
+    <message>
+        <source>Commands</source>
+        <translation>Commandes</translation>
+    </message>
+    <message>
+        <source>Members</source>
+        <translation>Membres</translation>
+    </message>
+    <message>
+        <source>Emoji</source>
+        <translation>Émojis</translation>
+    </message>
+    <message>
+        <source>Channels</source>
+        <translation>Canaux</translation>
+    </message>
+    <message>
+        <source>Modes</source>
+        <translation>Modes</translation>
+    </message>
+    <message>
+        <source>Requests</source>
+        <translation>Requêtes</translation>
+    </message>
+    <message>
+        <source>DCC</source>
+        <translation>DCC</translation>
+    </message>
+    <message>
+        <source>What to ignore (all of it if none)</source>
+        <translation>Ce qu&apos;il faut ignorer (tout, si rien n&apos;est précisé)</translation>
+    </message>
+    <message>
+        <source>Ignored</source>
+        <translation>Ignorés</translation>
+    </message>
+    <message>
+        <source>Friends</source>
+        <translation>Amis</translation>
+    </message>
+    <message>
+        <source>not joined</source>
+        <translation>pas rejoint</translation>
+    </message>
+    <message>
+        <source>account %1</source>
+        <translation>compte %1</translation>
+    </message>
+    <message>
+        <source>away: %1</source>
+        <translation>absent : %1</translation>
+    </message>
+    <message>
+        <source>away</source>
+        <translation>absent</translation>
+    </message>
+    <message>
+        <source>private conversation</source>
+        <translation>conversation privée</translation>
+    </message>
+    <message>
+        <source>&lt;nick&gt;</source>
+        <translation>&lt;pseudo&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;mask&gt;</source>
+        <translation>&lt;masque&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;value&gt;</source>
+        <translation>&lt;valeur&gt;</translation>
+    </message>
+    <message>
+        <source>Their IRC client and its version</source>
+        <translation>Son client IRC et sa version</translation>
+    </message>
+    <message>
+        <source>How long their answer takes</source>
+        <translation>Le temps que met sa réponse</translation>
+    </message>
+    <message>
+        <source>Their local time</source>
+        <translation>Son heure locale</translation>
+    </message>
+    <message>
+        <source>The requests their client answers</source>
+        <translation>Les requêtes auxquelles son client répond</translation>
+    </message>
+    <message>
+        <source>Send a file to someone (chosen next if not given)</source>
+        <translation>Envoyer un fichier à quelqu&apos;un (choisi ensuite s&apos;il n&apos;est pas indiqué)</translation>
+    </message>
+    <message>
+        <source>Chat with someone directly, not through the server</source>
+        <translation>Discuter en direct avec quelqu&apos;un, sans passer par le serveur</translation>
+    </message>
+    <message>
+        <source>Their messages in channels</source>
+        <translation>Ses messages sur les canaux</translation>
+    </message>
+    <message>
+        <source>Their private messages</source>
+        <translation>Ses messages privés</translation>
+    </message>
+    <message>
+        <source>Their notices</source>
+        <translation>Ses notices</translation>
+    </message>
+    <message>
+        <source>Their CTCP requests, not answered either</source>
+        <translation>Ses requêtes CTCP, qui restent aussi sans réponse</translation>
+    </message>
+    <message>
+        <source>Their invitations</source>
+        <translation>Ses invitations</translation>
+    </message>
+    <message>
+        <source>Their offers of files and chats (DCC)</source>
+        <translation>Ses propositions de fichiers et de discussions (DCC)</translation>
+    </message>
+    <message>
+        <source>[message]</source>
+        <translation>[message]</translation>
+    </message>
+    <message>
+        <source>&lt;nick&gt; &lt;request&gt;</source>
+        <translation>&lt;pseudo&gt; &lt;requête&gt;</translation>
+    </message>
+    <message>
+        <source>send &lt;nick&gt; [file] | chat &lt;nick&gt;</source>
+        <translation>send &lt;pseudo&gt; [fichier] | chat &lt;pseudo&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;nick&gt;…</source>
+        <translation>&lt;pseudo&gt;…</translation>
+    </message>
+    <message>
+        <source>[nick|mask] [channel|private|notice|ctcp|invite|dcc]…</source>
+        <translation>[pseudo|masque] [channel|private|notice|ctcp|invite|dcc]…</translation>
+    </message>
+    <message>
+        <source>&lt;nick&gt; [#channel]</source>
+        <translation>&lt;pseudo&gt; [#canal]</translation>
+    </message>
+    <message>
+        <source>&lt;#channel&gt; [key]</source>
+        <translation>&lt;#canal&gt; [clé]</translation>
+    </message>
+    <message>
+        <source>&lt;nick&gt; [reason]</source>
+        <translation>&lt;pseudo&gt; [raison]</translation>
+    </message>
+    <message>
+        <source>[filter]</source>
+        <translation>[filtre]</translation>
+    </message>
+    <message>
+        <source>&lt;action&gt;</source>
+        <translation>&lt;action&gt;</translation>
+    </message>
+    <message>
+        <source>[target] &lt;modes&gt; [parameters]</source>
+        <translation>[cible] &lt;modes&gt; [paramètres]</translation>
+    </message>
+    <message>
+        <source>&lt;target&gt; &lt;message&gt;</source>
+        <translation>&lt;cible&gt; &lt;message&gt;</translation>
+    </message>
+    <message>
+        <source>[#channel]</source>
+        <translation>[#canal]</translation>
+    </message>
+    <message>
+        <source>&lt;nickname&gt;</source>
+        <translation>&lt;pseudo&gt;</translation>
+    </message>
+    <message>
+        <source>[nick]…</source>
+        <translation>[pseudo]…</translation>
+    </message>
+    <message>
+        <source>[#channel] [reason]</source>
+        <translation>[#canal] [raison]</translation>
+    </message>
+    <message>
+        <source>&lt;nick&gt; [message]</source>
+        <translation>&lt;pseudo&gt; [message]</translation>
+    </message>
+    <message>
+        <source>&lt;line&gt;</source>
+        <translation>&lt;ligne&gt;</translation>
+    </message>
+    <message>
+        <source>[#channel] [new topic]</source>
+        <translation>[#canal] [nouveau sujet]</translation>
+    </message>
+    <message>
+        <source>&lt;nick|mask&gt;</source>
+        <translation>&lt;pseudo|masque&gt;</translation>
+    </message>
+</context>
+<context>
+    <name>ConfirmDialog</name>
+    <message>
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+</context>
+<context>
+    <name>ConnectDialog</name>
+    <message>
+        <source>Custom server</source>
+        <translation>Serveur personnalisé</translation>
+    </message>
+    <message>
+        <source>Connect to a network</source>
+        <translation>Se connecter à un réseau</translation>
+    </message>
+    <message>
+        <source>Network</source>
+        <translation>Réseau</translation>
+    </message>
+    <message>
+        <source>Server</source>
+        <translation>Serveur</translation>
+    </message>
+    <message>
+        <source>Port</source>
+        <translation>Port</translation>
+    </message>
+    <message>
+        <source>Secure connection (TLS)</source>
+        <translation>Connexion sécurisée (TLS)</translation>
+    </message>
+    <message>
+        <source>Nickname</source>
+        <translation>Pseudo</translation>
+    </message>
+    <message>
+        <source>Real name</source>
+        <translation>Nom réel</translation>
+    </message>
+    <message>
+        <source>Channels to join</source>
+        <translation>Canaux à rejoindre</translation>
+    </message>
+    <message>
+        <source>Authentication</source>
+        <translation>Authentification</translation>
+    </message>
+    <message>
+        <source>SASL account</source>
+        <translation>Compte SASL</translation>
+    </message>
+    <message>
+        <source>SASL password</source>
+        <translation>Mot de passe SASL</translation>
+    </message>
+    <message>
+        <source>Server password</source>
+        <translation>Mot de passe du serveur</translation>
+    </message>
+    <message>
+        <source>Passwords are kept in %1, not in adIRC.ini.</source>
+        <translation>Les mots de passe sont gardés dans %1, pas dans adIRC.ini.</translation>
+    </message>
+    <message>
+        <source>There is no keychain on this system: passwords are kept in adIRC.ini, which anyone who can open the file can read.</source>
+        <translation>Ce système n&apos;a pas de trousseau : les mots de passe sont gardés dans adIRC.ini, que peut lire quiconque ouvre le fichier.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>Se connecter</translation>
+    </message>
+    <message>
+        <source>#channel, #other</source>
+        <translation>#canal, #autre</translation>
+    </message>
+</context>
+<context>
+    <name>DccManager</name>
+    <message>
+        <source>Not connected to the server: %1 cannot be told.</source>
+        <translation>Pas connecté au serveur : impossible de prévenir %1.</translation>
+    </message>
+    <message>
+        <source>%1 sent a DCC request adIRC does not understand: %2</source>
+        <translation>%1 a envoyé une requête DCC qu&apos;adIRC ne comprend pas : %2</translation>
+    </message>
+    <message>
+        <source>%1 offers to chat with you directly (DCC).</source>
+        <translation>%1 vous propose de discuter en direct (DCC).</translation>
+    </message>
+    <message>
+        <source>size unknown</source>
+        <translation>taille inconnue</translation>
+    </message>
+    <message>
+        <source>%1 offers to send you %2 (%3); %4 of it is already here.</source>
+        <translation>%1 vous propose de vous envoyer %2 (%3), dont %4 déjà reçus.</translation>
+    </message>
+    <message>
+        <source>%1 offers to send you %2 (%3).</source>
+        <translation>%1 vous propose de vous envoyer %2 (%3).</translation>
+    </message>
+    <message>
+        <source>Accept or decline it in Transfers (Ctrl+T).</source>
+        <translation>Acceptez ou refusez dans Transferts (Ctrl+T).</translation>
+    </message>
+    <message>
+        <source>Cannot send %1: it is not a file that can be read.</source>
+        <translation>Impossible d&apos;envoyer %1 : ce n&apos;est pas un fichier lisible.</translation>
+    </message>
+    <message>
+        <source>Not connected: %1 cannot be offered.</source>
+        <translation>Pas connecté : impossible de proposer %1.</translation>
+    </message>
+    <message>
+        <source>Offering %1 (%2) to %3…</source>
+        <translation>Proposition de %1 (%2) à %3…</translation>
+    </message>
+    <message>
+        <source>Not connected: no direct chat can be offered.</source>
+        <translation>Pas connecté : impossible de proposer une discussion en direct.</translation>
+    </message>
+    <message>
+        <source>Offering %1 a direct chat (DCC)…</source>
+        <translation>Proposition d&apos;une discussion en direct (DCC) à %1…</translation>
+    </message>
+    <message>
+        <source>Not connected to the server: %1 cannot be answered.</source>
+        <translation>Pas connecté au serveur : impossible de répondre à %1.</translation>
+    </message>
+    <message>
+        <source>Cannot create the folder %1.</source>
+        <translation>Impossible de créer le dossier %1.</translation>
+    </message>
+    <message>
+        <source>Not enough room in %1: %2 free, %3 needed.</source>
+        <translation>Pas assez de place dans %1 : %2 libres, %3 nécessaires.</translation>
+    </message>
+    <message>
+        <source>The network is gone.</source>
+        <translation>Le réseau n&apos;est plus là.</translation>
+    </message>
+    <message>
+        <source>This computer&apos;s address is unknown: set it in Preferences › Transfers.</source>
+        <translation>L&apos;adresse de cet ordinateur est inconnue : indiquez-la dans Préférences › Transferts.</translation>
+    </message>
+    <message>
+        <source>Received %1 from %2 (%3): %4</source>
+        <translation>%1 reçu de %2 (%3) : %4</translation>
+    </message>
+    <message>
+        <source>Sent %1 to %2 (%3).</source>
+        <translation>%1 envoyé à %2 (%3).</translation>
+    </message>
+    <message>
+        <source>Receiving %1 from %2 failed: %3 What was received is kept: it resumes if %2 offers the file again.</source>
+        <translation>La réception de %1 depuis %2 a échoué : %3 Ce qui a été reçu est gardé : elle reprendra si %2 propose à nouveau le fichier.</translation>
+    </message>
+    <message>
+        <source>Receiving %1 from %2 failed: %3</source>
+        <translation>La réception de %1 depuis %2 a échoué : %3</translation>
+    </message>
+    <message>
+        <source>Sending %1 to %2 failed: %3</source>
+        <translation>L&apos;envoi de %1 à %2 a échoué : %3</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1 : %2</translation>
+    </message>
+    <message>
+        <source>You declined %1.</source>
+        <translation>Vous avez refusé %1.</translation>
+    </message>
+    <message>
+        <source>%1: cancelled.</source>
+        <translation>%1 : annulé.</translation>
+    </message>
+    <message>
+        <source>Direct chat with %1 (%2), not through the server</source>
+        <translation>Discussion en direct avec %1 (%2), sans passer par le serveur</translation>
+    </message>
+    <message>
+        <source>Connected to %1 (%2).</source>
+        <translation>Connecté à %1 (%2).</translation>
+    </message>
+    <message>
+        <source>The direct chat with %1 failed: %2</source>
+        <translation>La discussion en direct avec %1 a échoué : %2</translation>
+    </message>
+    <message>
+        <source>You declined the direct chat with %1.</source>
+        <translation>Vous avez refusé la discussion en direct avec %1.</translation>
+    </message>
+    <message>
+        <source>The direct chat with %1 is closed.</source>
+        <translation>La discussion en direct avec %1 est fermée.</translation>
+    </message>
+    <message>
+        <source>Direct chat with %1, closed</source>
+        <translation>Discussion en direct avec %1, fermée</translation>
+    </message>
+    <message>
+        <source>This direct chat is closed: /dcc chat %1 offers a new one.</source>
+        <translation>Cette discussion en direct est fermée : /dcc chat %1 en propose une nouvelle.</translation>
+    </message>
+</context>
+<context>
+    <name>DccTransfer</name>
+    <message>
+        <source>There is no folder to save the file in.</source>
+        <translation>Il n&apos;y a pas de dossier où enregistrer le fichier.</translation>
+    </message>
+    <message>
+        <source>Cannot write %1: %2</source>
+        <translation>Impossible d&apos;écrire %1 : %2</translation>
+    </message>
+    <message>
+        <source>Cannot read %1: %2</source>
+        <translation>Impossible de lire %1 : %2</translation>
+    </message>
+    <message>
+        <source>Cannot wait for a connection: %1</source>
+        <translation>Impossible d&apos;attendre une connexion : %1</translation>
+    </message>
+    <message>
+        <source>No port is free between %1 and %2.</source>
+        <translation>Aucun port n&apos;est libre entre %1 et %2.</translation>
+    </message>
+    <message>
+        <source>%1 gave no address to connect to.</source>
+        <translation>%1 n&apos;a donné aucune adresse où se connecter.</translation>
+    </message>
+    <message>
+        <source>The file is complete, but cannot be renamed: %1</source>
+        <translation>Le fichier est complet, mais ne peut pas être renommé : %1</translation>
+    </message>
+    <message>
+        <source>the file became shorter</source>
+        <translation>le fichier a raccourci</translation>
+    </message>
+    <message>
+        <source>%1 closed the connection.</source>
+        <translation>%1 a fermé la connexion.</translation>
+    </message>
+    <message>
+        <source>%1 closed the connection before the end.</source>
+        <translation>%1 a fermé la connexion avant la fin.</translation>
+    </message>
+    <message>
+        <source>Cannot connect to %1: %2</source>
+        <translation>Impossible de se connecter à %1 : %2</translation>
+    </message>
+    <message>
+        <source>%1 did not connect.</source>
+        <translation>%1 ne s&apos;est pas connecté.</translation>
+    </message>
+    <message>
+        <source>%1 did not accept in time.</source>
+        <translation>%1 n&apos;a pas accepté à temps.</translation>
+    </message>
+    <message>
+        <source>Cannot connect to %1: no answer.</source>
+        <translation>Impossible de se connecter à %1 : pas de réponse.</translation>
+    </message>
+    <message>
+        <source>Nothing came for %1 minutes.</source>
+        <translation>Rien n&apos;est arrivé pendant %1 minutes.</translation>
+    </message>
+    <message>
+        <source>%1 wants to resume from further than what was received.</source>
+        <translation>%1 veut reprendre plus loin que ce qui a été reçu.</translation>
+    </message>
+    <message>
+        <source>%1 declined.</source>
+        <translation>%1 a refusé.</translation>
+    </message>
+</context>
+<context>
+    <name>EmojiPicker</name>
+    <message>
+        <source>Recently used</source>
+        <translation>Utilisés récemment</translation>
+    </message>
+    <message>
+        <source>Smileys and emotions</source>
+        <translation>Smileys et émotions</translation>
+    </message>
+    <message>
+        <source>People</source>
+        <translation>Personnes</translation>
+    </message>
+    <message>
+        <source>Animals and nature</source>
+        <translation>Animaux et nature</translation>
+    </message>
+    <message>
+        <source>Food and drink</source>
+        <translation>Nourriture et boissons</translation>
+    </message>
+    <message>
+        <source>Travel and places</source>
+        <translation>Voyages et lieux</translation>
+    </message>
+    <message>
+        <source>Activities</source>
+        <translation>Activités</translation>
+    </message>
+    <message>
+        <source>Objects</source>
+        <translation>Objets</translation>
+    </message>
+    <message>
+        <source>Symbols</source>
+        <translation>Symboles</translation>
+    </message>
+    <message>
+        <source>Flags</source>
+        <translation>Drapeaux</translation>
+    </message>
+    <message>
+        <source>Search emoji</source>
+        <translation>Chercher un émoji</translation>
+    </message>
+    <message>
+        <source>Results</source>
+        <translation>Résultats</translation>
+    </message>
+    <message>
+        <source>No emoji found</source>
+        <translation>Aucun émoji trouvé</translation>
+    </message>
+</context>
+<context>
+    <name>FormatPopup</name>
+    <message>
+        <source>White</source>
+        <translation>Blanc</translation>
+    </message>
+    <message>
+        <source>Black</source>
+        <translation>Noir</translation>
+    </message>
+    <message>
+        <source>Blue</source>
+        <translation>Bleu</translation>
+    </message>
+    <message>
+        <source>Green</source>
+        <translation>Vert</translation>
+    </message>
+    <message>
+        <source>Red</source>
+        <translation>Rouge</translation>
+    </message>
+    <message>
+        <source>Brown</source>
+        <translation>Marron</translation>
+    </message>
+    <message>
+        <source>Magenta</source>
+        <translation>Magenta</translation>
+    </message>
+    <message>
+        <source>Orange</source>
+        <translation>Orange</translation>
+    </message>
+    <message>
+        <source>Yellow</source>
+        <translation>Jaune</translation>
+    </message>
+    <message>
+        <source>Light green</source>
+        <translation>Vert clair</translation>
+    </message>
+    <message>
+        <source>Cyan</source>
+        <translation>Cyan</translation>
+    </message>
+    <message>
+        <source>Light cyan</source>
+        <translation>Cyan clair</translation>
+    </message>
+    <message>
+        <source>Light blue</source>
+        <translation>Bleu clair</translation>
+    </message>
+    <message>
+        <source>Pink</source>
+        <translation>Rose</translation>
+    </message>
+    <message>
+        <source>Grey</source>
+        <translation>Gris</translation>
+    </message>
+    <message>
+        <source>Light grey</source>
+        <translation>Gris clair</translation>
+    </message>
+    <message>
+        <source>Bold</source>
+        <translation>Gras</translation>
+    </message>
+    <message>
+        <source>Italic</source>
+        <translation>Italique</translation>
+    </message>
+    <message>
+        <source>Underline</source>
+        <translation>Souligné</translation>
+    </message>
+    <message>
+        <source>Strikethrough</source>
+        <translation>Barré</translation>
+    </message>
+    <message>
+        <source>Monospace</source>
+        <translation>Chasse fixe</translation>
+    </message>
+    <message>
+        <source>Reverse colors</source>
+        <translation>Inverser les couleurs</translation>
+    </message>
+    <message>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>Without formatting (%1)</source>
+        <translation>Sans mise en forme (%1)</translation>
+    </message>
+    <message>
+        <source>Plain</source>
+        <translation>Normal</translation>
+    </message>
+    <message>
+        <source>Text color</source>
+        <translation>Couleur du texte</translation>
+    </message>
+    <message>
+        <source>Background</source>
+        <translation>Fond</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>Par défaut</translation>
+    </message>
+    <message>
+        <source>On the selected text, or on what you type next</source>
+        <translation>Sur le texte sélectionné, ou sur ce que vous tapez ensuite</translation>
+    </message>
+</context>
+<context>
+    <name>FriendsDialog</name>
+    <message>
+        <source>%1 is already one of your friends.</source>
+        <translation>%1 fait déjà partie de vos amis.</translation>
+    </message>
+    <message>
+        <source>%1 is not a nick: no spaces, commas, or * ? ! @, and no # at the start.</source>
+        <translation>%1 n&apos;est pas un pseudo : ni espaces, ni virgules, ni * ? ! @, et pas de # au début.</translation>
+    </message>
+    <message>
+        <source>Online on %1</source>
+        <translation>En ligne sur %1</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>Hors ligne</translation>
+    </message>
+    <message>
+        <source>Checking…</source>
+        <translation>Vérification…</translation>
+    </message>
+    <message>
+        <source>Not connected</source>
+        <translation>Pas connecté</translation>
+    </message>
+    <message>
+        <source>Friends</source>
+        <translation>Amis</translation>
+    </message>
+    <message>
+        <source>adIRC follows them on every network you are connected to, and tells you when they come online (Preferences › Notifications).</source>
+        <translation>adIRC les suit sur tous les réseaux où vous êtes connecté, et vous prévient quand ils arrivent en ligne (Préférences › Notifications).</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <translation>Écrire</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Retirer</translation>
+    </message>
+    <message>
+        <source>No friends yet. Add their nicks below, or with /notify nick.</source>
+        <translation>Pas encore d&apos;amis. Ajoutez leurs pseudos ci-dessous, ou avec /notify pseudo.</translation>
+    </message>
+    <message>
+        <source>Nick of a friend</source>
+        <translation>Pseudo d&apos;un ami</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Ajouter</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fermer</translation>
+    </message>
+</context>
+<context>
+    <name>Highlighter</name>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1 : %2</translation>
+    </message>
+    <message>
+        <source>%1: an empty regular expression</source>
+        <translation>%1 : une expression régulière vide</translation>
+    </message>
+</context>
+<context>
+    <name>InputBar</name>
+    <message>
+        <source>Type a command, e.g. /join #channel</source>
+        <translation>Tapez une commande, par exemple /join #canal</translation>
+    </message>
+    <message>
+        <source>Message %1 directly</source>
+        <translation>Écrire à %1 en direct</translation>
+    </message>
+    <message>
+        <source>Bold, italic, colors (%1)</source>
+        <translation>Gras, italique, couleurs (%1)</translation>
+    </message>
+    <message>
+        <source>Emoji</source>
+        <translation>Émojis</translation>
+    </message>
+    <message>
+        <source>Message %1</source>
+        <comment>channel</comment>
+        <translation>Écrire sur %1</translation>
+    </message>
+    <message>
+        <source>Message %1</source>
+        <comment>person</comment>
+        <translation>Écrire à %1</translation>
+    </message>
+</context>
+<context>
+    <name>IrcConnection</name>
+    <message>
+        <source>TLS error: %1</source>
+        <translation>Erreur TLS : %1</translation>
+    </message>
+    <message>
+        <source>Ping timeout</source>
+        <translation>Délai de ping dépassé</translation>
+    </message>
+    <message>
+        <source>Not connecting: the client certificate %1 cannot be used, as %2.</source>
+        <translation>Pas de connexion : le certificat client %1 ne peut pas être utilisé, car %2.</translation>
+    </message>
+    <message>
+        <source>Connecting to %1:%2%3…</source>
+        <translation>Connexion à %1:%2%3…</translation>
+    </message>
+    <message>
+        <source> (TLS)</source>
+        <translation> (TLS)</translation>
+    </message>
+    <message>
+        <source>Connected, logging in…</source>
+        <translation>Connecté, identification…</translation>
+    </message>
+    <message>
+        <source>Disconnected</source>
+        <translation>Déconnecté</translation>
+    </message>
+    <message>
+        <source>Reconnecting in %1 s…</source>
+        <translation>Reconnexion dans %1 s…</translation>
+    </message>
+    <message>
+        <source>SASL %1 failed (%2), trying %3…</source>
+        <translation>SASL %1 a échoué (%2), essai de %3…</translation>
+    </message>
+    <message>
+        <source>SASL authentication failed: %1</source>
+        <translation>L&apos;authentification SASL a échoué : %1</translation>
+    </message>
+    <message>
+        <source>%1 cannot be used on this server: adIRC stops trying to take it back.</source>
+        <translation>%1 ne peut pas être utilisé sur ce serveur : adIRC cesse d&apos;essayer de le reprendre.</translation>
+    </message>
+    <message>
+        <source>You chose %1: adIRC no longer takes %2 back.</source>
+        <translation>Vous avez choisi %1 : adIRC ne reprend plus %2.</translation>
+    </message>
+    <message>
+        <source>No free nickname found: choose one with /nick.</source>
+        <translation>Aucun pseudo libre trouvé : choisissez-en un avec /nick.</translation>
+    </message>
+    <message>
+        <source>%1 is taken, you are connected as %2: adIRC will take %1 back as soon as it is free.</source>
+        <translation>%1 est pris, vous êtes connecté sous le pseudo %2 : adIRC reprendra %1 dès qu&apos;il sera libre.</translation>
+    </message>
+    <message>
+        <source>The server does not offer SASL with a password: not signed in to the account %1.</source>
+        <translation>Le serveur ne propose pas SASL avec mot de passe : pas de connexion au compte %1.</translation>
+    </message>
+</context>
+<context>
+    <name>IrcSession</name>
+    <message>
+        <source>Friends online: %1</source>
+        <translation>Amis en ligne : %1</translation>
+    </message>
+    <message>
+        <source>The certificate of %1 cannot be verified, so adIRC did not connect: connect again to review it.</source>
+        <translation>Le certificat de %1 ne peut pas être vérifié, adIRC ne s&apos;est donc pas connecté : reconnectez-vous pour l&apos;examiner.</translation>
+    </message>
+    <message>
+        <source>%1 is online</source>
+        <translation>%1 est en ligne</translation>
+    </message>
+    <message>
+        <source>%1 is offline</source>
+        <translation>%1 est hors ligne</translation>
+    </message>
+    <message>
+        <source>Usage: %1</source>
+        <translation>Utilisation : %1</translation>
+    </message>
+    <message>
+        <source>No friends yet: /notify nick adds someone, and adIRC tells you when they come online.</source>
+        <translation>Pas encore d&apos;amis : /notify pseudo ajoute quelqu&apos;un, et adIRC vous prévient quand cette personne arrive en ligne.</translation>
+    </message>
+    <message>
+        <source>%1 (online)</source>
+        <translation>%1 (en ligne)</translation>
+    </message>
+    <message>
+        <source>%1 (offline)</source>
+        <translation>%1 (hors ligne)</translation>
+    </message>
+    <message>
+        <source>Friends: %1</source>
+        <translation>Amis : %1</translation>
+    </message>
+    <message>
+        <source>%1 is not a nick.</source>
+        <translation>%1 n&apos;est pas un pseudo.</translation>
+    </message>
+    <message>
+        <source>%1 is not one of your friends.</source>
+        <translation>%1 ne fait pas partie de vos amis.</translation>
+    </message>
+    <message>
+        <source>%1 is no longer one of your friends.</source>
+        <translation>%1 ne fait plus partie de vos amis.</translation>
+    </message>
+    <message>
+        <source>%1 is already one of your friends.</source>
+        <translation>%1 fait déjà partie de vos amis.</translation>
+    </message>
+    <message>
+        <source>%1 is now one of your friends: adIRC tells you when they come online.</source>
+        <translation>%1 fait maintenant partie de vos amis : adIRC vous prévient quand cette personne arrive en ligne.</translation>
+    </message>
+    <message>
+        <source>Disconnected</source>
+        <translation>Déconnecté</translation>
+    </message>
+    <message>
+        <source>The connection was lost.</source>
+        <translation>La connexion a été perdue.</translation>
+    </message>
+    <message>
+        <source>You have joined %1</source>
+        <translation>Vous avez rejoint %1</translation>
+    </message>
+    <message>
+        <source>%1 (%2@%3) has joined</source>
+        <translation>%1 (%2@%3) a rejoint le canal</translation>
+    </message>
+    <message>
+        <source>You have left %1</source>
+        <translation>Vous avez quitté %1</translation>
+    </message>
+    <message>
+        <source>%1 has left</source>
+        <translation>%1 a quitté le canal</translation>
+    </message>
+    <message>
+        <source>%1 has left (%2)</source>
+        <translation>%1 a quitté le canal (%2)</translation>
+    </message>
+    <message>
+        <source>%1 has quit</source>
+        <translation>%1 a quitté le réseau</translation>
+    </message>
+    <message>
+        <source>%1 has quit (%2)</source>
+        <translation>%1 a quitté le réseau (%2)</translation>
+    </message>
+    <message>
+        <source>You are now known as %1</source>
+        <translation>Votre pseudo est maintenant %1</translation>
+    </message>
+    <message>
+        <source>%1 is now known as %2</source>
+        <translation>%1 s&apos;appelle maintenant %2</translation>
+    </message>
+    <message>
+        <source>You were kicked from %1 by %2 (%3)</source>
+        <translation>Vous avez été exclu de %1 par %2 (%3)</translation>
+    </message>
+    <message>
+        <source>%1 was kicked by %2 (%3)</source>
+        <translation>%2 a exclu %1 (%3)</translation>
+    </message>
+    <message>
+        <source>%1 changed the topic to: %2</source>
+        <translation>%1 a changé le sujet : %2</translation>
+    </message>
+    <message>
+        <source>%1 sets mode %2</source>
+        <translation>%1 définit le mode %2</translation>
+    </message>
+    <message>
+        <source>%1 sets mode %2 on %3</source>
+        <translation>%1 définit le mode %2 sur %3</translation>
+    </message>
+    <message>
+        <source>%1 invites you to %2</source>
+        <translation>%1 vous invite sur %2</translation>
+    </message>
+    <message>
+        <source>Topic: %1</source>
+        <translation>Sujet : %1</translation>
+    </message>
+    <message>
+        <source>Owner</source>
+        <translation>Propriétaire</translation>
+    </message>
+    <message>
+        <source>Admin</source>
+        <translation>Administrateur</translation>
+    </message>
+    <message>
+        <source>Operator</source>
+        <translation>Opérateur</translation>
+    </message>
+    <message>
+        <source>Half-operator</source>
+        <translation>Demi-opérateur</translation>
+    </message>
+    <message>
+        <source>Voice</source>
+        <translation>Parole</translation>
+    </message>
+    <message>
+        <source>IRC operator</source>
+        <translation>Opérateur IRC</translation>
+    </message>
+    <message>
+        <source>Rank %1</source>
+        <translation>Rang %1</translation>
+    </message>
+    <message>
+        <source>Ban</source>
+        <translation>Bannissement</translation>
+    </message>
+    <message>
+        <source>Ban exception</source>
+        <translation>Exception au bannissement</translation>
+    </message>
+    <message>
+        <source>Invite exception</source>
+        <translation>Exception à l&apos;invitation</translation>
+    </message>
+    <message>
+        <source>Quiet: can join but not speak</source>
+        <translation>Muet : peut rejoindre, mais pas parler</translation>
+    </message>
+    <message>
+        <source>Key: password to join</source>
+        <translation>Clé : mot de passe pour rejoindre</translation>
+    </message>
+    <message>
+        <source>Limit of members</source>
+        <translation>Nombre maximal de membres</translation>
+    </message>
+    <message>
+        <source>Forward or flood protection, depending on the network</source>
+        <translation>Redirection ou protection anti-flood, selon le réseau</translation>
+    </message>
+    <message>
+        <source>Join throttle</source>
+        <translation>Arrivées limitées</translation>
+    </message>
+    <message>
+        <source>Overflow channel</source>
+        <translation>Canal de débordement</translation>
+    </message>
+    <message>
+        <source>Invite only</source>
+        <translation>Sur invitation seulement</translation>
+    </message>
+    <message>
+        <source>Moderated: only voiced members speak</source>
+        <translation>Modéré : seuls les membres qui ont la parole parlent</translation>
+    </message>
+    <message>
+        <source>No messages from outside</source>
+        <translation>Pas de messages de l&apos;extérieur</translation>
+    </message>
+    <message>
+        <source>Only operators change the topic</source>
+        <translation>Seuls les opérateurs changent le sujet</translation>
+    </message>
+    <message>
+        <source>Secret</source>
+        <translation>Secret</translation>
+    </message>
+    <message>
+        <source>Private</source>
+        <translation>Privé</translation>
+    </message>
+    <message>
+        <source>Registered users only, or registered channel</source>
+        <translation>Utilisateurs enregistrés seulement, ou canal enregistré</translation>
+    </message>
+    <message>
+        <source>Registered users only</source>
+        <translation>Utilisateurs enregistrés seulement</translation>
+    </message>
+    <message>
+        <source>No colors</source>
+        <translation>Pas de couleurs</translation>
+    </message>
+    <message>
+        <source>No CTCPs</source>
+        <translation>Pas de CTCP</translation>
+    </message>
+    <message>
+        <source>Colors removed</source>
+        <translation>Couleurs retirées</translation>
+    </message>
+    <message>
+        <source>Secure connections only</source>
+        <translation>Connexions sécurisées seulement</translation>
+    </message>
+    <message>
+        <source>Permanent</source>
+        <translation>Permanent</translation>
+    </message>
+    <message>
+        <source>Anyone can invite</source>
+        <translation>Tout le monde peut inviter</translation>
+    </message>
+    <message>
+        <source>No notices</source>
+        <translation>Pas de notices</translation>
+    </message>
+    <message>
+        <source>Only registered users speak</source>
+        <translation>Seuls les utilisateurs enregistrés parlent</translation>
+    </message>
+    <message>
+        <source>No nick changes</source>
+        <translation>Pas de changement de pseudo</translation>
+    </message>
+    <message>
+        <source>Auditorium</source>
+        <translation>Auditorium</translation>
+    </message>
+    <message>
+        <source>No forwarding, or no kicks</source>
+        <translation>Pas de redirection, ou pas d&apos;exclusion</translation>
+    </message>
+    <message>
+        <source>Mode %1</source>
+        <translation>Mode %1</translation>
+    </message>
+    <message>
+        <source>CTCP %1 reply from %2: %3</source>
+        <translation>Réponse CTCP %1 de %2 : %3</translation>
+    </message>
+    <message>
+        <source>CTCP %1 request from %2</source>
+        <translation>Requête CTCP %1 de %2</translation>
+    </message>
+    <message>
+        <source>Nobody is ignored on %1.</source>
+        <translation>Personne n&apos;est ignoré sur %1.</translation>
+    </message>
+    <message>
+        <source>Ignored on %1:</source>
+        <translation>Ignorés sur %1 :</translation>
+    </message>
+    <message>
+        <source>Unknown type: %1. What can be ignored: %2 (all of it if none is given).</source>
+        <translation>Type inconnu : %1. Ce qui peut être ignoré : %2 (tout, si rien n&apos;est précisé).</translation>
+    </message>
+    <message>
+        <source>%1 is already ignored (%2).</source>
+        <translation>%1 est déjà ignoré (%2).</translation>
+    </message>
+    <message>
+        <source>Ignoring %1 (%2) on %3. /unignore %1 to stop.</source>
+        <translation>%1 est ignoré (%2) sur %3. /unignore %1 pour arrêter.</translation>
+    </message>
+    <message>
+        <source>%1 is not ignored.</source>
+        <translation>%1 n&apos;est pas ignoré.</translation>
+    </message>
+    <message>
+        <source>No longer ignoring %1.</source>
+        <translation>%1 n&apos;est plus ignoré.</translation>
+    </message>
+    <message>
+        <source>This is the server console: use /quote to send raw commands, or /join a channel.</source>
+        <translation>Ceci est la console du serveur : /quote envoie une commande brute, /join rejoint un canal.</translation>
+    </message>
+    <message>
+        <source>Not connected.</source>
+        <translation>Pas connecté.</translation>
+    </message>
+    <message>
+        <source>There is no direct chat with %1: /dcc chat %1 offers one.</source>
+        <translation>Il n&apos;y a pas de discussion en direct avec %1 : /dcc chat %1 en propose une.</translation>
+    </message>
+    <message>
+        <source>/me only works in a channel or a query.</source>
+        <translation>/me ne marche que dans un canal ou une conversation privée.</translation>
+    </message>
+    <message>
+        <source>→ %1: %2</source>
+        <translation>→ %1 : %2</translation>
+    </message>
+    <message>
+        <source>Nickname will be %1 on next connection.</source>
+        <translation>Le pseudo sera %1 à la prochaine connexion.</translation>
+    </message>
+    <message>
+        <source>Commands: /join /part /msg /query /me /notice /nick /topic /whois /away /back /mode /op /deop /voice /devoice /kick /invite /names /ctcp /dcc /quote /list /motd /who /ignore /unignore /notify /unnotify /friends /close /clear /reconnect /quit</source>
+        <translation>Commandes : /join /part /msg /query /me /notice /nick /topic /whois /away /back /mode /op /deop /voice /devoice /kick /invite /names /ctcp /dcc /quote /list /motd /who /ignore /unignore /notify /unnotify /friends /close /clear /reconnect /quit</translation>
+    </message>
+    <message>
+        <source>Shortcuts: Ctrl+K quick switcher · Alt+↑/↓ previous/next buffer · Alt+A next unread · Ctrl+F search this buffer · Ctrl+Shift+F search all logs · Ctrl+J join a channel · Ctrl+L channel list · Ctrl+T transfers · Ctrl+, servers and channels · Ctrl+P preferences · Ctrl+N new server · Ctrl+W close buffer · Tab nick completion</source>
+        <translation>Raccourcis : Ctrl+K aller à… · Alt+↑/↓ fenêtre précédente/suivante · Alt+A prochaine non lue · Ctrl+F chercher dans cette fenêtre · Ctrl+Maj+F chercher dans tout l&apos;historique · Ctrl+J rejoindre un canal · Ctrl+L liste des canaux · Ctrl+T transferts · Ctrl+, serveurs et canaux · Ctrl+P préférences · Ctrl+N nouveau serveur · Ctrl+W fermer la fenêtre · Tab compléter un pseudo</translation>
+    </message>
+    <message>
+        <source>While typing: / lists the commands, then their arguments · @ the members · :name the emoji (e.g. :smile) · ↑/↓ choose · Tab or Enter complete · Esc close</source>
+        <translation>En tapant : / liste les commandes, puis leurs arguments · @ les membres · :nom les émojis (par exemple :smile) · ↑/↓ choisir · Tab ou Entrée compléter · Échap fermer</translation>
+    </message>
+    <message>
+        <source>Formatting: Ctrl+B bold · Ctrl+I italic · Ctrl+U underline · Ctrl+R reverse · Ctrl+O plain · Ctrl+Shift+K colors · Shift+Enter another line</source>
+        <translation>Mise en forme : Ctrl+B gras · Ctrl+I italique · Ctrl+U souligné · Ctrl+R inversé · Ctrl+O normal · Ctrl+Maj+K couleurs · Maj+Entrée nouvelle ligne</translation>
+    </message>
+    <message>
+        <source>The server console cannot be closed: use Server ▸ Remove this server.</source>
+        <translation>La console du serveur ne peut pas être fermée : utilisez Serveur ▸ Supprimer ce serveur.</translation>
+    </message>
+    <message>
+        <source>/unnotify &lt;nick&gt;…</source>
+        <translation>/unnotify &lt;pseudo&gt;…</translation>
+    </message>
+    <message>
+        <source>/unignore nick|mask</source>
+        <translation>/unignore pseudo|masque</translation>
+    </message>
+    <message>
+        <source>/join #channel [key]</source>
+        <translation>/join #canal [clé]</translation>
+    </message>
+    <message>
+        <source>/part [#channel] [reason]</source>
+        <translation>/part [#canal] [raison]</translation>
+    </message>
+    <message>
+        <source>/msg &lt;target&gt; &lt;message&gt;</source>
+        <translation>/msg &lt;cible&gt; &lt;message&gt;</translation>
+    </message>
+    <message>
+        <source>/query &lt;nick&gt; [message]</source>
+        <translation>/query &lt;pseudo&gt; [message]</translation>
+    </message>
+    <message>
+        <source>/notice &lt;target&gt; &lt;message&gt;</source>
+        <translation>/notice &lt;cible&gt; &lt;message&gt;</translation>
+    </message>
+    <message>
+        <source>/nick &lt;newnick&gt;</source>
+        <translation>/nick &lt;nouveau pseudo&gt;</translation>
+    </message>
+    <message>
+        <source>/topic [#channel] [new topic]</source>
+        <translation>/topic [#canal] [nouveau sujet]</translation>
+    </message>
+    <message>
+        <source>/whois &lt;nick&gt;</source>
+        <translation>/whois &lt;pseudo&gt;</translation>
+    </message>
+    <message>
+        <source>/mode [target] &lt;modes&gt; [params]</source>
+        <translation>/mode [cible] &lt;modes&gt; [paramètres]</translation>
+    </message>
+    <message>
+        <source>/%1 &lt;nick&gt; [nick...] (in a channel)</source>
+        <translation>/%1 &lt;pseudo&gt; [pseudo...] (sur un canal)</translation>
+    </message>
+    <message>
+        <source>/kick &lt;nick&gt; [reason] (in a channel)</source>
+        <translation>/kick &lt;pseudo&gt; [raison] (sur un canal)</translation>
+    </message>
+    <message>
+        <source>/invite &lt;nick&gt; [#channel]</source>
+        <translation>/invite &lt;pseudo&gt; [#canal]</translation>
+    </message>
+    <message>
+        <source>/ctcp &lt;target&gt; &lt;command&gt; [args]</source>
+        <translation>/ctcp &lt;cible&gt; &lt;commande&gt; [arguments]</translation>
+    </message>
+    <message>
+        <source>/dcc send &lt;nick&gt; [file]</source>
+        <translation>/dcc send &lt;pseudo&gt; [fichier]</translation>
+    </message>
+    <message>
+        <source>/dcc chat &lt;nick&gt;</source>
+        <translation>/dcc chat &lt;pseudo&gt;</translation>
+    </message>
+    <message>
+        <source>/dcc [send &lt;nick&gt; [file] | chat &lt;nick&gt;]</source>
+        <translation>/dcc [send &lt;pseudo&gt; [fichier] | chat &lt;pseudo&gt;]</translation>
+    </message>
+</context>
+<context>
+    <name>Main</name>
+    <message>
+        <source>adIRC is still running</source>
+        <translation>adIRC est toujours ouvert</translation>
+    </message>
+    <message>
+        <source>It stays connected. Click its icon in the Dock or the menu bar to bring it back.</source>
+        <translation>Il reste connecté. Cliquez sur son icône dans le Dock ou la barre des menus pour le rouvrir.</translation>
+    </message>
+    <message>
+        <source>It stays connected in the notification area. Click its icon to bring it back, right-click it to quit.</source>
+        <translation>Il reste connecté dans la zone de notification. Cliquez sur son icône pour le rouvrir, faites un clic droit pour le quitter.</translation>
+    </message>
+    <message>
+        <source>Remove %1?</source>
+        <translation>Supprimer %1 ?</translation>
+    </message>
+    <message>
+        <source>You will be disconnected from %1 and its settings will be deleted. Its logs are kept.</source>
+        <translation>Vous serez déconnecté de %1 et ses réglages seront supprimés. Son historique est gardé.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Retirer</translation>
+    </message>
+    <message>
+        <source>adIRC</source>
+        <translation>adIRC</translation>
+    </message>
+    <message>
+        <source>Add a server…</source>
+        <translation>Ajouter un serveur…</translation>
+    </message>
+    <message>
+        <source>Servers and channels…</source>
+        <translation>Serveurs et canaux…</translation>
+    </message>
+    <message>
+        <source>Preferences…</source>
+        <translation>Préférences…</translation>
+    </message>
+    <message>
+        <source>Notifications</source>
+        <translation>Notifications</translation>
+    </message>
+    <message>
+        <source>On mentions of my nick</source>
+        <translation>Quand on mentionne mon pseudo</translation>
+    </message>
+    <message>
+        <source>On private messages</source>
+        <translation>Pour les messages privés</translation>
+    </message>
+    <message>
+        <source>When a friend comes online</source>
+        <translation>Quand un ami arrive en ligne</translation>
+    </message>
+    <message>
+        <source>Show a notification</source>
+        <translation>Afficher une notification</translation>
+    </message>
+    <message>
+        <source>Play a sound</source>
+        <translation>Jouer un son</translation>
+    </message>
+    <message>
+        <source>Bounce the Dock icon</source>
+        <translation>Faire rebondir l&apos;icône du Dock</translation>
+    </message>
+    <message>
+        <source>Flash the taskbar</source>
+        <translation>Faire clignoter la barre des tâches</translation>
+    </message>
+    <message>
+        <source>Try them</source>
+        <translation>Les essayer</translation>
+    </message>
+    <message>
+        <source>Keep running when the window is closed</source>
+        <translation>Rester ouvert quand la fenêtre est fermée</translation>
+    </message>
+    <message>
+        <source>Close to the notification area</source>
+        <translation>Fermer dans la zone de notification</translation>
+    </message>
+    <message>
+        <source>Quit</source>
+        <translation>Quitter</translation>
+    </message>
+    <message>
+        <source>Server</source>
+        <translation>Serveur</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>Se déconnecter</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>Se connecter</translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation>Se reconnecter</translation>
+    </message>
+    <message>
+        <source>Join a channel…</source>
+        <translation>Rejoindre un canal…</translation>
+    </message>
+    <message>
+        <source>Channel list…</source>
+        <translation>Liste des canaux…</translation>
+    </message>
+    <message>
+        <source>Edit this server…</source>
+        <translation>Modifier ce serveur…</translation>
+    </message>
+    <message>
+        <source>Remove this server…</source>
+        <translation>Supprimer ce serveur…</translation>
+    </message>
+    <message>
+        <source>View</source>
+        <translation>Affichage</translation>
+    </message>
+    <message>
+        <source>Channel list on the left</source>
+        <translation>Liste des canaux à gauche</translation>
+    </message>
+    <message>
+        <source>Tabs at the bottom</source>
+        <translation>Onglets en bas</translation>
+    </message>
+    <message>
+        <source>Expand all servers</source>
+        <translation>Déplier tous les serveurs</translation>
+    </message>
+    <message>
+        <source>Collapse all servers</source>
+        <translation>Replier tous les serveurs</translation>
+    </message>
+    <message>
+        <source>Channel members</source>
+        <translation>Membres du canal</translation>
+    </message>
+    <message>
+        <source>Joins and departures</source>
+        <translation>Arrivées et départs</translation>
+    </message>
+    <message>
+        <source>All of them</source>
+        <translation>Toutes</translation>
+    </message>
+    <message>
+        <source>Of people who spoke in the last 10 minutes</source>
+        <translation>Des personnes qui ont parlé ces 10 dernières minutes</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Aucune</translation>
+    </message>
+    <message>
+        <source>Theme</source>
+        <translation>Thème</translation>
+    </message>
+    <message>
+        <source>Dark</source>
+        <translation>Sombre</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>Clair</translation>
+    </message>
+    <message>
+        <source>Match the system</source>
+        <translation>Celui du système</translation>
+    </message>
+    <message>
+        <source>Transfers</source>
+        <translation>Transferts</translation>
+    </message>
+    <message>
+        <source>Friends</source>
+        <translation>Amis</translation>
+    </message>
+    <message>
+        <source>Search this buffer</source>
+        <translation>Chercher dans cette fenêtre</translation>
+    </message>
+    <message>
+        <source>Search all the logs</source>
+        <translation>Chercher dans tout l&apos;historique</translation>
+    </message>
+    <message>
+        <source>Jump to…</source>
+        <translation>Aller à…</translation>
+    </message>
+    <message>
+        <source>Help</source>
+        <translation>Aide</translation>
+    </message>
+    <message>
+        <source>Commands and shortcuts</source>
+        <translation>Commandes et raccourcis</translation>
+    </message>
+    <message>
+        <source>About adIRC</source>
+        <translation>À propos d&apos;adIRC</translation>
+    </message>
+    <message>
+        <source>Send a file to %1</source>
+        <translation>Envoyer un fichier à %1</translation>
+    </message>
+    <message>
+        <source>Send to %1</source>
+        <translation>Envoyer à %1</translation>
+    </message>
+    <message>
+        <source>Show adIRC</source>
+        <translation>Afficher adIRC</translation>
+    </message>
+</context>
+<context>
+    <name>MemberMenu</name>
+    <message>
+        <source>Private conversation</source>
+        <translation>Conversation privée</translation>
+    </message>
+    <message>
+        <source>Who is it?</source>
+        <translation>Qui est-ce ?</translation>
+    </message>
+    <message>
+        <source>Send a file…</source>
+        <translation>Envoyer un fichier…</translation>
+    </message>
+    <message>
+        <source>Chat directly (DCC)</source>
+        <translation>Discuter en direct (DCC)</translation>
+    </message>
+    <message>
+        <source>Stop ignoring</source>
+        <translation>Ne plus ignorer</translation>
+    </message>
+    <message>
+        <source>Ignore</source>
+        <translation>Ignorer</translation>
+    </message>
+    <message>
+        <source>Remove from friends</source>
+        <translation>Retirer des amis</translation>
+    </message>
+    <message>
+        <source>Add to friends</source>
+        <translation>Ajouter aux amis</translation>
+    </message>
+    <message>
+        <source>Remove owner (-q)</source>
+        <translation>Retirer propriétaire (-q)</translation>
+    </message>
+    <message>
+        <source>Make owner (+q)</source>
+        <translation>Nommer propriétaire (+q)</translation>
+    </message>
+    <message>
+        <source>Remove admin (-a)</source>
+        <translation>Retirer administrateur (-a)</translation>
+    </message>
+    <message>
+        <source>Make admin (+a)</source>
+        <translation>Nommer administrateur (+a)</translation>
+    </message>
+    <message>
+        <source>Remove operator (-o)</source>
+        <translation>Retirer opérateur (-o)</translation>
+    </message>
+    <message>
+        <source>Make operator (+o)</source>
+        <translation>Nommer opérateur (+o)</translation>
+    </message>
+    <message>
+        <source>Remove half-operator (-h)</source>
+        <translation>Retirer demi-opérateur (-h)</translation>
+    </message>
+    <message>
+        <source>Make half-operator (+h)</source>
+        <translation>Nommer demi-opérateur (+h)</translation>
+    </message>
+    <message>
+        <source>Remove voice (-v)</source>
+        <translation>Retirer la parole (-v)</translation>
+    </message>
+    <message>
+        <source>Give voice (+v)</source>
+        <translation>Donner la parole (+v)</translation>
+    </message>
+    <message>
+        <source>Kick</source>
+        <translation>Exclure</translation>
+    </message>
+    <message>
+        <source>Ban %1</source>
+        <translation>Bannir %1</translation>
+    </message>
+    <message>
+        <source>Kick and ban</source>
+        <translation>Exclure et bannir</translation>
+    </message>
+</context>
+<context>
+    <name>MessageView</name>
+    <message>
+        <source>New messages</source>
+        <translation>Nouveaux messages</translation>
+    </message>
+    <message>
+        <source>1 new message</source>
+        <translation>1 nouveau message</translation>
+    </message>
+    <message>
+        <source>%1 new messages</source>
+        <translation>%1 nouveaux messages</translation>
+    </message>
+    <message>
+        <source>Welcome to adIRC</source>
+        <translation>Bienvenue dans adIRC</translation>
+    </message>
+    <message>
+        <source>Connect to a network to start chatting.</source>
+        <translation>Connectez-vous à un réseau pour commencer à discuter.</translation>
+    </message>
+    <message>
+        <source>Add a server</source>
+        <translation>Ajouter un serveur</translation>
+    </message>
+</context>
+<context>
+    <name>NickList</name>
+    <message>
+        <source>Identified as %1</source>
+        <translation>Identifié comme %1</translation>
+    </message>
+    <message>
+        <source>Away: %1</source>
+        <translation>Absent : %1</translation>
+    </message>
+    <message>
+        <source>Away</source>
+        <translation>Absent</translation>
+    </message>
+    <message>
+        <source>Double-click: private conversation · Right-click: more</source>
+        <translation>Double-clic : conversation privée · Clic droit : plus</translation>
+    </message>
+    <message>
+        <source>MEMBERS — %1</source>
+        <translation>MEMBRES — %1</translation>
+    </message>
+</context>
+<context>
+    <name>Notifier</name>
+    <message>
+        <source>%1 in %2</source>
+        <translation>%1 sur %2</translation>
+    </message>
+    <message>
+        <source>is online on %1</source>
+        <translation>est en ligne sur %1</translation>
+    </message>
+    <message>
+        <source>are online on %1</source>
+        <translation>sont en ligne sur %1</translation>
+    </message>
+    <message>
+        <source>Mentions of your nick and private messages will be announced like this.</source>
+        <translation>Les mentions de votre pseudo et les messages privés seront annoncés ainsi.</translation>
+    </message>
+</context>
+<context>
+    <name>PreferencesDialog</name>
+    <message>
+        <source>Window</source>
+        <translation>Fenêtre</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>Messages</translation>
+    </message>
+    <message>
+        <source>Notifications</source>
+        <translation>Notifications</translation>
+    </message>
+    <message>
+        <source>Transfers</source>
+        <translation>Transferts</translation>
+    </message>
+    <message>
+        <source>Logs</source>
+        <translation>Historique</translation>
+    </message>
+    <message>
+        <source>Preferences</source>
+        <translation>Préférences</translation>
+    </message>
+    <message>
+        <source>any</source>
+        <translation>auto</translation>
+    </message>
+    <message>
+        <source>Theme</source>
+        <translation>Thème</translation>
+    </message>
+    <message>
+        <source>Dark</source>
+        <translation>Sombre</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>Clair</translation>
+    </message>
+    <message>
+        <source>Match the system</source>
+        <translation>Celui du système</translation>
+    </message>
+    <message>
+        <source>Closing the window</source>
+        <translation>Fermeture de la fenêtre</translation>
+    </message>
+    <message>
+        <source>Keep running when the window is closed</source>
+        <translation>Rester ouvert quand la fenêtre est fermée</translation>
+    </message>
+    <message>
+        <source>Close to the notification area</source>
+        <translation>Fermer dans la zone de notification</translation>
+    </message>
+    <message>
+        <source>This system has no notification area: the close button quits adIRC.</source>
+        <translation>Ce système n&apos;a pas de zone de notification : le bouton de fermeture quitte adIRC.</translation>
+    </message>
+    <message>
+        <source>adIRC stays connected: click its icon in the Dock or in the menu bar to bring the window back.</source>
+        <translation>adIRC reste connecté : cliquez sur son icône dans le Dock ou dans la barre des menus pour rouvrir la fenêtre.</translation>
+    </message>
+    <message>
+        <source>adIRC stays connected, with its icon in the notification area: click it to bring the window back, right-click it to quit. adIRC › Quit (Ctrl+Q) quits too.</source>
+        <translation>adIRC reste connecté, avec son icône dans la zone de notification : cliquez dessus pour rouvrir la fenêtre, faites un clic droit pour le quitter. adIRC › Quitter (Ctrl+Q) le quitte aussi.</translation>
+    </message>
+    <message>
+        <source>Channels and conversations</source>
+        <translation>Canaux et conversations</translation>
+    </message>
+    <message>
+        <source>In a list on the left</source>
+        <translation>Dans une liste à gauche</translation>
+    </message>
+    <message>
+        <source>In tabs at the bottom</source>
+        <translation>Dans des onglets en bas</translation>
+    </message>
+    <message>
+        <source>Show the members of the channel</source>
+        <translation>Afficher les membres du canal</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Texte</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Taille</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <translation>Rétablir</translation>
+    </message>
+    <message>
+        <source>Monospace font</source>
+        <translation>Police à chasse fixe</translation>
+    </message>
+    <message>
+        <source>Colored nicknames</source>
+        <translation>Pseudos en couleur</translation>
+    </message>
+    <message>
+        <source>Time of the messages</source>
+        <translation>Heure des messages</translation>
+    </message>
+    <message>
+        <source>24-hour (%1)</source>
+        <translation>Sur 24 heures (%1)</translation>
+    </message>
+    <message>
+        <source>24-hour with seconds (%1)</source>
+        <translation>Sur 24 heures, avec les secondes (%1)</translation>
+    </message>
+    <message>
+        <source>12-hour (%1)</source>
+        <translation>Sur 12 heures (%1)</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Aucune</translation>
+    </message>
+    <message>
+        <source>Hello everyone!</source>
+        <translation>Bonjour à tous !</translation>
+    </message>
+    <message>
+        <source>Has anyone tried the new client?</source>
+        <translation>Quelqu&apos;un a essayé le nouveau client ?</translation>
+    </message>
+    <message>
+        <source>Joins and departures</source>
+        <translation>Arrivées et départs</translation>
+    </message>
+    <message>
+        <source>All of them</source>
+        <translation>Toutes</translation>
+    </message>
+    <message>
+        <source>Of people who spoke in the last 10 minutes</source>
+        <translation>Des personnes qui ont parlé ces 10 dernières minutes</translation>
+    </message>
+    <message>
+        <source>Arrivals, departures, disconnections and nick changes. Yours are always shown, and the history follows the same choice.</source>
+        <translation>Arrivées, départs, déconnexions et changements de pseudo. Les vôtres sont toujours affichés, et l&apos;historique suit le même choix.</translation>
+    </message>
+    <message>
+        <source>Ignored people</source>
+        <translation>Personnes ignorées</translation>
+    </message>
+    <message>
+        <source>Each network has its own list: /ignore nick, Ignore in a member&apos;s menu, or the Ignored section of Servers and channels.</source>
+        <translation>Chaque réseau a sa propre liste : /ignore pseudo, Ignorer dans le menu d&apos;un membre, ou la section Ignorés de Serveurs et canaux.</translation>
+    </message>
+    <message>
+        <source>Servers and channels…</source>
+        <translation>Serveurs et canaux…</translation>
+    </message>
+    <message>
+        <source>Notify me</source>
+        <translation>Me prévenir</translation>
+    </message>
+    <message>
+        <source>When my nick is mentioned</source>
+        <translation>Quand on mentionne mon pseudo</translation>
+    </message>
+    <message>
+        <source>Of private messages</source>
+        <translation>Des messages privés</translation>
+    </message>
+    <message>
+        <source>Only in the conversations you are not looking at.</source>
+        <translation>Seulement dans les conversations que vous ne regardez pas.</translation>
+    </message>
+    <message>
+        <source>When a friend comes online</source>
+        <translation>Quand un ami arrive en ligne</translation>
+    </message>
+    <message>
+        <source>Friends: /notify nick, or View › Friends.</source>
+        <translation>Amis : /notify pseudo, ou Affichage › Amis.</translation>
+    </message>
+    <message>
+        <source>Highlight</source>
+        <translation>Mettre en évidence</translation>
+    </message>
+    <message>
+        <source>Besides your nick, the messages with these words, one per line: whole words, in any case, with * and ? as wildcards. A line written /like this/ is a regular expression, found anywhere in the message.</source>
+        <translation>En plus de votre pseudo, les messages qui contiennent ces mots, un par ligne : mots entiers, majuscules ou non, avec * et ? comme jokers. Une ligne écrite /comme ceci/ est une expression régulière, cherchée partout dans le message.</translation>
+    </message>
+    <message>
+        <source>Not used: %1</source>
+        <translation>Non utilisé : %1</translation>
+    </message>
+    <message>
+        <source>Never from</source>
+        <translation>Jamais de la part de</translation>
+    </message>
+    <message>
+        <source>Bots, services: their nicks, or nick!user@host masks with * and ?, one per line. Their messages never highlight, even with your nick.</source>
+        <translation>Bots, services : leurs pseudos, ou des masques pseudo!user@hôte avec * et ?, un par ligne. Leurs messages ne sont jamais mis en évidence, même avec votre pseudo.</translation>
+    </message>
+    <message>
+        <source>How</source>
+        <translation>Comment</translation>
+    </message>
+    <message>
+        <source>Show a notification</source>
+        <translation>Afficher une notification</translation>
+    </message>
+    <message>
+        <source>Play a sound</source>
+        <translation>Jouer un son</translation>
+    </message>
+    <message>
+        <source>Bounce the Dock icon</source>
+        <translation>Faire rebondir l&apos;icône du Dock</translation>
+    </message>
+    <message>
+        <source>Flash the taskbar button</source>
+        <translation>Faire clignoter le bouton de la barre des tâches</translation>
+    </message>
+    <message>
+        <source>While adIRC is in front (another conversation is shown), only the sound plays.</source>
+        <translation>Quand adIRC est au premier plan (une autre conversation est affichée), seul le son est joué.</translation>
+    </message>
+    <message>
+        <source>Try them</source>
+        <translation>Les essayer</translation>
+    </message>
+    <message>
+        <source>Windows plays its own sound with each notification: change it or turn it off in Settings › System › Notifications › adIRC. The sound of adIRC is the “Instant Message Notification” of the Windows sound scheme.</source>
+        <translation>Windows joue son propre son à chaque notification : changez-le ou coupez-le dans Paramètres › Système › Notifications › adIRC. Le son d&apos;adIRC est la « Notification de message instantané » du modèle de sons de Windows.</translation>
+    </message>
+    <message>
+        <source>The notifications go through the icon in the notification area (StatusNotifierItem): on GNOME, the AppIndicator extension is needed.</source>
+        <translation>Les notifications passent par l&apos;icône de la zone de notification (StatusNotifierItem) : sous GNOME, l&apos;extension AppIndicator est nécessaire.</translation>
+    </message>
+    <message>
+        <source>Files received</source>
+        <translation>Fichiers reçus</translation>
+    </message>
+    <message>
+        <source>Change…</source>
+        <translation>Changer…</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Ouvrir</translation>
+    </message>
+    <message>
+        <source>Nothing comes in unless you accept it: each file and each direct chat offered waits for your answer, in Transfers (Ctrl+T). A file whose name is taken is saved as “name (2)”; one that stops midway stays as .part, and resumes when it is offered again.</source>
+        <translation>Rien n&apos;arrive sans votre accord : chaque fichier et chaque discussion en direct proposés attendent votre réponse, dans Transferts (Ctrl+T). Un fichier dont le nom est pris est enregistré sous « nom (2) » ; un fichier interrompu reste en .part, et reprend quand il est proposé à nouveau.</translation>
+    </message>
+    <message>
+        <source>Connection</source>
+        <translation>Connexion</translation>
+    </message>
+    <message>
+        <source>The other side connects to you when you send a file, or when it offers one passively. Behind a router, it can only if the ports below are forwarded to this computer.</source>
+        <translation>L&apos;autre côté se connecte à vous quand vous envoyez un fichier, ou quand il en propose un en mode passif. Derrière un routeur, il ne le peut que si les ports ci-dessous sont redirigés vers cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Your address</source>
+        <translation>Votre adresse</translation>
+    </message>
+    <message>
+        <source>found out</source>
+        <translation>détectée</translation>
+    </message>
+    <message>
+        <source>Found out: that of this computer, or, behind a router, the one the server sees. Set it (an IP address or a host name) when the other side cannot reach you.</source>
+        <translation>Détectée : celle de cet ordinateur ou, derrière un routeur, celle que voit le serveur. Indiquez-la (une adresse IP ou un nom d&apos;hôte) quand l&apos;autre côté ne peut pas vous joindre.</translation>
+    </message>
+    <message>
+        <source>Ports</source>
+        <translation>Ports</translation>
+    </message>
+    <message>
+        <source>to</source>
+        <translation>à</translation>
+    </message>
+    <message>
+        <source>Ask the other side to connect to me (passive DCC)</source>
+        <translation>Demander à l&apos;autre côté de se connecter à moi (DCC passif)</translation>
+    </message>
+    <message>
+        <source>For when nobody can connect to you: the other side opens the connection, if its client knows how and it can receive connections itself.</source>
+        <translation>Pour quand personne ne peut se connecter à vous : l&apos;autre côté ouvre la connexion, si son client sait le faire et s&apos;il peut lui-même recevoir des connexions.</translation>
+    </message>
+    <message>
+        <source>Refusing offers</source>
+        <translation>Refuser des propositions</translation>
+    </message>
+    <message>
+        <source>To never see the offers of someone: /ignore nick dcc.</source>
+        <translation>Pour ne jamais voir les propositions de quelqu&apos;un : /ignore pseudo dcc.</translation>
+    </message>
+    <message>
+        <source>Keep a log of the conversations</source>
+        <translation>Garder l&apos;historique des conversations</translation>
+    </message>
+    <message>
+        <source>Applied the next time adIRC starts.</source>
+        <translation>Appliqué au prochain démarrage d&apos;adIRC.</translation>
+    </message>
+    <message>
+        <source>Each channel shows its last 200 lines when adIRC starts, and Ctrl+F and Ctrl+Shift+F search the logs. Not logged: information messages, the server&apos;s notices, the commands sent at connection, and identification messages.</source>
+        <translation>Chaque canal affiche ses 200 dernières lignes au démarrage d&apos;adIRC, et Ctrl+F et Ctrl+Maj+F cherchent dans l&apos;historique. Ne sont pas gardés : les messages d&apos;information, les notices du serveur, les commandes envoyées à la connexion et les messages d&apos;identification.</translation>
+    </message>
+    <message>
+        <source>Profile folder</source>
+        <translation>Dossier du profil</translation>
+    </message>
+    <message>
+        <source>Open the folder</source>
+        <translation>Ouvrir le dossier</translation>
+    </message>
+    <message>
+        <source>The settings (adIRC.ini) and the logs (logs.sqlite). adIRC --profile &lt;folder&gt; uses another folder; adIRC --import-hexchat adds HexChat&apos;s logs.</source>
+        <translation>Les réglages (adIRC.ini) et l&apos;historique (logs.sqlite). adIRC --profile &lt;dossier&gt; utilise un autre dossier ; adIRC --import-hexchat ajoute l&apos;historique de HexChat.</translation>
+    </message>
+    <message>
+        <source>Where to save the files received</source>
+        <translation>Où enregistrer les fichiers reçus</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fermer</translation>
+    </message>
+    <message>
+        <source>Language</source>
+        <translation>Langue</translation>
+    </message>
+    <message>
+        <source>Match the system (%1)</source>
+        <translation>Celle du système (%1)</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <comment>time of the messages</comment>
+        <translation>Aucune</translation>
+    </message>
+</context>
+<context>
+    <name>QuickSwitcher</name>
+    <message>
+        <source>Jump to a channel or conversation…</source>
+        <translation>Aller à un canal ou une conversation…</translation>
+    </message>
+</context>
+<context>
+    <name>SearchPanel</name>
+    <message>
+        <source>SEARCH THE LOGS</source>
+        <translation>CHERCHER DANS L&apos;HISTORIQUE</translation>
+    </message>
+    <message>
+        <source>Close (Esc)</source>
+        <translation>Fermer (Échap)</translation>
+    </message>
+    <message>
+        <source>Words, &quot;exact phrase&quot;, from:nick</source>
+        <translation>Mots, &quot;phrase exacte&quot;, from:pseudo</translation>
+    </message>
+    <message>
+        <source>Everywhere</source>
+        <translation>Partout</translation>
+    </message>
+    <message>
+        <source>Logs are disabled (logging/enabled in the settings).</source>
+        <translation>L&apos;historique est désactivé (logging/enabled dans les réglages).</translation>
+    </message>
+    <message>
+        <source>Searching…</source>
+        <translation>Recherche…</translation>
+    </message>
+    <message>
+        <source>Accents and case are ignored, the last word can be incomplete.</source>
+        <translation>Les accents et les majuscules ne comptent pas, le dernier mot peut être incomplet.</translation>
+    </message>
+    <message>
+        <source>Type to search the logs.</source>
+        <translation>Tapez pour chercher dans l&apos;historique.</translation>
+    </message>
+    <message>
+        <source>No results.</source>
+        <translation>Aucun résultat.</translation>
+    </message>
+    <message>
+        <source>The 200 most recent results</source>
+        <translation>Les 200 résultats les plus récents</translation>
+    </message>
+    <message>
+        <source>1 result</source>
+        <translation>1 résultat</translation>
+    </message>
+    <message>
+        <source>%1 results</source>
+        <translation>%1 résultats</translation>
+    </message>
+    <message>
+        <source>‹ Results</source>
+        <translation>‹ Résultats</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Ouvrir</translation>
+    </message>
+</context>
+<context>
+    <name>SecretStore</name>
+    <message>
+        <source>not found</source>
+        <translation>introuvable</translation>
+    </message>
+    <message>
+        <source>access refused</source>
+        <translation>accès refusé</translation>
+    </message>
+    <message>
+        <source>no keychain available</source>
+        <translation>aucun trousseau disponible</translation>
+    </message>
+    <message>
+        <source>access denied</source>
+        <translation>accès interdit</translation>
+    </message>
+    <message>
+        <source>unknown error</source>
+        <translation>erreur inconnue</translation>
+    </message>
+    <message>
+        <source>Windows Credential Manager</source>
+        <translation>le Gestionnaire d&apos;identification Windows</translation>
+    </message>
+    <message>
+        <source>the macOS Keychain</source>
+        <translation>le trousseau de macOS</translation>
+    </message>
+    <message>
+        <source>your keyring</source>
+        <translation>votre trousseau de clés</translation>
+    </message>
+</context>
+<context>
+    <name>ServerDialog</name>
+    <message>
+        <source>It cannot be used: %1.</source>
+        <translation>Il ne peut pas être utilisé : %1.</translation>
+    </message>
+    <message>
+        <source>%1, expired on %2.</source>
+        <translation>%1, expiré le %2.</translation>
+    </message>
+    <message>
+        <source>%1, valid until %2.</source>
+        <translation>%1, valide jusqu&apos;au %2.</translation>
+    </message>
+    <message>
+        <source>It is only used with a secure connection (TLS).</source>
+        <translation>Il ne sert qu&apos;avec une connexion sécurisée (TLS).</translation>
+    </message>
+    <message>
+        <source>adIRC shows it to the server, and signs in with it (SASL EXTERNAL) where the network allows it. Once connected, /msg NickServ CERT ADD links it to your account.</source>
+        <translation>adIRC le présente au serveur, et s&apos;identifie avec (SASL EXTERNAL) là où le réseau le permet. Une fois connecté, /msg NickServ CERT ADD le lie à votre compte.</translation>
+    </message>
+    <message>
+        <source>Client certificate</source>
+        <translation>Certificat client</translation>
+    </message>
+    <message>
+        <source>Certificates (*.pem *.crt *.cer)</source>
+        <translation>Certificats (*.pem *.crt *.cer)</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>Tous les fichiers (*)</translation>
+    </message>
+    <message>
+        <source>Servers and channels</source>
+        <translation>Serveurs et canaux</translation>
+    </message>
+    <message>
+        <source>Add a server…</source>
+        <translation>Ajouter un serveur…</translation>
+    </message>
+    <message>
+        <source>The passwords and commands on connect of this server could not be read from %1 (%2). Enter them again, or forget them.</source>
+        <translation>Les mots de passe et les commandes de connexion de ce serveur n&apos;ont pas pu être lus depuis %1 (%2). Saisissez-les à nouveau, ou oubliez-les.</translation>
+    </message>
+    <message>
+        <source>the keychain</source>
+        <translation>le trousseau</translation>
+    </message>
+    <message>
+        <source>Forget them</source>
+        <translation>Les oublier</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nom</translation>
+    </message>
+    <message>
+        <source>Automatic (the network&apos;s name)</source>
+        <translation>Automatique (le nom du réseau)</translation>
+    </message>
+    <message>
+        <source>Server</source>
+        <translation>Serveur</translation>
+    </message>
+    <message>
+        <source>Port</source>
+        <translation>Port</translation>
+    </message>
+    <message>
+        <source>Secure connection (TLS)</source>
+        <translation>Connexion sécurisée (TLS)</translation>
+    </message>
+    <message>
+        <source>Connect at startup</source>
+        <translation>Se connecter au démarrage</translation>
+    </message>
+    <message>
+        <source>You trusted the certificate of this server, which could not be verified.</source>
+        <translation>Vous avez approuvé le certificat de ce serveur, qui n&apos;a pas pu être vérifié.</translation>
+    </message>
+    <message>
+        <source>You trusted %1 certificates of this server, which could not be verified.</source>
+        <translation>Vous avez approuvé %1 certificats de ce serveur, qui n&apos;ont pas pu être vérifiés.</translation>
+    </message>
+    <message>
+        <source>Forget</source>
+        <translation>Oublier</translation>
+    </message>
+    <message>
+        <source>Nickname</source>
+        <translation>Pseudo</translation>
+    </message>
+    <message>
+        <source>Username</source>
+        <translation>Nom d&apos;utilisateur</translation>
+    </message>
+    <message>
+        <source>Real name</source>
+        <translation>Nom réel</translation>
+    </message>
+    <message>
+        <source>Channels</source>
+        <translation>Canaux</translation>
+    </message>
+    <message>
+        <source>One per line, joined on connection. Joining or leaving a channel updates the list.</source>
+        <translation>Un par ligne, rejoints à la connexion. Rejoindre ou quitter un canal met la liste à jour.</translation>
+    </message>
+    <message>
+        <source>Commands on connect</source>
+        <translation>Commandes à la connexion</translation>
+    </message>
+    <message>
+        <source>One per line, run before joining the channels, e.g. to identify. Messages sent here are neither shown nor logged.</source>
+        <translation>Une par ligne, lancées avant de rejoindre les canaux, par exemple pour s&apos;identifier. Les messages envoyés ici ne sont ni affichés ni gardés dans l&apos;historique.</translation>
+    </message>
+    <message>
+        <source>Authentication</source>
+        <translation>Authentification</translation>
+    </message>
+    <message>
+        <source>SASL account</source>
+        <translation>Compte SASL</translation>
+    </message>
+    <message>
+        <source>SASL password</source>
+        <translation>Mot de passe SASL</translation>
+    </message>
+    <message>
+        <source>Server password</source>
+        <translation>Mot de passe du serveur</translation>
+    </message>
+    <message>
+        <source>Client certificate (CertFP)</source>
+        <translation>Certificat client (CertFP)</translation>
+    </message>
+    <message>
+        <source>None (a PEM file with the certificate and its private key)</source>
+        <translation>Aucun (un fichier PEM avec le certificat et sa clé privée)</translation>
+    </message>
+    <message>
+        <source>Choose…</source>
+        <translation>Choisir…</translation>
+    </message>
+    <message>
+        <source>Passwords and commands on connect are kept in %1, not in adIRC.ini.</source>
+        <translation>Les mots de passe et les commandes de connexion sont gardés dans %1, pas dans adIRC.ini.</translation>
+    </message>
+    <message>
+        <source>There is no keychain on this system: passwords and commands on connect are kept in adIRC.ini, which anyone who can open the file can read.</source>
+        <translation>Ce système n&apos;a pas de trousseau : les mots de passe et les commandes de connexion sont gardés dans adIRC.ini, que peut lire quiconque ouvre le fichier.</translation>
+    </message>
+    <message>
+        <source>Ignored</source>
+        <translation>Ignorés</translation>
+    </message>
+    <message>
+        <source>One per line: a nick or a mask (nick!user@host, with * and ? as wildcards), then what to ignore if not all of it: channel private notice ctcp invite dcc. /ignore and /unignore change the list too.</source>
+        <translation>Un par ligne : un pseudo ou un masque (pseudo!user@hôte, avec * et ? comme jokers), puis ce qu&apos;il faut ignorer, si ce n&apos;est pas tout : channel private notice ctcp invite dcc. /ignore et /unignore changent aussi la liste.</translation>
+    </message>
+    <message>
+        <source>No server yet: add one to start.</source>
+        <translation>Pas encore de serveur : ajoutez-en un pour commencer.</translation>
+    </message>
+    <message>
+        <source>Remove…</source>
+        <translation>Supprimer…</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>Se déconnecter</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>Se connecter</translation>
+    </message>
+    <message>
+        <source>Unsaved changes</source>
+        <translation>Modifications non enregistrées</translation>
+    </message>
+    <message>
+        <source>Saved: reconnect to use the new settings.</source>
+        <translation>Enregistré : reconnectez-vous pour utiliser les nouveaux réglages.</translation>
+    </message>
+    <message>
+        <source>Reconnect</source>
+        <translation>Se reconnecter</translation>
+    </message>
+    <message>
+        <source>Revert</source>
+        <translation>Rétablir</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fermer</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Enregistrer</translation>
+    </message>
+    <message>
+        <source>#channel</source>
+        <translation>#canal</translation>
+    </message>
+</context>
+<context>
+    <name>ServerSecrets</name>
+    <message>
+        <source>no keychain available</source>
+        <translation>aucun trousseau disponible</translation>
+    </message>
+    <message>
+        <source>unreadable entry</source>
+        <translation>entrée illisible</translation>
+    </message>
+</context>
+<context>
+    <name>Sidebar</name>
+    <message>
+        <source>Add a server (Ctrl+N)</source>
+        <translation>Ajouter un serveur (Ctrl+N)</translation>
+    </message>
+    <message>
+        <source>Server actions</source>
+        <translation>Actions du serveur</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fermer</translation>
+    </message>
+    <message>
+        <source>Ctrl+K to jump anywhere</source>
+        <translation>Ctrl+K pour aller n&apos;importe où</translation>
+    </message>
+</context>
+<context>
+    <name>Theme</name>
+    <message>
+        <source>Today</source>
+        <translation>Aujourd&apos;hui</translation>
+    </message>
+    <message>
+        <source>Yesterday</source>
+        <translation>Hier</translation>
+    </message>
+    <message>
+        <source>Shift</source>
+        <comment>key</comment>
+        <translation>Maj</translation>
+    </message>
+</context>
+<context>
+    <name>TopicBar</name>
+    <message>
+        <source>Connected as %1</source>
+        <translation>Connecté en tant que %1</translation>
+    </message>
+    <message>
+        <source>Not connected</source>
+        <translation>Pas connecté</translation>
+    </message>
+    <message>
+        <source>Not in channel</source>
+        <translation>Pas sur le canal</translation>
+    </message>
+    <message>
+        <source>Transfers: %1 offers to answer (Ctrl+T)</source>
+        <translation>Transferts : %1 propositions en attente (Ctrl+T)</translation>
+    </message>
+    <message>
+        <source>Transfers: an offer to answer (Ctrl+T)</source>
+        <translation>Transferts : une proposition en attente (Ctrl+T)</translation>
+    </message>
+    <message>
+        <source>Transfers (Ctrl+T)</source>
+        <translation>Transferts (Ctrl+T)</translation>
+    </message>
+    <message>
+        <source>Search the logs (Ctrl+F)</source>
+        <translation>Chercher dans l&apos;historique (Ctrl+F)</translation>
+    </message>
+    <message>
+        <source>Show or hide the members</source>
+        <translation>Afficher ou masquer les membres</translation>
+    </message>
+</context>
+<context>
+    <name>TransfersPanel</name>
+    <message>
+        <source>%1 s</source>
+        <translation>%1 s</translation>
+    </message>
+    <message>
+        <source>%1 min %2 s</source>
+        <translation>%1 min %2 s</translation>
+    </message>
+    <message>
+        <source>%1 h %2 min</source>
+        <translation>%1 h %2 min</translation>
+    </message>
+    <message>
+        <source>Transfers</source>
+        <translation>Transferts</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>Effacer</translation>
+    </message>
+    <message>
+        <source>Remove the finished ones from the list</source>
+        <translation>Retirer de la liste ceux qui sont terminés</translation>
+    </message>
+    <message>
+        <source>Close (Ctrl+T)</source>
+        <translation>Fermer (Ctrl+T)</translation>
+    </message>
+    <message>
+        <source>Direct chat</source>
+        <translation>Discussion en direct</translation>
+    </message>
+    <message>
+        <source>from %1</source>
+        <translation>de %1</translation>
+    </message>
+    <message>
+        <source>to %1</source>
+        <translation>à %1</translation>
+    </message>
+    <message>
+        <source>size unknown</source>
+        <translation>taille inconnue</translation>
+    </message>
+    <message>
+        <source>%1 wants to chat with you directly, not through the server.</source>
+        <translation>%1 veut discuter en direct avec vous, sans passer par le serveur.</translation>
+    </message>
+    <message>
+        <source>%1 of it is already here: it resumes from there.</source>
+        <translation>%1 déjà reçus : le transfert reprendra à partir de là.</translation>
+    </message>
+    <message>
+        <source>Waiting for your answer.</source>
+        <translation>En attente de votre réponse.</translation>
+    </message>
+    <message>
+        <source>Waiting for %1…</source>
+        <translation>En attente de %1…</translation>
+    </message>
+    <message>
+        <source>Waiting for %1 to accept…</source>
+        <translation>En attente de l&apos;accord de %1…</translation>
+    </message>
+    <message>
+        <source>Connecting to %1…</source>
+        <translation>Connexion à %1…</translation>
+    </message>
+    <message>
+        <source>Connected to %1.</source>
+        <translation>Connecté à %1.</translation>
+    </message>
+    <message>
+        <source>/s</source>
+        <translation>/s</translation>
+    </message>
+    <message>
+        <source>%1 left</source>
+        <translation>encore %1</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 sur %2</translation>
+    </message>
+    <message>
+        <source>Closed.</source>
+        <translation>Fermée.</translation>
+    </message>
+    <message>
+        <source>Received in %1</source>
+        <translation>Reçu en %1</translation>
+    </message>
+    <message>
+        <source>Sent in %1</source>
+        <translation>Envoyé en %1</translation>
+    </message>
+    <message>
+        <source>, resumed from %1</source>
+        <translation>, repris à partir de %1</translation>
+    </message>
+    <message>
+        <source>, saved as %1</source>
+        <translation>, enregistré sous %1</translation>
+    </message>
+    <message>
+        <source>Declined.</source>
+        <translation>Refusé.</translation>
+    </message>
+    <message>
+        <source>Cancelled.</source>
+        <translation>Annulé.</translation>
+    </message>
+    <message>
+        <source>Resume</source>
+        <translation>Reprendre</translation>
+    </message>
+    <message>
+        <source>Accept</source>
+        <translation>Accepter</translation>
+    </message>
+    <message>
+        <source>Start over</source>
+        <translation>Recommencer</translation>
+    </message>
+    <message>
+        <source>Decline</source>
+        <translation>Refuser</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Ouvrir</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fermer</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Show in folder</source>
+        <translation>Afficher dans le dossier</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Retirer</translation>
+    </message>
+    <message>
+        <source>No transfers</source>
+        <translation>Aucun transfert</translation>
+    </message>
+    <message>
+        <source>To send someone a file: right-click their nick › Send a file…, drop it on your conversation with them, or /dcc send nick. Files offered to you show here, and nothing comes in unless you accept it.</source>
+        <translation>Pour envoyer un fichier à quelqu&apos;un : clic droit sur son pseudo › Envoyer un fichier…, déposez-le sur votre conversation avec cette personne, ou /dcc send pseudo. Les fichiers qu&apos;on vous propose s&apos;affichent ici, et rien n&apos;arrive sans votre accord.</translation>
+    </message>
+    <message>
+        <source>Files received go to</source>
+        <translation>Les fichiers reçus vont dans</translation>
+    </message>
+</context>
+<context>
+    <name>WhoisDialog</name>
+    <message>
+        <source>%1 second</source>
+        <translation>%1 seconde</translation>
+    </message>
+    <message>
+        <source>%1 seconds</source>
+        <translation>%1 secondes</translation>
+    </message>
+    <message>
+        <source>%1 day</source>
+        <translation>%1 jour</translation>
+    </message>
+    <message>
+        <source>%1 days</source>
+        <translation>%1 jours</translation>
+    </message>
+    <message>
+        <source>%1 hour</source>
+        <translation>%1 heure</translation>
+    </message>
+    <message>
+        <source>%1 hours</source>
+        <translation>%1 heures</translation>
+    </message>
+    <message>
+        <source>%1 minute</source>
+        <translation>%1 minute</translation>
+    </message>
+    <message>
+        <source>%1 minutes</source>
+        <translation>%1 minutes</translation>
+    </message>
+    <message>
+        <source>%1 (%2 ago)</source>
+        <translation>%1 (il y a %2)</translation>
+    </message>
+    <message>
+        <source>Not on %1 now</source>
+        <translation>Pas sur %1 en ce moment</translation>
+    </message>
+    <message>
+        <source>Away: %1</source>
+        <translation>Absent : %1</translation>
+    </message>
+    <message>
+        <source>Online on %1</source>
+        <translation>En ligne sur %1</translation>
+    </message>
+    <message>
+        <source>You</source>
+        <translation>Vous</translation>
+    </message>
+    <message>
+        <source>Bot</source>
+        <translation>Bot</translation>
+    </message>
+    <message>
+        <source>Friend</source>
+        <translation>Ami</translation>
+    </message>
+    <message>
+        <source>Nobody uses this nick on %1 now. adIRC tells you when your friends come online.</source>
+        <translation>Personne n&apos;utilise ce pseudo sur %1 en ce moment. adIRC vous prévient quand vos amis arrivent en ligne.</translation>
+    </message>
+    <message>
+        <source>Nobody uses this nick on %1 now. Add them to your friends to know when they come online.</source>
+        <translation>Personne n&apos;utilise ce pseudo sur %1 en ce moment. Ajoutez-le à vos amis pour savoir quand il revient en ligne.</translation>
+    </message>
+    <message>
+        <source>Address</source>
+        <translation>Adresse</translation>
+    </message>
+    <message>
+        <source>Real address</source>
+        <translation>Adresse réelle</translation>
+    </message>
+    <message>
+        <source>Account</source>
+        <translation>Compte</translation>
+    </message>
+    <message>
+        <source>Registered nick</source>
+        <translation>Pseudo enregistré</translation>
+    </message>
+    <message>
+        <source>Channels</source>
+        <translation>Canaux</translation>
+    </message>
+    <message>
+        <source>Go to %1</source>
+        <translation>Aller sur %1</translation>
+    </message>
+    <message>
+        <source>Join %1</source>
+        <translation>Rejoindre %1</translation>
+    </message>
+    <message>
+        <source>Server</source>
+        <translation>Serveur</translation>
+    </message>
+    <message>
+        <source>Idle</source>
+        <translation>Inactivité</translation>
+    </message>
+    <message>
+        <source>Connected since</source>
+        <translation>En ligne depuis</translation>
+    </message>
+    <message>
+        <source>Connection</source>
+        <translation>Connexion</translation>
+    </message>
+    <message>
+        <source>Secure (TLS)</source>
+        <translation>Sécurisée (TLS)</translation>
+    </message>
+    <message>
+        <source>Certificate</source>
+        <translation>Certificat</translation>
+    </message>
+    <message>
+        <source>Operator</source>
+        <translation>Opérateur</translation>
+    </message>
+    <message>
+        <source>Modes</source>
+        <translation>Modes</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Autres</translation>
+    </message>
+    <message>
+        <source>Remove from friends</source>
+        <translation>Retirer des amis</translation>
+    </message>
+    <message>
+        <source>Add to friends</source>
+        <translation>Ajouter aux amis</translation>
+    </message>
+    <message>
+        <source>Refreshing…</source>
+        <translation>Actualisation…</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>Actualiser</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fermer</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <translation>Écrire</translation>
+    </message>
+</context>
+</TS>

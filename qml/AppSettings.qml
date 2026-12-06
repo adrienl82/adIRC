@@ -26,6 +26,9 @@ QtObject {
         property bool nickColors: true
         // "dark", "light", or "system": as the system is
         property string theme: "dark"
+        // The language of the interface: "system" (the system's, if adIRC
+        // speaks it, English otherwise), or a code from Client.languages
+        property string language: "system"
     }
 
     // How the window behaves

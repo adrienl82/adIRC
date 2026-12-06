@@ -16,54 +16,55 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 - Pseudo déjà pris à la connexion (souvent par votre propre fantôme après une coupure) : adIRC se connecte en `pseudo_`, puis reprend votre pseudo dès qu'il se libère (départ du fantôme, `MONITOR`, ou vérification `ISON` chaque minute). Un pseudo choisi avec `/nick` n'est jamais remplacé.
 
 **Interface**
-- **Thème sombre ou clair** (*View › Theme*, ou *Preferences › Window*) : sombre par défaut, clair, ou celui du système (*Match the system*), suivi dès qu'il change. Les pseudos gardent leur couleur, en plus foncé sur fond clair ; les liens, le code et les résultats de recherche suivent le thème.
+- **En français ou en anglais** : la langue du système (l'anglais si ce n'est ni l'une ni l'autre), ou celle choisie dans *Préférences › Fenêtre › Langue*, appliquée tout de suite ; les messages déjà affichés et l'historique restent dans la langue où ils ont été écrits. Les libellés de l'interface sont cités ici en français. Voir [Traductions](#traductions).
+- **Thème sombre ou clair** (*Affichage › Thème*, ou *Préférences › Fenêtre*) : sombre par défaut, clair, ou celui du système (*Celui du système*), suivi dès qu'il change. Les pseudos gardent leur couleur, en plus foncé sur fond clair ; les liens, le code et les résultats de recherche suivent le thème.
 - Couleurs de pseudo stables, codes mIRC (gras, italique, couleurs…) et liens cliquables
 - Le `code` entre accents graves, comme en Markdown, s'affiche en police à chasse fixe sur un fond à part, sans les accents graves, sans lien ni mise en forme à l'intérieur (``` ``a ` b`` ``` pour un code qui contient un accent grave)
-- Barre de menus (*adIRC*, *Server*, *View*, *Help*) et menu contextuel (clic droit) sur les serveurs et les canaux ; le clic du milieu ferme un canal
-- **Préférences** (*adIRC › Preferences…*, **Ctrl+P**) : tous les réglages de l'interface au même endroit, appliqués tout de suite.
-  - *Window* : thème, zone de notification, canaux en liste à gauche ou en onglets, liste des membres.
+- Barre de menus (*adIRC*, *Serveur*, *Affichage*, *Aide*) et menu contextuel (clic droit) sur les serveurs et les canaux ; le clic du milieu ferme un canal
+- **Préférences** (*adIRC › Préférences…*, **Ctrl+P**) : tous les réglages de l'interface au même endroit, appliqués tout de suite.
+  - *Fenêtre* : langue, thème, zone de notification, canaux en liste à gauche ou en onglets, liste des membres.
   - *Messages* : taille du texte, police à chasse fixe, heure sur 24 heures (avec ou sans secondes), sur 12 heures ou cachée, pseudos colorés ou non, arrivées et départs, avec un aperçu.
   - *Notifications* : quand et comment alerter, et l'essai ; les mots à surligner et les pseudos qui ne surlignent jamais.
-  - *Transfers* : dossier des fichiers reçus, adresse et ports pour le DCC, DCC passif.
-  - *Logs* : les garder ou non, dossier du profil.
+  - *Transferts* : dossier des fichiers reçus, adresse et ports pour le DCC, DCC passif.
+  - *Historique* : le garder ou non, dossier du profil.
 
-  Les menus *adIRC* et *View* gardent les réglages les plus courants.
-- Deux dispositions, au choix dans le menu *View* :
+  Les menus *adIRC* et *Affichage* gardent les réglages les plus courants.
+- Deux dispositions, au choix dans le menu *Affichage* :
   - **liste à gauche** : arbre repliable par serveur (chevron ou double-clic) ; les serveurs ont leur propre fond, et un serveur replié affiche le total des non-lus et mentions de ses canaux ;
   - **onglets en bas**, groupés par serveur.
-- Dialogue *Servers and channels* (**Ctrl+,**, ou menu *adIRC*) : nom, adresse, port, TLS, connexion au démarrage, pseudo, canaux, **commandes à la connexion** (ex. `msg NickServ IDENTIFY …`, envoyées avant de rejoindre les canaux, ni affichées ni enregistrées), SASL, mot de passe serveur (gardés dans le trousseau du système, voir [Mots de passe](#mots-de-passe)), certificat client. Les changements s'appliquent tout de suite : canaux rejoints ou quittés, reconnexion proposée si l'adresse ou l'identité change.
+- Dialogue *Serveurs et canaux* (**Ctrl+,**, ou menu *adIRC*) : nom, adresse, port, TLS, connexion au démarrage, pseudo, canaux, **commandes à la connexion** (ex. `msg NickServ IDENTIFY …`, envoyées avant de rejoindre les canaux, ni affichées ni enregistrées), SASL, mot de passe serveur (gardés dans le trousseau du système, voir [Mots de passe](#mots-de-passe)), certificat client. Les changements s'appliquent tout de suite : canaux rejoints ou quittés, reconnexion proposée si l'adresse ou l'identité change.
 - La liste des canaux se tient à jour : rejoindre ou quitter un canal l'ajoute ou le retire des canaux rejoints à la connexion.
-- **Canaux du réseau** (*Server › Channel list…*, **Ctrl+L**, `/list` ou clic droit sur un serveur) : tous les canaux, avec leur nombre de membres et leur sujet, triés par membres ou par nom (clic sur le titre de la colonne). On cherche dans les noms et les sujets (tous les mots tapés), avec un minimum de membres ; double-clic ou **Entrée** pour rejoindre, et les canaux où l'on est déjà sont cochés. La liste arrive au fur et à mesure, même avec des dizaines de milliers de canaux, puis reste en mémoire : *Refresh* la redemande, et si le serveur refuse (trop tôt après la précédente), la liste affichée reste. `/list` accepte les filtres du serveur (`/list >100`, `/list #linux*`).
+- **Canaux du réseau** (*Serveur › Liste des canaux…*, **Ctrl+L**, `/list` ou clic droit sur un serveur) : tous les canaux, avec leur nombre de membres et leur sujet, triés par membres ou par nom (clic sur le titre de la colonne). On cherche dans les noms et les sujets (tous les mots tapés), avec un minimum de membres ; double-clic ou **Entrée** pour rejoindre, et les canaux où l'on est déjà sont cochés. La liste arrive au fur et à mesure, même avec des dizaines de milliers de canaux, puis reste en mémoire : *Actualiser* la redemande, et si le serveur refuse (trop tôt après la précédente), la liste affichée reste. `/list` accepte les filtres du serveur (`/list >100`, `/list #linux*`).
 - Compteurs de non-lus et mentions, liste des membres triée par rang, séparateurs de jour
 - **Membres** : au survol, ce que le réseau dit de chacun (rangs, ident@hôte, nom réel, compte, message d'absence) ; les absents sont grisés. Clic droit : conversation privée, whois et, pour les opérateurs du canal, donner ou retirer un rang (`+q +a +o +h +v` selon le serveur, ceux qu'on a le droit de donner), kick, ban (`*!*@hôte`), kick et ban.
 - **Suggestions pendant la saisie** : `/` liste les commandes avec leur syntaxe, puis leurs arguments (canaux, membres avec leurs infos, modes avec leur sens, requêtes CTCP) ; `@` propose les membres, `:` et deux lettres les emoji (`:smil`). **↑/↓** pour choisir, **Tab** ou **Entrée** pour compléter, **Échap** pour fermer.
 - **Emoji** : bouton 🙂 dans la barre de saisie, par catégorie, récents ou recherche par nom (en anglais) ; un clic insère l'emoji et laisse la boîte ouverte.
-- **Ligne « New messages »** : quand tu quittes un canal ou la fenêtre d'adIRC, ce qui arrive ensuite est précédé d'une ligne rouge, qui reste en place jusqu'à ce que tu repartes. Si elle est plus haut que l'écran, un bouton « ↑ N new messages » y ramène.
-- **Notifications** : quand on mentionne ton pseudo (ou un de tes [mots à surligner](#mots-surlignés-et-amis)) ou qu'on t'écrit en privé dans une conversation que tu n'as pas sous les yeux, et quand un ami se connecte. Fenêtre en arrière-plan : notification du système, bouton d'adIRC qui clignote dans la barre des tâches et son ; fenêtre au premier plan (une autre conversation est affichée) : le son seulement. Un clic sur la notification ouvre la conversation. L'historique rejoué par un bouncer ne déclenche rien, et une même conversation n'alerte pas plus d'une fois toutes les 5 secondes. Réglages dans *adIRC › Notifications* (*Try them* pour essayer).
+- **Ligne « Nouveaux messages »** : quand tu quittes un canal ou la fenêtre d'adIRC, ce qui arrive ensuite est précédé d'une ligne rouge, qui reste en place jusqu'à ce que tu repartes. Si elle est plus haut que l'écran, un bouton « ↑ N nouveaux messages » y ramène.
+- **Notifications** : quand on mentionne ton pseudo (ou un de tes [mots à surligner](#mots-surlignés-et-amis)) ou qu'on t'écrit en privé dans une conversation que tu n'as pas sous les yeux, et quand un ami se connecte. Fenêtre en arrière-plan : notification du système, bouton d'adIRC qui clignote dans la barre des tâches et son ; fenêtre au premier plan (une autre conversation est affichée) : le son seulement. Un clic sur la notification ouvre la conversation. L'historique rejoué par un bouncer ne déclenche rien, et une même conversation n'alerte pas plus d'une fois toutes les 5 secondes. Réglages dans *adIRC › Notifications* (*Les essayer* pour essayer).
   - Windows : les notifications jouent elles-mêmes le son du système, réglable dans *Paramètres › Système › Notifications › adIRC* ; le son d'adIRC est « Notification de message instantané » du thème sonore de Windows. Aucun son pendant un jeu, une vidéo ou une présentation en plein écran.
   - Linux : les notifications passent par l'icône de la zone de notification (StatusNotifierItem) ; sous GNOME, il faut l'extension *AppIndicator*. Le son est celui du thème (`canberra-gtk-play`, sinon `pw-play` ou `paplay`).
-- **Zone de notification** : la croix ferme la fenêtre, mais adIRC reste connecté, avec son icône dans la zone de notification (à côté de l'horloge). Un clic sur l'icône rouvre la fenêtre ; clic droit, *Quit* pour quitter, comme *adIRC › Quit* (**Ctrl+Q**). Pour que la croix quitte adIRC, décocher *adIRC › Close to the notification area*. Sous macOS, adIRC reste dans le Dock (*Keep running when the window is closed*) ; sans zone de notification (Linux sans StatusNotifierItem), la croix quitte.
-- **Ignorer quelqu'un** : `/ignore pseudo` ou `/ignore *!*@hôte` (jokers `*` et `?`), suivi si besoin de ce qu'il faut ignorer : `channel private notice ctcp invite dcc` (tout, sinon). `/ignore` seul affiche la liste, `/unignore` retire. Aussi dans le menu d'un membre (*Ignore*, par son hôte quand il est connu, ou *Stop ignoring*) et dans *Servers and channels* (section *Ignored*, une ligne par masque). Une liste par réseau. Ce qui est ignoré n'est ni affiché, ni enregistré, ni notifié, et les requêtes CTCP restent sans réponse.
+- **Zone de notification** : la croix ferme la fenêtre, mais adIRC reste connecté, avec son icône dans la zone de notification (à côté de l'horloge). Un clic sur l'icône rouvre la fenêtre ; clic droit, *Quitter* pour quitter, comme *adIRC › Quitter* (**Ctrl+Q**). Pour que la croix quitte adIRC, décocher *adIRC › Fermer dans la zone de notification*. Sous macOS, adIRC reste dans le Dock (*Rester ouvert quand la fenêtre est fermée*) ; sans zone de notification (Linux sans StatusNotifierItem), la croix quitte.
+- **Ignorer quelqu'un** : `/ignore pseudo` ou `/ignore *!*@hôte` (jokers `*` et `?`), suivi si besoin de ce qu'il faut ignorer : `channel private notice ctcp invite dcc` (tout, sinon). `/ignore` seul affiche la liste, `/unignore` retire. Aussi dans le menu d'un membre (*Ignorer*, par son hôte quand il est connu, ou *Ne plus ignorer*) et dans *Serveurs et canaux* (section *Ignorés*, une ligne par masque). Une liste par réseau. Ce qui est ignoré n'est ni affiché, ni enregistré, ni notifié, et les requêtes CTCP restent sans réponse.
 - **Mots surlignés et amis** : des mots, des jokers ou des expressions régulières qui surlignent un message comme ton pseudo, des bots qui ne surlignent jamais ; une liste d'amis, suivis sur tous les réseaux, avec une alerte quand ils se connectent. Voir [Mots surlignés et amis](#mots-surlignés-et-amis).
-- **Qui est-ce ?** (`/whois pseudo`, ou *Who is it?* dans le menu d'un membre) : une fenêtre avec ce que le serveur dit de la personne : présence ou message d'absence, adresse (et la vraie quand le serveur la donne), compte, canaux (un clic y mène, ou les rejoint), serveur, inactivité, connexion depuis, connexion sécurisée et empreinte de son certificat, opérateur, bot. Boutons *Message*, *Add to friends* et *Refresh*. Pour un pseudo que personne n'utilise, la fenêtre le dit, et propose de l'ajouter aux amis pour savoir quand il arrive. Le `/whois` d'un canal ou d'un masque (`*`, `?`) s'affiche dans la console du serveur.
-- **Arrivées et départs** (*View › Joins and departures*) : tous, seulement ceux des personnes qui ont parlé dans les 10 dernières minutes (arrivées, départs, déconnexions et changements de pseudo), ou aucun. Les tiens restent toujours affichés, et le réglage s'applique aussi à l'historique.
+- **Qui est-ce ?** (`/whois pseudo`, ou *Qui est-ce ?* dans le menu d'un membre) : une fenêtre avec ce que le serveur dit de la personne : présence ou message d'absence, adresse (et la vraie quand le serveur la donne), compte, canaux (un clic y mène, ou les rejoint), serveur, inactivité, connexion depuis, connexion sécurisée et empreinte de son certificat, opérateur, bot. Boutons *Écrire*, *Ajouter aux amis* et *Actualiser*. Pour un pseudo que personne n'utilise, la fenêtre le dit, et propose de l'ajouter aux amis pour savoir quand il arrive. Le `/whois` d'un canal ou d'un masque (`*`, `?`) s'affiche dans la console du serveur.
+- **Arrivées et départs** (*Affichage › Arrivées et départs*) : tous, seulement ceux des personnes qui ont parlé dans les 10 dernières minutes (arrivées, départs, déconnexions et changements de pseudo), ou aucun. Les tiens restent toujours affichés, et le réglage s'applique aussi à l'historique.
 - Survoler l'heure d'un message affiche la date complète. La ligne entre les pseudos et le texte, visible au survol, se déplace pour régler la largeur de la colonne des pseudos (double-clic : largeur par défaut).
 - Palette de navigation rapide (**Ctrl+K**), complétion des pseudos et canaux (**Tab**), historique de saisie (**↑/↓**)
 - **Mise en forme** : gras, italique, souligné (**Ctrl+B**, **Ctrl+I**, **Ctrl+U**) et les couleurs mIRC, avec un aperçu dans la zone de saisie, qui s'agrandit avec le message. Voir [Mise en forme](#mise-en-forme).
 - Bouton « retour en bas » quand on remonte l'historique
 
 **Fichiers et chats directs (DCC)**
-- **Rien n'arrive sans ton accord** : un fichier ou un chat proposé s'annonce dans la conversation avec la personne et dans le panneau *Transfers* (**Ctrl+T**, *View › Transfers* ou le bouton ⇅ en haut), qui s'ouvre tout seul : *Accept* ou *Decline*. Les offres en attente sont limitées (3 par personne, 20 en tout), et `/ignore pseudo dcc` fait disparaître celles de quelqu'un.
-- **Recevoir** : le fichier va dans le dossier de *Preferences › Transfers* (Téléchargements par défaut), sous un nom sans danger : ni chemin, ni caractères interdits, ni nom réservé de Windows. Si le nom est déjà pris, il devient « nom (2) ». Pendant le transfert, le fichier se termine par `.part`. Un transfert coupé reprend où il s'était arrêté quand la personne propose de nouveau le fichier (*Resume*, ou *Start over* pour tout recommencer). Avant d'accepter, adIRC vérifie qu'il reste assez de place.
-- **Envoyer** : clic droit sur un pseudo › *Send a file…*, glisser des fichiers sur la conversation avec la personne, ou `/dcc send pseudo [fichier]`.
-- **Chat direct** : *Chat directly (DCC)* dans le menu d'un membre ou `/dcc chat pseudo`. La conversation « =pseudo » passe d'un ordinateur à l'autre sans passer par le serveur, et `/me` y fonctionne.
-- Le panneau montre la progression, le débit, le temps restant et les erreurs ; *Show in folder* montre le fichier reçu.
-- **Connexion** : pour recevoir tes fichiers, l'autre côté se connecte à toi. adIRC lui donne l'adresse de ton ordinateur, ou, derrière une box, celle que le serveur voit. Il faut alors rediriger vers ton ordinateur les ports choisis dans *Preferences › Transfers*. Sinon, le **DCC passif** demande à l'autre côté d'ouvrir la connexion. Les offres passives reçues fonctionnent aussi : c'est alors adIRC qui attend la connexion.
+- **Rien n'arrive sans ton accord** : un fichier ou un chat proposé s'annonce dans la conversation avec la personne et dans le panneau *Transferts* (**Ctrl+T**, *Affichage › Transferts* ou le bouton ⇅ en haut), qui s'ouvre tout seul : *Accepter* ou *Refuser*. Les offres en attente sont limitées (3 par personne, 20 en tout), et `/ignore pseudo dcc` fait disparaître celles de quelqu'un.
+- **Recevoir** : le fichier va dans le dossier de *Préférences › Transferts* (Téléchargements par défaut), sous un nom sans danger : ni chemin, ni caractères interdits, ni nom réservé de Windows. Si le nom est déjà pris, il devient « nom (2) ». Pendant le transfert, le fichier se termine par `.part`. Un transfert coupé reprend où il s'était arrêté quand la personne propose de nouveau le fichier (*Reprendre*, ou *Recommencer* pour tout recommencer). Avant d'accepter, adIRC vérifie qu'il reste assez de place.
+- **Envoyer** : clic droit sur un pseudo › *Envoyer un fichier…*, glisser des fichiers sur la conversation avec la personne, ou `/dcc send pseudo [fichier]`.
+- **Chat direct** : *Discuter en direct (DCC)* dans le menu d'un membre ou `/dcc chat pseudo`. La conversation « =pseudo » passe d'un ordinateur à l'autre sans passer par le serveur, et `/me` y fonctionne.
+- Le panneau montre la progression, le débit, le temps restant et les erreurs ; *Afficher dans le dossier* montre le fichier reçu.
+- **Connexion** : pour recevoir tes fichiers, l'autre côté se connecte à toi. adIRC lui donne l'adresse de ton ordinateur, ou, derrière une box, celle que le serveur voit. Il faut alors rediriger vers ton ordinateur les ports choisis dans *Préférences › Transferts*. Sinon, le **DCC passif** demande à l'autre côté d'ouvrir la connexion. Les offres passives reçues fonctionnent aussi : c'est alors adIRC qui attend la connexion.
 - Compatible avec mIRC, HexChat et les autres : `DCC SEND`, `DCC CHAT`, `RESUME`/`ACCEPT`, DCC passif (jeton), `REJECT`.
 
 **Logs et recherche**
 - Toutes les conversations sont enregistrées dans une base SQLite ; au démarrage, chaque canal retrouve ses 200 dernières lignes.
-- Recherche plein texte (FTS5) dans le canal, le réseau ou partout (**Ctrl+F**, **Ctrl+Shift+F**) : accents et casse ignorés, dernier mot incomplet accepté, `"phrase exacte"`, `from:pseudo`. Un clic sur un résultat montre la conversation autour, et *Open* ouvre le canal.
+- Recherche plein texte (FTS5) dans le canal, le réseau ou partout (**Ctrl+F**, **Ctrl+Shift+F**) : accents et casse ignorés, dernier mot incomplet accepté, `"phrase exacte"`, `from:pseudo`. Un clic sur un résultat montre la conversation autour, et *Ouvrir* ouvre le canal.
 - Ne sont pas enregistrés : les messages d'information et le MOTD, les notices du serveur, les commandes à la connexion, ni vos messages d'identification (`IDENTIFY`, `LOGIN`, `AUTH`…).
 - **Import des logs HexChat** : `adIRC --import-hexchat` (sous Windows : `start /wait adIRC.exe --import-hexchat`) ajoute à vos logs les conversations enregistrées par HexChat, canaux et messages privés ; l'historique apparaît dans les canaux et dans la recherche. Les textes de HexChat en anglais et en français sont compris. Ne sont pas importés : les onglets serveur, les services (NickServ, X, Q…) et vos messages d'identification. Seules les lignes plus anciennes que ce qu'adIRC a enregistré lui-même dans le même canal sont importées, pour ne rien avoir en double. Relancer l'import n'ajoute que ce qui est nouveau ; `adIRC --remove-imported-logs` retire tout ce qui a été importé. Si HexChat n'est pas à sa place habituelle (`%APPDATA%\HexChat`, `~/.config/hexchat`), donner son dossier après l'option.
 
@@ -98,7 +99,7 @@ Commandes : `/join /part /msg /query /me /notice /nick /topic /whois /away /back
 Le message en cours se met en forme avec les codes de mIRC, que les autres clients comprennent :
 
 - **Ctrl+B** gras, **Ctrl+I** italique, **Ctrl+U** souligné, **Ctrl+R** couleurs inversées, **Ctrl+O** texte normal. Sur une sélection, le style s'applique au texte choisi, et le refaire l'enlève ; sans sélection, à ce qui est tapé ensuite.
-- Le bouton **A** de la zone de saisie, ou **Ctrl+Shift+K** (Ctrl+K reste la navigation rapide), ouvre la palette : les styles, dont barré et chasse fixe, et les 16 couleurs de mIRC pour le texte et pour le fond (*Default* : la couleur du thème). Au clavier : les flèches, puis Entrée.
+- Le bouton **A** de la zone de saisie, ou **Ctrl+Shift+K** (Ctrl+K reste la navigation rapide), ouvre la palette : les styles, dont barré et chasse fixe, et les 16 couleurs de mIRC pour le texte et pour le fond (*Par défaut* : la couleur du thème). Au clavier : les flèches, puis Entrée.
 - Dans la zone de saisie, chaque code est un petit signe discret (␂ gras, ␃ couleur, ␏ normal…) qui s'efface comme un caractère, et le texte est déjà dans son style ; les numéros d'une couleur sont posés sur elle. Un texte collé garde ses codes mIRC.
 - Chaque ligne (**Shift+Entrée** en ajoute une) part comme un message à part, où la mise en forme repart de zéro.
 - Un fond sans couleur de texte est écrit en noir ou en blanc, selon ce qui se lit le mieux, ici comme dans les messages reçus.
@@ -111,7 +112,7 @@ Tout tient dans un dossier, le profil : les réglages (`adIRC.ini`, un fichier t
 |---|---|---|
 | `%APPDATA%\adIRC` | `~/Library/Application Support/adIRC` | `~/.config/adIRC` |
 
-Le dossier est affiché dans *Help › About adIRC* et dans *Preferences › Logs*, qui l'ouvre. Pour ne rien enregistrer dans les logs : *Preferences › Logs* (ou `[logging]` `enabled=false` dans `adIRC.ini`), pris en compte au démarrage suivant.
+Le dossier est affiché dans *Aide › À propos d'adIRC* et dans *Préférences › Historique*, qui l'ouvre. Pour ne rien enregistrer dans les logs : *Préférences › Historique* (ou `[logging]` `enabled=false` dans `adIRC.ini`), pris en compte au démarrage suivant.
 
 **Autre profil (mode portable)** : `adIRC --profile <dossier>` range réglages et logs directement dans `<dossier>`, à la place du profil habituel, sans y toucher. Pratique pour tester, ou pour emporter adIRC sur une clé USB.
 
@@ -121,20 +122,20 @@ Le dossier est affiché dans *Help › About adIRC* et dans *Preferences › Log
 
 Les mots de passe des serveurs (serveur, SASL) et les commandes à la connexion, qui contiennent souvent un `IDENTIFY`, sont rangés dans le trousseau du système : le Gestionnaire d'identification sous Windows, le Trousseau sous macOS, le Secret Service (GNOME Keyring, KeePassXC…) ou KWallet sous Linux. `adIRC.ini` indique seulement qu'ils y sont (`keychain=true`). Ceux qu'une version précédente d'adIRC avait laissés en clair dans `adIRC.ini` passent dans le trousseau au lancement suivant.
 
-- **Sans trousseau**, ils restent en clair dans `adIRC.ini`, comme avant, ce que signale le dialogue *Servers and channels* ; si le trousseau les refuse, ils y restent aussi, et la console du serveur le dit.
+- **Sans trousseau**, ils restent en clair dans `adIRC.ini`, comme avant, ce que signale le dialogue *Serveurs et canaux* ; si le trousseau les refuse, ils y restent aussi, et la console du serveur le dit.
 - **Chaque profil a son identifiant** (`[profile]` `id=` dans `adIRC.ini`), qui préfixe ses entrées dans le trousseau : deux profils (`--profile`) ne mélangent pas leurs mots de passe.
-- **Introuvables** (profil copié sur un autre ordinateur, entrée effacée, accès au trousseau refusé) : adIRC ne se connecte pas à ce serveur sans eux, ce qu'un bouncer ou un réseau qui exige SASL refuserait de toute façon, et le dit dans sa console. Le dialogue *Servers and channels* permet de les saisir à nouveau ou de les oublier ; *Connect* se connecte sans eux.
+- **Introuvables** (profil copié sur un autre ordinateur, entrée effacée, accès au trousseau refusé) : adIRC ne se connecte pas à ce serveur sans eux, ce qu'un bouncer ou un réseau qui exige SASL refuserait de toute façon, et le dit dans sa console. Le dialogue *Serveurs et canaux* permet de les saisir à nouveau ou de les oublier ; *Se connecter* se connecte sans eux.
 - Retirer un serveur efface aussi son entrée du trousseau.
 
 ### Certificats TLS
 
-**Un certificat que l'on ne peut pas vérifier** (auto-signé, fait pour un autre nom, expiré) : adIRC ne se connecte pas, et ouvre une fenêtre qui montre ce certificat (pour qui et par qui il a été délivré, ses dates, les noms qu'il couvre, son empreinte SHA-256) et pourquoi il n'a pas pu être vérifié. *Trust and connect* l'accepte pour ce serveur : ce certificat précis, et aucun autre, ce qui vaut mieux que d'accepter tous les certificats non vérifiés. Son empreinte est gardée dans `adIRC.ini` (`trustedCertificates`).
+**Un certificat que l'on ne peut pas vérifier** (auto-signé, fait pour un autre nom, expiré) : adIRC ne se connecte pas, et ouvre une fenêtre qui montre ce certificat (pour qui et par qui il a été délivré, ses dates, les noms qu'il couvre, son empreinte SHA-256) et pourquoi il n'a pas pu être vérifié. *Approuver et se connecter* l'accepte pour ce serveur : ce certificat précis, et aucun autre, ce qui vaut mieux que d'accepter tous les certificats non vérifiés. Son empreinte est gardée dans `adIRC.ini` (`trustedCertificates`).
 
 - Si le serveur en présente un autre plus tard, la fenêtre revient, avec un avertissement : il a pu être renouvelé, mais quelqu'un peut aussi intercepter la connexion.
-- En attendant la réponse, adIRC n'essaie pas de se reconnecter : le certificat serait refusé à chaque fois. *Connect* refait un essai, et la fenêtre revient.
-- Le dialogue *Servers and channels* dit si des certificats ont été acceptés ainsi pour un serveur ; *Forget* les oublie.
+- En attendant la réponse, adIRC n'essaie pas de se reconnecter : le certificat serait refusé à chaque fois. *Se connecter* refait un essai, et la fenêtre revient.
+- Le dialogue *Serveurs et canaux* dit si des certificats ont été acceptés ainsi pour un serveur ; *Oublier* les oublie.
 
-**Certificat client (CertFP)** : dans *Servers and channels › Authentication*, un fichier PEM qui contient le certificat et sa clé privée, fait par exemple ainsi :
+**Certificat client (CertFP)** : dans *Serveurs et canaux › Authentification*, un fichier PEM qui contient le certificat et sa clé privée, fait par exemple ainsi :
 
 ```bash
 openssl req -x509 -new -newkey rsa:4096 -sha256 -days 1096 -nodes -keyout moi.pem -out moi.pem
@@ -144,27 +145,29 @@ Avec une connexion TLS, adIRC le présente au serveur et s'identifie avec lui (S
 
 ### Mots surlignés et amis
 
-**Mots à surligner** (*Preferences › Notifications › Highlight*) : en plus de ton pseudo, un message qui contient l'un de ces mots est surligné, compte comme une mention dans la liste des canaux et alerte comme elle. Un mot par ligne :
+**Mots à surligner** (*Préférences › Notifications › Mettre en évidence*) : en plus de ton pseudo, un message qui contient l'un de ces mots est surligné, compte comme une mention dans la liste des canaux et alerte comme elle. Un mot par ligne :
 
 - des mots entiers, sans tenir compte de la casse : `adIRC` surligne « j'utilise ADIRC » mais pas « adircd » ;
 - des jokers : `*` pour n'importe quels caractères d'un même mot, `?` pour un seul (`release*` trouve « releases ») ;
 - plusieurs mots sur une ligne se suivent (`bonne nuit`) ;
 - une ligne écrite `/comme ceci/` est une expression régulière, trouvée n'importe où dans le message (`/build (failed|broken)/`) ; celles qui ne sont pas valables sont signalées sous la liste, et ignorées.
 
-Les codes de couleur et de mise en forme ne gênent pas : un pseudo ou un mot en couleur est trouvé. *Never from* : des pseudos ou des masques `pseudo!ident@hôte` (jokers `*` et `?`), un par ligne, dont les messages ne surlignent jamais, même avec ton pseudo : bots, services, flux RSS. Le tout est gardé dans `adIRC.ini` (`[highlights]`).
+Les codes de couleur et de mise en forme ne gênent pas : un pseudo ou un mot en couleur est trouvé. *Jamais de la part de* : des pseudos ou des masques `pseudo!ident@hôte` (jokers `*` et `?`), un par ligne, dont les messages ne surlignent jamais, même avec ton pseudo : bots, services, flux RSS. Le tout est gardé dans `adIRC.ini` (`[highlights]`).
 
-**Amis** : `/notify pseudo` en ajoute un (plusieurs à la fois si besoin), `/unnotify pseudo` ou `/notify -pseudo` en retire, `/notify` seul les liste avec leur présence sur ce réseau. Aussi dans le menu d'un membre (*Add to friends*, *Remove from friends*) et dans la fenêtre *View › Friends* (ou `/friends`), qui montre sur quels réseaux chacun est connecté ; un double-clic ou *Message* ouvre une conversation avec lui.
+**Amis** : `/notify pseudo` en ajoute un (plusieurs à la fois si besoin), `/unnotify pseudo` ou `/notify -pseudo` en retire, `/notify` seul les liste avec leur présence sur ce réseau. Aussi dans le menu d'un membre (*Ajouter aux amis*, *Retirer des amis*) et dans la fenêtre *Affichage › Amis* (ou `/friends`), qui montre sur quels réseaux chacun est connecté ; un double-clic ou *Écrire* ouvre une conversation avec lui.
 
 - La liste est la même pour tous les réseaux (`[friends]` dans `adIRC.ini`).
 - adIRC les suit avec `MONITOR` quand le serveur le permet (le serveur prévient aussitôt), sinon avec `ISON` chaque minute ; ce qu'ils font dans tes canaux (arrivée, départ, changement de pseudo) compte aussi, tout de suite.
 - Une fois connecté, la console du serveur dit en une ligne lesquels sont là. Ensuite, chaque arrivée et chaque départ y est écrit, et aussi dans la conversation privée avec cette personne si elle est ouverte.
-- **Alerte** quand un ami se connecte (*Preferences › Notifications › When a friend comes online*) : une notification si la fenêtre est en arrière-plan, et le son. Pas pour ceux déjà là à la connexion, et une seule pour plusieurs arrivées rapprochées (le retour de tout le monde après un netsplit).
+- **Alerte** quand un ami se connecte (*Préférences › Notifications › Quand un ami arrive en ligne*) : une notification si la fenêtre est en arrière-plan, et le son. Pas pour ceux déjà là à la connexion, et une seule pour plusieurs arrivées rapprochées (le retour de tout le monde après un netsplit).
 
 ## Compiler
 
 Prérequis : **Qt 6.5+** (testé avec 6.8 LTS), **CMake 3.21+**, un compilateur C++20 (MSVC 2022, Clang, GCC 11+), Ninja recommandé.
 
 Le trousseau passe par [QtKeychain](https://github.com/frankosterfeld/qtkeychain) 0.18.0, que CMake télécharge à la configuration et compile avec adIRC ; sans accès réseau, `-DFETCHCONTENT_SOURCE_DIR_QTKEYCHAIN=<dossier>` désigne une copie de ses sources. Sous Linux, il faut aussi `libsecret-1-dev` (Debian, Ubuntu ; `libsecret-devel` ailleurs) : sans elle, les mots de passe ne peuvent aller que dans KWallet.
+
+Les traductions se compilent avec les outils Linguist de Qt, installés avec Qt (sous Linux : `qt6-l10n-tools` et `qt6-tools-dev`) ; sans eux, adIRC n'est qu'en anglais.
 
 ```bash
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=/chemin/vers/Qt/6.8.3/<kit>
@@ -181,6 +184,16 @@ Pour produire un dossier autonome (Qt embarqué) sous Windows / macOS :
 ```bash
 cmake --install build --prefix dist
 ```
+
+### Traductions
+
+Les textes de l'interface sont écrits en anglais dans le code (`qsTr()`, `tr()`) ; chaque langue a son fichier `translations/adirc_<langue>.ts`, compilé dans adIRC. Après avoir ajouté ou changé un texte :
+
+```bash
+lupdate src qml -ts translations/adirc_fr.ts -locations none -no-obsolete
+```
+
+puis traduire ce qui est nouveau avec Qt Linguist (`linguist translations/adirc_fr.ts`). Le test `tst_translations` vérifie que chaque texte est traduit, avec les mêmes `%1`, et que le fichier suit les sources. Une nouvelle langue : `-ts translations/adirc_<code>.ts` (`de`, `es`…), et elle apparaît d'elle-même dans les préférences.
 
 ## Intégration continue
 
@@ -225,8 +238,10 @@ src/app/    Modèles exposés au QML
   secretstore     Le trousseau du système (QtKeychain) : lire, écrire, effacer une entrée
   serversecrets   Mots de passe et commandes à la connexion : trousseau, à défaut adIRC.ini
   certificateinfo Un certificat tel que les fenêtres le montrent
+  language        Langue de l'interface : celle du système ou celle choisie, textes d'adIRC et de Qt
   clientcontroller  Singleton « Client » côté QML, persistance
 qml/        Interface (Qt Quick Controls, style Basic personnalisé)
+translations/  Traductions de l'interface (Qt Linguist)
 tests/      Tests unitaires (Qt Test)
 ```
 
@@ -250,7 +265,7 @@ tests/      Tests unitaires (Qt Test)
 - [x] Mots à surligner (jokers, expressions régulières), liste d'amis avec alerte à leur connexion
 - [x] Mise en forme au clavier (Ctrl+B, Ctrl+I, Ctrl+U) et palette des couleurs mIRC
 - [x] Fenêtre de whois
-- [ ] Traductions (fr, en)
+- [x] Interface en français et en anglais
 
 ## Licence
 

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "hexchatlog.h"
+#include "language.h"
 #include "logstore.h"
 #include "singleinstance.h"
 
@@ -237,6 +238,12 @@ int main(int argc, char *argv[])
 
     // "Basic" is the most customizable style: the look comes from our own QML
     QQuickStyle::setStyle(QStringLiteral("Basic"));
+
+    // The language of the interface (Preferences › Window), before any text
+    // is made
+    Language::apply(QSettings(QDir(profile).filePath(QStringLiteral("adIRC.ini")), QSettings::IniFormat)
+                        .value(QStringLiteral("view/language"))
+                        .toString());
 
     QQmlApplicationEngine engine;
     QObject::connect(
