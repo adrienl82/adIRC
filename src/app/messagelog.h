@@ -24,6 +24,10 @@ public:
     bool hasFullTextSearch() const { return m_fullText; }
 
     void append(const LogEntry &entry);
+    // The reactions to a message logged (LogStore::setReactions), after the
+    // lines appended before
+    void setReactions(const QString &network, const QString &buffer, const QDateTime &time, const QString &msgid,
+                      const QString &reactions);
 
     int requestRecent(const QString &network, const QString &buffer, int limit);
     int requestSearch(const LogSearchQuery &query);

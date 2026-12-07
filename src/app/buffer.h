@@ -52,6 +52,11 @@ class Buffer : public QObject
     Q_PROPERTY(IrcSession *session READ session CONSTANT)
     // A direct chat (DCC): a Query named "=nick"
     Q_PROPERTY(bool directChat READ isDirectChat CONSTANT)
+    // The message the user answers with what they send next here (IRCv3
+    // +reply): its id, "" for none; who said it, and its text
+    Q_PROPERTY(QString replyMsgid READ replyMsgid NOTIFY replyChanged)
+    Q_PROPERTY(QString replySender READ replySender NOTIFY replyChanged)
+    Q_PROPERTY(QString replyText READ replyText NOTIFY replyChanged)
 
 public:
     enum Type { Server, Channel, Query };
@@ -133,6 +138,15 @@ public:
     UserListModel *users() const { return m_users; }
     IrcSession *session() const { return m_session; }
 
+    QString replyMsgid() const { return m_replyMsgid; }
+    QString replySender() const { return m_replySender; }
+    QString replyText() const { return m_replyText; }
+    // What the user sends next answers the message `msgid`, one of the lines
+    Q_INVOKABLE void replyTo(const QString &msgid);
+    Q_INVOKABLE void cancelReply();
+    // The message answered by what is sent now: no longer to answer
+    QString takeReply();
+
     void addMessage(const MessageLine &line);
     // Lines of the past (the server's history, a bouncer's playback), each
     // in its place by time, without those already here: unread like the
@@ -202,6 +216,7 @@ signals:
     void messageAdded(const MessageLine &line);
     // An error line: what the server refused here (a change of mode...)
     void errorAdded(const QString &text);
+    void replyChanged();
 
 private:
     // Who spoke when (spokeRecently)
@@ -225,6 +240,9 @@ private:
     bool m_active = false;
     bool m_current = false;
     QDateTime m_readUpTo;
+    QString m_replyMsgid;
+    QString m_replySender;
+    QString m_replyText;
     QHash<QString, QDateTime> m_lastSpoke; // by lower-case nick
     MessageModel *m_messages;
     UserListModel *m_users;

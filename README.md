@@ -10,7 +10,7 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 - Connexion TLS, multi-serveurs, reconnexion automatique avec backoff, keepalive
 - Certificats TLS : un certificat que l'on ne peut pas vérifier (auto-signé…) est montré, et accepté par son empreinte ; certificat client (CertFP). Voir [Certificats TLS](#certificats-tls)
 - **Proxy SOCKS5 ou HTTP**, par serveur (*Serveurs et canaux › Proxy*, ou dès la fenêtre *Se connecter à un réseau*), avec un compte s'il en demande un ; son mot de passe va dans le trousseau avec les autres. Le proxy trouve le serveur par son nom, sans requête DNS d'adIRC, comme le veut Tor (`127.0.0.1`, port 9050). Sans l'adresse du proxy, adIRC ne se connecte pas, plutôt que de se connecter directement. Le DCC ne passe pas par le proxy : accepter un fichier ou un chat direct se connecte directement à l'autre côté, et pour en proposer un, adIRC ne donne que l'adresse indiquée dans *Préférences › Transferts*, jamais une adresse trouvée seul.
-- IRCv3 : `CAP LS 302`, SASL PLAIN, EXTERNAL et SCRAM-SHA-256/512, `server-time`, `message-tags`, `multi-prefix`, `echo-message`, `away-notify`, `account-notify`, `extended-join`, `chghost`, `cap-notify`, `batch`, `setname`, `userhost-in-names`, `chathistory`, `draft/read-marker`
+- IRCv3 : `CAP LS 302`, SASL PLAIN, EXTERNAL et SCRAM-SHA-256/512, `server-time`, `message-tags` (`msgid`, `CLIENTTAGDENY`, réponses `+reply`, réactions `+draft/react`), `multi-prefix`, `echo-message`, `away-notify`, `account-notify`, `extended-join`, `chghost`, `cap-notify`, `batch`, `setname`, `userhost-in-names`, `chathistory`, `draft/read-marker`
 - ISUPPORT (`NETWORK`, `PREFIX`, `CHANTYPES`, `CHANMODES`, `TOPICLEN`, `WHOX`), CTCP (`ACTION`, `VERSION`, `PING`, `TIME`)
 - Ce que le réseau dit des membres (ident@hôte, nom réel, compte, absence) : `WHO`/`WHOX` discret en arrivant sur un canal (jusqu'à 500 membres), puis `userhost-in-names`, `extended-join`, `away-notify`, `account-notify`, `chghost`, `setname` et les réponses de `/whois`
 - Anti-flood (token bucket), découpage automatique des messages longs (UTF-8)
@@ -49,6 +49,7 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 - **Ligne « Nouveaux messages »** : quand tu quittes un canal ou la fenêtre d'adIRC, ce qui arrive ensuite est précédé d'une ligne rouge, qui reste en place jusqu'à ce que tu repartes. Si elle est plus haut que l'écran, un bouton « ↑ N nouveaux messages » y ramène.
 - **Bouncers (soju, ZNC) et historique du serveur** : ce qui a été dit pendant l'absence apparaît à sa place dans chaque conversation, une seule fois, même après un redémarrage d'adIRC. Avec soju ou un serveur qui garde l'historique (IRCv3 `chathistory`, comme Ergo), adIRC le demande à partir de la dernière ligne enregistrée, jusqu'à 1 000 messages par conversation. Avec ZNC, il demande à son module *playback* ce qui est arrivé depuis ou, sans ce module, écarte de ce que ZNC rejoue ce qui était déjà là. Les messages privés reçus entre-temps ouvrent leur conversation, les notices des services vont dans la console. Ces lignes comptent comme non lues, après la ligne « Nouveaux messages », sans notification ; les requêtes CTCP, les offres DCC, les personnes ignorées et les messages d'identification n'en font pas partie.
 - **Ce qui a été lu, partagé entre appareils** : avec soju ou Ergo (IRCv3 `draft/read-marker`), une conversation lue sur un autre client du même compte (Goguma sur le téléphone, gamja…) n'est plus comptée comme non lue dans adIRC, son nombre disparaît de l'icône, et la ligne « Nouveaux messages » descend après ce qui y a été lu. Ce qui est lu dans adIRC (la conversation affichée, fenêtre au premier plan) l'est aussi pour les autres clients. L'historique rejoué au retour ne compte comme non lu qu'à partir de là où on s'était arrêté, quel que soit l'appareil.
+- **Réponses et réactions** : au survol d'un message, *Répondre* le rappelle au-dessus de la saisie (« Réponse à alice ») et le message envoyé ensuite y répond (IRCv3 `+reply`) ; **Échap** ou ✕ y renonce. Une réponse montre en une ligne, au-dessus d'elle, le message auquel elle répond : un clic y mène et le fait ressortir un instant. Une réponse à l'un de ses propres messages compte comme une mention. *Réagir* propose 👍 ❤️ 😂 😮 😢 🎉, et tous les autres emoji avec « … » (IRCv3 `+draft/react`). Les réactions s'affichent sous le message avec leur nombre, qui a réagi au survol ; un clic sur l'une d'elles ajoute la sienne ou la retire. Réponses et réactions sont gardées dans les logs et reviennent au redémarrage. Il faut un serveur qui transmet les tags des clients et donne un identifiant à chaque message (`message-tags`, `msgid` : soju, Ergo…) ; les boutons n'apparaissent que là. Les réactions faites pendant qu'adIRC n'était pas connecté ne sont pas récupérées.
 - **Notifications** : quand on mentionne ton pseudo (ou un de tes [mots à surligner](#mots-surlignés-et-amis)) ou qu'on t'écrit en privé dans une conversation que tu n'as pas sous les yeux, et quand un ami se connecte. Fenêtre en arrière-plan : notification du système, bouton d'adIRC qui clignote dans la barre des tâches et son ; fenêtre au premier plan (une autre conversation est affichée) : le son seulement. Un clic sur la notification ouvre la conversation. L'historique rejoué par un bouncer ne déclenche rien, et une même conversation n'alerte pas plus d'une fois toutes les 5 secondes. Réglages dans *adIRC › Notifications* (*Les essayer* pour essayer).
   - Par conversation : clic droit sur un canal ou une conversation privée, puis *Notifications* : *Tous les messages*, *Seulement les mentions* ou *Coupées* ; le choix qui suit les réglages est marqué *par défaut*. Avec *Tous les messages*, chaque message alerte et compte sur l'icône d'adIRC ; avec *Seulement les mentions*, une conversation privée n'alerte que si le pseudo y est mentionné. Une conversation coupée n'alerte jamais et ne compte pas comme non lue ; elle est marquée 🔕 dans la liste, les onglets et en haut de la fenêtre. Le choix est gardé dans le profil, même après avoir quitté le canal ou fermé la conversation.
   - Windows : les notifications jouent elles-mêmes le son du système, réglable dans *Paramètres › Système › Notifications › adIRC* ; le son d'adIRC est « Notification de message instantané » du thème sonore de Windows. Aucun son pendant un jeu, une vidéo ou une présentation en plein écran.
@@ -232,7 +233,8 @@ src/core/   Protocole IRC, sans dépendance GUI (testable)
   clientcertificate  Certificat client (CertFP) : le fichier PEM, sa clé RSA ou EC
   scram           SASL SCRAM (RFC 5802, 7677) : la preuve du mot de passe et celle du serveur, SASLprep
   ircformatter    Codes mIRC → HTML aux couleurs du thème, détection des liens ; la mise en forme dans la saisie (gras, couleurs…)
-  logstore        Base SQLite des logs, recherche FTS5 (repli sur LIKE)
+  logstore        Base SQLite des logs, recherche FTS5 (repli sur LIKE) ; l'identifiant des messages,
+                  celui auquel ils répondent, leurs réactions
   hexchatlog      Import des logs HexChat
   hexchatconfig   Réglages de HexChat : réseaux, amis, ignorés, mots à surligner, sans mot de passe
   ignorelist      Masques ignorés (nick!user@host, jokers) et ce qu'ils couvrent
@@ -243,10 +245,12 @@ src/core/   Protocole IRC, sans dépendance GUI (testable)
   netsplit        Netsplits : les deux serveurs dans la raison d'un QUIT
 src/app/    Modèles exposés au QML
   ircsession      Un réseau : messages → buffers, saisie → commandes, réglages ; les netsplits en une ligne ;
-                  ce qui a été lu, ici ou sur un autre appareil (MARKREAD)
+                  ce qui a été lu, ici ou sur un autre appareil (MARKREAD) ; réponses (+reply) et réactions
+                  (TAGMSG +draft/react), ce que le serveur transmet (CLIENTTAGDENY)
   buffer          Console serveur, canal ou conversation privée ; ses non-lus, jusqu'où elle a été lue,
-                  et ses notifications (tous les messages, mentions, coupées)
-  *model          Scrollback, liste des membres, liste des buffers
+                  ses notifications (tous les messages, mentions, coupées), le message auquel on répond
+  *model          Scrollback (avec le message auquel chaque réponse répond, les réactions), liste des membres,
+                  liste des buffers
   messagefilter   Le scrollback affiché, sans les arrivées et départs masqués
   messagelog      logstore dans un thread dédié, écritures groupées
   logsearch       Recherche dans les logs et contexte d'un résultat
@@ -296,6 +300,7 @@ tests/      Tests unitaires (Qt Test)
 - [x] Netsplits regroupés en une ligne, au départ comme au retour
 - [x] Proxy SOCKS5 ou HTTP par serveur (Tor), son mot de passe dans le trousseau
 - [x] SASL SCRAM-SHA-256/512 : le mot de passe ne part pas sur le réseau
+- [x] Réponses et réactions (`+reply`, `+draft/react`), gardées dans les logs
 - [x] Interface en français et en anglais
 
 ## Licence

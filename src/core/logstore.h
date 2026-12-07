@@ -35,6 +35,12 @@ struct LogEntry
     bool highlight = false;
     bool searchable = true; // indexed for full-text search
     int origin = LogOrigin::Live; // written only
+    // The server's id of the message (IRCv3 msgid), the id of the message it
+    // answers (IRCv3 +reply), the reactions to it (as MessageModel writes
+    // them): empty when it has none
+    QString msgid;
+    QString replyTo;
+    QString reactions;
 };
 
 // A search result: the entry plus its plain text with the matches
@@ -77,6 +83,11 @@ public:
 
     // Writes the entries and the meta values in one transaction
     bool append(const QList<LogEntry> &entries, const QHash<QString, QString> &meta = {});
+
+    // The reactions to a message logged (LogEntry::reactions), found by its
+    // id and its time; empty: none
+    bool setReactions(const QString &network, const QString &buffer, const QDateTime &time, const QString &msgid,
+                      const QString &reactions);
 
     // Last `limit` entries of a buffer, oldest first
     QList<LogEntry> recent(const QString &network, const QString &buffer, int limit) const;

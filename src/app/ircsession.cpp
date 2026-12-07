@@ -120,6 +120,14 @@ constexpr qsizetype kSplitShownFirst = 12;
 const QLatin1StringView kNetsplitBatch("netsplit");
 const QLatin1StringView kNetjoinBatch("netjoin");
 
+// The message a message answers (IRCv3 +reply; +draft/reply before it was
+// ratified), "" for none
+QString replyOf(const IrcMessage &m)
+{
+    const QString reply = m.tags.value(QStringLiteral("+reply"));
+    return reply.isEmpty() ? m.tags.value(QStringLiteral("+draft/reply")) : reply;
+}
+
 } // namespace
 
 IrcSession::IrcSession(const ServerConfig &config, MessageLog *log, QObject *parent)
@@ -641,6 +649,9 @@ void IrcSession::onHistoryLoaded(int requestId, const QList<LogEntry> &entries)
         l.self = e.self;
         l.highlight = e.highlight;
         l.persist = false;
+        l.msgid = e.msgid;
+        l.replyTo = e.replyTo;
+        l.reactions = MessageModel::decodeReactions(e.reactions);
         switch (l.kind) {
         case MessageModel::Message:
         case MessageModel::Action:
@@ -694,6 +705,9 @@ void IrcSession::logLine(const Buffer *buffer, const MessageLine &l)
     e.highlight = l.highlight;
     e.searchable = l.kind == MessageModel::Message || l.kind == MessageModel::Action
                    || l.kind == MessageModel::Notice || l.kind == MessageModel::Topic;
+    e.msgid = l.msgid;
+    e.replyTo = l.replyTo;
+    e.reactions = MessageModel::encodeReactions(l.reactions);
     m_log->append(e);
 }
 
@@ -925,6 +939,9 @@ Buffer *IrcSession::showHistory(const QString &target, const QString &batchType,
     if (b == m_server) {
         for (MessageLine &l : lines)
             l.highlight = false;
+    } else {
+        for (MessageLine &l : lines)
+            noteAnswerToUser(l, b, lines);
     }
     b->addHistory(lines);
     return b;
@@ -964,6 +981,8 @@ bool IrcSession::historyLine(const IrcMessage &m, MessageLine *out) const
 
     MessageLine l = line(kind, text, nick.isEmpty() ? m.source : nick, m.time());
     l.self = self;
+    l.msgid = m.tags.value(QStringLiteral("msgid"));
+    l.replyTo = replyOf(m);
     l.highlight = !self && isHighlight(m.source.contains(u'!') ? m.source : addressOf(nick), text);
     // Server notices are not worth keeping
     l.persist = !(notice && !m.source.contains(u'!'));
@@ -1055,6 +1074,98 @@ void IrcSession::markRead(Buffer *buffer)
     m_readMarkers[buffer->name().toLower()] = last;
     m_conn->send(IrcMessage::make(QStringLiteral("MARKREAD"),
                                   {buffer->name(), QStringLiteral("timestamp=") + historyTime(last)}));
+}
+
+// ---------------------------------------------------------------------------
+// Replies and reactions (IRCv3 +reply, +draft/react)
+// ---------------------------------------------------------------------------
+
+bool IrcSession::clientTagAllowed(const QString &tag) const
+{
+    if (!isConnected() || !m_conn->hasCap(QStringLiteral("message-tags")))
+        return false;
+    // CLIENTTAGDENY=*,-reply: all of them but these; CLIENTTAGDENY=typing: these
+    const QStringList denied = m_conn->isupport(QStringLiteral("CLIENTTAGDENY")).split(u',', Qt::SkipEmptyParts);
+    if (!denied.isEmpty() && denied.first() == QLatin1String("*"))
+        return denied.contains(u'-' + tag);
+    return !denied.contains(tag);
+}
+
+bool IrcSession::canReply() const
+{
+    return clientTagAllowed(QStringLiteral("reply")) || clientTagAllowed(QStringLiteral("draft/reply"));
+}
+
+bool IrcSession::canReact() const
+{
+    return canReply() && clientTagAllowed(QStringLiteral("draft/react"));
+}
+
+void IrcSession::toggleReaction(Buffer *buffer, const QString &msgid, const QString &emoji)
+{
+    if (!buffer || !m_buffers.contains(buffer) || buffer->type() == Buffer::Server || buffer->isDirectChat()
+        || (buffer->type() == Buffer::Channel && !buffer->isActive()) || emoji.isEmpty()
+        || emoji.size() > MessageModel::MaxReactionLength || !buffer->messages()->message(msgid) || !canReact())
+        return;
+    const bool add = !buffer->messages()->hasOwnReaction(msgid, emoji);
+    // Both names of the answer: +reply, and +draft/reply for the clients of before
+    IrcMessage m = IrcMessage::make(QStringLiteral("TAGMSG"), {buffer->name()});
+    m.tags.insert(QStringLiteral("+reply"), msgid);
+    m.tags.insert(QStringLiteral("+draft/reply"), msgid);
+    m.tags.insert(add ? QStringLiteral("+draft/react") : QStringLiteral("+draft/unreact"), emoji);
+    m_conn->send(m);
+    // The server sends it back (echo-message); otherwise it is done
+    if (!m_conn->hasCap(QStringLiteral("echo-message")))
+        applyReaction(buffer, msgid, emoji, m_conn->nick(), add, true);
+}
+
+// TAGMSG <target> with +draft/react=<emoji> (or +draft/unreact) and +reply=<msgid>
+void IrcSession::handleTagMessage(const IrcMessage &m)
+{
+    const QString msgid = replyOf(m);
+    const QString react = m.tags.value(QStringLiteral("+draft/react"), m.tags.value(QStringLiteral("+react")));
+    const QString unreact = m.tags.value(QStringLiteral("+draft/unreact"), m.tags.value(QStringLiteral("+unreact")));
+    // One of them, to a message
+    if (msgid.isEmpty() || react.isEmpty() == unreact.isEmpty())
+        return;
+    QString target = m.param(0);
+    while (target.size() > 1 && m_prefixSymbols.contains(target.at(0)) && !isChannel(target))
+        target.remove(0, 1);
+    const QString nick = m.nick();
+    const bool self = sameName(nick, m_conn->nick());
+    if (!self && m.source.contains(u'!')
+        && m_ignores.ignores(m.source, isChannel(target) ? IgnoreList::Channel : IgnoreList::Private))
+        return;
+    // To a message here: no conversation opened for it
+    Buffer *b = findBuffer(isChannel(target) || self ? target : nick);
+    if (b && b->type() != Buffer::Server)
+        applyReaction(b, msgid, react.isEmpty() ? unreact : react, nick, unreact.isEmpty(), self);
+}
+
+void IrcSession::applyReaction(Buffer *buffer, const QString &msgid, const QString &emoji, const QString &nick,
+                               bool add, bool self)
+{
+    const MessageLine *message = buffer->messages()->react(msgid, emoji, nick, add, self);
+    if (message && m_log) {
+        m_log->setReactions(m_logKey, logName(buffer), message->time, message->msgid,
+                            MessageModel::encodeReactions(message->reactions));
+    }
+}
+
+void IrcSession::noteAnswerToUser(MessageLine &line, const Buffer *buffer, const QList<MessageLine> &others) const
+{
+    if (line.self || line.highlight || line.replyTo.isEmpty() || buffer->type() == Buffer::Server)
+        return;
+    if (const MessageLine *answered = buffer->messages()->message(line.replyTo)) {
+        line.highlight = answered->self;
+        return;
+    }
+    for (const MessageLine &other : others) {
+        if (other.msgid == line.replyTo) {
+            line.highlight = other.self;
+            return;
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -1254,6 +1365,7 @@ void IrcSession::onStateChanged(IrcConnection::State state)
         emit presenceChanged(); // unknown now
     }
     emit stateChanged();
+    emit tagsChanged();
 }
 
 void IrcSession::requestChannelList(const QString &args)
@@ -1563,6 +1675,9 @@ void IrcSession::handleMessage(const IrcMessage &m)
     const bool self = sameName(nick, m_conn->nick());
     const QDateTime time = m.time();
 
+    // What the server passes on may change: known once the connection read it
+    if (cmd == QLatin1String("005") || cmd == QLatin1String("CAP"))
+        QMetaObject::invokeMethod(this, &IrcSession::tagsChanged, Qt::QueuedConnection);
     if (handleBatch(m))
         return;
     if (cmd == QLatin1String("001")) {
@@ -1597,6 +1712,11 @@ void IrcSession::handleMessage(const IrcMessage &m)
 
     if (cmd == QLatin1String("PRIVMSG") || cmd == QLatin1String("NOTICE")) {
         handleTextMessage(m, cmd == QLatin1String("NOTICE"));
+        return;
+    }
+    // Never shown: what the tags carry (reactions) is
+    if (cmd == QLatin1String("TAGMSG")) {
+        handleTagMessage(m);
         return;
     }
 
@@ -2241,8 +2361,11 @@ void IrcSession::handleTextMessage(const IrcMessage &m, bool notice)
 
     MessageLine l = line(kind, text, nick.isEmpty() ? m.source : nick, m.time());
     l.self = self;
+    l.msgid = m.tags.value(QStringLiteral("msgid"));
+    l.replyTo = replyOf(m);
     l.highlight = !self && b->type() != Buffer::Server
                   && isHighlight(m.source.contains(u'!') ? m.source : addressOf(nick), text);
+    noteAnswerToUser(l, b);
     // Server notices ("*** Looking up your hostname...") are not worth keeping
     l.persist = !(notice && fromServer) && !(self && isSensitive(text));
     b->addMessage(l);
@@ -2393,18 +2516,27 @@ void IrcSession::processLine(Buffer *buffer, const QString &text)
         error(buffer, tr("Not connected."));
         return;
     }
-    sendText(buffer->name(), message, false);
+    const QString replyTo = buffer->takeReply();
+    sendText(buffer->name(), message, false, canReply() ? replyTo : QString());
 }
 
-void IrcSession::sendText(const QString &target, const QString &text, bool action)
+void IrcSession::sendText(const QString &target, const QString &text, bool action, const QString &replyTo)
 {
     // 512 bytes - CRLF - ":nick!user@host " (worst case) - "PRIVMSG target :"
     const int maxBytes = qMax(100, 400 - int(target.toUtf8().size()) - (action ? 9 : 0));
     const bool echo = m_conn->hasCap(QStringLiteral("echo-message"));
 
+    QString answered = replyTo; // by the first part
     for (const QString &chunk : splitUtf8(text, maxBytes)) {
         const QString payload = action ? kCtcp + QStringLiteral("ACTION ") + chunk + kCtcp : chunk;
-        m_conn->send(IrcMessage::make(QStringLiteral("PRIVMSG"), {target, payload}));
+        IrcMessage m = IrcMessage::make(QStringLiteral("PRIVMSG"), {target, payload});
+        if (!answered.isEmpty()) {
+            // Both names: +draft/reply for the clients of before
+            m.tags.insert(QStringLiteral("+reply"), answered);
+            m.tags.insert(QStringLiteral("+draft/reply"), answered);
+        }
+        m_conn->send(m);
+        const QString replied = std::exchange(answered, QString());
         if (echo)
             continue; // the server sends it back to us
         Buffer *b = isChannel(target) ? findBuffer(target) : ensureBuffer(target, Buffer::Query);
@@ -2412,6 +2544,7 @@ void IrcSession::sendText(const QString &target, const QString &text, bool actio
             continue;
         MessageLine l = line(action ? MessageModel::Action : MessageModel::Message, chunk, m_conn->nick());
         l.self = true;
+        l.replyTo = replied;
         l.persist = !isSensitive(chunk);
         b->addMessage(l);
     }
@@ -2490,8 +2623,10 @@ void IrcSession::processCommand(Buffer *buffer, const QString &command, const QS
         }
         if (current.isEmpty())
             return error(buffer, tr("/me only works in a channel or a query."));
-        if (requireConnection())
-            sendText(current, args, true);
+        if (requireConnection()) {
+            const QString replyTo = buffer->takeReply();
+            sendText(current, args, true, canReply() ? replyTo : QString());
+        }
     } else if (command == QLatin1String("notice")) {
         if (argv.size() < 2)
             return usage(tr("/notice <target> <message>"));

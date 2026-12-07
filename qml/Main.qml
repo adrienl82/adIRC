@@ -504,6 +504,7 @@ ApplicationWindow {
                     events: window.events
                     onAddServerRequested: connectDialog.open()
                     onNickColumnResized: columnWidth => viewSettings.nickColumnWidth = columnWidth
+                    onReplyRequested: inputBar.focusInput()
                 }
 
                 InputBar {

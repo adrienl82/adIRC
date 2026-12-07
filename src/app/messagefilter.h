@@ -35,6 +35,9 @@ public:
     Events events() const { return m_events; }
     void setEvents(Events events);
     int markerRow() const;
+    // The row of the message with this id (IRCv3 msgid), -1 if it is not
+    // shown
+    Q_INVOKABLE int rowOf(const QString &msgid) const;
 
     // Whether a line is shown
     static bool shows(Events events, int kind, bool self, bool quiet);

@@ -202,7 +202,10 @@ Rectangle {
         formatBox.openWith(fromKeyboard)
     }
 
-    implicitHeight: frame.implicitHeight + 22
+    // The message answered, shown above the field
+    readonly property bool replying: buffer !== null && buffer.replyMsgid !== ""
+
+    implicitHeight: frame.implicitHeight + 22 + (replying ? replyBar.height + 4 : 0)
     color: Theme.bg
 
     onBufferChanged: {
@@ -224,6 +227,82 @@ Rectangle {
         font: field.font
     }
 
+    // What the user writes answers this message (IRCv3 +reply): ✕ or Escape
+    // answers none
+    Rectangle {
+        id: replyBar
+        objectName: "replyBar"
+        visible: root.replying
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.leftMargin: 16
+        anchors.rightMargin: 16
+        anchors.topMargin: 6
+        height: 30
+        radius: 8
+        color: Theme.surface
+        border.color: Theme.border
+
+        Text {
+            id: replyArrow
+            x: 12
+            anchors.verticalCenter: parent.verticalCenter
+            text: "↪"
+            color: Theme.textMuted
+            font.pixelSize: Theme.smallFontSize + 1
+        }
+        Text {
+            id: replyWho
+            x: replyArrow.x + replyArrow.width + 6
+            anchors.verticalCenter: parent.verticalCenter
+            textFormat: Text.PlainText
+            text: root.replying ? qsTr("Replying to %1").arg(root.buffer.replySender) : ""
+            color: Theme.text
+            font.pixelSize: Theme.smallFontSize + 1
+            font.weight: Font.DemiBold
+        }
+        Text {
+            x: replyWho.x + replyWho.width + 8
+            width: cancelReply.x - x - 8
+            anchors.verticalCenter: parent.verticalCenter
+            textFormat: Text.PlainText
+            elide: Text.ElideRight
+            text: root.replying ? root.buffer.replyText : ""
+            color: Theme.textSecondary
+            font.pixelSize: Theme.smallFontSize + 1
+        }
+        AbstractButton {
+            id: cancelReply
+            objectName: "cancelReply"
+            anchors.right: parent.right
+            anchors.rightMargin: 4
+            anchors.verticalCenter: parent.verticalCenter
+            width: 26
+            height: 24
+            focusPolicy: Qt.NoFocus
+            hoverEnabled: true
+            onClicked: {
+                root.buffer.cancelReply()
+                root.focusInput()
+            }
+            ToolTip.visible: hovered
+            ToolTip.delay: 600
+            ToolTip.text: qsTr("Do not reply (%1)").arg(qsTr("Esc", "key"))
+            contentItem: Text {
+                text: "✕"
+                color: cancelReply.hovered ? Theme.text : Theme.textMuted
+                font.pixelSize: Theme.smallFontSize
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+            }
+            background: Rectangle {
+                radius: 6
+                color: cancelReply.hovered ? Theme.hover : "transparent"
+            }
+        }
+    }
+
     // The field: one line, and more as the message grows
     Rectangle {
         id: frame
@@ -233,7 +312,7 @@ Rectangle {
         anchors.fill: parent
         anchors.leftMargin: 16
         anchors.rightMargin: 16
-        anchors.topMargin: 6
+        anchors.topMargin: 6 + (root.replying ? replyBar.height + 4 : 0)
         anchors.bottomMargin: 16
         radius: 10
         color: Theme.surface
@@ -327,6 +406,8 @@ Rectangle {
                         suggestions.dismiss()
                     else if (formatBox.visible)
                         formatBox.close()
+                    else if (root.replying)
+                        root.buffer.cancelReply()
                     else
                         event.accepted = false
                 }

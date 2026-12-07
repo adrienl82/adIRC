@@ -23,6 +23,82 @@ Rectangle {
     readonly property int nickX: timeFormat.length > 0 ? 16 + Math.ceil(timeMetrics.advanceWidth) + 13 : 16
     // A Preview button on the messages with links
     readonly property bool previewsOffered: AppSettings.view.linkPreviews
+    // The messages can be answered (IRCv3 +reply), reacted to (+draft/react):
+    // those with an id, in a conversation of the server where we are
+    readonly property IrcSession session: buffer ? buffer.session : null
+    readonly property bool canReply: session !== null && session.canReply && !buffer.directChat
+                                     && buffer.type !== Buffer.Server && buffer.active
+    readonly property bool canReact: canReply && session.canReact
+    // The usual reactions, offered first
+    readonly property var quickReactions: ["👍", "❤️", "😂", "😮", "😢", "🎉"]
+
+    // The user answers a message: what they write next goes with it
+    signal replyRequested()
+
+    // Shows the message with this id, if it is here, for a moment
+    function showMessage(msgid) {
+        const row = shown.rowOf(msgid)
+        if (row < 0)
+            return
+        list.positionViewAtIndex(row, ListView.Center)
+        list.stick = false
+        list.flashed = msgid
+        flashTimer.restart()
+    }
+
+    function reply(msgid) {
+        if (!root.buffer)
+            return
+        root.buffer.replyTo(msgid)
+        root.replyRequested()
+    }
+
+    function react(msgid, emoji) {
+        if (root.buffer && root.canReact)
+            root.session.toggleReaction(root.buffer, msgid, emoji)
+    }
+
+    // A popup by the button of a message: under it, or above it when there
+    // is no room under it (never over it)
+    function placeBy(popup, button, width, height) {
+        const top = button.mapToItem(root, 0, 0)
+        popup.x = Math.max(8, Math.min(top.x + button.width - width, root.width - width - 8))
+        const below = top.y + button.height + 4
+        popup.y = below + height + 8 <= root.height ? below : Math.max(8, top.y - height - 4)
+    }
+
+    // The box of the reactions, by the button of a message
+    function openReactions(msgid, button) {
+        reactBox.msgid = msgid
+        reactBox.button = button
+        placeBy(reactBox, button, reactBox.implicitWidth, reactBox.implicitHeight)
+        reactBox.open()
+    }
+
+    // A small button on a message, under the mouse
+    component LineButton: AbstractButton {
+        id: lineButton
+        implicitWidth: buttonLabel.implicitWidth + leftPadding + rightPadding
+        implicitHeight: buttonLabel.implicitHeight + topPadding + bottomPadding
+        leftPadding: 8
+        rightPadding: 8
+        topPadding: 2
+        bottomPadding: 2
+        focusPolicy: Qt.NoFocus
+        hoverEnabled: true
+
+        contentItem: Label {
+            id: buttonLabel
+            text: lineButton.text
+            color: lineButton.hovered ? Theme.text : Theme.textSecondary
+            font.pixelSize: Theme.smallFontSize
+        }
+        background: Rectangle {
+            radius: 6
+            color: lineButton.hovered ? Theme.selection : Theme.surface
+            border.color: Theme.border
+        }
+    }
 
     color: Theme.bg
 
@@ -33,7 +109,17 @@ Rectangle {
         text: Qt.formatTime(new Date(2000, 0, 1, 23, 59, 59), root.timeFormat)
     }
 
-    onBufferChanged: Qt.callLater(list.scrollToEnd)
+    onBufferChanged: {
+        reactBox.close()
+        reactPicker.close()
+        Qt.callLater(list.scrollToEnd)
+    }
+
+    Timer {
+        id: flashTimer
+        interval: 1600
+        onTriggered: list.flashed = ""
+    }
 
     MessageFilter {
         id: shown
@@ -46,6 +132,8 @@ Rectangle {
 
         // Follow new messages only when the user is at the bottom
         property bool stick: true
+        // The message shown for a moment (showMessage): its id
+        property string flashed: ""
         // Where the view was when it was last at the bottom
         property real stuckAt: 0
         // The row at the top of the view
@@ -96,6 +184,12 @@ Rectangle {
             required property bool self
             required property var links
             required property bool previewOpen
+            required property string msgid
+            required property string replyTo
+            required property string replySender
+            required property string replySenderColor
+            required property string replyText
+            required property var reactions
             // To write previewOpen
             required property var model
 
@@ -110,12 +204,20 @@ Rectangle {
             readonly property var previewLinks: root.previewsOffered && isLine && links
                                                 ? Array.prototype.slice.call(links, 0, 3) : []
             readonly property bool previewsShown: previewOpen && previewLinks.length > 0
+            // An answer: the message it answers above it
+            readonly property bool isReply: isLine && !isEvent && replyTo !== ""
+            readonly property int quoteHeight: isReply ? quote.height + 2 : 0
+            readonly property bool hasReactions: isLine && reactions !== undefined && reactions.length > 0
+            readonly property bool canReply: root.canReply && isLine && !isEvent && msgid !== ""
+            readonly property bool canReact: root.canReact && canReply
+            readonly property bool flashed: msgid !== "" && list.flashed === msgid
 
             width: ListView.view.width
             height: isSeparator ? 38
                   : isMarker ? 24
-                  : Math.max(body.implicitHeight, 20) + (isEvent ? 2 : 6)
+                  : Math.max(body.implicitHeight, 20) + (isEvent ? 2 : 6) + quoteHeight
                     + (previewsShown ? previews.implicitHeight + 6 : 0)
+                    + (hasReactions ? reactionRow.height + 4 : 0)
 
             // Day separator
             Item {
@@ -189,6 +291,15 @@ Rectangle {
                 }
             }
 
+            // Shown for a moment (showMessage): a click on an answer's quote
+            Rectangle {
+                visible: line.isLine && opacity > 0
+                anchors.fill: parent
+                color: Theme.selection
+                opacity: line.flashed ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 400 } }
+            }
+
             HoverHandler { id: hover }
 
             Text {
@@ -253,11 +364,61 @@ Rectangle {
                 }
             }
 
+            // The message it answers: a click shows it
+            Item {
+                id: quote
+                objectName: "quote"
+                visible: line.isReply
+                x: body.x
+                y: 3
+                width: body.width
+                height: quoteArrow.implicitHeight
+
+                Text {
+                    id: quoteArrow
+                    text: "↪"
+                    color: Theme.textMuted
+                    font.pixelSize: root.fontSize - 2
+                    font.family: root.fontFamily
+                }
+                Text {
+                    id: quoteNick
+                    visible: line.replySender !== ""
+                    x: quoteArrow.width + 5
+                    anchors.baseline: quoteArrow.baseline
+                    text: line.replySender
+                    color: AppSettings.nickColor(line.replySenderColor)
+                    font.pixelSize: root.fontSize - 2
+                    font.family: root.fontFamily
+                    font.weight: Font.DemiBold
+                }
+                Text {
+                    x: quoteNick.visible ? quoteNick.x + quoteNick.width + 6 : quoteArrow.width + 5
+                    width: parent.width - x
+                    anchors.baseline: quoteArrow.baseline
+                    elide: Text.ElideRight
+                    textFormat: Text.PlainText
+                    text: line.replySender !== "" ? line.replyText : qsTr("In reply to a message not shown here")
+                    color: Theme.textSecondary
+                    font.pixelSize: root.fontSize - 2
+                    font.family: root.fontFamily
+                    font.italic: line.replySender === ""
+                }
+                HoverHandler {
+                    enabled: line.replySender !== ""
+                    cursorShape: Qt.PointingHandCursor
+                }
+                TapHandler {
+                    enabled: line.replySender !== ""
+                    onTapped: root.showMessage(line.replyTo)
+                }
+            }
+
             TextEdit {
                 id: body
                 visible: line.isLine
                 x: nick.x + line.nickColumn + 14
-                y: line.isEvent ? 1 : 3
+                y: (line.isEvent ? 1 : 3) + line.quoteHeight
                 width: line.width - x - 20
                 readOnly: true
                 selectByMouse: true
@@ -301,41 +462,193 @@ Rectangle {
                 }
             }
 
-            // Shows or hides the previews of the links: on the lines with
-            // links, under the mouse
-            AbstractButton {
-                id: previewButton
-                objectName: "previewButton"
-                visible: line.previewLinks.length > 0 && hover.hovered
+            // The reactions: who reacted, under the mouse; a click adds the
+            // user's, or takes it back
+            Flow {
+                id: reactionRow
+                visible: line.hasReactions
+                x: body.x
+                y: line.previewsShown ? previews.y + previews.implicitHeight + 6
+                                      : body.y + Math.max(body.implicitHeight, 20) + 3
+                width: body.width
+                spacing: 4
+
+                Repeater {
+                    model: line.hasReactions ? line.reactions : []
+                    delegate: AbstractButton {
+                        id: chip
+
+                        required property var modelData
+
+                        objectName: "reaction"
+                        focusPolicy: Qt.NoFocus
+                        hoverEnabled: true
+                        leftPadding: 7
+                        rightPadding: 8
+                        topPadding: 1
+                        bottomPadding: 1
+                        onClicked: root.react(line.msgid, modelData.emoji)
+
+                        ToolTip.visible: hovered
+                        ToolTip.delay: 300
+                        ToolTip.text: (modelData.count === 1 ? qsTr("%1 reacted with %2")
+                                                             : qsTr("%1 reacted with %2", "several people"))
+                                      .arg(modelData.nicks).arg(modelData.emoji)
+
+                        contentItem: Row {
+                            spacing: 4
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: chip.modelData.emoji
+                                font.family: Theme.emojiFamily
+                                font.pixelSize: root.fontSize
+                                color: Theme.text
+                            }
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: chip.modelData.count
+                                color: chip.modelData.mine ? Theme.accent : Theme.textSecondary
+                                font.pixelSize: Theme.smallFontSize
+                                font.weight: Font.DemiBold
+                            }
+                        }
+                        background: Rectangle {
+                            radius: height / 2
+                            color: chip.modelData.mine ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
+                                 : chip.hovered && root.canReact ? Theme.hover : Theme.surface
+                            border.color: chip.modelData.mine ? Theme.accent : Theme.border
+                        }
+                    }
+                }
+            }
+
+            // Under the mouse: answer the message, react to it, show or hide
+            // the previews of its links
+            Row {
+                visible: hover.hovered && line.isLine
                 anchors.right: parent.right
                 anchors.rightMargin: 14
                 y: 2
-                implicitWidth: previewLabel.implicitWidth + leftPadding + rightPadding
-                implicitHeight: previewLabel.implicitHeight + topPadding + bottomPadding
-                leftPadding: 8
-                rightPadding: 8
-                topPadding: 2
-                bottomPadding: 2
+                spacing: 4
+
+                LineButton {
+                    objectName: "replyButton"
+                    visible: line.canReply
+                    text: qsTr("Reply")
+                    onClicked: root.reply(line.msgid)
+                }
+                LineButton {
+                    id: reactButton
+                    objectName: "reactButton"
+                    visible: line.canReact
+                    text: qsTr("React")
+                    onClicked: root.openReactions(line.msgid, reactButton)
+                }
+                LineButton {
+                    objectName: "previewButton"
+                    visible: line.previewLinks.length > 0
+                    text: line.previewOpen ? qsTr("Hide preview") : qsTr("Preview")
+                    onClicked: {
+                        if (!line.previewOpen)
+                            Client.previews.load(line.previewLinks)
+                        line.model.previewOpen = !line.previewOpen
+                    }
+                }
+            }
+        }
+    }
+
+    // The reactions offered for a message: the usual ones, and all the
+    // others in the emoji box
+    Popup {
+        id: reactBox
+        objectName: "reactBox"
+
+        property string msgid: ""
+        // The button it opened by: the emoji box opens by it too
+        property Item button: null
+
+        padding: 4
+        focus: true
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+
+        background: Rectangle {
+            radius: 10
+            color: Theme.panel
+            border.color: Theme.border
+        }
+        contentItem: Row {
+            objectName: "reactRow"
+            spacing: 2
+
+            Repeater {
+                model: root.quickReactions
+                delegate: AbstractButton {
+                    id: quickReaction
+                    required property string modelData
+                    objectName: "quickReaction"
+                    width: 36
+                    height: 34
+                    focusPolicy: Qt.NoFocus
+                    hoverEnabled: true
+                    onClicked: {
+                        root.react(reactBox.msgid, modelData)
+                        reactBox.close()
+                    }
+                    contentItem: Text {
+                        text: quickReaction.modelData
+                        font.family: Theme.emojiFamily
+                        font.pixelSize: 19
+                        color: Theme.text
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
+                    background: Rectangle {
+                        radius: 8
+                        color: quickReaction.hovered ? Theme.hover : "transparent"
+                    }
+                }
+            }
+            AbstractButton {
+                id: moreReactions
+                objectName: "moreReactions"
+                width: 36
+                height: 34
                 focusPolicy: Qt.NoFocus
                 hoverEnabled: true
                 onClicked: {
-                    if (!line.previewOpen)
-                        Client.previews.load(line.previewLinks)
-                    line.model.previewOpen = !line.previewOpen
+                    reactPicker.msgid = reactBox.msgid
+                    if (reactBox.button)
+                        root.placeBy(reactPicker, reactBox.button, reactPicker.implicitWidth, reactPicker.implicitHeight)
+                    reactBox.close()
+                    reactPicker.open()
                 }
-
-                contentItem: Label {
-                    id: previewLabel
-                    text: line.previewOpen ? qsTr("Hide preview") : qsTr("Preview")
-                    color: previewButton.hovered ? Theme.text : Theme.textSecondary
-                    font.pixelSize: Theme.smallFontSize
+                ToolTip.visible: hovered
+                ToolTip.delay: 400
+                ToolTip.text: qsTr("More emoji")
+                contentItem: Text {
+                    text: "…"
+                    font.pixelSize: 18
+                    color: moreReactions.hovered ? Theme.text : Theme.textSecondary
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
                 }
                 background: Rectangle {
-                    radius: 6
-                    color: previewButton.hovered ? Theme.selection : Theme.surface
-                    border.color: Theme.border
+                    radius: 8
+                    color: moreReactions.hovered ? Theme.hover : "transparent"
                 }
             }
+        }
+    }
+
+    EmojiPicker {
+        id: reactPicker
+        objectName: "reactPicker"
+        property string msgid: ""
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        onPicked: emoji => {
+            root.react(msgid, emoji)
+            close()
         }
     }
 

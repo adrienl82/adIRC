@@ -40,6 +40,12 @@ int MessageFilter::markerRow() const
     return mapFromSource(m_messages->index(m_messages->markerRow())).row();
 }
 
+int MessageFilter::rowOf(const QString &msgid) const
+{
+    const int row = m_messages ? m_messages->rowOf(msgid) : -1;
+    return row < 0 ? -1 : mapFromSource(m_messages->index(row)).row();
+}
+
 bool MessageFilter::shows(Events events, int kind, bool self, bool quiet)
 {
     switch (kind) {

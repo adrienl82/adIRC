@@ -62,6 +62,11 @@ class IrcSession : public QObject
     // CertificateInfo::describe(), with errors, changed (not the one
     // trusted before), host and port. Empty once connected, or trusted.
     Q_PROPERTY(QVariantMap rejectedCertificate READ rejectedCertificate NOTIFY rejectedCertificateChanged)
+    // A message can be answered (IRCv3 +reply), reacted to (+draft/react):
+    // connected, the server passes these tags on (message-tags, and its
+    // CLIENTTAGDENY does not refuse them)
+    Q_PROPERTY(bool canReply READ canReply NOTIFY tagsChanged)
+    Q_PROPERTY(bool canReact READ canReact NOTIFY tagsChanged)
 
 public:
     // Lines of history shown when a buffer is opened
@@ -183,6 +188,12 @@ public:
     // clients (draft/read-marker: soju, Ergo)
     void markRead(Buffer *buffer);
 
+    bool canReply() const;
+    bool canReact() const;
+    // The user reacts to the message `msgid` of a conversation with `emoji`,
+    // or takes back their reaction with it (+draft/react, +draft/unreact)
+    Q_INVOKABLE void toggleReaction(Buffer *buffer, const QString &msgid, const QString &emoji);
+
     QVariantMap rejectedCertificate() const { return m_rejectedCertificate; }
     // The user trusts this certificate of the server (by its fingerprint),
     // or none any more
@@ -197,6 +208,7 @@ signals:
     void nameChanged();
     void nickChanged();
     void stateChanged();
+    void tagsChanged();
     void configChanged();
     void channelsChanged();
     void collapsedChanged();
@@ -303,6 +315,16 @@ private:
     // (those of the channels come when they are joined)
     bool hasReadMarkers() const;
     void handleReadMarker(const IrcMessage &m);
+    // Whether the server passes the client tag `tag` (without its "+") on
+    bool clientTagAllowed(const QString &tag) const;
+    // TAGMSG: a reaction to a message, or a reaction taken back
+    void handleTagMessage(const IrcMessage &m);
+    // Kept with the message, in the logs too
+    void applyReaction(Buffer *buffer, const QString &msgid, const QString &emoji, const QString &nick, bool add,
+                       bool self);
+    // An answer to one of the user's messages is for them: the line is a
+    // highlight (the message answered here, or among `others`)
+    void noteAnswerToUser(MessageLine &line, const Buffer *buffer, const QList<MessageLine> &others = {}) const;
     void requestReadMarker(const QString &target);
     void updateName();
     void addAutojoin(const QString &channel);
@@ -337,7 +359,8 @@ private:
 
     void processLine(Buffer *buffer, const QString &line);
     void processCommand(Buffer *buffer, const QString &command, const QString &args);
-    void sendText(const QString &target, const QString &text, bool action);
+    // replyTo: the message it answers (IRCv3 +reply), with its first part
+    void sendText(const QString &target, const QString &text, bool action, const QString &replyTo = {});
     void joinChannels(const QStringList &channels);
 
     MessageLine line(int kind, const QString &text, const QString &sender = {},

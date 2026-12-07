@@ -3,10 +3,24 @@
 
 #include <QAbstractListModel>
 #include <QDateTime>
+#include <QSet>
 #include <QStringList>
 #include <QtQml/qqmlregistration.h>
 
 #include <functional>
+
+// The reactions to a message with one emoji, or a short text (IRCv3
+// +draft/react): who reacted with it, in the order they came
+struct MessageReaction
+{
+    QString emoji;
+    QStringList nicks;
+    // The nick the user reacted as, empty if they did not: theirs to take
+    // back, whatever their nick is now
+    QString self;
+
+    bool operator==(const MessageReaction &other) const = default;
+};
 
 struct MessageLine
 {
@@ -31,6 +45,17 @@ struct MessageLine
     // From the server's history (IRCv3 chathistory, a bouncer's playback):
     // said while the user was away, not announced as it comes
     bool replayed = false;
+    // The server's id of the message (IRCv3 msgid), empty when it gave none
+    QString msgid;
+    // The message it answers (IRCv3 +reply): its msgid
+    QString replyTo;
+    // The reactions to it, in the order they came
+    QList<MessageReaction> reactions;
+    // The message it answers, once found among the lines (MessageModel):
+    // who said it, and its text without formatting
+    mutable bool replyFound = false;
+    mutable QString replySender;
+    mutable QString replyText;
 };
 
 // The scrollback of one buffer. A Separator line is inserted before the
@@ -71,7 +96,21 @@ public:
         LinksRole,
         // Writable (setData): the previews of the links are shown
         PreviewOpenRole,
+        // The id of the message, "" when it has none (IRCv3 msgid)
+        MsgidRole,
+        // The message it answers: its id ("" when it answers none), who said
+        // it and its text ("" until it is found among the lines)
+        ReplyToRole,
+        ReplySenderRole,
+        ReplySenderColorRole,
+        ReplyTextRole,
+        // Its reactions: {emoji, count, nicks (who, "bob, carol"), mine}
+        ReactionsRole,
     };
+
+    // The reactions kept for a message: the kinds, and the length of one
+    static constexpr int MaxReactionKinds = 20;
+    static constexpr int MaxReactionLength = 64;
 
     explicit MessageModel(QObject *parent = nullptr);
 
@@ -116,6 +155,21 @@ public:
     // The lines after `time` that are `which`
     int countAfter(const QDateTime &time, const std::function<bool(const MessageLine &)> &which) const;
 
+    // The row of the message with this id (the newest), -1 if there is none
+    int rowOf(const QString &msgid) const;
+    // The message with this id, nullptr if there is none
+    const MessageLine *message(const QString &msgid) const;
+    // A reaction of `nick` to the message `msgid`, added or (!add) taken
+    // back; self: the user's. Returns the message when its reactions changed:
+    // not for a message that is not here, one already there or not there,
+    // nor past the limits (MaxReactionKinds, MaxReactionLength).
+    const MessageLine *react(const QString &msgid, const QString &emoji, const QString &nick, bool add, bool self);
+    // Whether the user reacted to the message with `emoji`
+    bool hasOwnReaction(const QString &msgid, const QString &emoji) const;
+    // The reactions as the logs keep them (LogEntry::reactions), and back
+    static QString encodeReactions(const QList<MessageReaction> &reactions);
+    static QList<MessageReaction> decodeReactions(const QString &text);
+
 signals:
     void countChanged();
     void markerChanged();
@@ -125,8 +179,13 @@ private:
     void removeMarker();
     // Drops the oldest lines when there are too many
     void trim(int room);
-    // Whether the same line is near `row`, the place of one of this time
-    bool hasSame(int row, const MessageLine &line) const;
+    // The row of the same line near `row`, the place of one of this time;
+    // -1 if there is none
+    int sameRow(int row, const MessageLine &line) const;
+    // Finds the message the line of `row` answers, once
+    void findReply(int row) const;
+    // The answers to these messages, not found until now, can be: shown
+    void repliesFound(const QSet<QString> &msgids);
 
     QList<MessageLine> m_lines;
     int m_maxLines = 5000;

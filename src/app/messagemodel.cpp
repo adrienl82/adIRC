@@ -5,6 +5,12 @@
 #include "logstore.h"
 #include "nickcolor.h"
 
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+
+#include <algorithm>
+
 // The log database stores these values
 static_assert(int(MessageModel::Message) == LogKind::Message && int(MessageModel::Action) == LogKind::Action
               && int(MessageModel::Notice) == LogKind::Notice && int(MessageModel::Join) == LogKind::Join
@@ -50,6 +56,28 @@ QVariant MessageModel::data(const QModelIndex &index, int role) const
         }
         return l.links;
     case PreviewOpenRole: return l.previewOpen;
+    case MsgidRole:       return l.msgid;
+    case ReplyToRole:     return l.replyTo;
+    case ReplySenderRole:
+        findReply(index.row());
+        return l.replySender;
+    case ReplySenderColorRole:
+        findReply(index.row());
+        return l.replySender.isEmpty() ? QString() : nickColor(l.replySender);
+    case ReplyTextRole:
+        findReply(index.row());
+        return l.replyText;
+    case ReactionsRole: {
+        QVariantList reactions;
+        reactions.reserve(l.reactions.size());
+        for (const MessageReaction &r : l.reactions) {
+            reactions << QVariantMap{{QStringLiteral("emoji"), r.emoji},
+                                     {QStringLiteral("count"), int(r.nicks.size())},
+                                     {QStringLiteral("nicks"), r.nicks.join(QStringLiteral(", "))},
+                                     {QStringLiteral("mine"), !r.self.isEmpty()}};
+        }
+        return reactions;
+    }
     }
     return {};
 }
@@ -81,6 +109,12 @@ QHash<int, QByteArray> MessageModel::roleNames() const
         {QuietRole, "quiet"},
         {LinksRole, "links"},
         {PreviewOpenRole, "previewOpen"},
+        {MsgidRole, "msgid"},
+        {ReplyToRole, "replyTo"},
+        {ReplySenderRole, "replySender"},
+        {ReplySenderColorRole, "replySenderColor"},
+        {ReplyTextRole, "replyText"},
+        {ReactionsRole, "reactions"},
     };
 }
 
@@ -176,6 +210,7 @@ void MessageModel::prependHistory(QList<MessageLine> lines)
     QList<MessageLine> block;
     block.reserve(lines.size() + 8);
     QDate day;
+    QSet<QString> msgids;
     for (MessageLine &l : lines) {
         if (l.kind == Separator)
             continue;
@@ -183,6 +218,8 @@ void MessageModel::prependHistory(QList<MessageLine> lines)
             day = l.time.date();
             block.append(separator(l.time));
         }
+        if (!l.msgid.isEmpty())
+            msgids.insert(l.msgid);
         block.append(std::move(l));
     }
     if (block.isEmpty())
@@ -210,6 +247,7 @@ void MessageModel::prependHistory(QList<MessageLine> lines)
         emit markerChanged();
     }
     emit countChanged();
+    repliesFound(msgids);
 }
 
 namespace {
@@ -237,20 +275,20 @@ bool sameMessage(const MessageLine &a, const MessageLine &b)
 
 } // namespace
 
-bool MessageModel::hasSame(int row, const MessageLine &line) const
+int MessageModel::sameRow(int row, const MessageLine &line) const
 {
     // Compared with times rather than as durations: much faster with local times
     const QDateTime from = line.time.addMSecs(-kSameMessageMs);
     const QDateTime to = line.time.addMSecs(kSameMessageMs);
     for (int r = row - 1; r >= 0 && placeTime(m_lines.at(r)) >= from; --r) {
         if (sameMessage(m_lines.at(r), line))
-            return true;
+            return r;
     }
     for (int r = row; r < m_lines.size() && placeTime(m_lines.at(r)) <= to; ++r) {
         if (sameMessage(m_lines.at(r), line))
-            return true;
+            return r;
     }
-    return false;
+    return -1;
 }
 
 QList<MessageLine> MessageModel::insertLines(QList<MessageLine> lines, bool markNew, const QDateTime &readUpTo)
@@ -258,6 +296,7 @@ QList<MessageLine> MessageModel::insertLines(QList<MessageLine> lines, bool mark
     std::stable_sort(lines.begin(), lines.end(),
                      [](const MessageLine &a, const MessageLine &b) { return a.time < b.time; });
     QList<MessageLine> added;
+    QSet<QString> msgids;
     for (MessageLine &line : lines) {
         if (line.kind == Separator || line.kind == Marker || !line.time.isValid())
             continue;
@@ -265,8 +304,22 @@ QList<MessageLine> MessageModel::insertLines(QList<MessageLine> lines, bool mark
         int row = int(m_lines.size());
         while (row > 0 && placeTime(m_lines.at(row - 1)) > line.time)
             --row;
-        if (isSpoken(line) && hasSame(row, line))
+        if (const int same = isSpoken(line) ? sameRow(row, line) : -1; same >= 0) {
+            // Shown already, without its id (ours, sent without the server's
+            // echo): the server's history gives it, for answers and reactions
+            MessageLine &shown = m_lines[same];
+            if (shown.msgid.isEmpty() && !line.msgid.isEmpty()) {
+                shown.msgid = line.msgid;
+                if (shown.replyTo.isEmpty())
+                    shown.replyTo = line.replyTo;
+                msgids.insert(line.msgid);
+                emit dataChanged(index(same), index(same),
+                                 {MsgidRole, ReplyToRole, ReplySenderRole, ReplySenderColorRole, ReplyTextRole});
+            }
             continue;
+        }
+        if (!line.msgid.isEmpty())
+            msgids.insert(line.msgid);
 
         // The day of the line before (a separator has its own)
         QDate before;
@@ -309,6 +362,7 @@ QList<MessageLine> MessageModel::insertLines(QList<MessageLine> lines, bool mark
         trim(0);
         emit countChanged();
     }
+    repliesFound(msgids);
     return added;
 }
 
@@ -361,6 +415,165 @@ int MessageModel::countAfter(const QDateTime &time, const std::function<bool(con
             ++count;
     }
     return count;
+}
+
+int MessageModel::rowOf(const QString &msgid) const
+{
+    if (msgid.isEmpty())
+        return -1;
+    for (int r = int(m_lines.size()) - 1; r >= 0; --r) {
+        if (m_lines.at(r).msgid == msgid)
+            return r;
+    }
+    return -1;
+}
+
+const MessageLine *MessageModel::message(const QString &msgid) const
+{
+    const int row = rowOf(msgid);
+    return row < 0 ? nullptr : &m_lines.at(row);
+}
+
+void MessageModel::findReply(int row) const
+{
+    const MessageLine &l = m_lines.at(row);
+    if (l.replyTo.isEmpty() || l.replyFound)
+        return;
+    // Before it, most likely; after it, with clocks that differ
+    const auto answers = [&l](const MessageLine &message) {
+        if (message.msgid != l.replyTo)
+            return false;
+        l.replyFound = true;
+        l.replySender = message.sender;
+        l.replyText = IrcFormatter::strip(message.text).simplified().left(300);
+        return true;
+    };
+    for (int r = row - 1; r >= 0; --r) {
+        if (answers(m_lines.at(r)))
+            return;
+    }
+    for (int r = row + 1; r < m_lines.size(); ++r) {
+        if (answers(m_lines.at(r)))
+            return;
+    }
+}
+
+void MessageModel::repliesFound(const QSet<QString> &msgids)
+{
+    if (msgids.isEmpty())
+        return;
+    for (int r = 0; r < m_lines.size(); ++r) {
+        const MessageLine &l = m_lines.at(r);
+        if (!l.replyFound && !l.replyTo.isEmpty() && msgids.contains(l.replyTo))
+            emit dataChanged(index(r), index(r), {ReplySenderRole, ReplySenderColorRole, ReplyTextRole});
+    }
+}
+
+namespace {
+
+int nickIndex(const QStringList &nicks, const QString &nick)
+{
+    for (int i = 0; i < nicks.size(); ++i) {
+        if (nicks.at(i).compare(nick, Qt::CaseInsensitive) == 0)
+            return i;
+    }
+    return -1;
+}
+
+} // namespace
+
+const MessageLine *MessageModel::react(const QString &msgid, const QString &emoji, const QString &nick, bool add,
+                                       bool self)
+{
+    const int row = rowOf(msgid);
+    if (row < 0 || emoji.isEmpty() || emoji.size() > MaxReactionLength || nick.isEmpty())
+        return nullptr;
+    MessageLine &l = m_lines[row];
+    const auto it = std::find_if(l.reactions.begin(), l.reactions.end(),
+                                 [&emoji](const MessageReaction &r) { return r.emoji == emoji; });
+    if (add) {
+        if (it == l.reactions.end()) {
+            if (l.reactions.size() >= MaxReactionKinds)
+                return nullptr;
+            l.reactions.append({emoji, {nick}, self ? nick : QString()});
+        } else if (self) {
+            if (!it->self.isEmpty())
+                return nullptr;
+            it->self = nick;
+            if (nickIndex(it->nicks, nick) < 0)
+                it->nicks.append(nick);
+        } else {
+            if (nickIndex(it->nicks, nick) >= 0)
+                return nullptr;
+            it->nicks.append(nick);
+        }
+    } else {
+        if (it == l.reactions.end())
+            return nullptr;
+        // The user's under the nick they reacted as
+        const QString who = self ? it->self : nick;
+        const int i = who.isEmpty() ? -1 : nickIndex(it->nicks, who);
+        if (i < 0)
+            return nullptr;
+        it->nicks.removeAt(i);
+        if (self || it->self.compare(who, Qt::CaseInsensitive) == 0)
+            it->self.clear();
+        if (it->nicks.isEmpty())
+            l.reactions.erase(it);
+    }
+    emit dataChanged(index(row), index(row), {ReactionsRole});
+    return &l;
+}
+
+bool MessageModel::hasOwnReaction(const QString &msgid, const QString &emoji) const
+{
+    if (const MessageLine *l = message(msgid)) {
+        for (const MessageReaction &r : l->reactions) {
+            if (r.emoji == emoji)
+                return !r.self.isEmpty();
+        }
+    }
+    return false;
+}
+
+QString MessageModel::encodeReactions(const QList<MessageReaction> &reactions)
+{
+    if (reactions.isEmpty())
+        return {};
+    QJsonArray array;
+    for (const MessageReaction &r : reactions) {
+        QJsonObject o{{QStringLiteral("emoji"), r.emoji}, {QStringLiteral("nicks"), QJsonArray::fromStringList(r.nicks)}};
+        if (!r.self.isEmpty())
+            o.insert(QStringLiteral("self"), r.self);
+        array.append(o);
+    }
+    return QString::fromUtf8(QJsonDocument(array).toJson(QJsonDocument::Compact));
+}
+
+QList<MessageReaction> MessageModel::decodeReactions(const QString &text)
+{
+    QList<MessageReaction> reactions;
+    if (text.isEmpty())
+        return reactions;
+    const QJsonArray array = QJsonDocument::fromJson(text.toUtf8()).array();
+    for (const QJsonValue &value : array) {
+        const QJsonObject o = value.toObject();
+        MessageReaction r;
+        r.emoji = o.value(QStringLiteral("emoji")).toString();
+        for (const QJsonValue &nick : o.value(QStringLiteral("nicks")).toArray()) {
+            if (!nick.toString().isEmpty() && nickIndex(r.nicks, nick.toString()) < 0)
+                r.nicks << nick.toString();
+        }
+        r.self = o.value(QStringLiteral("self")).toString();
+        if (r.emoji.isEmpty() || r.emoji.size() > MaxReactionLength || r.nicks.isEmpty())
+            continue;
+        if (nickIndex(r.nicks, r.self) < 0)
+            r.self.clear();
+        reactions << r;
+        if (reactions.size() == MaxReactionKinds)
+            break;
+    }
+    return reactions;
 }
 
 QDateTime MessageModel::lastMessageTime(const QDateTime &before) const

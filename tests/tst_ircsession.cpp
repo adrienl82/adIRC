@@ -733,6 +733,253 @@ private slots:
         QTRY_VERIFY(server->sent("PONG :sync") || server->sent("PONG sync"));
         QCOMPARE(server->lineStarting("MARKREAD"), QString());
     }
+
+    // The reactions to a message, as the view shows them: "👍 bob, carol"
+    static QStringList reactionsOf(const Buffer *buffer, const QString &msgid)
+    {
+        QStringList out;
+        const MessageModel *m = buffer->messages();
+        for (const QVariant &v : m->data(m->index(m->rowOf(msgid)), MessageModel::ReactionsRole).toList()) {
+            const QVariantMap r = v.toMap();
+            out << r.value(u"emoji"_s).toString() + u' ' + r.value(u"nicks"_s).toString()
+                       + (r.value(u"mine"_s).toBool() ? u" (mine)"_s : QString());
+        }
+        return out;
+    }
+
+    // IRCv3: answers (+reply, +draft/reply) and reactions (TAGMSG +draft/react)
+    void repliesAndReactions()
+    {
+        join(true, "message-tags echo-message server-time");
+        QTRY_VERIFY(session->canReply());
+        QVERIFY(session->canReact());
+        Buffer *b = channel();
+        b->setCurrent(true);
+        b->setCurrent(false);
+        const MessageModel *m = b->messages();
+        server->send("@msgid=a1;time=2026-01-01T10:00:00.000Z :alice!a@alice.example PRIVMSG #adirc :who wants tea?");
+        server->send("@msgid=b1;+draft/reply=a1;time=2026-01-01T10:01:00.000Z :bob!b@bob.example PRIVMSG #adirc :me!");
+        server->send("@msgid=s1;time=2026-01-01T10:02:00.000Z :adrien!u@adrien.example PRIVMSG #adirc :me too");
+        // An answer to one of ours: for the user
+        server->send("@msgid=c1;+reply=s1;time=2026-01-01T10:03:00.000Z :carol!c@carol.example PRIVMSG #adirc :good");
+        QTRY_VERIFY(texts(b).contains(u"good"_s));
+        const auto role = [m](const QString &msgid, int role) { return m->data(m->index(m->rowOf(msgid)), role); };
+        QCOMPARE(role(u"b1"_s, MessageModel::ReplyToRole).toString(), u"a1"_s);
+        QCOMPARE(role(u"b1"_s, MessageModel::ReplySenderRole).toString(), u"alice"_s);
+        QCOMPARE(role(u"b1"_s, MessageModel::ReplyTextRole).toString(), u"who wants tea?"_s);
+        QVERIFY(!role(u"b1"_s, MessageModel::HighlightRole).toBool());
+        QCOMPARE(role(u"c1"_s, MessageModel::ReplySenderRole).toString(), u"adrien"_s);
+        QVERIFY(role(u"c1"_s, MessageModel::HighlightRole).toBool());
+        QCOMPARE(b->highlightCount(), 1);
+        QVERIFY(role(u"s1"_s, MessageModel::SelfRole).toBool());
+
+        // Reactions: never a line of their own
+        const int lines = m->count();
+        server->send("@+reply=a1;+draft/react=👍 :bob!b@bob.example TAGMSG #adirc");
+        server->send("@+draft/reply=a1;+react=🎉 :carol!c@carol.example TAGMSG #adirc"); // the names of before
+        server->send("@+reply=a1;+draft/react=👍 :carol!c@carol.example TAGMSG @#adirc");
+        QTRY_COMPARE(reactionsOf(b, u"a1"_s), (QStringList{u"👍 bob, carol"_s, u"🎉 carol"_s}));
+        server->send("@+reply=a1;+draft/unreact=🎉 :carol!c@carol.example TAGMSG #adirc");
+        QTRY_COMPARE(reactionsOf(b, u"a1"_s), QStringList{u"👍 bob, carol"_s});
+        // Not reactions: both, neither, to no message, to one not here
+        server->send("@+reply=a1;+draft/react=😮;+draft/unreact=😮 :bob!b@bob.example TAGMSG #adirc");
+        server->send("@+reply=a1 :bob!b@bob.example TAGMSG #adirc");
+        server->send("@+draft/react=😮 :bob!b@bob.example TAGMSG #adirc");
+        server->send("@+reply=zz;+draft/react=😮 :bob!b@bob.example TAGMSG #adirc");
+        server->send("@+typing=active :bob!b@bob.example TAGMSG #adirc");
+        // Ours, as it comes back
+        server->send("@+reply=b1;+draft/react=❤️ :adrien!u@adrien.example TAGMSG #adirc");
+        QTRY_COMPARE(reactionsOf(b, u"b1"_s), QStringList{u"❤️ adrien (mine)"_s});
+        QCOMPARE(reactionsOf(b, u"a1"_s), QStringList{u"👍 bob, carol"_s});
+        QCOMPARE(m->count(), lines);
+        QCOMPARE(b->unreadCount(), 3);
+        QVERIFY(!shown(u"TAGMSG"_s));
+
+        // The ignored; a private conversation not open: none opened for it
+        session->addIgnores({u"spammer!*@*"_s});
+        server->send("@+reply=a1;+draft/react=💩 :spammer!s@spam.example TAGMSG #adirc");
+        server->send("@+reply=p1;+draft/react=👍 :dave!d@dave.example TAGMSG adrien");
+        server->send(":srv PING :sync");
+        QTRY_VERIFY(server->sent("PONG :sync") || server->sent("PONG sync"));
+        QVERIFY(!session->findBuffer(u"dave"_s));
+        server->send("@msgid=d1 :dave!d@dave.example PRIVMSG adrien :hi there");
+        QTRY_VERIFY(session->findBuffer(u"dave"_s));
+        server->send("@+reply=d1;+draft/react=👋 :dave!d@dave.example TAGMSG adrien");
+        server->send("@+reply=d1;+draft/react=🙂 :adrien!u@adrien.example TAGMSG dave");
+        QTRY_COMPARE(reactionsOf(session->findBuffer(u"dave"_s), u"d1"_s), (QStringList{u"👋 dave"_s, u"🙂 adrien (mine)"_s}));
+        QCOMPARE(reactionsOf(b, u"a1"_s), QStringList{u"👍 bob, carol"_s});
+        QCOMPARE(session->buffers().size(), 2); // #adirc, dave
+    }
+
+    // The server's history: answers among its lines, to the user's too
+    void repliesInHistory()
+    {
+        join(true, "message-tags server-time batch draft/chathistory");
+        QTRY_VERIFY(!server->lineStarting("CHATHISTORY LATEST #adirc").isEmpty());
+        Buffer *b = channel();
+        server->send(":srv BATCH +h chathistory #adirc");
+        server->send("@batch=h;msgid=o1;time=2026-01-01T10:00:00.000Z :adrien!u@adrien.example PRIVMSG #adirc :mine");
+        server->send("@batch=h;msgid=o2;+reply=o1;time=2026-01-01T10:01:00.000Z :bob!b@bob.example PRIVMSG #adirc :yes");
+        server->send("@batch=h;msgid=o3;+draft/reply=o2;time=2026-01-01T10:02:00.000Z :carol!c@carol.example "
+                     "PRIVMSG #adirc :\x01" "ACTION agrees\x01");
+        server->send(":srv BATCH -h");
+        QTRY_VERIFY(texts(b).contains(u"agrees"_s));
+        const MessageModel *m = b->messages();
+        const auto role = [m](const QString &msgid, int role) { return m->data(m->index(m->rowOf(msgid)), role); };
+        QCOMPARE(role(u"o2"_s, MessageModel::ReplySenderRole).toString(), u"adrien"_s);
+        QVERIFY(role(u"o2"_s, MessageModel::HighlightRole).toBool());
+        QCOMPARE(role(u"o3"_s, MessageModel::ReplyToRole).toString(), u"o2"_s);
+        QCOMPARE(role(u"o3"_s, MessageModel::ReplySenderRole).toString(), u"bob"_s);
+        QVERIFY(!role(u"o3"_s, MessageModel::HighlightRole).toBool());
+        QCOMPARE(role(u"o3"_s, MessageModel::KindRole).toInt(), int(MessageModel::Action));
+    }
+
+    // Writing an answer, reacting
+    void sendReplyAndReaction()
+    {
+        join(true, "message-tags echo-message server-time");
+        QTRY_VERIFY(session->canReact());
+        Buffer *b = channel();
+        server->send("@msgid=a1;time=2026-01-01T10:00:00.000Z :alice!a@alice.example PRIVMSG #adirc :who \x02wants\x02 tea?");
+        QTRY_VERIFY(b->messages()->message(u"a1"_s));
+
+        QSignalSpy replyChanged(b, &Buffer::replyChanged);
+        b->replyTo(u"zz"_s); // not here
+        QVERIFY(b->replyMsgid().isEmpty());
+        b->replyTo(u"a1"_s);
+        QCOMPARE(b->replyMsgid(), u"a1"_s);
+        QCOMPARE(b->replySender(), u"alice"_s);
+        QCOMPARE(b->replyText(), u"who wants tea?"_s);
+        QCOMPARE(replyChanged.count(), 1);
+        // A command is not the answer
+        session->sendInput(b, u"/topic Tea time"_s);
+        QTRY_VERIFY(server->sent("TOPIC #adirc :Tea time"));
+        QCOMPARE(b->replyMsgid(), u"a1"_s);
+
+        // The first message only, its first part
+        session->sendInput(b, QStringList(100, u"word"_s).join(u' ') + u"\nand more"_s);
+        QTRY_VERIFY(server->sent("PRIVMSG #adirc :and more"));
+        const QStringList parts = server->lines.filter(u"PRIVMSG #adirc :word"_s);
+        QCOMPARE(parts.size(), 2);
+        QVERIFY(parts.at(0).startsWith(u"@+draft/reply=a1;+reply=a1 PRIVMSG #adirc :word word"_s));
+        QVERIFY(parts.at(1).startsWith(u"PRIVMSG #adirc :word word"_s));
+        QCOMPARE(server->lines.filter(u"reply"_s).size(), 1);
+        QVERIFY(b->replyMsgid().isEmpty());
+        QCOMPARE(replyChanged.count(), 2);
+        // An action
+        b->replyTo(u"a1"_s);
+        session->sendInput(b, u"/me raises a hand"_s);
+        QTRY_VERIFY(server->sent("@+draft/reply=a1;+reply=a1 PRIVMSG #adirc :\x01" "ACTION raises a hand\x01"));
+        b->replyTo(u"a1"_s);
+        b->cancelReply();
+        QVERIFY(b->replyMsgid().isEmpty());
+        session->sendInput(b, u"never mind"_s);
+        QTRY_VERIFY(server->sent("PRIVMSG #adirc :never mind"));
+
+        // Reacting: told, then as it comes back
+        session->toggleReaction(b, u"a1"_s, u"👍"_s);
+        QTRY_VERIFY(server->lines.contains(u"@+draft/react=👍;+draft/reply=a1;+reply=a1 TAGMSG #adirc"_s));
+        QVERIFY(!b->messages()->hasOwnReaction(u"a1"_s, u"👍"_s));
+        server->send("@msgid=t1;+draft/react=👍;+draft/reply=a1;+reply=a1 :adrien!u@adrien.example TAGMSG #adirc");
+        QTRY_VERIFY(b->messages()->hasOwnReaction(u"a1"_s, u"👍"_s));
+        // Again: taken back
+        session->toggleReaction(b, u"a1"_s, u"👍"_s);
+        QTRY_VERIFY(server->lines.contains(u"@+draft/reply=a1;+draft/unreact=👍;+reply=a1 TAGMSG #adirc"_s));
+        server->send("@+draft/unreact=👍;+reply=a1 :adrien!u@adrien.example TAGMSG #adirc");
+        QTRY_VERIFY(!b->messages()->hasOwnReaction(u"a1"_s, u"👍"_s));
+        QCOMPARE(reactionsOf(b, u"a1"_s), QStringList());
+
+        // Not to a message not here, nothing, the console, a channel left
+        session->toggleReaction(b, u"zz"_s, u"👍"_s);
+        session->toggleReaction(b, u"a1"_s, QString());
+        session->toggleReaction(b, u"a1"_s, QString(MessageModel::MaxReactionLength + 1, u'x'));
+        session->toggleReaction(session->serverBuffer(), u"a1"_s, u"👍"_s);
+        session->toggleReaction(nullptr, u"a1"_s, u"👍"_s);
+        server->send(":adrien!u@adrien.example PART #adirc");
+        QTRY_VERIFY(!b->isActive());
+        session->toggleReaction(b, u"a1"_s, u"🎉"_s);
+        server->send(":srv PING :sync");
+        QTRY_VERIFY(server->sent("PONG :sync") || server->sent("PONG sync"));
+        QCOMPARE(server->lines.filter(u"TAGMSG"_s).size(), 2);
+    }
+
+    // Without echo-message: ours are shown, reactions applied, at once
+    void replyWithoutEcho()
+    {
+        join(true, "message-tags server-time");
+        QTRY_VERIFY(session->canReact());
+        Buffer *b = channel();
+        server->send("@msgid=a1;time=2026-01-01T10:00:00.000Z :alice!a@alice.example PRIVMSG #adirc :lunch?");
+        QTRY_VERIFY(b->messages()->message(u"a1"_s));
+        b->replyTo(u"a1"_s);
+        session->sendInput(b, u"sure"_s);
+        QTRY_VERIFY(server->sent("@+draft/reply=a1;+reply=a1 PRIVMSG #adirc sure"));
+        const MessageModel *m = b->messages();
+        const int row = m->rowCount() - 1;
+        QCOMPARE(m->data(m->index(row), MessageModel::TextRole).toString(), u"sure"_s);
+        QCOMPARE(m->data(m->index(row), MessageModel::ReplySenderRole).toString(), u"alice"_s);
+
+        session->toggleReaction(b, u"a1"_s, u"🍕"_s);
+        QVERIFY(b->messages()->hasOwnReaction(u"a1"_s, u"🍕"_s));
+        QCOMPARE(reactionsOf(b, u"a1"_s), QStringList{u"🍕 adrien (mine)"_s});
+        session->toggleReaction(b, u"a1"_s, u"🍕"_s);
+        QCOMPARE(reactionsOf(b, u"a1"_s), QStringList());
+        QTRY_VERIFY(server->lines.contains(u"@+draft/reply=a1;+draft/unreact=🍕;+reply=a1 TAGMSG #adirc"_s));
+    }
+
+    // What the server passes on: message-tags, and its CLIENTTAGDENY
+    void clientTagDeny()
+    {
+        join(true, "message-tags");
+        QTRY_VERIFY(session->canReply());
+        QVERIFY(session->canReact());
+        QSignalSpy changed(session, &IrcSession::tagsChanged);
+        const auto deny = [this, &changed](const QByteArray &value) {
+            const qsizetype before = changed.count();
+            server->send(":srv 005 adrien CLIENTTAGDENY=" + value + " :are supported by this server");
+            QTRY_VERIFY(changed.count() > before);
+        };
+        deny("*,-reply");
+        QVERIFY(session->canReply());
+        QVERIFY(!session->canReact());
+        deny("typing,draft/react");
+        QVERIFY(session->canReply());
+        QVERIFY(!session->canReact());
+        deny("*");
+        QVERIFY(!session->canReply());
+        QVERIFY(!session->canReact());
+        deny("*,-draft/reply,-draft/react");
+        QVERIFY(session->canReply());
+        QVERIFY(session->canReact());
+        deny("reply,draft/reply");
+        QVERIFY(!session->canReply());
+        server->send(":srv 005 adrien -CLIENTTAGDENY :are supported by this server");
+        QTRY_VERIFY(session->canReply());
+        QVERIFY(session->canReact());
+        server->send(":srv ERROR :Closing link");
+        session->connection()->close();
+        QTRY_VERIFY(!session->isConnected());
+        QVERIFY(!session->canReply());
+    }
+
+    // A server without message-tags: no tags at all
+    void noMessageTags()
+    {
+        join(true, "server-time echo-message");
+        Buffer *b = channel();
+        server->send("@msgid=a1 :alice!a@alice.example PRIVMSG #adirc :hello");
+        QTRY_VERIFY(b->messages()->message(u"a1"_s));
+        QVERIFY(!session->canReply());
+        QVERIFY(!session->canReact());
+        b->replyTo(u"a1"_s);
+        session->sendInput(b, u"hi"_s);
+        QTRY_VERIFY(server->sent("PRIVMSG #adirc hi"));
+        QVERIFY(b->replyMsgid().isEmpty());
+        session->toggleReaction(b, u"a1"_s, u"👍"_s);
+        server->send(":srv PING :sync");
+        QTRY_VERIFY(server->sent("PONG :sync") || server->sent("PONG sync"));
+        QCOMPARE(server->lines.filter(u"@"_s), QStringList());
+    }
 };
 
 QTEST_GUILESS_MAIN(TestIrcSession)

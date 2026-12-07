@@ -1731,6 +1731,19 @@
         <comment>person</comment>
         <translation>Écrire à %1</translation>
     </message>
+    <message>
+        <source>Replying to %1</source>
+        <translation>Réponse à %1</translation>
+    </message>
+    <message>
+        <source>Do not reply (%1)</source>
+        <translation>Ne pas répondre (%1)</translation>
+    </message>
+    <message>
+        <source>Esc</source>
+        <comment>key</comment>
+        <translation>Échap</translation>
+    </message>
 </context>
 <context>
     <name>IrcConnection</name>
@@ -2707,6 +2720,31 @@
     <message>
         <source>Preview</source>
         <translation>Aperçu</translation>
+    </message>
+    <message>
+        <source>In reply to a message not shown here</source>
+        <translation>En réponse à un message qui n&apos;est pas affiché ici</translation>
+    </message>
+    <message>
+        <source>%1 reacted with %2</source>
+        <translation>%1 a réagi avec %2</translation>
+    </message>
+    <message>
+        <source>%1 reacted with %2</source>
+        <comment>several people</comment>
+        <translation>%1 ont réagi avec %2</translation>
+    </message>
+    <message>
+        <source>Reply</source>
+        <translation>Répondre</translation>
+    </message>
+    <message>
+        <source>React</source>
+        <translation>Réagir</translation>
+    </message>
+    <message>
+        <source>More emoji</source>
+        <translation>Autres emoji</translation>
     </message>
 </context>
 <context>

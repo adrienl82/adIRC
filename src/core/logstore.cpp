@@ -13,7 +13,7 @@
 
 namespace {
 
-constexpr int kSchemaVersion = 2;
+constexpr int kSchemaVersion = 3;
 
 QAtomicInt s_connectionId;
 
@@ -24,7 +24,10 @@ QString seenKey(const QString &network)
 }
 
 const QString kColumns = QStringLiteral(
-    "m.id, m.network, m.buffer, m.ts, m.kind, m.sender, COALESCE(m.raw, m.text), m.self, m.highlight, m.searchable");
+    "m.id, m.network, m.buffer, m.ts, m.kind, m.sender, COALESCE(m.raw, m.text), m.self, m.highlight, m.searchable,"
+    " m.msgid, m.reply_to, m.reactions");
+// The columns readEntry() reads: those a query adds come after them
+constexpr int kColumnCount = 13;
 
 LogEntry readEntry(const QSqlQuery &q)
 {
@@ -39,6 +42,9 @@ LogEntry readEntry(const QSqlQuery &q)
     e.self = q.value(7).toBool();
     e.highlight = q.value(8).toBool();
     e.searchable = q.value(9).toBool();
+    e.msgid = q.value(10).toString();
+    e.replyTo = q.value(11).toString();
+    e.reactions = q.value(12).toString();
     return e;
 }
 
@@ -194,7 +200,10 @@ bool LogStore::open(const QString &path, bool allowFullText)
                                " self INTEGER NOT NULL DEFAULT 0,"
                                " highlight INTEGER NOT NULL DEFAULT 0,"
                                " searchable INTEGER NOT NULL DEFAULT 1,"
-                               " origin INTEGER NOT NULL DEFAULT 0)"))
+                               " origin INTEGER NOT NULL DEFAULT 0,"
+                               " msgid TEXT,"      // IRCv3 msgid
+                               " reply_to TEXT,"   // the msgid of the message it answers
+                               " reactions TEXT)"))
         && migrate();
     if (!schemaOk) {
         const QString error = m_error;
@@ -221,23 +230,30 @@ bool LogStore::open(const QString &path, bool allowFullText)
     return true;
 }
 
-// Version 2: the origin of the lines (imports), lines ordered by time
+// Version 2: the origin of the lines (imports), lines ordered by time.
+// Version 3: the ids of the messages, those they answer, their reactions.
 bool LogStore::migrate()
 {
-    bool hasOrigin = false;
+    QSet<QString> columns;
     {
         QSqlQuery q(QSqlDatabase::database(m_connection));
         if (!q.exec(QStringLiteral("PRAGMA table_info(messages)"))) {
             m_error = q.lastError().text();
             return false;
         }
-        while (q.next()) {
-            if (q.value(1).toString() == QLatin1String("origin"))
-                hasOrigin = true;
-        }
+        while (q.next())
+            columns.insert(q.value(1).toString());
     }
-    if (!hasOrigin && !exec(QStringLiteral("ALTER TABLE messages ADD COLUMN origin INTEGER NOT NULL DEFAULT 0")))
-        return false;
+    const std::pair<QLatin1StringView, QLatin1StringView> added[] = {
+        {QLatin1StringView("origin"), QLatin1StringView("origin INTEGER NOT NULL DEFAULT 0")},
+        {QLatin1StringView("msgid"), QLatin1StringView("msgid TEXT")},
+        {QLatin1StringView("reply_to"), QLatin1StringView("reply_to TEXT")},
+        {QLatin1StringView("reactions"), QLatin1StringView("reactions TEXT")},
+    };
+    for (const auto &[name, definition] : added) {
+        if (!columns.contains(name) && !exec(QStringLiteral("ALTER TABLE messages ADD COLUMN ") + definition))
+            return false;
+    }
     return exec(QStringLiteral("CREATE INDEX IF NOT EXISTS messages_by_time ON messages(network, buffer_key, ts)"))
            && exec(QStringLiteral("DROP INDEX IF EXISTS messages_by_buffer"));
 }
@@ -294,13 +310,15 @@ bool LogStore::append(const QList<LogEntry> &entries, const QHash<QString, QStri
     QSqlQuery insert(db);
     insert.prepare(QStringLiteral(
         "INSERT INTO messages(network, buffer, buffer_key, ts, kind, sender, text, raw, self, highlight, searchable,"
-        " origin) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"));
+        " origin, msgid, reply_to, reactions) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"));
     QSqlQuery index(db);
     if (m_fts)
         index.prepare(QStringLiteral("INSERT INTO messages_fts(rowid, text) VALUES (?, ?)"));
 
     // A null QString is bound as NULL: the columns are NOT NULL
     const auto notNull = [](const QString &s) { return s.isNull() ? QStringLiteral("") : s; };
+    // NULL for none: the columns that most lines leave empty
+    const auto orNull = [](const QString &s) { return s.isEmpty() ? QVariant(QMetaType::fromType<QString>()) : QVariant(s); };
 
     bool ok = true;
     QHash<QString, qint64> seen; // the newest line of each network, logged by adIRC
@@ -323,6 +341,9 @@ bool LogStore::append(const QList<LogEntry> &entries, const QHash<QString, QStri
         insert.bindValue(9, e.highlight ? 1 : 0);
         insert.bindValue(10, e.searchable ? 1 : 0);
         insert.bindValue(11, e.origin);
+        insert.bindValue(12, orNull(e.msgid));
+        insert.bindValue(13, orNull(e.replyTo));
+        insert.bindValue(14, orNull(e.reactions));
         if (!insert.exec()) {
             m_error = insert.lastError().text();
             ok = false;
@@ -358,6 +379,18 @@ bool LogStore::append(const QList<LogEntry> &entries, const QHash<QString, QStri
     if (!ok)
         db.rollback();
     return ok;
+}
+
+bool LogStore::setReactions(const QString &network, const QString &buffer, const QDateTime &time, const QString &msgid,
+                            const QString &reactions)
+{
+    if (!m_open || msgid.isEmpty() || !time.isValid())
+        return false;
+    // By its time first: the index finds it
+    return exec(QStringLiteral("UPDATE messages SET reactions = ? WHERE network = ? AND buffer_key = ? AND ts = ?"
+                               " AND msgid = ?"),
+                {reactions.isEmpty() ? QVariant(QMetaType::fromType<QString>()) : QVariant(reactions), network,
+                 buffer.toLower(), time.toMSecsSinceEpoch(), msgid});
 }
 
 QList<LogEntry> LogStore::recent(const QString &network, const QString &buffer, int limit) const
@@ -502,7 +535,7 @@ QList<LogHit> LogStore::search(const LogSearchQuery &query) const
     while (q.next()) {
         LogHit hit;
         hit.entry = readEntry(q);
-        const QString text = q.value(10).toString();
+        const QString text = q.value(kColumnCount).toString();
         hit.marked = useFts ? text : markPlain(text, needles);
         hits << hit;
     }

@@ -373,6 +373,126 @@ private slots:
         QVERIFY(store.search(query(QStringLiteral("private"))).isEmpty());
     }
 
+    // IRCv3: the id of a message, the one it answers, the reactions to it
+    void idsRepliesAndReactions()
+    {
+        LogStore store;
+        QVERIFY2(store.open(newPath()), qPrintable(store.lastError()));
+        LogEntry asked = entry(QStringLiteral("#chan"), QStringLiteral("alice"), QStringLiteral("who wants tea?"));
+        asked.msgid = QStringLiteral("Ab;c d\\1");
+        asked.reactions = QStringLiteral(R"([{"emoji":"👍","nicks":["bob"]}])");
+        LogEntry answer = entry(QStringLiteral("#chan"), QStringLiteral("bob"), QStringLiteral("me!"));
+        answer.msgid = QStringLiteral("2");
+        answer.replyTo = asked.msgid;
+        const LogEntry plain = entry(QStringLiteral("#chan"), QStringLiteral("carol"), QStringLiteral("hi"));
+        QVERIFY2(store.append({asked, answer, plain}), qPrintable(store.lastError()));
+
+        const QList<LogEntry> lines = store.recent(kNetwork, QStringLiteral("#chan"), 10);
+        QCOMPARE(lines.size(), 3);
+        QCOMPARE(lines.at(0).msgid, asked.msgid);
+        QVERIFY(lines.at(0).replyTo.isEmpty());
+        QCOMPARE(lines.at(0).reactions, asked.reactions);
+        QCOMPARE(lines.at(1).msgid, QStringLiteral("2"));
+        QCOMPARE(lines.at(1).replyTo, asked.msgid);
+        QVERIFY(lines.at(1).reactions.isEmpty());
+        QVERIFY(lines.at(2).msgid.isEmpty());
+        QVERIFY(lines.at(2).replyTo.isEmpty());
+
+        // Read by the other queries alike
+        const QList<LogEntry> around = store.around(lines.at(1).id, 5, 5);
+        QCOMPARE(around.size(), 3);
+        QCOMPARE(around.at(1).replyTo, asked.msgid);
+        const QList<LogHit> hits = store.search(query(QStringLiteral("tea")));
+        QCOMPARE(hits.size(), 1);
+        QCOMPARE(hits.first().entry.msgid, asked.msgid);
+        QCOMPARE(marked(hits.first().marked), QStringLiteral("who wants [tea]?"));
+    }
+
+    // The reactions to a message change after it was logged
+    void setReactions()
+    {
+        LogStore store;
+        QVERIFY2(store.open(newPath()), qPrintable(store.lastError()));
+        LogEntry message = entry(QStringLiteral("#Chan"), QStringLiteral("alice"), QStringLiteral("lunch?"));
+        message.msgid = QStringLiteral("m1");
+        LogEntry same = entry(QStringLiteral("#other"), QStringLiteral("alice"), QStringLiteral("lunch?"));
+        same.msgid = QStringLiteral("m1");
+        same.time = message.time; // another conversation, same id and time
+        QVERIFY(store.append({message, same}));
+        const auto reactions = [&store](const QString &buffer) {
+            return store.recent(kNetwork, buffer, 1).first().reactions;
+        };
+
+        const QString two = QStringLiteral(R"([{"emoji":"🍕","nicks":["bob","carol"],"self":"carol"}])");
+        QVERIFY(store.setReactions(kNetwork, QStringLiteral("#CHAN"), message.time, QStringLiteral("m1"), two));
+        QCOMPARE(reactions(QStringLiteral("#chan")), two);
+        QVERIFY(reactions(QStringLiteral("#other")).isEmpty());
+
+        // Another message: not this one
+        store.setReactions(kNetwork, QStringLiteral("#chan"), message.time, QStringLiteral("m2"), QStringLiteral("[]"));
+        store.setReactions(kNetwork, QStringLiteral("#chan"), message.time.addMSecs(1), QStringLiteral("m1"),
+                           QStringLiteral("[]"));
+        store.setReactions(QStringLiteral("other.net"), QStringLiteral("#chan"), message.time, QStringLiteral("m1"),
+                           QStringLiteral("[]"));
+        QCOMPARE(reactions(QStringLiteral("#chan")), two);
+
+        // None left
+        QVERIFY(store.setReactions(kNetwork, QStringLiteral("#chan"), message.time, QStringLiteral("m1"), QString()));
+        QVERIFY(reactions(QStringLiteral("#chan")).isEmpty());
+        QVERIFY(!store.setReactions(kNetwork, QStringLiteral("#chan"), message.time, QString(), two));
+        store.close();
+        QVERIFY(!store.setReactions(kNetwork, QStringLiteral("#chan"), message.time, QStringLiteral("m1"), two));
+    }
+
+    // A database of version 2 gets the columns of version 3, its lines kept
+    void fromVersion2()
+    {
+        const QString path = newPath();
+        const QString connection = QStringLiteral("version2");
+        {
+            QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), connection);
+            db.setDatabaseName(path);
+            QVERIFY(db.open());
+            QSqlQuery q(db);
+            QVERIFY(q.exec(QStringLiteral(
+                "CREATE TABLE messages (id INTEGER PRIMARY KEY, network TEXT NOT NULL, buffer TEXT NOT NULL,"
+                " buffer_key TEXT NOT NULL, ts INTEGER NOT NULL, kind INTEGER NOT NULL, sender TEXT NOT NULL,"
+                " text TEXT NOT NULL, raw TEXT, self INTEGER NOT NULL DEFAULT 0, highlight INTEGER NOT NULL DEFAULT 0,"
+                " searchable INTEGER NOT NULL DEFAULT 1, origin INTEGER NOT NULL DEFAULT 0)")));
+            QVERIFY(q.exec(QStringLiteral("INSERT INTO messages(network, buffer, buffer_key, ts, kind, sender, text)"
+                                          " VALUES ('%1', '#chan', '#chan', 1000, 0, 'alice', 'old line')")
+                               .arg(kNetwork)));
+            QVERIFY(q.exec(QStringLiteral("PRAGMA user_version = 2")));
+            db.close();
+        }
+        QSqlDatabase::removeDatabase(connection);
+
+        LogStore store;
+        QVERIFY2(store.open(path), qPrintable(store.lastError()));
+        LogEntry answer = entry(QStringLiteral("#chan"), QStringLiteral("bob"), QStringLiteral("new line"));
+        answer.msgid = QStringLiteral("x");
+        answer.replyTo = QStringLiteral("y");
+        QVERIFY2(store.append({answer}), qPrintable(store.lastError()));
+        const QList<LogEntry> lines = store.recent(kNetwork, QStringLiteral("#chan"), 10);
+        QCOMPARE(texts(lines), (QStringList{QStringLiteral("old line"), QStringLiteral("new line")}));
+        QVERIFY(lines.first().msgid.isEmpty());
+        QCOMPARE(lines.last().msgid, QStringLiteral("x"));
+        QCOMPARE(lines.last().replyTo, QStringLiteral("y"));
+        store.close();
+
+        QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), connection);
+        db.setDatabaseName(path);
+        QVERIFY(db.open());
+        {
+            QSqlQuery q(db);
+            QVERIFY(q.exec(QStringLiteral("PRAGMA user_version")) && q.next());
+            QCOMPARE(q.value(0).toInt(), 3);
+        }
+        db.close();
+        db = QSqlDatabase();
+        QSqlDatabase::removeDatabase(connection);
+    }
+
     void reopenKeepsData()
     {
         const QString path = newPath();

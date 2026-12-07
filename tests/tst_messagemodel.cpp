@@ -455,6 +455,218 @@ private slots:
         QVERIFY(f.setData(f.index(row, 0), false, MessageModel::PreviewOpenRole));
         QVERIFY(!m.data(m.index(row), MessageModel::PreviewOpenRole).toBool());
     }
+
+    // An answer (IRCv3 +reply) shows the message it answers, once it is here
+    void repliesFindWhatTheyAnswer()
+    {
+        const QDateTime noon(QDate(2026, 12, 5), QTime(12, 0));
+        MessageModel m;
+        MessageFilter f;
+        f.setMessages(&m);
+        f.setEvents(MessageFilter::NoEvents);
+        MessageLine asked = line(QStringLiteral("who wants \x02tea\x02?"));
+        asked.msgid = QStringLiteral("m1");
+        m.append(asked);
+        MessageLine join = line(QStringLiteral("bob has joined"), MessageModel::Join, false, noon.addSecs(1));
+        join.sender = QStringLiteral("bob");
+        m.append(join);
+        MessageLine answer = line(QStringLiteral("me!"), MessageModel::Message, false, noon.addSecs(2));
+        answer.sender = QStringLiteral("bob");
+        answer.msgid = QStringLiteral("m2");
+        answer.replyTo = QStringLiteral("m1");
+        m.append(answer);
+        MessageLine lost = line(QStringLiteral("yes, that one"), MessageModel::Message, false, noon.addSecs(3));
+        lost.replyTo = QStringLiteral("m0");
+        m.append(lost);
+        // separator, asked, join, answer, lost
+        const auto reply = [&m](int row, MessageModel::Roles role) { return m.data(m.index(row), role).toString(); };
+        QCOMPARE(reply(3, MessageModel::ReplyToRole), QStringLiteral("m1"));
+        QCOMPARE(reply(3, MessageModel::ReplySenderRole), QStringLiteral("alice"));
+        QCOMPARE(reply(3, MessageModel::ReplyTextRole), QStringLiteral("who wants tea?"));
+        QVERIFY(reply(3, MessageModel::ReplySenderColorRole).startsWith(u'#'));
+        QCOMPARE(reply(3, MessageModel::MsgidRole), QStringLiteral("m2"));
+        QVERIFY(reply(1, MessageModel::ReplyToRole).isEmpty());
+        QVERIFY(reply(1, MessageModel::ReplySenderRole).isEmpty());
+        // Not here: the view says so
+        QCOMPARE(reply(4, MessageModel::ReplyToRole), QStringLiteral("m0"));
+        QVERIFY(reply(4, MessageModel::ReplySenderRole).isEmpty());
+        QVERIFY(reply(4, MessageModel::ReplyTextRole).isEmpty());
+        QCOMPARE(m.roleNames().value(MessageModel::ReplySenderRole), QByteArray("replySender"));
+
+        // Where they are, in the model and as shown (without the arrival)
+        QCOMPARE(m.rowOf(QStringLiteral("m1")), 1);
+        QCOMPARE(m.rowOf(QStringLiteral("m2")), 3);
+        QCOMPARE(m.rowOf(QStringLiteral("m0")), -1);
+        QCOMPARE(m.rowOf(QString()), -1);
+        QCOMPARE(f.rowOf(QStringLiteral("m2")), 2);
+        QCOMPARE(f.rowOf(QStringLiteral("m0")), -1);
+        QVERIFY(m.message(QStringLiteral("m1")));
+        QCOMPARE(m.message(QStringLiteral("m1"))->sender, QStringLiteral("alice"));
+        QVERIFY(!m.message(QStringLiteral("m0")));
+
+        // The message answered comes from the server's history: shown now
+        QSignalSpy changed(&m, &QAbstractItemModel::dataChanged);
+        MessageLine earlier = line(QStringLiteral("anyone up for a walk?"), MessageModel::Message, false,
+                                   noon.addSecs(-60));
+        earlier.sender = QStringLiteral("carol");
+        earlier.msgid = QStringLiteral("m0");
+        QCOMPARE(m.insertLines({earlier}).size(), 1);
+        const int lostRow = m.rowOf(QStringLiteral("m0")) + 4; // asked, join, answer
+        QCOMPARE(textAt(m, lostRow), QStringLiteral("yes, that one"));
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(changed.at(0).at(0).toModelIndex().row(), lostRow);
+        QVERIFY(changed.at(0).at(2).value<QList<int>>().contains(MessageModel::ReplySenderRole));
+        QCOMPARE(reply(lostRow, MessageModel::ReplySenderRole), QStringLiteral("carol"));
+        QCOMPARE(reply(lostRow, MessageModel::ReplyTextRole), QStringLiteral("anyone up for a walk?"));
+
+        // Or from the logs, above
+        MessageModel logged;
+        MessageLine later = line(QStringLiteral("still on?"), MessageModel::Message, false, noon.addSecs(10));
+        later.replyTo = QStringLiteral("old");
+        logged.append(later);
+        QVERIFY(logged.data(logged.index(1), MessageModel::ReplySenderRole).toString().isEmpty());
+        QSignalSpy loggedChanged(&logged, &QAbstractItemModel::dataChanged);
+        MessageLine old = line(QStringLiteral("dinner at 8"), MessageModel::Message, false, noon);
+        old.msgid = QStringLiteral("old");
+        logged.prependHistory({old});
+        QCOMPARE(loggedChanged.count(), 1);
+        QCOMPARE(logged.data(logged.index(logged.rowOf(QStringLiteral("old")) + 1), MessageModel::ReplyTextRole)
+                     .toString(),
+                 QStringLiteral("dinner at 8"));
+    }
+
+    // Ours, shown as sent (no echo from the server), then in its history: it
+    // gets its id, to be answered and reacted to
+    void historyGivesTheIdOfALineShown()
+    {
+        const QDateTime noon(QDate(2026, 12, 5), QTime(12, 0));
+        MessageModel m;
+        m.append(line(QStringLiteral("hello"), MessageModel::Message, true, noon));
+        QSignalSpy changed(&m, &QAbstractItemModel::dataChanged);
+        MessageLine replayed = line(QStringLiteral("hello"), MessageModel::Message, true, noon.addMSecs(400));
+        replayed.msgid = QStringLiteral("s1");
+        replayed.replyTo = QStringLiteral("p1");
+        QVERIFY(m.insertLines({replayed}).isEmpty());
+        QCOMPARE(m.count(), 2);
+        QCOMPARE(m.data(m.index(1), MessageModel::MsgidRole).toString(), QStringLiteral("s1"));
+        QCOMPARE(m.data(m.index(1), MessageModel::ReplyToRole).toString(), QStringLiteral("p1"));
+        QCOMPARE(changed.count(), 1);
+        QVERIFY(changed.at(0).at(2).value<QList<int>>().contains(MessageModel::MsgidRole));
+        // Known already: nothing more
+        replayed.msgid = QStringLiteral("s2");
+        QVERIFY(m.insertLines({replayed}).isEmpty());
+        QCOMPARE(m.data(m.index(1), MessageModel::MsgidRole).toString(), QStringLiteral("s1"));
+        QCOMPARE(changed.count(), 1);
+    }
+
+    // IRCv3 +draft/react: who reacted with what, the user among them
+    void reactions()
+    {
+        MessageModel m;
+        MessageLine message = line(QStringLiteral("lunch?"));
+        message.msgid = QStringLiteral("m1");
+        m.append(message);
+        m.append(line(QStringLiteral("no id")));
+        const auto shown = [&m] {
+            QStringList out;
+            for (const QVariant &v : m.data(m.index(1), MessageModel::ReactionsRole).toList()) {
+                const QVariantMap r = v.toMap();
+                out << QStringLiteral("%1 %2 %3%4")
+                           .arg(r.value(QStringLiteral("emoji")).toString())
+                           .arg(r.value(QStringLiteral("count")).toInt())
+                           .arg(r.value(QStringLiteral("nicks")).toString(),
+                                r.value(QStringLiteral("mine")).toBool() ? QStringLiteral(" (mine)") : QString());
+            }
+            return out;
+        };
+        QVERIFY(shown().isEmpty());
+        const QString yes = QStringLiteral("👍");
+        const QString love = QStringLiteral("❤️");
+
+        QSignalSpy changed(&m, &QAbstractItemModel::dataChanged);
+        QVERIFY(m.react(QStringLiteral("m1"), yes, QStringLiteral("bob"), true, false));
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(changed.at(0).at(0).toModelIndex().row(), 1);
+        QCOMPARE(changed.at(0).at(2).value<QList<int>>(), QList<int>{MessageModel::ReactionsRole});
+        QCOMPARE(shown(), QStringList{QStringLiteral("👍 1 bob")});
+        // Once each
+        QVERIFY(!m.react(QStringLiteral("m1"), yes, QStringLiteral("BOB"), true, false));
+        QCOMPARE(changed.count(), 1);
+        QVERIFY(m.react(QStringLiteral("m1"), yes, QStringLiteral("carol"), true, false));
+        QVERIFY(!m.hasOwnReaction(QStringLiteral("m1"), yes));
+        const MessageLine *mine = m.react(QStringLiteral("m1"), yes, QStringLiteral("tester"), true, true);
+        QVERIFY(mine);
+        QCOMPARE(mine->msgid, QStringLiteral("m1"));
+        QCOMPARE(mine->reactions.size(), 1);
+        QVERIFY(m.hasOwnReaction(QStringLiteral("m1"), yes));
+        QVERIFY(!m.react(QStringLiteral("m1"), yes, QStringLiteral("tester"), true, true));
+        QVERIFY(m.react(QStringLiteral("m1"), love, QStringLiteral("bob"), true, false));
+        QCOMPARE(shown(), (QStringList{QStringLiteral("👍 3 bob, carol, tester (mine)"), QStringLiteral("❤️ 1 bob")}));
+        QVERIFY(!m.hasOwnReaction(QStringLiteral("m1"), love));
+
+        // Taken back: by who reacted only
+        QVERIFY(m.react(QStringLiteral("m1"), yes, QStringLiteral("Carol"), false, false));
+        QVERIFY(!m.react(QStringLiteral("m1"), yes, QStringLiteral("dave"), false, false));
+        QVERIFY(!m.react(QStringLiteral("m1"), QStringLiteral("🎉"), QStringLiteral("bob"), false, false));
+        // The user's, whatever their nick is now
+        QVERIFY(m.react(QStringLiteral("m1"), yes, QStringLiteral("tester_"), false, true));
+        QVERIFY(!m.react(QStringLiteral("m1"), yes, QStringLiteral("tester_"), false, true));
+        QVERIFY(!m.hasOwnReaction(QStringLiteral("m1"), yes));
+        QVERIFY(m.react(QStringLiteral("m1"), love, QStringLiteral("bob"), false, false));
+        QCOMPARE(shown(), QStringList{QStringLiteral("👍 1 bob")});
+
+        // To a message not here, without an id, or nothing
+        QVERIFY(!m.react(QStringLiteral("m9"), yes, QStringLiteral("bob"), true, false));
+        QVERIFY(!m.react(QString(), yes, QStringLiteral("bob"), true, false));
+        QVERIFY(!m.react(QStringLiteral("m1"), QString(), QStringLiteral("bob"), true, false));
+        QVERIFY(!m.react(QStringLiteral("m1"), yes, QString(), true, false));
+        QVERIFY(!m.hasOwnReaction(QStringLiteral("m9"), yes));
+
+        // Not too many, nor too long
+        QVERIFY(!m.react(QStringLiteral("m1"), QString(MessageModel::MaxReactionLength + 1, u'x'), QStringLiteral("bob"),
+                         true, false));
+        QVERIFY(m.react(QStringLiteral("m1"), QString(MessageModel::MaxReactionLength, u'x'), QStringLiteral("bob"),
+                        true, false));
+        for (int i = 2; i < MessageModel::MaxReactionKinds; ++i)
+            QVERIFY(m.react(QStringLiteral("m1"), QString::number(i), QStringLiteral("bob"), true, false));
+        QCOMPARE(shown().size(), MessageModel::MaxReactionKinds);
+        QVERIFY(!m.react(QStringLiteral("m1"), QStringLiteral("one more"), QStringLiteral("bob"), true, false));
+        // More people with one of them: yes
+        QVERIFY(m.react(QStringLiteral("m1"), QStringLiteral("2"), QStringLiteral("carol"), true, false));
+        QCOMPARE(shown().size(), MessageModel::MaxReactionKinds);
+    }
+
+    // As the logs keep them
+    void reactionsKeptAsText()
+    {
+        QVERIFY(MessageModel::encodeReactions({}).isEmpty());
+        const QList<MessageReaction> reactions{
+            {QStringLiteral("👍"), {QStringLiteral("bob"), QStringLiteral("tester")}, QStringLiteral("tester")},
+            {QStringLiteral("good \"one\""), {QStringLiteral("carol")}, QString()},
+        };
+        const QString text = MessageModel::encodeReactions(reactions);
+        QVERIFY(!text.contains(u'\n'));
+        QCOMPARE(MessageModel::decodeReactions(text), reactions);
+
+        QVERIFY(MessageModel::decodeReactions(QString()).isEmpty());
+        QVERIFY(MessageModel::decodeReactions(QStringLiteral("not json")).isEmpty());
+        QVERIFY(MessageModel::decodeReactions(QStringLiteral(R"({"emoji":"x"})")).isEmpty());
+        // Without who, nor what; the same twice; the user not among them
+        const QList<MessageReaction> read = MessageModel::decodeReactions(QStringLiteral(
+            R"([{"emoji":"a","nicks":[]},{"emoji":"","nicks":["bob"]},)"
+            R"({"emoji":"b","nicks":["bob","","Bob","carol"],"self":"dave"},{"emoji":"c","nicks":["eve"],"self":"EVE"}])"));
+        QCOMPARE(read.size(), 2);
+        QCOMPARE(read.at(0).emoji, QStringLiteral("b"));
+        QCOMPARE(read.at(0).nicks, (QStringList{QStringLiteral("bob"), QStringLiteral("carol")}));
+        QVERIFY(read.at(0).self.isEmpty());
+        QCOMPARE(read.at(1).self, QStringLiteral("EVE"));
+
+        QString many = QStringLiteral("[");
+        for (int i = 0; i < MessageModel::MaxReactionKinds + 5; ++i)
+            many += QStringLiteral(R"(%1{"emoji":"%2","nicks":["bob"]})").arg(i ? QStringLiteral(",") : QString()).arg(i);
+        many += u']';
+        QCOMPARE(MessageModel::decodeReactions(many).size(), MessageModel::MaxReactionKinds);
+    }
 };
 
 QTEST_GUILESS_MAIN(TestMessageModel)

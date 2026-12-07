@@ -148,6 +148,34 @@ bool Buffer::markReadUpTo(const QDateTime &time)
     return true;
 }
 
+void Buffer::replyTo(const QString &msgid)
+{
+    const MessageLine *message = m_messages->message(msgid);
+    if (!message)
+        return;
+    m_replyMsgid = msgid;
+    m_replySender = message->sender;
+    m_replyText = IrcFormatter::strip(message->text).simplified().left(300);
+    emit replyChanged();
+}
+
+void Buffer::cancelReply()
+{
+    if (m_replyMsgid.isEmpty())
+        return;
+    m_replyMsgid.clear();
+    m_replySender.clear();
+    m_replyText.clear();
+    emit replyChanged();
+}
+
+QString Buffer::takeReply()
+{
+    const QString msgid = m_replyMsgid;
+    cancelReply();
+    return msgid;
+}
+
 int Buffer::mentionCount() const
 {
     // Each line as the conversation wants it, the settings aside
