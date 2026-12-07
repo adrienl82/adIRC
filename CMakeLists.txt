@@ -115,6 +115,7 @@ qt_add_qml_module(adirc
         qml/AppSwitch.qml
         qml/AppTextArea.qml
         qml/AppTextField.qml
+        qml/PasswordField.qml
         qml/Sidebar.qml
         qml/BufferTabs.qml
         qml/BufferMenu.qml

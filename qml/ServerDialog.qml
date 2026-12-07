@@ -473,14 +473,14 @@ Dialog {
 
                     FieldLabel { text: qsTr("SASL account") }
                     FieldLabel { text: qsTr("SASL password") }
-                    AppTextField { id: saslUserField; Layout.fillWidth: true }
-                    AppTextField { id: saslPasswordField; Layout.fillWidth: true; echoMode: TextInput.Password }
+                    // As wide as each other, whatever they hold
+                    AppTextField { id: saslUserField; Layout.fillWidth: true; Layout.preferredWidth: 200 }
+                    PasswordField { id: saslPasswordField; Layout.fillWidth: true; Layout.preferredWidth: 200 }
                     FieldLabel { text: qsTr("Server password"); Layout.columnSpan: 2 }
-                    AppTextField {
+                    PasswordField {
                         id: passwordField
                         Layout.fillWidth: true
                         Layout.columnSpan: 2
-                        echoMode: TextInput.Password
                     }
                     FieldLabel { text: qsTr("Client certificate (CertFP)"); Layout.columnSpan: 2 }
                     RowLayout {

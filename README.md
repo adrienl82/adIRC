@@ -142,6 +142,7 @@ Les mots de passe des serveurs (serveur, SASL, proxy) et les commandes à la con
 - **Chaque profil a son identifiant** (`[profile]` `id=` dans `adIRC.ini`), qui préfixe ses entrées dans le trousseau : deux profils (`--profile`) ne mélangent pas leurs mots de passe.
 - **Introuvables** (profil copié sur un autre ordinateur, entrée effacée, accès au trousseau refusé) : adIRC ne se connecte pas à ce serveur sans eux, ce qu'un bouncer ou un réseau qui exige SASL refuserait de toute façon, et le dit dans sa console. Le dialogue *Serveurs et canaux* permet de les saisir à nouveau ou de les oublier ; *Se connecter* se connecte sans eux.
 - Retirer un serveur efface aussi son entrée du trousseau.
+- **Un œil à droite de chaque champ de mot de passe** (serveur, SASL, proxy) l'affiche en clair, pour vérifier ce qui a été tapé, et le masque à nouveau d'un second clic ; il est de nouveau masqué à la prochaine ouverture du dialogue.
 
 **Le mot de passe SASL ne part pas sur le réseau** quand celui-ci propose SCRAM-SHA-512 ou SCRAM-SHA-256 : adIRC prouve qu'il le connaît, sans l'envoyer, et le serveur doit à son tour prouver qu'il le connaît aussi. Si le serveur refuse SCRAM pour ce compte, adIRC essaie PLAIN, qui envoie le mot de passe ; si le serveur ne fait pas sa preuve, adIRC abandonne sans essayer PLAIN, et la console le dit.
 

@@ -125,11 +125,10 @@ ColumnLayout {
             Layout.fillWidth: true
             placeholderText: qsTr("If it asks for one")
         }
-        AppTextField {
+        PasswordField {
             id: passwordField
             objectName: "proxyPassword"
             Layout.preferredWidth: 160
-            echoMode: TextInput.Password
         }
     }
 
