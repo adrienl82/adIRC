@@ -44,6 +44,7 @@ add_library(adirc_core STATIC
     src/core/irssiconfig.h       src/core/irssiconfig.cpp
     src/core/weechatconfig.h     src/core/weechatconfig.cpp
     src/core/konversationconfig.h src/core/konversationconfig.cpp
+    src/core/xchatconfig.h       src/core/xchatconfig.cpp
     src/core/kvircconfig.h       src/core/kvircconfig.cpp
     src/core/mircconfig.h        src/core/mircconfig.cpp
     src/core/ignorelist.h        src/core/ignorelist.cpp

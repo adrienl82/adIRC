@@ -46,6 +46,10 @@ qt_add_executable(tst_konversationconfig tst_konversationconfig.cpp)
 target_link_libraries(tst_konversationconfig PRIVATE adirc_core Qt6::Test)
 add_test(NAME tst_konversationconfig COMMAND tst_konversationconfig)
 
+qt_add_executable(tst_xchatconfig tst_xchatconfig.cpp)
+target_link_libraries(tst_xchatconfig PRIVATE adirc_core Qt6::Test)
+add_test(NAME tst_xchatconfig COMMAND tst_xchatconfig)
+
 qt_add_executable(tst_ignorelist tst_ignorelist.cpp)
 target_link_libraries(tst_ignorelist PRIVATE adirc_core Qt6::Test)
 add_test(NAME tst_ignorelist COMMAND tst_ignorelist)

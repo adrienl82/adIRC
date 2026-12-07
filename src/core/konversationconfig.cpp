@@ -404,36 +404,6 @@ QString sameCommand(const QString &name)
     return same.value(name);
 }
 
-// A line Konversation sends to the server as it is: through /quote when
-// adIRC would read it as one of its own commands (/msg, /away, /help...),
-// but those it sends the same way (/mode, /whois...)
-QString raw(const QString &text)
-{
-    static const QStringList asSent{
-        QStringLiteral("join"),  QStringLiteral("mode"), QStringLiteral("whois"), QStringLiteral("nick"),
-        QStringLiteral("names"), QStringLiteral("list"), QStringLiteral("invite"),
-    };
-    // adIRC's commands (IrcSession::processCommand, runConnectCommands)
-    static const QStringList adirc{
-        QStringLiteral("j"),          QStringLiteral("part"),    QStringLiteral("leave"),
-        QStringLiteral("msg"),        QStringLiteral("privmsg"), QStringLiteral("query"),
-        QStringLiteral("q"),          QStringLiteral("me"),      QStringLiteral("notice"),
-        QStringLiteral("quit"),       QStringLiteral("disconnect"), QStringLiteral("connect"),
-        QStringLiteral("reconnect"),  QStringLiteral("server"),  QStringLiteral("topic"),
-        QStringLiteral("wi"),         QStringLiteral("away"),    QStringLiteral("back"),
-        QStringLiteral("op"),         QStringLiteral("deop"),    QStringLiteral("voice"),
-        QStringLiteral("devoice"),    QStringLiteral("kick"),    QStringLiteral("ctcp"),
-        QStringLiteral("dcc"),        QStringLiteral("raw"),     QStringLiteral("quote"),
-        QStringLiteral("close"),      QStringLiteral("clear"),   QStringLiteral("ignore"),
-        QStringLiteral("unignore"),   QStringLiteral("notify"),  QStringLiteral("unnotify"),
-        QStringLiteral("friends"),    QStringLiteral("channel"), QStringLiteral("help"),
-    };
-    QString name = text.section(u' ', 0, 0).toLower();
-    if (name.startsWith(u'/'))
-        name.remove(0, 1);
-    return adirc.contains(name) && !asSent.contains(name) ? QStringLiteral("quote ") + text : text;
-}
-
 // The commands on connect of a network (ConnectCommands), as Konversation
 // runs them (Server::autoCommandsAndChannels, OutputFilter::parse): %nick
 // as the nick ($me), split at ";", their spaces simplified. A line that
@@ -463,7 +433,7 @@ void addCommands(ClientConfig::Network &n, const QString &value, const Commands 
             continue;
         }
         if (!command) {
-            n.commands << raw(body);
+            n.commands << ClientConfig::sentAsIs(body);
             continue;
         }
         const QString first = body.section(u' ', 0, 0);
@@ -476,7 +446,7 @@ void addCommands(ClientConfig::Network &n, const QString &value, const Commands 
         } else if (const QString same = sameCommand(name); !same.isEmpty()) {
             n.commands << (rest.isEmpty() ? same : same + u' ' + rest);
         } else if (!body.isEmpty()) {
-            n.commands << raw(body);
+            n.commands << ClientConfig::sentAsIs(body);
         }
     }
 }

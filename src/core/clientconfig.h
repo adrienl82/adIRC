@@ -7,9 +7,9 @@
 #include <QStringList>
 
 // Another IRC client's settings, as adIRC can take them over (HexChat,
-// mIRC, KVIrc, irssi, WeeChat, Konversation): its networks with their
-// server, nick, channels and commands on connect, the friends, the ignore
-// list and the highlighted words.
+// mIRC, KVIrc, irssi, WeeChat, Konversation, XChat): its networks with
+// their server, nick, channels and commands on connect, the friends, the
+// ignore list and the highlighted words.
 //
 // Never a password. Those of the networks are not kept, only whether there
 // is one, to tell the user where to enter theirs. The commands on connect
@@ -64,7 +64,8 @@ struct ClientConfig
         bool used = false;
     };
 
-    // The client ("hexchat", "mirc", "kvirc", "irssi", "weechat", "konversation")
+    // The client ("hexchat", "mirc", "kvirc", "irssi", "weechat",
+    // "konversation", "xchat")
     QString client;
     // Whether `folder` has the client's settings
     bool found = false;
@@ -114,6 +115,11 @@ struct ClientConfig
     // %name, KVIrc's $chan), but $me, which adIRC knows: it would be sent
     // as it is
     static bool usesScript(const QString &command);
+    // A line the client sent to the server as it is (a command it did not
+    // know): through /quote when adIRC would read it as one of its own
+    // commands (/msg, /away, /help...), but those it sends the same way
+    // (/mode, /whois...)
+    static QString sentAsIs(const QString &line);
     // A settings file's text: UTF-8, with or without its BOM, UTF-16 with
     // its BOM, or else the system's 8-bit code page, as older Windows
     // programs wrote them

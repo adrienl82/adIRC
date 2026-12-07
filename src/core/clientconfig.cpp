@@ -7,6 +7,7 @@
 #include "kvircconfig.h"
 #include "mircconfig.h"
 #include "weechatconfig.h"
+#include "xchatconfig.h"
 
 #include <QRegularExpression>
 #include <QStringDecoder>
@@ -20,6 +21,7 @@ QList<ClientConfig::Client> ClientConfig::clients()
         {QStringLiteral("irssi"), QStringLiteral("irssi"), QStringLiteral("$C, $tag, /window")},
         {QStringLiteral("weechat"), QStringLiteral("WeeChat"), QStringLiteral("$channel, ${…}, /buffer")},
         {QStringLiteral("konversation"), QStringLiteral("Konversation"), QStringLiteral("%B, /amsg, /exec")},
+        {QStringLiteral("xchat"), QStringLiteral("XChat"), QStringLiteral("%c, /allchan, /timer")},
     };
 }
 
@@ -55,6 +57,8 @@ QString ClientConfig::defaultFolder(const QString &client)
         return WeechatConfig::defaultFolder();
     if (client == QLatin1String("konversation"))
         return KonversationConfig::defaultFolder();
+    if (client == QLatin1String("xchat"))
+        return XChatConfig::defaultFolder();
     return {};
 }
 
@@ -73,6 +77,8 @@ ClientConfig ClientConfig::read(const QString &client, const QString &folder)
         config = WeechatConfig::read(folder);
     else if (client == QLatin1String("konversation"))
         config = KonversationConfig::read(folder);
+    else if (client == QLatin1String("xchat"))
+        config = XChatConfig::read(folder);
     config.client = client;
     return config;
 }
@@ -93,6 +99,34 @@ bool ClientConfig::usesScript(const QString &command)
     static const QRegularExpression script(QStringLiteral(R"(\$(?!me\b)[a-z]|%[a-z])"),
                                            QRegularExpression::CaseInsensitiveOption);
     return script.match(command).hasMatch();
+}
+
+QString ClientConfig::sentAsIs(const QString &line)
+{
+    // Sent the same way by adIRC
+    static const QStringList asSent{
+        QStringLiteral("join"),  QStringLiteral("mode"), QStringLiteral("whois"), QStringLiteral("nick"),
+        QStringLiteral("names"), QStringLiteral("list"), QStringLiteral("invite"),
+    };
+    // adIRC's commands (IrcSession::processCommand, runConnectCommands)
+    static const QStringList adirc{
+        QStringLiteral("j"),          QStringLiteral("part"),    QStringLiteral("leave"),
+        QStringLiteral("msg"),        QStringLiteral("privmsg"), QStringLiteral("query"),
+        QStringLiteral("q"),          QStringLiteral("me"),      QStringLiteral("notice"),
+        QStringLiteral("quit"),       QStringLiteral("disconnect"), QStringLiteral("connect"),
+        QStringLiteral("reconnect"),  QStringLiteral("server"),  QStringLiteral("topic"),
+        QStringLiteral("wi"),         QStringLiteral("away"),    QStringLiteral("back"),
+        QStringLiteral("op"),         QStringLiteral("deop"),    QStringLiteral("voice"),
+        QStringLiteral("devoice"),    QStringLiteral("kick"),    QStringLiteral("ctcp"),
+        QStringLiteral("dcc"),        QStringLiteral("raw"),     QStringLiteral("quote"),
+        QStringLiteral("close"),      QStringLiteral("clear"),   QStringLiteral("ignore"),
+        QStringLiteral("unignore"),   QStringLiteral("notify"),  QStringLiteral("unnotify"),
+        QStringLiteral("friends"),    QStringLiteral("channel"), QStringLiteral("help"),
+    };
+    QString name = line.section(u' ', 0, 0).toLower();
+    if (name.startsWith(u'/'))
+        name.remove(0, 1);
+    return adirc.contains(name) && !asSent.contains(name) ? QStringLiteral("quote ") + line : line;
 }
 
 QString ClientConfig::decode(const QByteArray &bytes)
