@@ -254,6 +254,8 @@ int main(int argc, char *argv[])
         &engine, &QQmlApplicationEngine::objectCreationFailed, app.get(), [] { QCoreApplication::exit(-1); },
         Qt::QueuedConnection);
     engine.loadFromModule("AdIrc", "Main");
+    // Qt's texts in the language applied above, not in the system's
+    Language::removeTranslationsOf(&engine);
     QObject::connect(&instance, &SingleInstance::showRequested, &engine, [&engine] {
         const QList<QObject *> roots = engine.rootObjects();
         if (!roots.isEmpty())

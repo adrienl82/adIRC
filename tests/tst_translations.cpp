@@ -12,6 +12,7 @@
 #include <QSet>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTranslator>
 #include <QXmlStreamReader>
 
 namespace {
@@ -225,6 +226,22 @@ void TestTranslations::language()
     QCOMPARE(QCoreApplication::translate("Main", "Quit"), QStringLiteral("Quit"));
     // Twice the same: still one set of translators
     Language::apply(QStringLiteral("fr"));
+    Language::apply(QStringLiteral("fr"));
+    QCOMPARE(QCoreApplication::translate("Main", "Quit"), QStringLiteral("Quitter"));
+    Language::apply(QStringLiteral("en"));
+    QCOMPARE(QCoreApplication::translate("Main", "Quit"), QStringLiteral("Quit"));
+
+    // Translations another object installed (QQmlApplicationEngine, Qt's in
+    // the system's language) stay through apply(), until taken away
+    QObject engine;
+    auto *other = new QTranslator(&engine);
+    QVERIFY(other->load(QStringLiteral("adirc_fr"), QStringLiteral(":/i18n")));
+    QVERIFY(QCoreApplication::installTranslator(other));
+    Language::apply(QStringLiteral("en"));
+    QCOMPARE(QCoreApplication::translate("Main", "Quit"), QStringLiteral("Quitter"));
+    Language::removeTranslationsOf(&engine);
+    QCOMPARE(QCoreApplication::translate("Main", "Quit"), QStringLiteral("Quit"));
+    // The language chosen still applies after
     Language::apply(QStringLiteral("fr"));
     QCOMPARE(QCoreApplication::translate("Main", "Quit"), QStringLiteral("Quitter"));
     Language::apply(QStringLiteral("en"));

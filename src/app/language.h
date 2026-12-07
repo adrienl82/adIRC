@@ -4,6 +4,8 @@
 #include <QString>
 #include <QStringList>
 
+class QObject;
+
 // The language of the interface: English, that of the sources, or one of the
 // translations built into adIRC (translations/adirc_<code>.ts, compiled into
 // the resources as :/i18n/adirc_<code>.qm), with Qt's own texts in the same
@@ -24,5 +26,10 @@ QString nativeName(const QString &code);
 QString apply(const QString &setting);
 // The language last applied ("en" before)
 QString current();
+// Takes away the translations an object installed, its QTranslator
+// children: those of QQmlApplicationEngine, which installs Qt's own in the
+// system's language when it loads its first file, whatever the language
+// applied (TLS errors in French with the interface in English)
+void removeTranslationsOf(const QObject *owner);
 
 } // namespace Language

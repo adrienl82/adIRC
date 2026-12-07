@@ -92,3 +92,9 @@ QString Language::current()
 {
     return currentCode();
 }
+
+void Language::removeTranslationsOf(const QObject *owner)
+{
+    for (QTranslator *translator : owner->findChildren<QTranslator *>())
+        QCoreApplication::removeTranslator(translator);
+}
