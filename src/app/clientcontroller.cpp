@@ -21,6 +21,8 @@
 #include "scriptmanager.h"
 #include "secretstore.h"
 #include "serversecrets.h"
+#include "spellbackend.h"
+#include "spellchecker.h"
 
 #include <QColor>
 #include <QCoreApplication>
@@ -341,6 +343,24 @@ ClientController::ClientController(QObject *parent)
     m_importClients << absent;
     m_dcc = new DccManager(settingsFile(), this);
     connect(m_dcc, &DccManager::bufferRequested, this, &ClientController::setCurrentBuffer);
+    // The dictionary by default is that of the interface's language
+    m_spelling = new SpellChecker(settingsFile(), SpellBackend::createSystem(), this);
+    m_spelling->setInterfaceLanguage(Language::current());
+    connect(this, &ClientController::languageChanged, m_spelling,
+            [this] { m_spelling->setInterfaceLanguage(Language::current()); });
+    // Right in a conversation: the nicks there, the user's, that of the network
+    m_spelling->setNameFinder([](QObject *context, const QString &word) {
+        const auto *buffer = qobject_cast<Buffer *>(context);
+        if (!buffer)
+            return false;
+        const auto is = [&word](const QString &name) { return name.compare(word, Qt::CaseInsensitive) == 0; };
+        const IrcSession *session = buffer->session();
+        if (session && (is(session->nick()) || is(session->name())))
+            return true;
+        if (buffer->type() == Buffer::Query)
+            return is(buffer->isDirectChat() ? buffer->name().mid(1) : buffer->name());
+        return buffer->type() == Buffer::Channel && buffer->users()->contains(word);
+    });
     m_previews = new LinkPreviewer(this);
     // Offers are for the user, like private messages
     connect(m_dcc, &DccManager::offerReceived, this, [this](DccTransfer *t, Buffer *b) {

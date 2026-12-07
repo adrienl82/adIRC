@@ -26,6 +26,7 @@
           <li><a href="#replies">Réponses et réactions</a></li>
           <li><a href="#writing">Écrire</a></li>
           <li><a href="#lines">Plusieurs lignes d&#x27;un coup</a></li>
+          <li><a href="#spelling">Orthographe</a></li>
           <li><a href="#typing">Qui écrit</a></li>
           <li><a href="#formatting">Mise en forme</a></li>
           <li><a href="#emoji">Émojis</a></li>
@@ -138,6 +139,38 @@ de 3 lignes, adIRC demande avant de les envoyer : <span class="path">Envoyer</sp
 par exemple), elles partent en un seul message, lignes vides comprises ; ailleurs, chaque ligne est un
 message à part, sans les lignes vides. <span class="path">Préférences › Messages › Demander avant
 d'envoyer plus de 3 lignes d'un coup</span> retire la question.</p>
+
+<h2 id="spelling">Orthographe</h2>
+<figure class="shot">
+  <img loading="lazy" width="774" height="462" src="../images/fr/spelling_menu.png" alt="Dans le champ de saisie, verison souligné d'une vague rouge ; le menu de tseterai : testerai, téterai, tèterai, testerais, testerait, Ajouter au dictionnaire, Ignorer, puis Couper, Copier, Coller, Tout sélectionner, Vérifier l'orthographe et Dictionnaire">
+  <figcaption>Un clic droit sur <em>tseterai</em>, avec <em>verison</em> souligné plus à gauche.</figcaption>
+</figure>
+<p>Une vague rouge souligne les mots qui ne sont pas dans le dictionnaire, une fois écrits : le mot en
+cours de frappe attend que vous le quittiez. Un clic droit sur l'un d'eux, ou <kbd>Maj+F10</kbd> et la
+touche <kbd>Menu</kbd> pour le mot au curseur, propose ce qu'il pourrait être (un clic le remplace),
+puis :</p>
+<ul>
+  <li><span class="path">Ajouter au dictionnaire</span> : il n'est plus jamais souligné. adIRC garde ces
+    mots dans ses propres réglages et laisse le dictionnaire du système tel quel.</li>
+  <li><span class="path">Ignorer</span> : il n'est plus souligné jusqu'à la fermeture d'adIRC.</li>
+  <li><span class="path">Vérifier l'orthographe</span> coupe la vérification ou la remet, et
+    <span class="path">Dictionnaire</span> choisit une autre langue, quand le système en a plusieurs.</li>
+</ul>
+<p>Laissés de côté : les pseudos (le vôtre, ceux des membres du canal, celui de la personne à qui vous
+écrivez), les liens et les adresses, les canaux, les commandes (le texte de <code>/me</code> ou de
+<code>/msg</code> est vérifié), le code entre <code>`</code>, les mots en capitales ou avec des chiffres
+ou des capitales à l'intérieur (<code>IRC</code>, <code>IRCv3</code>, <code>WeeChat</code>), et les
+mots dans une autre écriture que celle du dictionnaire (du cyrillique avec un dictionnaire français, du
+chinois…).</p>
+<figure class="shot">
+  <img loading="lazy" width="832" height="652" src="../images/fr/prefs_spelling.png" alt="Préférences, page Messages, Orthographe : Vérifier l'orthographe de ce que j'écris, le dictionnaire Celui de l'interface : Français (France), les mots ajoutés au dictionnaire, un par ligne">
+  <figcaption><span class="path">Préférences › Messages</span>, partie <span class="path">Orthographe</span>.</figcaption>
+</figure>
+<p>Le dictionnaire suit la langue de l'interface, sauf si un autre est choisi dans
+<span class="path">Préférences › Messages</span> ; les mots ajoutés s'y trouvent aussi, un par ligne,
+pour les modifier ou les retirer. Les dictionnaires sont ceux du système : ceux des langues ajoutées à
+Windows, ceux de macOS, et sous Linux ceux de Hunspell (paquets <code>hunspell-fr</code>,
+<code>hunspell-en-us</code>…).</p>
 
 <h2 id="typing">Qui écrit</h2>
 <figure class="shot">

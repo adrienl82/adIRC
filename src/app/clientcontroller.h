@@ -24,6 +24,7 @@ class Notifier;
 class ScriptManager;
 class SecretStore;
 class ServerSecrets;
+class SpellChecker;
 struct ServerConfig;
 Q_MOC_INCLUDE("conversationexport.h")
 Q_MOC_INCLUDE("dccmanager.h")
@@ -33,6 +34,7 @@ Q_MOC_INCLUDE("logsearch.h")
 Q_MOC_INCLUDE("mentionlist.h")
 Q_MOC_INCLUDE("notifier.h")
 Q_MOC_INCLUDE("scriptmanager.h")
+Q_MOC_INCLUDE("spellchecker.h")
 
 // Entry point for the QML UI ("Client" singleton): sessions, current
 // buffer, user input, logs and persistence of the server list.
@@ -60,6 +62,8 @@ class ClientController : public QObject
     Q_PROPERTY(LinkPreviewer *previews READ previews CONSTANT)
     // The user's scripts (the profile's scripts folder)
     Q_PROPERTY(ScriptManager *scripts READ scripts CONSTANT)
+    // The spelling of what the user writes
+    Q_PROPERTY(SpellChecker *spelling READ spelling CONSTANT)
     // Where the passwords and commands on connect are kept: the system's
     // keychain ("Windows Credential Manager"...), or "" when there is none
     // (they stay in adIRC.ini)
@@ -113,6 +117,7 @@ public:
     DccManager *dcc() const { return m_dcc; }
     LinkPreviewer *previews() const { return m_previews; }
     ScriptManager *scripts() const { return m_scripts; }
+    SpellChecker *spelling() const { return m_spelling; }
     QString keychainName() const;
     QString logPath() const;
     bool loggingEnabled() const;
@@ -287,6 +292,7 @@ private:
     DccManager *m_dcc = nullptr;
     LinkPreviewer *m_previews = nullptr;
     ScriptManager *m_scripts = nullptr;
+    SpellChecker *m_spelling = nullptr;
     SecretStore *m_secretStore = nullptr;
     ServerSecrets *m_secrets = nullptr;
     // Servers to connect once their secrets are read from the keychain

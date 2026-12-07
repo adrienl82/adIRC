@@ -278,6 +278,70 @@ Rectangle {
         formatBox.openWith(fromKeyboard)
     }
 
+    // The words that are not in the dictionary (Client.spelling), as
+    // {start, length}: a wave under each. The word being written waits.
+    property var spellErrors: []
+
+    function checkSpelling() {
+        const errors = buffer ? Client.spelling.check(field.text, field.cursorPosition, buffer) : []
+        if (JSON.stringify(errors) !== JSON.stringify(spellErrors))
+            spellErrors = errors
+    }
+
+    // Where the waves go: a piece for each line a word is on. The words
+    // found in a text since cut shorter wait for the next check.
+    function spellPieces(errors) {
+        const pieces = []
+        for (const error of errors) {
+            if (error.start + error.length > field.length)
+                continue
+            let piece = null
+            for (let i = error.start; i < error.start + error.length; ++i) {
+                const a = field.positionToRectangle(i)
+                const b = field.positionToRectangle(i + 1)
+                // The last letter of a line: the next position is on the next one
+                const right = Math.abs(b.y - a.y) < 1 ? b.x : a.x + metrics.averageCharacterWidth
+                if (piece !== null && Math.abs(piece.top - a.y) < 1) {
+                    piece.right = right
+                } else {
+                    if (piece !== null)
+                        pieces.push(piece)
+                    piece = { left: a.x, right: right, top: a.y }
+                }
+            }
+            if (piece !== null)
+                pieces.push(piece)
+        }
+        return pieces.map(p => ({ x: p.left, y: p.top + metrics.ascent + 1, width: Math.max(4, p.right - p.left) }))
+    }
+    // Laid out again when the field is
+    readonly property var spellWaves: spellPieces(spellErrors, field.width, field.contentHeight, field.font.pixelSize)
+
+    // Right-click in the field, or the menu key: what the word underlined
+    // there could be (the one being written too), then cut, copy, paste
+    function openInputMenu(x, y, fromKeyboard) {
+        const position = fromKeyboard ? field.cursorPosition : field.positionAt(x, y)
+        const errors = buffer ? Client.spelling.check(field.text, -1, buffer) : []
+        let error = null
+        for (const e of errors) {
+            if (position >= e.start && position <= e.start + e.length)
+                error = e
+        }
+        inputMenu.error = error
+        inputMenu.word = error ? field.text.substr(error.start, error.length) : ""
+        inputMenu.suggestions = error ? Client.spelling.suggestions(inputMenu.word) : []
+        inputMenu.show(x, y)
+    }
+
+    // The word underlined, if it is still there, in place of `replacement`
+    function replaceWord(error, word, replacement) {
+        if (!error || field.text.substr(error.start, error.length) !== word)
+            return
+        field.remove(error.start, error.start + error.length)
+        field.insert(error.start, replacement)
+        field.cursorPosition = error.start + replacement.length
+    }
+
     // The message answered, shown above the field
     readonly property bool replying: buffer !== null && buffer.replyMsgid !== ""
 
@@ -287,6 +351,8 @@ Rectangle {
     onBufferChanged: {
         suggestions.close()
         formatBox.close()
+        inputMenu.close()
+        Qt.callLater(checkSpelling)
         cancelNick(false)
         linesDialog.close()
     }
@@ -297,6 +363,142 @@ Rectangle {
         function onSendTypingChanged() {
             if (!AppSettings.input.sendTyping)
                 Client.noteInput("")
+        }
+    }
+
+    // Another dictionary, a word added or ignored, checking turned on or off
+    Connections {
+        target: Client.spelling
+        function onRevisionChanged() { root.checkSpelling() }
+    }
+
+    AppMenu {
+        id: inputMenu
+        objectName: "inputMenu"
+
+        // The word wrong there ({start, length}) or null, as written, and
+        // what it could be
+        property var error: null
+        property string word: ""
+        property var suggestions: []
+
+        function show(x, y) {
+            for (let i = 0; i < count; ++i) {
+                const item = itemAt(i)
+                if (item && item.action === spellingAction)
+                    item.visible = Client.spelling.available
+                else if (item && item.subMenu === dictionaryMenu)
+                    item.visible = Client.spelling.available && Client.spelling.languages.length > 1
+            }
+            popup(field, x, y)
+        }
+
+        onClosed: field.forceActiveFocus()
+
+        // What the word could be, six at most (SpellChecker::suggestions):
+        // items of their own, not inserted, which a Menu takes badly
+        AppMenuItem {
+            readonly property string suggestion: inputMenu.suggestions[0] ?? ""
+            visible: suggestion.length > 0
+            text: suggestion
+            onTriggered: root.replaceWord(inputMenu.error, inputMenu.word, suggestion)
+        }
+        AppMenuItem {
+            readonly property string suggestion: inputMenu.suggestions[1] ?? ""
+            visible: suggestion.length > 0
+            text: suggestion
+            onTriggered: root.replaceWord(inputMenu.error, inputMenu.word, suggestion)
+        }
+        AppMenuItem {
+            readonly property string suggestion: inputMenu.suggestions[2] ?? ""
+            visible: suggestion.length > 0
+            text: suggestion
+            onTriggered: root.replaceWord(inputMenu.error, inputMenu.word, suggestion)
+        }
+        AppMenuItem {
+            readonly property string suggestion: inputMenu.suggestions[3] ?? ""
+            visible: suggestion.length > 0
+            text: suggestion
+            onTriggered: root.replaceWord(inputMenu.error, inputMenu.word, suggestion)
+        }
+        AppMenuItem {
+            readonly property string suggestion: inputMenu.suggestions[4] ?? ""
+            visible: suggestion.length > 0
+            text: suggestion
+            onTriggered: root.replaceWord(inputMenu.error, inputMenu.word, suggestion)
+        }
+        AppMenuItem {
+            readonly property string suggestion: inputMenu.suggestions[5] ?? ""
+            visible: suggestion.length > 0
+            text: suggestion
+            onTriggered: root.replaceWord(inputMenu.error, inputMenu.word, suggestion)
+        }
+        AppMenuItem {
+            visible: inputMenu.error !== null && inputMenu.suggestions.length === 0
+            enabled: false
+            text: qsTr("No suggestions")
+        }
+        AppMenuItem {
+            visible: inputMenu.error !== null
+            text: qsTr("Add to the dictionary")
+            onTriggered: Client.spelling.addWord(inputMenu.word)
+        }
+        AppMenuItem {
+            visible: inputMenu.error !== null
+            text: qsTr("Ignore")
+            onTriggered: Client.spelling.ignoreWord(inputMenu.word)
+        }
+        AppMenuSeparator { visible: inputMenu.error !== null }
+        AppMenuItem {
+            text: qsTr("Cut")
+            hint: "Ctrl+X"
+            enabled: field.selectedText.length > 0
+            onTriggered: field.cut()
+        }
+        AppMenuItem {
+            text: qsTr("Copy")
+            hint: "Ctrl+C"
+            enabled: field.selectedText.length > 0
+            onTriggered: field.copy()
+        }
+        AppMenuItem {
+            text: qsTr("Paste")
+            hint: "Ctrl+V"
+            enabled: field.canPaste
+            onTriggered: field.paste()
+        }
+        AppMenuItem {
+            text: qsTr("Select all")
+            hint: "Ctrl+A"
+            enabled: field.length > 0
+            onTriggered: field.selectAll()
+        }
+        AppMenuSeparator { visible: Client.spelling.available }
+        SettingAction {
+            id: spellingAction
+            target: Client.spelling
+            setting: "enabled"
+            text: qsTr("Check the spelling")
+        }
+        AppMenu {
+            id: dictionaryMenu
+            title: qsTr("Dictionary")
+
+            Instantiator {
+                model: Client.spelling.languages
+                delegate: AppAction {
+                    required property var modelData
+                    text: modelData.name
+                    checkable: true
+                    checked: Client.spelling.current === modelData.tag
+                    onTriggered: {
+                        Client.spelling.language = modelData.tag
+                        checked = Qt.binding(() => Client.spelling.current === modelData.tag)
+                    }
+                }
+                onObjectAdded: (index, object) => dictionaryMenu.insertAction(index, object)
+                onObjectRemoved: (index, object) => dictionaryMenu.removeAction(object)
+            }
         }
     }
 
@@ -538,6 +740,7 @@ Rectangle {
                 onTextChanged: {
                     // Put there too (completion, history): the message changes
                     root.noteInput()
+                    Qt.callLater(root.checkSpelling)
                     if (root.settingText)
                         return
                     root.resetCompletion()
@@ -545,11 +748,54 @@ Rectangle {
                     if (!root.formatting)
                         formatBox.close()
                 }
-                onCursorPositionChanged: if (suggestions.visible) suggestions.refresh(text, cursorPosition)
+                onCursorPositionChanged: {
+                    if (suggestions.visible)
+                        suggestions.refresh(text, cursorPosition)
+                    // The word left is checked
+                    Qt.callLater(root.checkSpelling)
+                }
+
+                // Under each word that is not in the dictionary
+                Repeater {
+                    // A count: the waves stay while only where they go changes
+                    model: root.spellWaves.length
+
+                    Canvas {
+                        required property int index
+                        readonly property var wave: root.spellWaves[index]
+                        x: wave ? wave.x : 0
+                        y: wave ? wave.y : 0
+                        width: wave ? wave.width : 0
+                        height: 4
+                        onWidthChanged: requestPaint()
+                        onPaint: {
+                            const ctx = getContext("2d")
+                            ctx.reset()
+                            ctx.strokeStyle = Theme.error
+                            ctx.lineWidth = 1.2
+                            ctx.beginPath()
+                            ctx.moveTo(0, 3)
+                            for (let x = 2; x <= width + 2; x += 2)
+                                ctx.lineTo(x, (x / 2) % 2 === 0 ? 3 : 1)
+                            ctx.stroke()
+                        }
+                    }
+                }
+
+                TapHandler {
+                    acceptedButtons: Qt.RightButton
+                    onTapped: eventPoint => root.openInputMenu(eventPoint.position.x, eventPoint.position.y, false)
+                }
 
                 // Formatting: Ctrl+B bold, Ctrl+I italic, Ctrl+U underline,
                 // Ctrl+R reverse, Ctrl+O plain, Ctrl+Shift+K the colors
                 Keys.onPressed: event => {
+                    // The menu of the field, at the cursor
+                    if (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && event.modifiers === Qt.ShiftModifier)) {
+                        event.accepted = true
+                        root.openInputMenu(cursorRectangle.x, cursorRectangle.y + cursorRectangle.height, true)
+                        return
+                    }
                     if (!(event.modifiers & Qt.ControlModifier) || (event.modifiers & Qt.AltModifier))
                         return
                     const shift = (event.modifiers & Qt.ShiftModifier) !== 0

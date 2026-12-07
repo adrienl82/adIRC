@@ -28,10 +28,12 @@ Documentation utilisateur complète, en français et en anglais, avec des captur
 - Barre de menus (*adIRC*, *Serveur*, *Affichage*, *Aide*) et menu contextuel (clic droit) sur les serveurs et les canaux ; le clic du milieu ferme un canal
 - **Préférences** (*adIRC › Préférences…*, **Ctrl+P**) : tous les réglages de l'interface au même endroit, appliqués tout de suite.
   - *Fenêtre* : langue, thème, zone de notification, canaux en liste à gauche ou en onglets, liste des membres et son ordre.
-  - *Messages* : taille du texte, police à chasse fixe, heure sur 24 heures (avec ou sans secondes), sur 12 heures ou cachée, pseudos colorés ou non, aperçu des liens, arrivées et départs, avec un aperçu.
+  - *Messages* : taille du texte, police à chasse fixe, heure sur 24 heures (avec ou sans secondes), sur 12 heures ou cachée, pseudos colorés ou non, aperçu des liens, arrivées et départs, avec un aperçu ; plusieurs lignes d'un coup, vérification de l'orthographe (dictionnaire, mots ajoutés), qui écrit.
   - *Notifications* : quand et comment alerter, le nombre sur l'icône d'adIRC, et l'essai ; les mots à surligner et les pseudos qui ne surlignent jamais.
+  - *Absence* : signaler l'absence aux serveurs après quelques minutes sans clavier ni souris, le message d'absence, ce qui a été dit entre-temps au retour.
   - *Transferts* : dossier des fichiers reçus, adresse et ports pour le DCC, DCC passif.
   - *Historique* : le garder ou non, exporter une conversation, dossier du profil.
+  - *Scripts* : les scripts, chacun activé ou non.
   - *Scripts* : les scripts du dossier `scripts`, chacun activé ou non, avec son état, ses commandes, ses événements et sa dernière erreur ; les recharger, ouvrir le dossier.
 
   Les menus *adIRC* et *Affichage* gardent les réglages les plus courants.
@@ -58,6 +60,7 @@ Documentation utilisateur complète, en français et en anglais, avec des captur
 - **Ce qui a été lu, partagé entre appareils** : avec soju ou Ergo (IRCv3 `draft/read-marker`), une conversation lue sur un autre client du même compte (Goguma sur le téléphone, gamja…) n'est plus comptée comme non lue dans adIRC, son nombre disparaît de l'icône, et la ligne « Nouveaux messages » descend après ce qui y a été lu. Ce qui est lu dans adIRC (la conversation affichée, fenêtre au premier plan) l'est aussi pour les autres clients. L'historique rejoué au retour ne compte comme non lu qu'à partir de là où on s'était arrêté, quel que soit l'appareil.
 - **Réponses et réactions** : au survol d'un message, *Répondre* le rappelle au-dessus de la saisie (« Réponse à alice ») et le message envoyé ensuite y répond (IRCv3 `+reply`) ; **Échap** ou ✕ y renonce. Une réponse montre en une ligne, au-dessus d'elle, le message auquel elle répond : un clic y mène et le fait ressortir un instant. Une réponse à l'un de ses propres messages compte comme une mention. *Réagir* propose 👍 ❤️ 😂 😮 😢 🎉, et tous les autres emoji avec « … » (IRCv3 `+draft/react`). Les réactions s'affichent sous le message avec leur nombre, qui a réagi au survol ; un clic sur l'une d'elles ajoute la sienne ou la retire. Réponses et réactions sont gardées dans les logs et reviennent au redémarrage. Il faut un serveur qui transmet les tags des clients et donne un identifiant à chaque message (`message-tags`, `msgid` : soju, Ergo…) ; les boutons n'apparaissent que là. Les réactions faites pendant qu'adIRC n'était pas connecté ne sont pas récupérées.
 - **Plusieurs lignes d'un coup** : **Shift+Entrée** ajoute une ligne, et un collage de plusieurs lignes les garde toutes. Au-delà de 3 lignes, adIRC demande avant de les envoyer : *Envoyer*, *Sur une seule ligne* (jointes par des espaces) ou *Annuler* pour les reprendre. Là où le serveur accepte les messages de plusieurs lignes (IRCv3 `draft/multiline`, Ergo par exemple), elles partent en un seul message, lignes vides comprises, et une ligne trop longue n'est plus coupée en plusieurs messages ; les messages de plusieurs lignes reçus s'affichent d'un bloc, retraits compris. Ailleurs, chaque ligne est un message à part, sans les lignes vides. Une ligne qui commence par `/` reste une commande, exécutée à sa place (`//` pour envoyer une ligne qui commence par `/`). Réglage : *Préférences › Messages › Demander avant d'envoyer plus de 3 lignes d'un coup*.
+- **Vérification de l'orthographe** : une vague rouge souligne les mots qui ne sont pas dans le dictionnaire, une fois écrits (le mot en cours de frappe attend qu'on le quitte). Un clic droit sur l'un d'eux, ou **Shift+F10** et la touche *Menu* pour le mot au curseur, propose ce qu'il pourrait être (six suggestions au plus, un clic le remplace), *Ajouter au dictionnaire* ou *Ignorer* jusqu'à la fermeture d'adIRC ; le même menu coupe, copie, colle et sélectionne tout, coupe ou remet la vérification et choisit le dictionnaire. Sont laissés de côté les pseudos (le sien, ceux des membres du canal, celui de l'interlocuteur), les liens et les adresses, les canaux, les commandes (le texte de `/me` ou `/msg` est vérifié), le code entre accents graves, les mots en capitales ou avec des chiffres ou des capitales à l'intérieur, et ceux d'une autre écriture que celle du dictionnaire. Les élisions (`l'`, `d'`, `jusqu'`) et les mots composés sont vérifiés partie par partie. Le dictionnaire suit la langue de l'interface, sauf choix contraire ; ce sont ceux du système : le vérificateur de Windows (langues ajoutées à Windows), celui de macOS, Hunspell sous Linux (paquets `hunspell-fr`, `hunspell-en-us`…). Les mots ajoutés restent dans `adIRC.ini`, jamais dans le dictionnaire du système. Réglages : *Préférences › Messages › Vérifier l'orthographe de ce que j'écris*, *Dictionnaire* et les mots ajoutés, un par ligne.
 - **Qui écrit** (IRCv3 `typing`) : sous le champ de saisie, *alice est en train d'écrire…* indique qui écrit dans la conversation (jusqu'à trois pseudos, au-delà *Plusieurs personnes sont en train d'écrire…*), jusqu'à l'arrivée de son message, son départ ou son arrêt (6 secondes sans nouvelles, ou texte effacé). Les autres voient de la même façon qu'on leur écrit, jamais quoi : adIRC le signale (`TAGMSG` avec `+typing`) au début, toutes les 3 secondes pendant l'écriture, après 5 secondes d'arrêt, et quand le champ est vidé ou qu'on passe à une autre conversation. Rien n'est signalé pour une commande, dans un canal modéré où l'on ne peut pas parler, ni à une personne dont adIRC ignore si elle est connectée. Ces notifications ne partent que si la connexion est libre : elles ne retardent jamais un message et attendent 2 secondes après chacun ; une erreur du serveur qui leur répond n'est pas affichée, et plus rien n'est alors signalé à ce destinataire jusqu'au message suivant. Il faut un serveur qui transmet les tags des clients (`message-tags`) et ne refuse pas celui-ci (`CLIENTTAGDENY`). Réglages : *Préférences › Messages › Montrer qui est en train d'écrire* et *Montrer aux autres quand j'écris*.
 - **Notifications** : quand on mentionne ton pseudo (ou un de tes [mots à surligner](#mots-surlignés-et-amis)) ou qu'on t'écrit en privé dans une conversation que tu n'as pas sous les yeux, et quand un ami se connecte. Fenêtre en arrière-plan : notification du système, bouton d'adIRC qui clignote dans la barre des tâches et son ; fenêtre au premier plan (une autre conversation est affichée) : le son seulement. Un clic sur la notification ouvre la conversation. L'historique rejoué par un bouncer ne déclenche rien, et une même conversation n'alerte pas plus d'une fois toutes les 5 secondes. Réglages dans *adIRC › Notifications* (*Les essayer* pour essayer).
   - Par conversation : clic droit sur un canal ou une conversation privée, puis *Notifications* : *Tous les messages*, *Seulement les mentions* ou *Coupées* ; le choix qui suit les réglages est marqué *par défaut*. Avec *Tous les messages*, chaque message alerte et compte sur l'icône d'adIRC ; avec *Seulement les mentions*, une conversation privée n'alerte que si le pseudo y est mentionné. Une conversation coupée n'alerte jamais et ne compte pas comme non lue ; elle est marquée 🔕 dans la liste, les onglets et en haut de la fenêtre. Le choix est gardé dans le profil, même après avoir quitté le canal ou fermé la conversation.
@@ -268,6 +271,8 @@ Prérequis : **Qt 6.5+** (testé avec 6.8 LTS), **CMake 3.21+**, un compilateur 
 
 Le trousseau passe par [QtKeychain](https://github.com/frankosterfeld/qtkeychain) 0.18.0, que CMake télécharge à la configuration et compile avec adIRC ; sans accès réseau, `-DFETCHCONTENT_SOURCE_DIR_QTKEYCHAIN=<dossier>` désigne une copie de ses sources. Sous Linux, il faut aussi `libsecret-1-dev` (Debian, Ubuntu ; `libsecret-devel` ailleurs) : sans elle, les mots de passe ne peuvent aller que dans KWallet.
 
+La vérification de l'orthographe passe par le vérificateur du système sous Windows et macOS, et par Hunspell sous Linux : `libhunspell-dev` (Debian, Ubuntu), trouvée par `pkg-config` ; sans elle, adIRC se compile sans vérification de l'orthographe.
+
 Les traductions se compilent avec les outils Linguist de Qt, installés avec Qt (sous Linux : `qt6-l10n-tools` et `qt6-tools-dev`) ; sans eux, adIRC n'est qu'en anglais.
 
 ```bash
@@ -341,6 +346,10 @@ src/core/   Protocole IRC, sans dépendance GUI (testable)
   whois           Réponses à WHOIS (311 à 318) rassemblées en une fiche
   channelmodes    Modes de canal : leur sorte (CHANMODES, PREFIX), lecture d'un changement de modes
   netsplit        Netsplits : les deux serveurs dans la raison d'un QUIT
+  typing          Notifications de saisie (IRCv3 +typing) : en train d'écrire, en pause, fini ; quand les envoyer
+  away            Absence : départ et retour d'après le temps sans clavier ni souris, ce qui a été manqué entre-temps
+  logexport       Une conversation des logs écrite en texte ou en page web, jour par jour
+  spelltext       Orthographe : les mots d'un message à vérifier, sans pseudos, liens, commandes ni code
 src/app/    Modèles exposés au QML
   ircsession      Un réseau : messages → buffers, saisie → commandes, réglages ; les netsplits en une ligne ;
                   les canaux rejoints après l'identification (Q, X, NickServ), et ceux refusés faute d'elle ;
@@ -358,6 +367,11 @@ src/app/    Modèles exposés au QML
   mentionlist     Mentions et messages privés de tous les réseaux : les plus récents des logs, puis en direct ;
                   montrés dans leur conversation, ou dans leur contexte tiré des logs
   notifier        Notifications : quand alerter, son du système ; mots à surligner
+  idlemonitor     Le temps sans clavier ni souris, compté par le système quand il le donne
+  autoaway        L'absence automatique : AWAY envoyé aux serveurs, puis le récapitulatif au retour
+  conversationexport  L'export d'une conversation : période, format, arrivées et départs, nombre de lignes
+  spellchecker    Vérification de l'orthographe : dictionnaire choisi, mots ajoutés ou ignorés, suggestions
+  spellbackend_*  Les dictionnaires du système : Windows (ISpellChecker), macOS (NSSpellChecker), Hunspell
   mentionbadge    Le nombre sur l'icône d'adIRC : ce qui compte, l'icône de la zone de notification
   inputformatter  La saisie : aperçu de la mise en forme, commandes de style et de couleur, codes collés
   linkpreviewer   Aperçus des liens : page (titre, description, image), image ou fichier, sans cookies et dans des limites
@@ -420,6 +434,7 @@ docs/       Documentation utilisateur (manuel HTML, en français et en anglais) 
 - [x] Canaux réservés aux comptes identifiés (+r) rejoints après l'identification (Q, X, NickServ)
 - [x] Pseudo à gauche de la zone de saisie, changé d'un double-clic
 - [x] Membres triés par statut, en sections, par nom ou présents d'abord
+- [x] Vérification de l'orthographe avec les dictionnaires du système (Hunspell sous Linux)
 - [x] Interface en français et en anglais
 
 ## Licence

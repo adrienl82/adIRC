@@ -26,6 +26,7 @@
           <li><a href="#replies">Replies and reactions</a></li>
           <li><a href="#writing">Writing</a></li>
           <li><a href="#lines">Several lines at once</a></li>
+          <li><a href="#spelling">Spelling</a></li>
           <li><a href="#typing">Who is typing</a></li>
           <li><a href="#formatting">Formatting</a></li>
           <li><a href="#emoji">Emoji</a></li>
@@ -133,6 +134,36 @@ adIRC asks before sending them: <span class="path">Send</span>, <span class="pat
 example), they go as one message, blank lines included; elsewhere each line is a message of its own,
 without the blank ones. <span class="path">Preferences › Messages › Ask before sending more than 3 lines
 at once</span> turns the question off.</p>
+
+<h2 id="spelling">Spelling</h2>
+<figure class="shot">
+  <img loading="lazy" width="774" height="398" src="../images/en/spelling_menu.png" alt="In the input field, relase underlined by a red wave; the menu of tset: test, stet, set, Add to the dictionary, Ignore, then Cut, Copy, Paste, Select all, Check the spelling and Dictionary">
+  <figcaption>A right-click on <em>tset</em>, with <em>relase</em> underlined further left.</figcaption>
+</figure>
+<p>A red wave underlines the words that are not in the dictionary, once written: the word being typed
+waits until you leave it. A right-click on one, or <kbd>Shift+F10</kbd> and the <kbd>Menu</kbd> key for
+the word at the cursor, offers what it could be (a click replaces it), then:</p>
+<ul>
+  <li><span class="path">Add to the dictionary</span>: never underlined again. adIRC keeps these words in
+    its own settings and leaves the dictionary of the system as it is.</li>
+  <li><span class="path">Ignore</span>: not underlined again until adIRC is closed.</li>
+  <li><span class="path">Check the spelling</span> turns the check off or on again, and
+    <span class="path">Dictionary</span> chooses another language, when the system has several.</li>
+</ul>
+<p>Left alone: the nicknames (yours, those of the channel's members, that of the person you write to),
+links and addresses, channels, commands (the text of <code>/me</code> or <code>/msg</code> is checked),
+code between <code>`</code>, words in capitals or with digits or capitals inside (<code>IRC</code>,
+<code>IRCv3</code>, <code>WeeChat</code>), and words in another script than that of the dictionary
+(Cyrillic with an English dictionary, Chinese…).</p>
+<figure class="shot">
+  <img loading="lazy" width="832" height="652" src="../images/en/prefs_spelling.png" alt="Preferences, Messages page, Spelling: Check the spelling of what I write, the dictionary That of the interface: English (United States), the words added to the dictionary, one per line">
+  <figcaption><span class="path">Preferences › Messages</span>, part <span class="path">Spelling</span>.</figcaption>
+</figure>
+<p>The dictionary follows the language of the interface, unless another one is chosen in
+<span class="path">Preferences › Messages</span>; the words added are there too, one per line, to edit
+or remove. The dictionaries are those of the system: those of the languages added to Windows, those of
+macOS, and on Linux those of Hunspell (packages <code>hunspell-fr</code>,
+<code>hunspell-en-us</code>…).</p>
 
 <h2 id="typing">Who is typing</h2>
 <figure class="shot">

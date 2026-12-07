@@ -6,6 +6,11 @@ project(adIRC
     DESCRIPTION "A modern IRC client"
     LANGUAGES CXX)
 
+# The spell checker of macOS is reached in Objective-C++ (SpellBackend)
+if(APPLE)
+    enable_language(OBJCXX)
+endif()
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
@@ -58,6 +63,7 @@ add_library(adirc_core STATIC
     src/core/typing.h            src/core/typing.cpp
     src/core/away.h              src/core/away.cpp
     src/core/logexport.h         src/core/logexport.cpp
+    src/core/spelltext.h         src/core/spelltext.cpp
 )
 target_include_directories(adirc_core PUBLIC src/core)
 target_link_libraries(adirc_core PUBLIC Qt6::Core Qt6::Network PRIVATE Qt6::Sql)
@@ -193,6 +199,8 @@ qt_add_qml_module(adirc
         src/app/idlemonitor.h        src/app/idlemonitor.cpp
         src/app/autoaway.h           src/app/autoaway.cpp
         src/app/conversationexport.h src/app/conversationexport.cpp
+        src/app/spellbackend.h
+        src/app/spellchecker.h       src/app/spellchecker.cpp
 )
 
 # adIRC's API for the scripts, run before each of them (ScriptManager)
@@ -259,6 +267,32 @@ elseif(NOT WIN32)
     target_link_libraries(adirc PRIVATE Qt6::DBus)
     target_compile_definitions(adirc PRIVATE ADIRC_IDLE_DBUS)
 endif()
+
+# Spell checking (SpellBackend): Windows' own spell checker (ISpellChecker),
+# that of macOS (NSSpellChecker), Hunspell's dictionaries elsewhere, when
+# Hunspell is there (libhunspell-dev). The tests use the same.
+if(WIN32)
+    set(ADIRC_SPELL_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/app/spellbackend_win.cpp)
+    set(ADIRC_SPELL_LIBS ole32)
+elseif(APPLE)
+    set(ADIRC_SPELL_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/app/spellbackend_mac.mm)
+    set(ADIRC_SPELL_LIBS "-framework AppKit")
+else()
+    find_package(PkgConfig QUIET)
+    if(PkgConfig_FOUND)
+        pkg_check_modules(ADIRC_HUNSPELL QUIET IMPORTED_TARGET hunspell)
+    endif()
+    if(ADIRC_HUNSPELL_FOUND)
+        set(ADIRC_SPELL_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/app/spellbackend_hunspell.cpp)
+        set(ADIRC_SPELL_LIBS PkgConfig::ADIRC_HUNSPELL)
+    else()
+        message(WARNING "Hunspell not found (libhunspell-dev): no spell checking")
+        set(ADIRC_SPELL_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/app/spellbackend_none.cpp)
+        set(ADIRC_SPELL_LIBS "")
+    endif()
+endif()
+target_sources(adirc PRIVATE ${ADIRC_SPELL_SOURCES})
+target_link_libraries(adirc PRIVATE ${ADIRC_SPELL_LIBS})
 
 if(WIN32)
     set(ADIRC_WINDOWS_ICON "${CMAKE_CURRENT_SOURCE_DIR}/packaging/windows/adirc.ico")

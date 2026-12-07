@@ -222,6 +222,16 @@ target_include_directories(tst_export PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
 target_link_libraries(tst_export PRIVATE adirc_core Qt6::Gui Qt6::Qml Qt6::Test)
 add_test(NAME tst_export COMMAND tst_export)
 
+# Spell checking: the words of a message, the checker over dictionaries made
+# for the test, and the system's spell checker where it has English
+qt_add_executable(tst_spelling tst_spelling.cpp
+    ${CMAKE_SOURCE_DIR}/src/app/spellchecker.h ${CMAKE_SOURCE_DIR}/src/app/spellchecker.cpp
+    ${CMAKE_SOURCE_DIR}/src/app/spellbackend.h ${ADIRC_SPELL_SOURCES}
+    ${CMAKE_SOURCE_DIR}/src/app/language.h ${CMAKE_SOURCE_DIR}/src/app/language.cpp)
+target_include_directories(tst_spelling PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
+target_link_libraries(tst_spelling PRIVATE adirc_core Qt6::Qml Qt6::Test ${ADIRC_SPELL_LIBS})
+add_test(NAME tst_spelling COMMAND tst_spelling)
+
 # The scripts (QJSEngine) of a session against a scripted server: their API,
 # the events they hear, their commands, timers and what they keep, those
 # that run too long

@@ -2068,6 +2068,42 @@
         <source>Away: %1</source>
         <translation>Absent : %1</translation>
     </message>
+    <message>
+        <source>No suggestions</source>
+        <translation>Aucune suggestion</translation>
+    </message>
+    <message>
+        <source>Add to the dictionary</source>
+        <translation>Ajouter au dictionnaire</translation>
+    </message>
+    <message>
+        <source>Ignore</source>
+        <translation>Ignorer</translation>
+    </message>
+    <message>
+        <source>Cut</source>
+        <translation>Couper</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copier</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Coller</translation>
+    </message>
+    <message>
+        <source>Select all</source>
+        <translation>Tout sélectionner</translation>
+    </message>
+    <message>
+        <source>Check the spelling</source>
+        <translation>Vérifier l&apos;orthographe</translation>
+    </message>
+    <message>
+        <source>Dictionary</source>
+        <translation>Dictionnaire</translation>
+    </message>
 </context>
 <context>
     <name>IrcConnection</name>
@@ -3812,6 +3848,50 @@
     <message>
         <source>Export a conversation…</source>
         <translation>Exporter une conversation…</translation>
+    </message>
+    <message>
+        <source>Spelling</source>
+        <translation>Orthographe</translation>
+    </message>
+    <message>
+        <source>Check the spelling of what I write</source>
+        <translation>Vérifier l&apos;orthographe de ce que j&apos;écris</translation>
+    </message>
+    <message>
+        <source>Dictionary</source>
+        <translation>Dictionnaire</translation>
+    </message>
+    <message>
+        <source>That of the interface: %1</source>
+        <translation>Celui de l&apos;interface : %1</translation>
+    </message>
+    <message>
+        <source>No dictionary was found on this system.</source>
+        <translation>Aucun dictionnaire n&apos;a été trouvé sur ce système.</translation>
+    </message>
+    <message>
+        <source>No dictionary was found: install those of Hunspell for your languages (hunspell-fr, hunspell-en-us…).</source>
+        <translation>Aucun dictionnaire n&apos;a été trouvé : installez ceux de Hunspell pour vos langues (hunspell-fr, hunspell-en-us…).</translation>
+    </message>
+    <message>
+        <source>A wavy line under a word that is not in the dictionary: right-click it to see what it could be, or to add it. Nicks, links, channels, and words with digits or capitals inside are left alone.</source>
+        <translation>Une ligne ondulée sous un mot qui n&apos;est pas dans le dictionnaire : faites un clic droit dessus pour voir ce qu&apos;il pourrait être, ou pour l&apos;ajouter. Les pseudos, les liens, les canaux et les mots avec des chiffres ou des majuscules à l&apos;intérieur sont laissés de côté.</translation>
+    </message>
+    <message>
+        <source>The dictionaries are those of the languages added to Windows.</source>
+        <translation>Les dictionnaires sont ceux des langues ajoutées à Windows.</translation>
+    </message>
+    <message>
+        <source>The dictionaries are those of macOS.</source>
+        <translation>Les dictionnaires sont ceux de macOS.</translation>
+    </message>
+    <message>
+        <source>The dictionaries are those of Hunspell installed on the system (hunspell-fr, hunspell-en-us…).</source>
+        <translation>Les dictionnaires sont ceux de Hunspell installés sur le système (hunspell-fr, hunspell-en-us…).</translation>
+    </message>
+    <message>
+        <source>Words added to the dictionary, one per line</source>
+        <translation>Mots ajoutés au dictionnaire, un par ligne</translation>
     </message>
 </context>
 <context>

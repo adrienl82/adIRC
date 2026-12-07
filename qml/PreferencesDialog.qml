@@ -39,6 +39,12 @@ Dialog {
         notifier.highlightExceptions = highlightExceptions.text
     }
 
+    // The words added to the dictionary, the same way
+    function saveWords() {
+        wordsTimer.stop()
+        Client.spelling.words = dictionaryWords.text.split("\n")
+    }
+
     parent: Overlay.overlay
     anchors.centerIn: parent
     width: Math.min(800, parent.width - 40)
@@ -51,13 +57,23 @@ Dialog {
         highlightWords.text = notifier.highlightWords
         highlightExceptions.text = notifier.highlightExceptions
         highlightTimer.stop()
+        dictionaryWords.text = Client.spelling.words.join("\n")
+        wordsTimer.stop()
     }
-    onClosed: saveHighlights()
+    onClosed: {
+        saveHighlights()
+        saveWords()
+    }
 
     Timer {
         id: highlightTimer
         interval: 500
         onTriggered: dialog.saveHighlights()
+    }
+    Timer {
+        id: wordsTimer
+        interval: 500
+        onTriggered: dialog.saveWords()
     }
 
     Overlay.modal: Rectangle { color: Theme.overlay }
@@ -480,6 +496,67 @@ Dialog {
                 Hint {
                     text: qsTr("Where the server takes messages of several lines (IRCv3 multiline), they go as one "
                                + "message. Elsewhere each line is a message of its own.")
+                }
+
+                Heading { text: qsTr("Spelling") }
+                SettingSwitch {
+                    objectName: "spellingSwitch"
+                    text: qsTr("Check the spelling of what I write")
+                    target: Client.spelling
+                    setting: "enabled"
+                    enabled: Client.spelling.available
+                }
+                RowLayout {
+                    visible: Client.spelling.available
+                    spacing: 8
+                    Label {
+                        text: qsTr("Dictionary")
+                        color: Client.spelling.enabled ? Theme.text : Theme.textMuted
+                        Layout.preferredWidth: 90
+                    }
+                    ComboBox {
+                        objectName: "dictionaryBox"
+                        Layout.preferredWidth: Math.max(implicitWidth, 300)
+                        implicitContentWidthPolicy: ComboBox.WidestText
+                        enabled: Client.spelling.enabled
+                        textRole: "name"
+                        valueRole: "tag"
+                        // First that of the interface's language, whatever it is
+                        model: [{ tag: "", name: qsTr("That of the interface: %1").arg(Client.spelling.defaultName) }]
+                               .concat(Client.spelling.languages)
+                        currentIndex: Math.max(0, indexOfValue(Client.spelling.language))
+                        onActivated: index => Client.spelling.language = valueAt(index)
+                    }
+                }
+                Hint {
+                    text: !Client.spelling.available
+                          ? (Qt.platform.os === "windows" || Qt.platform.os === "osx"
+                             ? qsTr("No dictionary was found on this system.")
+                             : qsTr("No dictionary was found: install those of Hunspell for your languages "
+                                    + "(hunspell-fr, hunspell-en-us…)."))
+                          : qsTr("A wavy line under a word that is not in the dictionary: right-click it to see "
+                                 + "what it could be, or to add it. Nicks, links, channels, and words with digits "
+                                 + "or capitals inside are left alone.") + " "
+                            + (Qt.platform.os === "windows" ? qsTr("The dictionaries are those of the languages "
+                                                                   + "added to Windows.")
+                               : Qt.platform.os === "osx" ? qsTr("The dictionaries are those of macOS.")
+                               : qsTr("The dictionaries are those of Hunspell installed on the system "
+                                      + "(hunspell-fr, hunspell-en-us…)."))
+                }
+                Label {
+                    visible: Client.spelling.available
+                    Layout.topMargin: 4
+                    text: qsTr("Words added to the dictionary, one per line")
+                    color: Theme.text
+                }
+                AppTextArea {
+                    id: dictionaryWords
+                    objectName: "dictionaryWords"
+                    visible: Client.spelling.available
+                    Layout.fillWidth: true
+                    implicitHeight: 90
+                    placeholderText: "Libera\nweechat"
+                    onTextChanged: wordsTimer.restart()
                 }
 
                 Heading { text: qsTr("Typing") }
