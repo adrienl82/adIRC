@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "clientcontroller.h"
 
+#include "autoaway.h"
 #include "certificateinfo.h"
 #include "clientcertificate.h"
 
@@ -317,6 +318,11 @@ ClientController::ClientController(QObject *parent)
     connect(m_mentions, &MentionList::openRequested, this, &ClientController::openLogBuffer);
     m_notifier = new Notifier(settingsFile(), this);
     connect(m_notifier, &Notifier::settingsChanged, this, &ClientController::scheduleMentionCount);
+    m_away = new AutoAway(settingsFile(), this);
+    connect(m_away, &AutoAway::awayChanged, this, &ClientController::applyAway);
+    connect(m_away, &AutoAway::settingsChanged, this, &ClientController::applyAway);
+    // Its default message is in the language of the interface
+    connect(this, &ClientController::languageChanged, m_away, &AutoAway::settingsChanged);
     // The other clients whose settings can be imported, those found on this
     // system first
     QVariantList absent;
@@ -843,6 +849,9 @@ IrcSession *ClientController::createSession(const ServerConfig &config, bool con
     // Mentions and private messages where the user is not looking
     connect(s, &IrcSession::messageAdded, this, [this, s](Buffer *b, const MessageLine &l) {
         m_mentions->add(s->logKey(), b, l);
+        // What the others say, for the recap if the user is away
+        if (Buffer::isSpokenByOthers(l) && b->type() != Buffer::Server && !b->isMuted())
+            m_away->noteMessage(s->logKey(), s->name(), b->name(), b->type() == Buffer::Query, l);
         const bool active = QGuiApplication::applicationState() == Qt::ApplicationActive;
         const bool privateConversation = b->type() == Buffer::Query;
         m_notifier->notify(b, b->name(), privateConversation, l, b == m_current, active, b->notifyLevel());
@@ -864,6 +873,8 @@ IrcSession *ClientController::createSession(const ServerConfig &config, bool con
     if (!m_current)
         setCurrentBuffer(s->serverBuffer());
 
+    s->setDefaultAwayMessage(m_away->awayMessage());
+    s->setAutoAway(m_away->isAway() && m_away->isEnabled(), m_away->awayMessage());
     if (config.autoConnect && connectNow)
         s->connection()->open();
     emit sessionsChanged();
@@ -1262,6 +1273,16 @@ void ClientController::readElsewhere(Buffer *buffer, const QDateTime &time)
                                     m_notifier->privateMessages());
         });
         m_unseenInCurrent = qMin(m_unseenInCurrent, unseen);
+    }
+}
+
+void ClientController::applyAway()
+{
+    const bool away = m_away->isAway() && m_away->isEnabled();
+    const QString message = m_away->awayMessage();
+    for (IrcSession *s : std::as_const(m_sessions)) {
+        s->setDefaultAwayMessage(message);
+        s->setAutoAway(away, message);
     }
 }
 

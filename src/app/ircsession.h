@@ -9,6 +9,7 @@
 #include "netsplit.h"
 #include "whois.h"
 
+#include <QDeadlineTimer>
 #include <QElapsedTimer>
 #include <QHash>
 #include <QObject>
@@ -67,6 +68,9 @@ class IrcSession : public QObject
     // CLIENTTAGDENY does not refuse them)
     Q_PROPERTY(bool canReply READ canReply NOTIFY tagsChanged)
     Q_PROPERTY(bool canReact READ canReact NOTIFY tagsChanged)
+    // Marked away by the server (RPL_NOWAWAY), and with what
+    Q_PROPERTY(bool away READ isAway NOTIFY awayChanged)
+    Q_PROPERTY(QString awayMessage READ awayMessage NOTIFY awayChanged)
 
 public:
     // Lines of history shown when a buffer is opened
@@ -257,6 +261,17 @@ public:
     // there, if it was told they were writing
     void leaveInput(Buffer *buffer);
 
+    // Away from the computer (AutoAway): the server is told (AWAY with
+    // `message`), and that the user is back; told again on each connection
+    // while it lasts. An away of the user's own (/away) stays as it is, and
+    // is told again on each connection too. The server's answers to these
+    // are not shown.
+    void setAutoAway(bool away, const QString &message);
+    // What /away without a message says (the preferences' message)
+    void setDefaultAwayMessage(const QString &message) { m_defaultAwayText = message; }
+    bool isAway() const { return m_away; }
+    QString awayMessage() const { return m_away ? m_awayText : QString(); }
+
     QVariantMap rejectedCertificate() const { return m_rejectedCertificate; }
     // The user trusts this certificate of the server (by its fingerprint),
     // or none any more
@@ -272,6 +287,7 @@ signals:
     void nickChanged();
     void stateChanged();
     void tagsChanged();
+    void awayChanged();
     void configChanged();
     void channelsChanged();
     void collapsedChanged();
@@ -413,6 +429,11 @@ private:
     // notification (someone not there, a channel that refuses it): it is
     // not shown, and none is sent there again before a message
     bool answersTyping(const IrcMessage &m);
+    // AWAY to the server: `message`, or back (""); `quiet`: its answer is
+    // not shown
+    void sendAway(const QString &message, bool quiet);
+    // The server's answer (305, 306): whether it is not to be shown
+    bool noteAwayReply(bool away);
     // Kept with the message, in the logs too
     void applyReaction(Buffer *buffer, const QString &msgid, const QString &emoji, const QString &nick, bool add,
                        bool self);
@@ -566,6 +587,18 @@ private:
     QHash<QString, qint64> m_typingLast;
     QSet<QString> m_typingRefused;
     QSet<QString> m_heardFrom;
+    // Away: as the server says (306, 305) and with what; the user's own
+    // (/away), what adIRC wants (AutoAway), whether it told this
+    // connection, and until when the server's answers to adIRC's AWAY
+    // are not shown
+    bool m_away = false;
+    QString m_awayText;
+    QString m_userAway;
+    bool m_autoAway = false;
+    QString m_autoAwayText;
+    bool m_autoAwaySent = false;
+    QString m_defaultAwayText;
+    QList<QDeadlineTimer> m_quietAway;
     QSet<QString> m_whoOnJoin;  // channels just joined: WHO after NAMES
     QSet<QString> m_whoPending; // channels whose WHO replies are not shown
     // The settings of channels asked by adIRC, by lower-case channel: the

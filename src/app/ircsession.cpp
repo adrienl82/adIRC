@@ -1487,6 +1487,59 @@ bool IrcSession::answersTyping(const IrcMessage &m)
     return true;
 }
 
+// ---------------------------------------------------------------------------
+// Away
+// ---------------------------------------------------------------------------
+
+void IrcSession::setAutoAway(bool away, const QString &message)
+{
+    const QString text = away ? message : QString();
+    if (away == m_autoAway && text == m_autoAwayText)
+        return;
+    m_autoAway = away;
+    m_autoAwayText = text;
+    // The user's own away stays; not connected: told once registered
+    if (!m_userAway.isEmpty() || !isConnected())
+        return;
+    if (away) {
+        sendAway(text, true);
+        m_autoAwaySent = true;
+    } else if (m_autoAwaySent) {
+        sendAway(QString(), true);
+        m_autoAwaySent = false;
+    }
+}
+
+void IrcSession::sendAway(const QString &message, bool quiet)
+{
+    if (!message.isEmpty())
+        m_awayText = message;
+    if (quiet)
+        m_quietAway.append(QDeadlineTimer(30000));
+    m_conn->send(IrcMessage::make(QStringLiteral("AWAY"), message.isEmpty() ? QStringList{} : QStringList{message}));
+}
+
+bool IrcSession::noteAwayReply(bool away)
+{
+    if (away != m_away) {
+        m_away = away;
+        // The server tells the others (away-notify), not us: our line in
+        // the members follows
+        const QString text = away ? IrcFormatter::strip(m_awayText) : QString();
+        updateUser(nick(), [&](UserInfo &u) {
+            u.away = away;
+            u.awayMessage = text;
+        });
+        emit awayChanged();
+    }
+    // The answer to an AWAY of adIRC's own: not shown
+    m_quietAway.removeIf([](const QDeadlineTimer &d) { return d.hasExpired(); });
+    if (m_quietAway.isEmpty())
+        return false;
+    m_quietAway.removeFirst();
+    return true;
+}
+
 void IrcSession::applyReaction(Buffer *buffer, const QString &msgid, const QString &emoji, const QString &nick,
                                bool add, bool self)
 {
@@ -1718,6 +1771,12 @@ void IrcSession::onStateChanged(IrcConnection::State state)
         m_typingLast.clear();
         m_typingRefused.clear();
         m_heardFrom.clear();
+        m_quietAway.clear();
+        m_autoAwaySent = false;
+        if (m_away) {
+            m_away = false;
+            emit awayChanged();
+        }
         m_users.clear();
         m_whoOnJoin.clear();
         m_whoPending.clear();
@@ -1771,6 +1830,14 @@ void IrcSession::onRegistered()
     m_loginService.clear();
     m_joinAfterLogin.clear();
     runConnectCommands();
+    // Away is for a connection: told again
+    m_autoAwaySent = false;
+    if (!m_userAway.isEmpty()) {
+        sendAway(m_userAway, true);
+    } else if (m_autoAway) {
+        sendAway(m_autoAwayText, true);
+        m_autoAwaySent = true;
+    }
     if (m_firstRegistration) {
         // Show the first channel rather than the server console on startup
         m_focusNextJoin = !m_autojoin.isEmpty();
@@ -2566,6 +2633,8 @@ void IrcSession::processMessage(const IrcMessage &m)
         return;
 
     if (m.isNumeric() && answersTyping(m))
+        return;
+    if ((cmd == QLatin1String("305") || cmd == QLatin1String("306")) && noteAwayReply(cmd == QLatin1String("306")))
         return;
     if (m.isNumeric()) {
         const int code = cmd.toInt();
@@ -3526,9 +3595,19 @@ void IrcSession::processCommand(Buffer *buffer, const QString &command, const QS
         if (requireConnection())
             whois(argv.isEmpty() ? buffer->name() : argv.at(0));
     } else if (command == QLatin1String("away")) {
-        send(QStringLiteral("AWAY"), args.isEmpty() ? QStringList{} : QStringList{args});
+        // The user's own: told again on each connection, until /back;
+        // without a message, the preferences' one (an AWAY without one
+        // would tell the server that they are back)
+        if (args.trimmed().isEmpty())
+            m_userAway = m_defaultAwayText.isEmpty() ? tr("Away") : m_defaultAwayText;
+        else
+            m_userAway = args;
+        m_autoAwaySent = false;
+        sendAway(m_userAway, false);
     } else if (command == QLatin1String("back")) {
-        send(QStringLiteral("AWAY"), {});
+        m_userAway.clear();
+        m_autoAwaySent = false;
+        sendAway(QString(), false);
     } else if (command == QLatin1String("mode")) {
         if (argv.isEmpty())
             return usage(tr("/mode [target] <modes> [params]"));

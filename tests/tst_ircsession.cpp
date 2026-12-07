@@ -1195,6 +1195,92 @@ private slots:
         QCOMPARE(typingTo("#adirc"), 3);
     }
 
+    // Away from the computer (AutoAway): the server told, its answers not
+    // shown, our line in the members following; the user's own away stays;
+    // told again on a new connection
+    void autoAway()
+    {
+        join(true, "away-notify");
+        session->setAutoAway(true, u"Gone for a walk"_s);
+        QTRY_VERIFY(server->sent("AWAY :Gone for a walk"));
+        QVERIFY(!session->isAway()); // until the server says so
+        server->send(":srv 306 adrien :You have been marked as being away");
+        QTRY_VERIFY(session->isAway());
+        QCOMPARE(session->awayMessage(), u"Gone for a walk"_s);
+        QVERIFY(channel()->users()->member(u"adrien"_s).value(u"away"_s).toBool());
+        // The same again: nothing more
+        session->setAutoAway(true, u"Gone for a walk"_s);
+        session->setAutoAway(false, {});
+        QTRY_VERIFY(server->sent("AWAY"));
+        server->send(":srv 305 adrien :You are no longer marked as being away");
+        QTRY_VERIFY(!session->isAway());
+        QVERIFY(session->awayMessage().isEmpty());
+        QVERIFY(!channel()->users()->member(u"adrien"_s).value(u"away"_s).toBool());
+        sync("a1");
+        QCOMPARE(server->count("AWAY :Gone for a walk"), 1);
+        QVERIFY(!shown(u"marked as being away"_s));
+
+        // The user's own: shown, and kept while adIRC finds them away and back
+        session->sendInput(channel(), u"/away lunch"_s);
+        QTRY_VERIFY(server->sent("AWAY lunch"));
+        server->send(":srv 306 adrien :You have been marked as being away");
+        QTRY_VERIFY(shown(u"You have been marked as being away"_s));
+        QCOMPARE(session->awayMessage(), u"lunch"_s);
+        session->setAutoAway(true, u"Gone for a walk"_s);
+        session->setAutoAway(false, {});
+        sync("a2");
+        QCOMPARE(server->count("AWAY"), 1);
+        QCOMPARE(server->count("AWAY :Gone for a walk"), 1);
+
+        // A new connection: told again, without showing the answer
+        server->send(":srv ERROR :Closing link");
+        session->connection()->close();
+        QTRY_VERIFY(!session->isConnected());
+        QVERIFY(!session->isAway());
+        session->connection()->open();
+        QTRY_COMPARE(server->count("NICK adrien"), 2);
+        server->send(":srv 001 adrien :Welcome");
+        server->send(":srv 376 adrien :End of /MOTD command.");
+        QTRY_COMPARE(server->count("AWAY lunch"), 2);
+        server->send(":srv 306 adrien :You have been marked as being away");
+        QTRY_VERIFY(session->isAway());
+        sync("a3");
+        QCOMPARE(texts(session->serverBuffer()).filter(u"have been marked"_s).size(), 1);
+        session->sendInput(session->serverBuffer(), u"/back"_s);
+        QTRY_COMPARE(server->count("AWAY"), 2);
+        server->send(":srv 305 adrien :You are no longer marked as being away");
+        QTRY_VERIFY(shown(u"You are no longer marked as being away"_s));
+        QVERIFY(!session->isAway());
+
+        // Away from the computer while not connected: told once registered
+        server->send(":srv ERROR :Closing link");
+        session->connection()->close();
+        QTRY_VERIFY(!session->isConnected());
+        session->setAutoAway(true, u"Gone"_s);
+        QTest::qWait(200);
+        QVERIFY(!server->sent("AWAY Gone"));
+        session->connection()->open();
+        QTRY_COMPARE(server->count("NICK adrien"), 3);
+        server->send(":srv 001 adrien :Welcome");
+        server->send(":srv 376 adrien :End of /MOTD command.");
+        QTRY_VERIFY(server->sent("AWAY Gone"));
+        server->send(":srv 306 adrien :You have been marked as being away");
+        QTRY_VERIFY(session->isAway());
+        session->setAutoAway(false, {});
+        QTRY_COMPARE(server->count("AWAY"), 3);
+        server->send(":srv 305 adrien :You are no longer marked as being away");
+        QTRY_VERIFY(!session->isAway());
+        sync("a4");
+        QCOMPARE(texts(session->serverBuffer()).filter(u"have been marked"_s).size(), 1);
+        QCOMPARE(texts(session->serverBuffer()).filter(u"no longer marked"_s).size(), 1);
+
+        // /away without a message: the preferences' one, not "back"
+        session->setDefaultAwayMessage(u"Out for lunch"_s);
+        session->sendInput(session->serverBuffer(), u"/away"_s);
+        QTRY_VERIFY(server->sent("AWAY :Out for lunch"));
+        QCOMPARE(server->count("AWAY"), 3);
+    }
+
     // Another conversation shown: "done" where the user was writing
     void typingLeft()
     {

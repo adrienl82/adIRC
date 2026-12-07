@@ -28,6 +28,7 @@
           <li><a href="#highlights">Highlighted words</a></li>
           <li><a href="#badge">The number on adIRC&#x27;s icon</a></li>
           <li><a href="#mentions">Mentions</a></li>
+          <li><a href="#away">Away from the computer</a></li>
           <li><a href="#tray">Notification area</a></li>
         </ol>
     </li>
@@ -41,7 +42,8 @@
 <main>
 <h1>Notifications and mentions</h1>
 <p class="lead">adIRC tells you when someone mentions your nickname, writes to you in private, or
-when a friend comes online; the mentions of every network are gathered in one panel.</p>
+when a friend comes online; the mentions of every network are gathered in one panel. Back at the
+computer, it shows what was said while you were away.</p>
 
 <h2 id="notifications">Notifications</h2>
 <figure class="shot">
@@ -129,6 +131,33 @@ closed.</p>
   <li><kbd>↑</kbd>/<kbd>↓</kbd> and <kbd>Enter</kbd> go through the list; <kbd>Esc</kbd> goes back to
     the list, then closes the panel.</li>
 </ul>
+
+<h2 id="away">Away from the computer</h2>
+<figure class="shot">
+  <img loading="lazy" width="750" height="420" src="../images/en/away_recap.png" alt="Back at the computer: the While you were away box at the top right of the conversation, with #linux (one mention), a private message from alice, #cpp, #lounge on DemoNet and #adirc, and how many messages in each">
+  <figcaption>Back at the computer: what was said meanwhile.</figcaption>
+</figure>
+<p>After 10 minutes without keyboard or mouse, adIRC tells the servers that you are away, with the
+message of <span class="path">Preferences › Away</span> (<span class="path">Away</span> if there is
+none): the others see it with your nickname. Your nickname turns grey, left of the input and in the
+members. As soon as you use the computer again, adIRC tells the servers that you are back.</p>
+<p>On your return, a box lists the conversations where something was said meanwhile: those that
+mention you and the private ones first, then the busiest. A click opens one;
+<span class="path">Mentions</span> opens the <a href="#mentions">Mentions</a> panel. Muted
+conversations are left out.</p>
+<ul>
+  <li>With <code>/away message</code>, you set your away yourself, until <code>/back</code>: adIRC leaves
+    it as it is when you leave and come back, and tells it again on each connection.
+    <code>/away</code> alone uses the message of the preferences.</li>
+  <li><span class="path">Preferences › Away</span>: the time before being away (1 to 1440 minutes), the
+    message, telling the servers or not, the recap or not.</li>
+  <li>On Linux, the time without keyboard or mouse comes from GNOME, or from KDE on X11; elsewhere, only
+    the time without using adIRC counts.</li>
+</ul>
+<figure class="shot">
+  <img loading="lazy" width="832" height="652" src="../images/en/prefs_away.png" alt="Preferences, Away page: tell the servers when I am away, after 10 minutes without using the computer, the message; on your return, show what was said while I was away">
+  <figcaption><span class="path">Preferences › Away</span>.</figcaption>
+</figure>
 
 <h2 id="tray">Notification area</h2>
 <figure class="shot">

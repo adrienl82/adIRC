@@ -29,6 +29,52 @@
     </message>
 </context>
 <context>
+    <name>AutoAway</name>
+    <message>
+        <source>Away</source>
+        <translation>Absent</translation>
+    </message>
+</context>
+<context>
+    <name>AwayRecap</name>
+    <message>
+        <source>While you were away</source>
+        <translation>Pendant votre absence</translation>
+    </message>
+    <message>
+        <source>From %1 to %2</source>
+        <translation>De %1 à %2</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fermer</translation>
+    </message>
+    <message>
+        <source>Private, on %1</source>
+        <translation>Privé, sur %1</translation>
+    </message>
+    <message>
+        <source>Private</source>
+        <translation>Privé</translation>
+    </message>
+    <message>
+        <source>Mentions: %1</source>
+        <translation>Mentions : %1</translation>
+    </message>
+    <message>
+        <source>Messages: %1</source>
+        <translation>Messages : %1</translation>
+    </message>
+    <message>
+        <source>Other conversations: %1</source>
+        <translation>Autres conversations : %1</translation>
+    </message>
+    <message>
+        <source>Mentions</source>
+        <translation>Mentions</translation>
+    </message>
+</context>
+<context>
     <name>BufferMenu</name>
     <message>
         <source>Disconnect</source>
@@ -1852,6 +1898,10 @@
         <source>Several people are typing…</source>
         <translation>Plusieurs personnes sont en train d&apos;écrire…</translation>
     </message>
+    <message>
+        <source>Away: %1</source>
+        <translation>Absent : %1</translation>
+    </message>
 </context>
 <context>
     <name>IrcConnection</name>
@@ -2449,6 +2499,10 @@
     <message>
         <source>Shortcuts: Ctrl+K quick switcher · Alt+↑/↓ previous/next buffer · Alt+A next unread · Ctrl+F search this buffer · Ctrl+Shift+F search all logs · Ctrl+J join a channel · Ctrl+L channel list · Ctrl+T transfers · Ctrl+Shift+M mentions · Ctrl+, servers and channels · Ctrl+P preferences · Ctrl+N new server · Ctrl+W close buffer · Tab nick completion</source>
         <translation>Raccourcis : Ctrl+K aller à… · Alt+↑/↓ fenêtre précédente/suivante · Alt+A prochaine non lue · Ctrl+F chercher dans cette fenêtre · Ctrl+Maj+F chercher dans tout l&apos;historique · Ctrl+J rejoindre un canal · Ctrl+L liste des canaux · Ctrl+T transferts · Ctrl+Maj+M mentions · Ctrl+, serveurs et canaux · Ctrl+P préférences · Ctrl+N nouveau serveur · Ctrl+W fermer la fenêtre · Tab compléter un pseudo</translation>
+    </message>
+    <message>
+        <source>Away</source>
+        <translation>Absent</translation>
     </message>
 </context>
 <context>
@@ -3544,6 +3598,46 @@
     <message>
         <source>Where the server passes it on (IRCv3 typing): the others see that you are writing to them, never what. Nothing is told for a command.</source>
         <translation>Là où le serveur le transmet (IRCv3 typing) : les autres voient que vous leur écrivez, jamais quoi. Rien n&apos;est signalé pour une commande.</translation>
+    </message>
+    <message>
+        <source>Away</source>
+        <translation>Absence</translation>
+    </message>
+    <message>
+        <source>Away from the computer</source>
+        <translation>Loin de l&apos;ordinateur</translation>
+    </message>
+    <message>
+        <source>Tell the servers when I am away</source>
+        <translation>Signaler mon absence aux serveurs</translation>
+    </message>
+    <message>
+        <source>After</source>
+        <translation>Après</translation>
+    </message>
+    <message>
+        <source>minutes without using the computer</source>
+        <translation>minutes sans utiliser l&apos;ordinateur</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <translation>Message</translation>
+    </message>
+    <message>
+        <source>On your return</source>
+        <translation>À votre retour</translation>
+    </message>
+    <message>
+        <source>Show what was said while I was away</source>
+        <translation>Montrer ce qui a été dit pendant mon absence</translation>
+    </message>
+    <message>
+        <source>The conversations with new messages, those that mention you and the private ones first; a click shows one. Muted conversations are left out.</source>
+        <translation>Les conversations avec de nouveaux messages, celles qui vous mentionnent et les privées en premier ; un clic en affiche une. Les conversations aux notifications coupées sont laissées de côté.</translation>
+    </message>
+    <message>
+        <source>After this time without keyboard or mouse, the servers are told that you are away, with this message (the others see it), and that you are back as soon as you use the computer again. An away you set yourself (/away) stays until /back. On Linux, except with GNOME or with KDE on X11, only the time without using adIRC counts.</source>
+        <translation>Après ce délai sans clavier ni souris, les serveurs sont informés de votre absence, avec ce message (les autres le voient), puis de votre retour dès que vous utilisez de nouveau l&apos;ordinateur. Une absence que vous signalez vous-même (/away) dure jusqu&apos;à /back. Sous Linux, sauf avec GNOME ou avec KDE sous X11, seul le temps sans utiliser adIRC compte.</translation>
     </message>
 </context>
 <context>

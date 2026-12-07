@@ -59,6 +59,21 @@ qt_add_executable(tst_typing tst_typing.cpp)
 target_link_libraries(tst_typing PRIVATE adirc_core Qt6::Test)
 add_test(NAME tst_typing COMMAND tst_typing)
 
+# Away from the computer: when, what was missed meanwhile, the settings
+qt_add_executable(tst_away tst_away.cpp
+    ${CMAKE_SOURCE_DIR}/src/app/autoaway.h ${CMAKE_SOURCE_DIR}/src/app/autoaway.cpp
+    ${CMAKE_SOURCE_DIR}/src/app/idlemonitor.h ${CMAKE_SOURCE_DIR}/src/app/idlemonitor.cpp)
+target_include_directories(tst_away PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
+target_link_libraries(tst_away PRIVATE adirc_core Qt6::Qml Qt6::Test)
+if(APPLE)
+    target_link_libraries(tst_away PRIVATE "-framework CoreGraphics")
+elseif(NOT WIN32)
+    find_package(Qt6 REQUIRED COMPONENTS DBus Gui)
+    target_link_libraries(tst_away PRIVATE Qt6::DBus Qt6::Gui)
+    target_compile_definitions(tst_away PRIVATE ADIRC_IDLE_DBUS)
+endif()
+add_test(NAME tst_away COMMAND tst_away)
+
 qt_add_executable(tst_highlighter tst_highlighter.cpp)
 target_link_libraries(tst_highlighter PRIVATE adirc_core Qt6::Test)
 add_test(NAME tst_highlighter COMMAND tst_highlighter)

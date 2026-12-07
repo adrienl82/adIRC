@@ -18,10 +18,11 @@ Dialog {
     readonly property QtObject behavior: AppSettings.window
     readonly property QtObject input: AppSettings.input
     readonly property QtObject notifier: Client.notifier
+    readonly property QtObject away: Client.away
     readonly property QtObject dcc: Client.dcc
     readonly property QtObject scripts: Client.scripts
-    readonly property var pages: [qsTr("Window"), qsTr("Messages"), qsTr("Notifications"), qsTr("Transfers"),
-                                  qsTr("Logs"), qsTr("Scripts")]
+    readonly property var pages: [qsTr("Window"), qsTr("Messages"), qsTr("Notifications"), qsTr("Away"),
+                                  qsTr("Transfers"), qsTr("Logs"), qsTr("Scripts")]
 
     // Servers and channels, where the ignore lists are
     signal serversRequested()
@@ -645,6 +646,82 @@ Dialog {
                     visible: Qt.platform.os === "linux"
                     text: qsTr("The notifications go through the icon in the notification area (StatusNotifierItem): "
                                + "on GNOME, the AppIndicator extension is needed.")
+                }
+            }
+
+            // Away
+            Page {
+                Heading { text: qsTr("Away from the computer") }
+                SettingSwitch {
+                    text: qsTr("Tell the servers when I am away")
+                    target: dialog.away
+                    setting: "enabled"
+                }
+                RowLayout {
+                    spacing: 8
+                    Label {
+                        text: qsTr("After")
+                        color: Theme.text
+                        Layout.preferredWidth: 110
+                    }
+                    AppTextField {
+                        id: minutesField
+                        objectName: "awayMinutes"
+                        Layout.preferredWidth: 70
+                        horizontalAlignment: Text.AlignHCenter
+                        validator: IntValidator { bottom: 1; top: 1440 }
+                        text: dialog.away.minutes
+                        onEditingFinished: {
+                            if (text.length > 0)
+                                dialog.away.minutes = parseInt(text)
+                            text = Qt.binding(() => dialog.away.minutes)
+                        }
+                        // Left empty or at 0: back to the setting
+                        onActiveFocusChanged: {
+                            if (!activeFocus && !acceptableInput)
+                                text = Qt.binding(() => dialog.away.minutes)
+                        }
+                    }
+                    Label {
+                        text: qsTr("minutes without using the computer")
+                        color: Theme.text
+                    }
+                }
+                RowLayout {
+                    spacing: 8
+                    Label {
+                        text: qsTr("Message")
+                        color: Theme.text
+                        Layout.preferredWidth: 110
+                    }
+                    AppTextField {
+                        objectName: "awayMessage"
+                        Layout.preferredWidth: 300
+                        enabled: dialog.away.enabled
+                        placeholderText: dialog.away.defaultMessage
+                        text: dialog.away.message
+                        onEditingFinished: {
+                            dialog.away.message = text
+                            text = Qt.binding(() => dialog.away.message)
+                        }
+                    }
+                }
+                Hint {
+                    text: qsTr("After this time without keyboard or mouse, the servers are told that you are away, with "
+                               + "this message (the others see it), and that you are back as soon as you use the "
+                               + "computer again. An away you set yourself (/away) stays until /back. On Linux, "
+                               + "except with GNOME or with KDE on X11, only the time without using adIRC counts.")
+                }
+
+                Heading { text: qsTr("On your return") }
+                SettingSwitch {
+                    text: qsTr("Show what was said while I was away")
+                    target: dialog.away
+                    setting: "recapEnabled"
+                }
+                Hint {
+                    text: qsTr("The conversations with new messages, those that mention you and the private ones "
+                               + "first; a click shows one. Muted conversations are left out.")
                 }
             }
 

@@ -64,6 +64,8 @@ Rectangle {
     // Our nick, on the left of the field (not connected: the one the next
     // connection asks for). A double-click writes another one in its place.
     readonly property string nick: buffer && buffer.session ? buffer.session.nick : ""
+    // Marked away on this network (by the user, or while they are away)
+    readonly property bool away: buffer && buffer.session ? buffer.session.away : false
     property bool editingNick: false
 
     function editNick() {
@@ -440,13 +442,18 @@ Rectangle {
 
                 ToolTip.visible: hovered && !root.editingNick
                 ToolTip.delay: 600
-                ToolTip.text: qsTr("Your nickname: double-click to change it")
+                ToolTip.text: root.away
+                              ? qsTr("Away: %1").arg(root.buffer.session.awayMessage) + "
+"
+                                + qsTr("Your nickname: double-click to change it")
+                              : qsTr("Your nickname: double-click to change it")
 
                 contentItem: Text {
                     text: root.nick
-                    color: nickButton.hovered ? Theme.text : Theme.textSecondary
+                    color: nickButton.hovered ? Theme.text : root.away ? Theme.textMuted : Theme.textSecondary
                     font.pixelSize: Theme.fontSize
                     font.weight: Font.DemiBold
+                    font.italic: root.away
                     elide: Text.ElideRight
                     verticalAlignment: Text.AlignVCenter
                 }

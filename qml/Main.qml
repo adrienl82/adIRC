@@ -636,6 +636,22 @@ ApplicationWindow {
         }
     }
 
+    // What came while the user was away, over the conversation
+    AwayRecap {
+        id: awayRecap
+        parent: messageView
+        x: parent ? parent.width - width - 16 : 0
+        y: 12
+        onMentionsRequested: {
+            if (!window.mentionsOpen)
+                window.toggleMentions()
+        }
+    }
+    Connections {
+        target: Client.away
+        function onRecapReady() { awayRecap.open() }
+    }
+
     BufferMenu {
         id: bufferMenu
         foldable: !window.tabsLayout
@@ -858,6 +874,8 @@ ApplicationWindow {
 
     Component.onCompleted: {
         applyTheme()
+        // Away from the computer: measured from now on
+        Client.away.start()
         if (Client.sessionCount === 0)
             connectDialog.open()
         else

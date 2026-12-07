@@ -12,6 +12,7 @@
 #include <QVariantMap>
 #include <QtQml/qqmlregistration.h>
 
+class AutoAway;
 class DccManager;
 class IrcSession;
 class LinkPreviewer;
@@ -47,6 +48,8 @@ class ClientController : public QObject
     Q_PROPERTY(MentionList *mentions READ mentions CONSTANT)
     // Alerts for mentions and private messages, and their settings
     Q_PROPERTY(Notifier *notifier READ notifier CONSTANT)
+    // Away from the computer: the servers told, the recap on the return
+    Q_PROPERTY(AutoAway *away READ away CONSTANT)
     // Files and direct chats (DCC), and their settings
     Q_PROPERTY(DccManager *dcc READ dcc CONSTANT)
     // The previews of links, loaded when the user asks for them
@@ -101,6 +104,7 @@ public:
     LogSearch *logSearch() const { return m_logSearch; }
     MentionList *mentions() const { return m_mentions; }
     Notifier *notifier() const { return m_notifier; }
+    AutoAway *away() const { return m_away; }
     DccManager *dcc() const { return m_dcc; }
     LinkPreviewer *previews() const { return m_previews; }
     ScriptManager *scripts() const { return m_scripts; }
@@ -261,6 +265,8 @@ private:
     // Read on another device: what the current buffer shows in the
     // background is no longer new
     void readElsewhere(Buffer *buffer, const QDateTime &time);
+    // The sessions told what AutoAway wants (away or back, its message)
+    void applyAway();
     void loadSettings();
     void saveSettings() const;
     void scheduleSave();
@@ -271,6 +277,7 @@ private:
     LogSearch *m_logSearch = nullptr;
     MentionList *m_mentions = nullptr;
     Notifier *m_notifier = nullptr;
+    AutoAway *m_away = nullptr;
     DccManager *m_dcc = nullptr;
     LinkPreviewer *m_previews = nullptr;
     ScriptManager *m_scripts = nullptr;

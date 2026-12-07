@@ -56,6 +56,7 @@ add_library(adirc_core STATIC
     src/core/netsplit.h          src/core/netsplit.cpp
     src/core/scram.h             src/core/scram.cpp
     src/core/typing.h            src/core/typing.cpp
+    src/core/away.h              src/core/away.cpp
 )
 target_include_directories(adirc_core PUBLIC src/core)
 target_link_libraries(adirc_core PUBLIC Qt6::Core Qt6::Network PRIVATE Qt6::Sql)
@@ -134,6 +135,7 @@ qt_add_qml_module(adirc
         qml/SearchPanel.qml
         qml/SendLinesDialog.qml
         qml/MentionsPanel.qml
+        qml/AwayRecap.qml
         qml/LogHit.qml
         qml/LogContext.qml
         qml/ConnectDialog.qml
@@ -185,6 +187,8 @@ qt_add_qml_module(adirc
         src/app/linkpreviewer.h      src/app/linkpreviewer.cpp
         src/app/masklistmodel.h      src/app/masklistmodel.cpp
         src/app/scriptmanager.h      src/app/scriptmanager.cpp
+        src/app/idlemonitor.h        src/app/idlemonitor.cpp
+        src/app/autoaway.h           src/app/autoaway.cpp
 )
 
 # adIRC's API for the scripts, run before each of them (ScriptManager)
@@ -241,6 +245,17 @@ target_link_libraries(adirc PRIVATE
 
 # The notification sound (Notifier::playSound) and, on Windows, the icon and
 # version information of adIRC.exe
+# The time without input (IdleMonitor): GetLastInputInfo (user32, linked by
+# default) on Windows, Core Graphics on macOS, the session's D-Bus services
+# elsewhere
+if(APPLE)
+    target_link_libraries(adirc PRIVATE "-framework CoreGraphics")
+elseif(NOT WIN32)
+    find_package(Qt6 REQUIRED COMPONENTS DBus)
+    target_link_libraries(adirc PRIVATE Qt6::DBus)
+    target_compile_definitions(adirc PRIVATE ADIRC_IDLE_DBUS)
+endif()
+
 if(WIN32)
     set(ADIRC_WINDOWS_ICON "${CMAKE_CURRENT_SOURCE_DIR}/packaging/windows/adirc.ico")
     configure_file(packaging/windows/adirc.rc.in "${CMAKE_CURRENT_BINARY_DIR}/adirc.rc" @ONLY)

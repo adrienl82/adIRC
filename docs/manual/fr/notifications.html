@@ -28,6 +28,7 @@
           <li><a href="#highlights">Mots surlignés</a></li>
           <li><a href="#badge">Le nombre sur l&#x27;icône d&#x27;adIRC</a></li>
           <li><a href="#mentions">Mentions</a></li>
+          <li><a href="#away">Loin de l&#x27;ordinateur</a></li>
           <li><a href="#tray">Zone de notification</a></li>
         </ol>
     </li>
@@ -41,7 +42,8 @@
 <main>
 <h1>Notifications et mentions</h1>
 <p class="lead">adIRC vous prévient quand quelqu'un mentionne votre pseudo, vous écrit en privé, ou
-quand un ami arrive en ligne ; les mentions de tous les réseaux sont réunies dans un panneau.</p>
+quand un ami arrive en ligne ; les mentions de tous les réseaux sont réunies dans un panneau. De retour
+à l'ordinateur, il montre ce qui a été dit pendant votre absence.</p>
 
 <h2 id="notifications">Notifications</h2>
 <figure class="shot">
@@ -135,6 +137,34 @@ même pendant qu'il est fermé.</p>
   <li><kbd>↑</kbd>/<kbd>↓</kbd> et <kbd>Entrée</kbd> parcourent la liste ; <kbd>Échap</kbd> revient à
     la liste, puis ferme le panneau.</li>
 </ul>
+
+<h2 id="away">Loin de l'ordinateur</h2>
+<figure class="shot">
+  <img loading="lazy" width="750" height="420" src="../images/fr/away_recap.png" alt="De retour à l'ordinateur : l'encadré Pendant votre absence en haut à droite de la conversation, avec #linux (une mention), un message privé d'alice, #cpp, #lounge sur DemoNet et #adirc, et le nombre de messages de chacun">
+  <figcaption>De retour à l'ordinateur : ce qui a été dit entre-temps.</figcaption>
+</figure>
+<p>Après 10 minutes sans clavier ni souris, adIRC signale votre absence aux serveurs, avec le message
+de <span class="path">Préférences › Absence</span> (<span class="path">Absent</span> s'il n'y en a
+pas) : les autres le voient avec votre pseudo. Votre pseudo devient gris, à gauche de la saisie et dans
+les membres. Dès que vous utilisez de nouveau l'ordinateur, adIRC signale votre retour aux
+serveurs.</p>
+<p>À votre retour, un encadré liste les conversations où quelque chose a été dit entre-temps : celles
+qui vous mentionnent et les privées d'abord, puis les plus actives. Un clic en ouvre une ;
+<span class="path">Mentions</span> ouvre le panneau <a href="#mentions">Mentions</a>. Les conversations
+aux notifications coupées sont laissées de côté.</p>
+<ul>
+  <li>Avec <code>/away message</code>, vous signalez vous-même votre absence, jusqu'à
+    <code>/back</code> : adIRC la laisse telle quelle quand vous partez et revenez, et la signale de
+    nouveau à chaque connexion. <code>/away</code> seul reprend le message des préférences.</li>
+  <li><span class="path">Préférences › Absence</span> : le délai avant l'absence (de 1 à 1440 minutes),
+    le message, la signaler ou non aux serveurs, le récapitulatif ou non.</li>
+  <li>Sous Linux, le temps sans clavier ni souris vient de GNOME, ou de KDE sous X11 ; ailleurs, seul le
+    temps sans utiliser adIRC compte.</li>
+</ul>
+<figure class="shot">
+  <img loading="lazy" width="832" height="652" src="../images/fr/prefs_away.png" alt="Préférences, page Absence : signaler mon absence aux serveurs, après 10 minutes sans utiliser l'ordinateur, le message ; à votre retour, montrer ce qui a été dit pendant mon absence">
+  <figcaption><span class="path">Préférences › Absence</span>.</figcaption>
+</figure>
 
 <h2 id="tray">Zone de notification</h2>
 <figure class="shot">
