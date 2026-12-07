@@ -104,6 +104,9 @@ public:
     QString nickToReclaim() const;
     bool hasCap(const QString &cap) const { return m_enabledCaps.contains(cap); }
     QSet<QString> enabledCaps() const { return m_enabledCaps; }
+    // What a capability was offered with: "max-bytes=4096,max-lines=100"
+    // for draft/multiline=max-bytes=4096,max-lines=100
+    QString capValue(const QString &cap) const { return m_capValues.value(cap); }
     QString isupport(const QString &key) const { return m_isupport.value(key); }
     // Our end of the connection (null when not connected)
     QHostAddress localAddress() const;

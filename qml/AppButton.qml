@@ -36,7 +36,8 @@ Button {
         color: control.filled
                ? (control.down ? Qt.darker(control.fill, 1.2) : control.hovered ? Qt.lighter(control.fill, 1.08) : control.fill)
                : (control.down ? Theme.border : control.hovered ? Theme.surface : "transparent")
-        border.width: control.filled ? 0 : 1
-        border.color: Theme.border
+        // Reached with Tab: Enter or Space presses it
+        border.width: control.visualFocus ? 2 : control.filled ? 0 : 1
+        border.color: control.visualFocus ? (control.filled ? Theme.text : Theme.accent) : Theme.border
     }
 }

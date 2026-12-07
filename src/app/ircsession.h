@@ -119,6 +119,37 @@ public:
     void closeBuffer(Buffer *buffer);
 
     void sendInput(Buffer *buffer, const QString &text);
+    // What sendInput() would send of this text to this buffer: its lines of
+    // text (not the commands, nor the blank lines), and the messages they
+    // make: one each (a long one in several), or one for all of them where
+    // the server takes messages of several lines (IRCv3 draft/multiline),
+    // more if they are too many for one
+    struct Outgoing
+    {
+        int lines = 0;
+        int messages = 0;
+    };
+    Outgoing outgoing(Buffer *buffer, const QString &text) const;
+
+    // A line of a draft/multiline message as sent: its text, which follows
+    // the line before it on the same line when `concat`
+    struct MultilinePart
+    {
+        QString text;
+        bool concat = false;
+
+        bool operator==(const MultilinePart &) const = default;
+    };
+    // Lines of text as messages of several lines: each line of at most
+    // lineBytes bytes (a longer one in several, concat), each message
+    // within maxBytes and maxLines (0: no limit), without blank lines at
+    // either end
+    static QList<QList<MultilinePart>> multilineMessages(const QStringList &lines, int lineBytes, int maxBytes,
+                                                         int maxLines);
+    // A message of several lines received (a draft/multiline batch): its
+    // lines joined, with the batch's tags. Each line as if alone when they
+    // are not all PRIVMSGs or all NOTICEs, or are CTCP.
+    static QList<IrcMessage> joinMultiline(const IrcMessage &start, const QList<IrcMessage> &lines);
 
     bool isChannel(const QString &name) const;
 
@@ -296,6 +327,17 @@ private:
     // IRCv3 batches: those of history are gathered, then added at once.
     // True when the message was one of them, or a BATCH.
     bool handleBatch(const IrcMessage &m);
+    // draft/multiline: the lines of a message of several lines, joined once
+    // all came (then in the history batch they are in, if they are). True
+    // when the message was one of them, or their BATCH.
+    bool handleMultiline(const IrcMessage &m);
+    // Where the server takes messages of several lines: its limits, a line
+    // of lineBytes fitting in one. False where it does not.
+    bool multilineLimits(int lineBytes, int *maxBytes, int *maxLines) const;
+    // Lines of text to a channel or a person as one message (a batch),
+    // where the server takes messages of several lines: false otherwise, and
+    // for a line alone
+    bool sendMultiline(Buffer *buffer, const QStringList &lines);
     void finishBatch(const QString &type, const QStringList &params, const QList<IrcMessage> &messages);
     // The netsplit a QUIT or a JOIN belongs to: its IRCv3 batch of this
     // type (netsplit, netjoin) or, for a QUIT, its reason
@@ -357,6 +399,8 @@ private:
     void removeAutojoin(const QString &channel);
 
     void handleMessage(const IrcMessage &m);
+    // A message received, or joined from the lines of a batch
+    void processMessage(const IrcMessage &m);
     void handleTextMessage(const IrcMessage &m, bool notice);
     void handleIsupport(const IrcMessage &m);
     // A reply to whois(), not shown: true when it is one
@@ -394,6 +438,8 @@ private:
     static QString joinRefusal(int code, const QString &channel);
 
     void processLine(Buffer *buffer, const QString &line);
+    // A line of text written in the buffer: sent to its channel or person
+    void sayText(Buffer *buffer, const QString &message);
     void processCommand(Buffer *buffer, const QString &command, const QString &args);
     // replyTo: the message it answers (IRCv3 +reply), with its first part
     void sendText(const QString &target, const QString &text, bool action, const QString &replyTo = {});
@@ -511,6 +557,14 @@ private:
         QList<IrcMessage> messages;
     };
     QHash<QString, Batch> m_batches; // history batches not ended yet, by reference
+    // The messages of several lines being received, by reference
+    struct MultilineBatch
+    {
+        IrcMessage start; // the BATCH
+        QList<IrcMessage> lines;
+    };
+    QHash<QString, MultilineBatch> m_multiline;
+    int m_multilineSent = 0; // the reference of ours
     // A bouncer's playback, kept until the logs tell when the last line was
     QList<Batch> m_heldBatches;
     // Asked of the server, by lower-case target: from when, how many came

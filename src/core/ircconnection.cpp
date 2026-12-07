@@ -76,6 +76,9 @@ const QSet<QString> kWantedCaps = {
     // How far each conversation was read, shared by the user's clients
     // (soju, Ergo): read on a phone, no longer unread here (IrcSession)
     QStringLiteral("draft/read-marker"),
+    // A message of several lines (a paste) as one, sent and received in a
+    // batch (Ergo): IrcSession
+    QStringLiteral("draft/multiline"),
     QStringLiteral("echo-message"),
     QStringLiteral("extended-join"),
     QStringLiteral("invite-notify"),

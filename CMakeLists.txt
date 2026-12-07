@@ -131,6 +131,7 @@ qt_add_qml_module(adirc
         qml/InputBar.qml
         qml/NickList.qml
         qml/SearchPanel.qml
+        qml/SendLinesDialog.qml
         qml/MentionsPanel.qml
         qml/LogHit.qml
         qml/LogContext.qml

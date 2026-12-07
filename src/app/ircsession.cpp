@@ -57,8 +57,11 @@ int utf8Width(QChar c)
     return u < 0x80 ? 1 : (u < 0x800 ? 2 : 3);
 }
 
-// Splits text into chunks of at most maxBytes UTF-8 bytes, on spaces when possible.
-QStringList splitUtf8(const QString &text, int maxBytes)
+// Splits text into chunks of at most maxBytes UTF-8 bytes, on spaces when
+// possible. With `keepSpaces`, the space where it is split ends the chunk
+// (the lines of a draft/multiline message, joined again as they were);
+// otherwise it is left out.
+QStringList splitUtf8(const QString &text, int maxBytes, bool keepSpaces = false)
 {
     QStringList out;
     QString rest = text;
@@ -82,7 +85,7 @@ QStringList splitUtf8(const QString &text, int maxBytes)
         if (cut == 0)
             break;
         if (lastSpace > cut / 2) {
-            out << rest.left(lastSpace);
+            out << rest.left(keepSpaces ? lastSpace + 1 : lastSpace);
             rest = rest.mid(lastSpace + 1);
         } else {
             out << rest.left(cut);
@@ -95,6 +98,49 @@ QStringList splitUtf8(const QString &text, int maxBytes)
 }
 
 const QChar kCtcp(0x01);
+
+// The text of a PRIVMSG to `target`, in bytes: 512 - CRLF -
+// ":nick!user@host " (worst case) - "PRIVMSG target :"
+int textBytes(const QString &target, bool action)
+{
+    return qMax(100, 400 - int(target.toUtf8().size()) - (action ? 9 : 0));
+}
+
+// IRCv3 draft/multiline: a message of several lines, sent in a batch of
+// PRIVMSGs; a line with the concat tag follows the one before it on the
+// same line. At most kMultilineMax lines of a batch received are kept.
+const QLatin1StringView kMultilineBatch("draft/multiline");
+const QLatin1StringView kMultilineConcat("draft/multiline-concat");
+constexpr qsizetype kMultilineMax = 1000;
+
+// The input: each command, and the lines of text between them ("//" for a
+// line of text that starts with "/")
+struct InputPart
+{
+    bool command = false;
+    QStringList lines;
+};
+
+QList<InputPart> inputParts(const QString &text)
+{
+    static const QRegularExpression newlines(QStringLiteral("\r\n|\r|\n"));
+    QList<InputPart> parts;
+    for (const QString &l : text.split(newlines)) {
+        if (l.startsWith(u'/') && !l.startsWith(QLatin1String("//"))) {
+            parts.append(InputPart{true, {l}});
+            continue;
+        }
+        if (parts.isEmpty() || parts.last().command)
+            parts.append(InputPart());
+        parts.last().lines << (l.startsWith(QLatin1String("//")) ? l.mid(1) : l);
+    }
+    return parts;
+}
+
+bool isBlank(const QString &line)
+{
+    return line.trimmed().isEmpty();
+}
 
 // The server's history: the conversations asked for at once (TARGETS), how
 // far back when no line was ever logged, and the most kept of one batch
@@ -836,6 +882,93 @@ void IrcSession::resetServerHistory()
     m_readMarkersAsked.clear();
 }
 
+bool IrcSession::handleMultiline(const IrcMessage &m)
+{
+    if (m.command == QLatin1String("BATCH")) {
+        const QString reference = m.param(0);
+        if (reference.size() > 1 && reference.startsWith(u'+') && m.param(1) == kMultilineBatch) {
+            m_multiline.insert(reference.mid(1), {m, {}});
+            return true;
+        }
+        if (!reference.startsWith(u'-'))
+            return false;
+        const auto it = m_multiline.constFind(reference.mid(1));
+        if (it == m_multiline.cend())
+            return false;
+        const MultilineBatch batch = it.value();
+        m_multiline.erase(it);
+        for (const IrcMessage &message : joinMultiline(batch.start, batch.lines))
+            processMessage(message);
+        return true;
+    }
+    const QString reference = m.tags.value(QStringLiteral("batch"));
+    if (reference.isEmpty())
+        return false;
+    const auto it = m_multiline.find(reference);
+    if (it == m_multiline.end())
+        return false;
+    if (it->lines.size() < kMultilineMax)
+        it->lines << m;
+    return true;
+}
+
+QList<IrcMessage> IrcSession::joinMultiline(const IrcMessage &start, const QList<IrcMessage> &lines)
+{
+    if (lines.isEmpty())
+        return {};
+    // The batch's tags (msgid, time, account, +reply...) are the message's,
+    // and the batch it is in, when it is (the server's history)
+    const auto ofTheBatch = [&start](IrcMessage m) {
+        m.tags.remove(QStringLiteral("batch"));
+        m.tags.remove(kMultilineConcat);
+        for (auto it = start.tags.cbegin(); it != start.tags.cend(); ++it)
+            m.tags.insert(it.key(), it.value());
+        if (!start.source.isEmpty())
+            m.source = start.source;
+        return m;
+    };
+    // PRIVMSGs or NOTICEs, not CTCP: otherwise each line as if alone
+    const QString command = lines.first().command;
+    const bool joinable =
+        (command == QLatin1String("PRIVMSG") || command == QLatin1String("NOTICE"))
+        && std::all_of(lines.cbegin(), lines.cend(), [&command](const IrcMessage &l) {
+               return l.command == command && l.params.size() >= 2 && !l.param(1).startsWith(kCtcp);
+           });
+    if (!joinable) {
+        QList<IrcMessage> out;
+        for (const IrcMessage &l : lines) {
+            if (l.params.size() >= 2 && l.param(1).isEmpty())
+                continue;
+            IrcMessage m = ofTheBatch(l);
+            if (!out.isEmpty()) {
+                // The id of the message, and what it answers: the first line's
+                m.tags.remove(QStringLiteral("msgid"));
+                m.tags.remove(QStringLiteral("+reply"));
+                m.tags.remove(QStringLiteral("+draft/reply"));
+            }
+            out << m;
+        }
+        return out;
+    }
+    QString text;
+    for (qsizetype i = 0; i < lines.size(); ++i) {
+        const IrcMessage &l = lines.at(i);
+        if (i > 0 && !l.tags.contains(kMultilineConcat))
+            text += u'\n';
+        text += l.param(1);
+    }
+    // Without blank lines at either end
+    while (text.startsWith(u'\n'))
+        text.remove(0, 1);
+    while (text.endsWith(u'\n'))
+        text.chop(1);
+    if (text.isEmpty())
+        return {};
+    IrcMessage joined = ofTheBatch(lines.first());
+    joined.params = {lines.first().param(0), text};
+    return {joined};
+}
+
 bool IrcSession::handleBatch(const IrcMessage &m)
 {
     if (m.command == QLatin1String("BATCH")) {
@@ -1422,6 +1555,7 @@ void IrcSession::onStateChanged(IrcConnection::State state)
         showSplitLines();
         m_splitAway.clear();
         m_splitBatches.clear();
+        m_multiline.clear();
         for (Buffer *b : std::as_const(m_buffers)) {
             if (b->type() == Buffer::Channel && b->isActive()) {
                 b->setActive(false);
@@ -1832,9 +1966,7 @@ int IrcSession::topicLength() const
 void IrcSession::handleMessage(const IrcMessage &m)
 {
     const QString &cmd = m.command;
-    const QString nick = m.nick();
-    const bool self = sameName(nick, m_conn->nick());
-    const QDateTime time = m.time();
+    const bool self = sameName(m.nick(), m_conn->nick());
 
     // Every line, for the scripts that want them: not those of the login
     // (AUTHENTICATE), nor our own messages that carry a password, as the
@@ -1851,11 +1983,20 @@ void IrcSession::handleMessage(const IrcMessage &m)
         event.insert(QStringLiteral("tags"), tagsOf(m));
         emit scriptEvent(QStringLiteral("raw"), event);
     }
+    processMessage(m);
+}
+
+void IrcSession::processMessage(const IrcMessage &m)
+{
+    const QString &cmd = m.command;
+    const QString nick = m.nick();
+    const bool self = sameName(nick, m_conn->nick());
+    const QDateTime time = m.time();
 
     // What the server passes on may change: known once the connection read it
     if (cmd == QLatin1String("005") || cmd == QLatin1String("CAP"))
         QMetaObject::invokeMethod(this, &IrcSession::tagsChanged, Qt::QueuedConnection);
-    if (handleBatch(m))
+    if (handleMultiline(m) || handleBatch(m))
         return;
     // The answer of the service asked to log us in, or the server saying we
     // are (ircu with +x: our hidden host): the channels that wait are joined
@@ -2796,10 +2937,165 @@ void IrcSession::replyCtcp(const QString &nick, const QString &command, const QS
 
 void IrcSession::sendInput(Buffer *buffer, const QString &text)
 {
-    static const QRegularExpression newlines(QStringLiteral("[\r\n]+"));
-    const QStringList lines = text.split(newlines, Qt::SkipEmptyParts);
-    for (const QString &l : lines)
-        processLine(buffer, l);
+    // Each command runs; the lines of text between them go as one message
+    // where the server takes messages of several lines, otherwise one
+    // message each (a long one in several), without the blank ones
+    for (const InputPart &part : inputParts(text)) {
+        if (part.command) {
+            processLine(buffer, part.lines.first());
+        } else if (!sendMultiline(buffer, part.lines)) {
+            for (const QString &l : part.lines) {
+                if (!isBlank(l))
+                    sayText(buffer, l);
+            }
+        }
+    }
+}
+
+IrcSession::Outgoing IrcSession::outgoing(Buffer *buffer, const QString &text) const
+{
+    Outgoing out;
+    if (!buffer || (!buffer->isDirectChat() && (buffer->type() == Buffer::Server || !isConnected())))
+        return out;
+    const int bytes = textBytes(buffer->name(), false);
+    int maxBytes = 0;
+    int maxLines = 0;
+    const bool multiline = !buffer->isDirectChat() && multilineLimits(bytes, &maxBytes, &maxLines);
+    for (const InputPart &part : inputParts(text)) {
+        if (part.command)
+            continue;
+        int chunks = 0;
+        for (const QString &l : part.lines) {
+            if (isBlank(l))
+                continue;
+            ++out.lines;
+            chunks += buffer->isDirectChat() ? 1 : int(splitUtf8(l, bytes).size());
+        }
+        out.messages += multiline && chunks > 1 ? int(multilineMessages(part.lines, bytes, maxBytes, maxLines).size())
+                                                : chunks;
+    }
+    return out;
+}
+
+bool IrcSession::multilineLimits(int lineBytes, int *maxBytes, int *maxLines) const
+{
+    if (!m_conn->hasCap(kMultilineBatch) || !m_conn->hasCap(QStringLiteral("batch")))
+        return false;
+    // max-bytes=4096,max-lines=100: max-bytes is required, max-lines not
+    int bytes = 0;
+    int lines = 0;
+    for (const QString &item : m_conn->capValue(kMultilineBatch).split(u',', Qt::SkipEmptyParts)) {
+        const QString key = item.section(u'=', 0, 0);
+        if (key == QLatin1String("max-bytes"))
+            bytes = item.section(u'=', 1).toInt();
+        else if (key == QLatin1String("max-lines"))
+            lines = qMax(0, item.section(u'=', 1).toInt());
+    }
+    // Room for a whole line of a batch, and for two of them
+    if (bytes < lineBytes || lines == 1)
+        return false;
+    *maxBytes = bytes;
+    *maxLines = lines;
+    return true;
+}
+
+QList<QList<IrcSession::MultilinePart>> IrcSession::multilineMessages(const QStringList &lines, int lineBytes,
+                                                                        int maxBytes, int maxLines)
+{
+    QList<QList<MultilinePart>> messages;
+    QList<MultilinePart> current;
+    int bytes = 0; // of the text of `current`, a byte for each line break
+    const auto close = [&] {
+        while (!current.isEmpty() && current.last().text.isEmpty())
+            current.removeLast();
+        if (!current.isEmpty())
+            messages << current;
+        current.clear();
+        bytes = 0;
+    };
+    for (const QString &line : lines) {
+        const bool blank = isBlank(line);
+        if (blank && current.isEmpty())
+            continue; // a message does not start with one
+        const QStringList chunks = blank ? QStringList{QString()} : splitUtf8(line, lineBytes, true);
+        for (qsizetype i = 0; i < chunks.size(); ++i) {
+            MultilinePart part{chunks.at(i), i > 0};
+            const int size = int(part.text.toUtf8().size());
+            const int added = size + (part.concat ? 0 : 1);
+            if (!current.isEmpty() && ((maxLines > 0 && current.size() >= maxLines) || bytes + added > maxBytes)) {
+                // The next message, which a blank line does not start: this
+                // line, or what is left of it, on a line of its own
+                close();
+                if (blank)
+                    break;
+                part.concat = false;
+            }
+            bytes += current.isEmpty() ? size : size + (part.concat ? 0 : 1);
+            current << part;
+        }
+    }
+    close();
+    return messages;
+}
+
+bool IrcSession::sendMultiline(Buffer *buffer, const QStringList &lines)
+{
+    if (buffer->isDirectChat() || buffer->type() == Buffer::Server || !isConnected())
+        return false;
+    const QString target = buffer->name();
+    const int bytes = textBytes(target, false);
+    int maxBytes = 0;
+    int maxLines = 0;
+    if (!multilineLimits(bytes, &maxBytes, &maxLines))
+        return false;
+    const QList<QList<MultilinePart>> messages = multilineMessages(lines, bytes, maxBytes, maxLines);
+    // A line alone goes as usual
+    if (messages.isEmpty() || (messages.size() == 1 && messages.first().size() == 1))
+        return false;
+
+    QString replyTo = buffer->takeReply();
+    if (!canReply())
+        replyTo.clear();
+    const bool echo = m_conn->hasCap(QStringLiteral("echo-message"));
+    for (const QList<MultilinePart> &message : messages) {
+        const QString replied = std::exchange(replyTo, QString());
+        if (message.size() == 1) {
+            sendText(target, message.first().text, false, replied);
+            continue;
+        }
+        noteLoginSent(target, message.first().text);
+        const QString reference = QStringLiteral("multiline") + QString::number(++m_multilineSent);
+        IrcMessage open = IrcMessage::make(QStringLiteral("BATCH"), {u'+' + reference, kMultilineBatch, target});
+        if (!replied.isEmpty()) {
+            // On the batch: a line of it carries none
+            open.tags.insert(QStringLiteral("+reply"), replied);
+            open.tags.insert(QStringLiteral("+draft/reply"), replied);
+        }
+        m_conn->send(open);
+        QString text;
+        for (const MultilinePart &part : message) {
+            IrcMessage m = IrcMessage::make(QStringLiteral("PRIVMSG"), {target, part.text});
+            m.tags.insert(QStringLiteral("batch"), reference);
+            if (part.concat)
+                m.tags.insert(kMultilineConcat, QString());
+            m_conn->send(m);
+            if (!text.isEmpty() && !part.concat)
+                text += u'\n';
+            text += part.text;
+        }
+        m_conn->send(IrcMessage::make(QStringLiteral("BATCH"), {u'-' + reference}));
+        if (echo)
+            continue; // the server sends it back to us, in a batch
+        Buffer *b = isChannel(target) ? findBuffer(target) : ensureBuffer(conversationOf(target), Buffer::Query);
+        if (!b)
+            continue;
+        MessageLine l = line(MessageModel::Message, text, m_conn->nick());
+        l.self = true;
+        l.replyTo = replied;
+        l.persist = !isSensitive(text);
+        b->addMessage(l);
+    }
+    return true;
 }
 
 void IrcSession::processLine(Buffer *buffer, const QString &text)
@@ -2810,8 +3106,11 @@ void IrcSession::processLine(Buffer *buffer, const QString &text)
         processCommand(buffer, command, args);
         return;
     }
+    sayText(buffer, text.startsWith(QLatin1String("//")) ? text.mid(1) : text);
+}
 
-    const QString message = text.startsWith(QLatin1String("//")) ? text.mid(1) : text;
+void IrcSession::sayText(Buffer *buffer, const QString &message)
+{
     if (buffer->isDirectChat()) {
         emit directInput(buffer, message, false);
         return;
@@ -2832,8 +3131,7 @@ void IrcSession::sendText(const QString &target, const QString &text, bool actio
 {
     if (!action)
         noteLoginSent(target, text);
-    // 512 bytes - CRLF - ":nick!user@host " (worst case) - "PRIVMSG target :"
-    const int maxBytes = qMax(100, 400 - int(target.toUtf8().size()) - (action ? 9 : 0));
+    const int maxBytes = textBytes(target, action);
     const bool echo = m_conn->hasCap(QStringLiteral("echo-message"));
 
     QString answered = replyTo; // by the first part

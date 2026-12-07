@@ -44,10 +44,11 @@ void setThemeColors(const ThemeColors &colors);
 const ThemeColors &themeColors();
 
 // Rich text (Qt subset of HTML) with styles and clickable links, in the
-// colors of the theme; links in this color when one is given.
+// colors of the theme; links in this color when one is given. The lines of
+// a message of several lines go under one another.
 QString toHtml(const QString &text, const QString &linkColor = {});
 
-// Plain text with every formatting code removed.
+// Plain text with every formatting code removed (the line breaks kept).
 QString strip(const QString &text);
 
 // Escapes HTML and turns URLs into links. No IRC formatting handling.

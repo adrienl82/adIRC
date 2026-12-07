@@ -130,6 +130,23 @@ class TestIrcSession : public QObject
 
     static QDateTime at(qint64 seconds) { return QDateTime::fromSecsSinceEpoch(seconds); }
 
+    // Long enough for lines the connection paces (5 at once, then one every 600 ms)
+    static constexpr int kSendMs = 20000;
+
+    static QString lastText(const Buffer *buffer)
+    {
+        const MessageModel *m = buffer->messages();
+        return m->data(m->index(m->rowCount() - 1), MessageModel::TextRole).toString();
+    }
+
+    // The lines the client sent from `first` to `last`, both included
+    QStringList sentBetween(const QString &first, const QString &last) const
+    {
+        const qsizetype from = server->lines.indexOf(first);
+        const qsizetype to = server->lines.indexOf(last, from);
+        return from < 0 || to < 0 ? QStringList() : server->lines.mid(from, to - from + 1);
+    }
+
 private slots:
     void init()
     {
@@ -1245,6 +1262,249 @@ private slots:
         QTRY_COMPARE(session->nick(), u"adrien2"_s);
         QCOMPARE(changed.count(), 1);
         QVERIFY(!channel()->users()->member(u"adrien2"_s).isEmpty());
+    }
+
+    // Lines of text as messages of several lines (draft/multiline): a long
+    // line in parts joined again (concat), blank lines kept between others,
+    // as many messages as the server's limits need
+    void multilineMessages()
+    {
+        using Part = IrcSession::MultilinePart;
+        using Message = QList<Part>;
+        const QList<Message> blanks = {{{u"one"_s}, {QString()}, {QString()}, {u"two"_s}}};
+        QCOMPARE(IrcSession::multilineMessages({u"one"_s, QString(), u"  "_s, u"two"_s}, 100, 4096, 0), blanks);
+        // None at either end
+        const QList<Message> trimmed = {{{u"one"_s}, {u"two"_s}}};
+        QCOMPARE(IrcSession::multilineMessages({QString(), u"one"_s, u"two"_s, u" "_s}, 100, 4096, 0), trimmed);
+        QVERIFY(IrcSession::multilineMessages({QString(), u" "_s}, 100, 4096, 0).isEmpty());
+
+        // A long line: in parts, each at most a line, ending with its space
+        const QString words = QStringList(30, u"word"_s).join(u' '); // 149 bytes
+        const QList<Message> long1 = IrcSession::multilineMessages({words, u"after"_s}, 100, 4096, 0);
+        QCOMPARE(long1.size(), 1);
+        const Message parts = long1.first();
+        QCOMPARE(parts.size(), 3);
+        QCOMPARE(parts.at(0).text, QStringList(20, u"word"_s).join(u' ') + u' ');
+        QVERIFY(!parts.at(0).concat);
+        QVERIFY(parts.at(1).concat);
+        QCOMPARE(parts.at(0).text + parts.at(1).text, words);
+        QCOMPARE(parts.at(2), (Part{u"after"_s, false}));
+
+        // Within max-lines
+        const QStringList five = {u"1"_s, u"2"_s, u"3"_s, u"4"_s, u"5"_s};
+        const QList<Message> byLines = {{{u"1"_s}, {u"2"_s}}, {{u"3"_s}, {u"4"_s}}, {{u"5"_s}}};
+        QCOMPARE(IrcSession::multilineMessages(five, 100, 4096, 2), byLines);
+        // and max-bytes, a byte for each line break: "1\n2\n3" is 5
+        const QList<Message> byBytes = {{{u"1"_s}, {u"2"_s}, {u"3"_s}}, {{u"4"_s}, {u"5"_s}}};
+        QCOMPARE(IrcSession::multilineMessages(five, 100, 5, 0), byBytes);
+        // The part that does not fit starts the next one, on a line of its
+        // own; a blank line does not start one
+        const QList<Message> split = IrcSession::multilineMessages({words, QString(), u"end"_s}, 100, 120, 0);
+        QCOMPARE(split.size(), 2);
+        QCOMPARE(split.at(0), (Message{{parts.at(0).text, false}}));
+        QCOMPARE(split.at(1), (Message{{parts.at(1).text, false}, {QString()}, {u"end"_s}}));
+        const QList<Message> blankAtCut = {{{u"1"_s}}, {{u"2"_s}}};
+        QCOMPARE(IrcSession::multilineMessages({u"1"_s, QString(), u"2"_s}, 100, 1, 0), blankAtCut);
+    }
+
+    // Several lines written at once go as one message where the server
+    // takes them, each command run in its place; as many as its limits need
+    void multilineSent()
+    {
+        join(true, "batch draft/multiline=max-bytes=4096,max-lines=3 server-time");
+        QTRY_VERIFY(session->connection()->hasCap(u"draft/multiline"_s));
+        Buffer *b = channel();
+        QCOMPARE(session->outgoing(b, u"hello\n\nworld"_s).lines, 2);
+        QCOMPARE(session->outgoing(b, u"hello\n\nworld"_s).messages, 1);
+        session->sendInput(b, u"hello\n\nworld"_s);
+        QTRY_VERIFY_WITH_TIMEOUT(server->sent("BATCH -multiline1"), kSendMs);
+        QCOMPARE(sentBetween(u"BATCH +multiline1 draft/multiline #adirc"_s, u"BATCH -multiline1"_s),
+                 (QStringList{u"BATCH +multiline1 draft/multiline #adirc"_s, u"@batch=multiline1 PRIVMSG #adirc hello"_s,
+                              u"@batch=multiline1 PRIVMSG #adirc :"_s, u"@batch=multiline1 PRIVMSG #adirc world"_s,
+                              u"BATCH -multiline1"_s}));
+        // Without echo-message, shown at once: one line
+        QCOMPARE(lastText(b), u"hello\n\nworld"_s);
+
+        // The lines of text around a command: a message each side of it
+        session->sendInput(b, u"one\ntwo\n/me waves\nthree\n//four"_s);
+        QTRY_VERIFY_WITH_TIMEOUT(server->sent("BATCH -multiline3"), kSendMs);
+        const qsizetype action = server->lines.indexOf(u"PRIVMSG #adirc :\x01" "ACTION waves\x01"_s);
+        QVERIFY(action > server->lines.indexOf(u"BATCH -multiline2"_s));
+        QVERIFY(action < server->lines.indexOf(u"BATCH +multiline3 draft/multiline #adirc"_s));
+        QCOMPARE(sentBetween(u"BATCH +multiline3 draft/multiline #adirc"_s, u"BATCH -multiline3"_s),
+                 (QStringList{u"BATCH +multiline3 draft/multiline #adirc"_s, u"@batch=multiline3 PRIVMSG #adirc three"_s,
+                              u"@batch=multiline3 PRIVMSG #adirc /four"_s, u"BATCH -multiline3"_s}));
+        QCOMPARE(lastText(b), u"three\n/four"_s);
+
+        // A line alone, as usual
+        session->sendInput(b, u"alone\n\n"_s);
+        QTRY_VERIFY_WITH_TIMEOUT(server->sent("PRIVMSG #adirc alone"), kSendMs);
+        QVERIFY(!server->sent("BATCH +multiline4 draft/multiline #adirc"));
+
+        // More lines than max-lines: another message (here a line alone)
+        QCOMPARE(session->outgoing(b, u"a\nb\nc\nd"_s).messages, 2);
+        session->sendInput(b, u"a\nb\nc\nd"_s);
+        QTRY_VERIFY_WITH_TIMEOUT(server->sent("PRIVMSG #adirc d"), kSendMs);
+        QCOMPARE(sentBetween(u"BATCH +multiline4 draft/multiline #adirc"_s, u"BATCH -multiline4"_s).size(), 5);
+
+        // A long line: one message, its parts joined again
+        const QString words = QStringList(100, u"word"_s).join(u' ');
+        QCOMPARE(session->outgoing(b, words).lines, 1);
+        QCOMPARE(session->outgoing(b, words).messages, 1);
+        session->sendInput(b, words);
+        QTRY_VERIFY_WITH_TIMEOUT(server->sent("BATCH -multiline5"), kSendMs);
+        const QStringList parts = sentBetween(u"BATCH +multiline5 draft/multiline #adirc"_s, u"BATCH -multiline5"_s);
+        QCOMPARE(parts.size(), 4);
+        QVERIFY(parts.at(1).startsWith(u"@batch=multiline5 PRIVMSG #adirc :word word"_s));
+        QVERIFY(parts.at(1).endsWith(u"word "_s));
+        QVERIFY(parts.at(2).startsWith(u"@batch=multiline5;draft/multiline-concat PRIVMSG #adirc :word word"_s));
+        QCOMPARE(lastText(b), words);
+
+        // Nothing for the commands, nor where nothing is sent
+        QCOMPARE(session->outgoing(b, u"/join #a\n/join #b"_s).lines, 0);
+        QCOMPARE(session->outgoing(session->serverBuffer(), u"a\nb\nc\nd"_s).lines, 0);
+        QCOMPARE(session->outgoing(nullptr, u"a\nb"_s).lines, 0);
+    }
+
+    // Without draft/multiline: a message each, without the blank lines
+    void multilineNotOffered()
+    {
+        join(true, "batch server-time");
+        Buffer *b = channel();
+        const QString words = QStringList(100, u"word"_s).join(u' ');
+        const QString text = u"a\nb\n\n  \nc\n"_s + words;
+        QCOMPARE(session->outgoing(b, text).lines, 4);
+        QCOMPARE(session->outgoing(b, text).messages, 5);
+        session->sendInput(b, text);
+        QTRY_COMPARE_WITH_TIMEOUT(server->lines.filter(u"PRIVMSG #adirc"_s).size(), 5, kSendMs);
+        QCOMPARE(server->lines.filter(u"BATCH"_s).size(), 0);
+        QCOMPARE(server->lines.filter(u"PRIVMSG #adirc :"_s).filter(QRegularExpression(u":\\s*$"_s)).size(), 0);
+        QCOMPARE(texts(b).mid(texts(b).size() - 5, 3), (QStringList{u"a"_s, u"b"_s, u"c"_s}));
+
+        // Too small a max-bytes, or max-lines 1: as if not offered
+        cleanup();
+        init();
+        join(true, "batch draft/multiline=max-bytes=200 server-time");
+        session->sendInput(channel(), u"a\nb"_s);
+        QTRY_VERIFY(server->sent("PRIVMSG #adirc b"));
+        QCOMPARE(server->lines.filter(u"BATCH"_s).size(), 0);
+        cleanup();
+        init();
+        join(true, "batch draft/multiline=max-bytes=4096,max-lines=1 server-time");
+        session->sendInput(channel(), u"a\nb"_s);
+        QTRY_VERIFY(server->sent("PRIVMSG #adirc b"));
+        QCOMPARE(server->lines.filter(u"BATCH"_s).size(), 0);
+    }
+
+    // The answer to a message: on the batch, its lines carry no tags
+    void multilineReply()
+    {
+        join(true, "batch draft/multiline=max-bytes=4096 message-tags server-time");
+        QTRY_VERIFY(session->canReply());
+        Buffer *b = channel();
+        server->send("@msgid=a1;time=2026-01-01T10:00:00.000Z :alice!a@alice.example PRIVMSG #adirc :how?");
+        QTRY_VERIFY(b->messages()->message(u"a1"_s));
+        b->replyTo(u"a1"_s);
+        session->sendInput(b, u"like\nthis"_s);
+        QTRY_VERIFY_WITH_TIMEOUT(server->sent("BATCH -multiline1"), kSendMs);
+        QCOMPARE(sentBetween(u"@+draft/reply=a1;+reply=a1 BATCH +multiline1 draft/multiline #adirc"_s,
+                             u"BATCH -multiline1"_s)
+                     .size(),
+                 4);
+        QCOMPARE(server->lines.filter(u"reply"_s).size(), 1);
+        QVERIFY(b->replyMsgid().isEmpty());
+        const MessageModel *m = b->messages();
+        QCOMPARE(m->data(m->index(m->rowCount() - 1), MessageModel::ReplySenderRole).toString(), u"alice"_s);
+    }
+
+    // A message of several lines received: one line, once all its lines
+    // came, with the batch's tags; ours as the server sends it back
+    void multilineReceived()
+    {
+        join(true, "batch draft/multiline=max-bytes=4096 message-tags echo-message server-time");
+        Buffer *b = channel();
+        server->send("@msgid=m1;time=2026-01-01T10:00:00.000Z :alice!a@alice.example BATCH +x draft/multiline #adirc");
+        server->send("@batch=x :alice!a@alice.example PRIVMSG #adirc :first part");
+        server->send("@batch=x;draft/multiline-concat :alice!a@alice.example PRIVMSG #adirc : and its end");
+        server->send("@batch=x :alice!a@alice.example PRIVMSG #adirc :");
+        server->send("@batch=x :alice!a@alice.example PRIVMSG #adirc :adrien: \x02second\x02");
+        sync("x");
+        QVERIFY(!b->messages()->message(u"m1"_s)); // not before its end
+        server->send(":srv BATCH -x");
+        QTRY_VERIFY(b->messages()->message(u"m1"_s));
+        const MessageLine *l = b->messages()->message(u"m1"_s);
+        QCOMPARE(l->text, u"first part and its end\n\nadrien: \x02second\x02"_s);
+        QCOMPARE(l->sender, u"alice"_s);
+        QVERIFY(l->highlight);
+        QCOMPARE(l->time, QDateTime(QDate(2026, 1, 1), QTime(10, 0), QTimeZone::UTC));
+        const MessageModel *m = b->messages();
+        QVERIFY(m->data(m->index(m->rowOf(u"m1"_s)), MessageModel::HtmlRole).toString().contains(u"<br><br>"_s));
+
+        // Ours, sent back: shown once
+        session->sendInput(b, u"one\ntwo"_s);
+        QTRY_VERIFY_WITH_TIMEOUT(server->sent("BATCH -multiline1"), kSendMs);
+        QVERIFY(!texts(b).contains(u"one\ntwo"_s));
+        server->send("@msgid=m2 :adrien!u@adrien.example BATCH +y draft/multiline #adirc");
+        server->send("@batch=y :adrien!u@adrien.example PRIVMSG #adirc one");
+        server->send("@batch=y :adrien!u@adrien.example PRIVMSG #adirc two");
+        server->send("BATCH -y");
+        QTRY_VERIFY(b->messages()->message(u"m2"_s));
+        QCOMPARE(texts(b).count(u"one\ntwo"_s), 1);
+        QVERIFY(b->messages()->message(u"m2"_s)->self);
+
+        // A CTCP among them, or other commands: each line as if alone
+        server->send("@msgid=z1 :bob!b@bob.example BATCH +z draft/multiline #adirc");
+        server->send("@batch=z :bob!b@bob.example PRIVMSG #adirc :\x01" "ACTION waves\x01");
+        server->send("@batch=z :bob!b@bob.example PRIVMSG #adirc :hello");
+        server->send("BATCH -z");
+        QTRY_VERIFY(texts(b).contains(u"hello"_s));
+        // The id of the message: the first line's
+        QCOMPARE(b->messages()->message(u"z1"_s)->text, u"waves"_s);
+        QCOMPARE(m->data(m->index(int(texts(b).indexOf(u"hello"_s))), MessageModel::MsgidRole).toString(), QString());
+
+        // To us: the conversation with them; blank lines at either end left out
+        server->send(":carol!c@carol.example BATCH +p draft/multiline adrien");
+        server->send("@batch=p :carol!c@carol.example PRIVMSG adrien :");
+        server->send("@batch=p :carol!c@carol.example PRIVMSG adrien :hi");
+        server->send("@batch=p :carol!c@carol.example PRIVMSG adrien :there");
+        server->send("@batch=p :carol!c@carol.example PRIVMSG adrien :");
+        server->send("BATCH -p");
+        QTRY_VERIFY(session->findBuffer(u"carol"_s));
+        // After the line of the day
+        QCOMPARE(texts(session->findBuffer(u"carol"_s)), (QStringList{QString(), u"hi\nthere"_s}));
+
+        // One that does not end: forgotten with the connection
+        server->send(":dave!d@dave.example BATCH +q draft/multiline #adirc");
+        server->send("@batch=q :dave!d@dave.example PRIVMSG #adirc :lost");
+        sync("q");
+        session->connection()->close();
+        QTRY_COMPARE(session->state(), int(IrcConnection::Disconnected));
+        QVERIFY(!texts(b).contains(u"lost"_s));
+    }
+
+    // In the server's history, among the other messages
+    void multilineInHistory()
+    {
+        join(true, "batch draft/multiline=max-bytes=4096 server-time message-tags draft/chathistory");
+        QTRY_VERIFY(!server->lineStarting("CHATHISTORY LATEST #adirc").isEmpty());
+        Buffer *b = channel();
+        server->send(":srv BATCH +h chathistory #adirc");
+        server->send("@batch=h;time=2026-01-01T10:00:00.000Z :alice!a@alice.example PRIVMSG #adirc :before");
+        server->send("@batch=h;msgid=m1;time=2026-01-01T10:01:00.000Z :bob!b@bob.example BATCH +m draft/multiline #adirc");
+        server->send("@batch=m :bob!b@bob.example PRIVMSG #adirc :line one");
+        server->send("@batch=m :bob!b@bob.example PRIVMSG #adirc :line two");
+        server->send("@batch=h :srv BATCH -m");
+        server->send("@batch=h;time=2026-01-01T10:02:00.000Z :alice!a@alice.example PRIVMSG #adirc :after");
+        sync("h");
+        QVERIFY(!texts(b).contains(u"before"_s)); // the history comes at once
+        server->send(":srv BATCH -h");
+        QTRY_VERIFY(texts(b).contains(u"after"_s));
+        const QStringList lines = texts(b);
+        const qsizetype at = lines.indexOf(u"line one\nline two"_s);
+        QVERIFY(at > 0);
+        QCOMPARE(lines.at(at - 1), u"before"_s);
+        QCOMPARE(lines.at(at + 1), u"after"_s);
+        QCOMPARE(b->messages()->message(u"m1"_s)->time, QDateTime(QDate(2026, 1, 1), QTime(10, 1), QTimeZone::UTC));
     }
 
     // Another nick taken, then the configured one asked again while not

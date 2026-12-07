@@ -114,6 +114,8 @@ QString escape(const QString &s)
 // Walks the text, calling onStyle(style) whenever the style changes and
 // onText(QString) for every run of printable text. With `withCode`, the
 // backticks of code spans are left out and their text has Style::code.
+// A message of several lines (draft/multiline) has its line breaks: each
+// starts a run, each line plain as it was sent (a code span goes on).
 template <typename StyleFn, typename TextFn>
 void walk(const QString &text, StyleFn onStyle, TextFn onText, bool withCode = false)
 {
@@ -183,6 +185,15 @@ void walk(const QString &text, StyleFn onStyle, TextFn onText, bool withCode = f
                     i = j;
                 }
             }
+            break;
+        }
+        case u'\n': {
+            flush();
+            const bool code = st.code;
+            st = Style();
+            st.code = code;
+            run += text.at(i);
+            ++i;
             break;
         }
         default:
@@ -339,6 +350,9 @@ QString IrcFormatter::toHtml(const QString &text, const QString &linkColor)
             out += QStringLiteral("<span style=\"%1\">%2</span>").arg(css.join(u';'), body);
         },
         true);
+    // The lines of a message of several lines, their indent kept
+    out.replace(QLatin1String("\n "), QLatin1String("<br>&nbsp;"));
+    out.replace(u'\n', QLatin1String("<br>"));
     return out;
 }
 

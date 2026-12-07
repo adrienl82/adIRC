@@ -59,6 +59,18 @@ QtObject {
         Component.onCompleted: closeToTrayChanged()
     }
 
+    // How the messages written are sent
+    readonly property Settings input: Settings {
+        location: Client.settingsUrl
+        category: "input"
+        // More than linesWithoutAsking lines at once (a paste): asked first
+        property bool confirmLines: true
+
+        Component.onCompleted: confirmLinesChanged()
+    }
+    // Three lines: what many channels allow before a paste site
+    readonly property int linesWithoutAsking: 3
+
     readonly property int minFontSize: 11
     readonly property int maxFontSize: 22
 

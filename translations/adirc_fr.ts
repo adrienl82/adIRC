@@ -3497,6 +3497,18 @@
         <source>/scripts lists them in a window, /scripts reload loads them again. What they can do: &lt;a href=&quot;%1&quot;&gt;the Scripts section of the README&lt;/a&gt;.</source>
         <translation>/scripts les liste dans une fenêtre, /scripts reload les recharge. Ce qu&apos;ils peuvent faire : &lt;a href=&quot;%1&quot;&gt;la section Scripts du README&lt;/a&gt;.</translation>
     </message>
+    <message>
+        <source>Several lines at once</source>
+        <translation>Plusieurs lignes d&apos;un coup</translation>
+    </message>
+    <message>
+        <source>Ask before sending more than %1 lines at once</source>
+        <translation>Demander avant d&apos;envoyer plus de %1 lignes d&apos;un coup</translation>
+    </message>
+    <message>
+        <source>Where the server takes messages of several lines (IRCv3 multiline), they go as one message. Elsewhere each line is a message of its own.</source>
+        <translation>Là où le serveur accepte les messages de plusieurs lignes (IRCv3 multiline), elles partent en un seul message. Ailleurs, chaque ligne est un message à part.</translation>
+    </message>
 </context>
 <context>
     <name>ProxyFields</name>
@@ -3770,6 +3782,33 @@
     <message>
         <source>your keyring</source>
         <translation>votre trousseau de clés</translation>
+    </message>
+</context>
+<context>
+    <name>SendLinesDialog</name>
+    <message>
+        <source>Send %1 lines?</source>
+        <translation>Envoyer %1 lignes ?</translation>
+    </message>
+    <message>
+        <source>They go to %1 as one message.</source>
+        <translation>Elles partent vers %1 en un seul message.</translation>
+    </message>
+    <message>
+        <source>They go to %1 as %2 messages, one after the other.</source>
+        <translation>Elles partent vers %1 en %2 messages, l&apos;un après l&apos;autre.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>On one line</source>
+        <translation>Sur une seule ligne</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <translation>Envoyer</translation>
     </message>
 </context>
 <context>

@@ -185,6 +185,9 @@ public:
     Q_INVOKABLE void setLanguage(const QString &setting);
 
     Q_INVOKABLE void sendInput(const QString &text);
+    // What sendInput() would send of this text in the current conversation:
+    // {lines, messages} (IrcSession::outgoing)
+    Q_INVOKABLE QVariantMap outgoing(const QString &text) const;
     Q_INVOKABLE void runCommand(Buffer *buffer, const QString &text);
     // Text as an input shows its formatting codes (InputFormatter: ␂ bold,
     // ␃ color...), and back

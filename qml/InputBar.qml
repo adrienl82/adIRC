@@ -181,16 +181,31 @@ Rectangle {
                 completionPrefix.length + value.length + separator.length)
     }
 
-    // Sends the text, and keeps it in the history
+    // Sends the text, and keeps it in the history. More lines than
+    // AppSettings.linesWithoutAsking at once (a paste): asked first.
     function send() {
         suggestions.close()
         formatBox.close()
         const text = field.text
         if (text.length === 0)
             return
+        if (AppSettings.input.confirmLines) {
+            const outgoing = Client.outgoing(text)
+            if (outgoing.lines > AppSettings.linesWithoutAsking) {
+                // A direct chat is named "=nick"
+                linesDialog.ask(outgoing.lines, outgoing.messages,
+                                buffer.directChat ? buffer.name.substring(1) : buffer.name)
+                return
+            }
+        }
+        sendText(text, text)
+    }
+
+    // Sends `text`, `written` going to the history
+    function sendText(text, written) {
         Client.sendInput(text)
-        if (history[0] !== text)
-            history.unshift(text)
+        if (history[0] !== written)
+            history.unshift(written)
         if (history.length > 200)
             history.pop()
         historyIndex = -1
@@ -200,7 +215,8 @@ Rectangle {
 
     function returnPressed(event) {
         if (event.modifiers & Qt.ShiftModifier) {
-            // Another line: each line is a message of its own
+            // Another line: a message of its own, or a line of the same one
+            // where the server takes messages of several lines
             insertText("\n")
             return
         }
@@ -247,6 +263,18 @@ Rectangle {
         suggestions.close()
         formatBox.close()
         cancelNick(false)
+        linesDialog.close()
+    }
+
+    // Several lines at once: sent, on one line, or kept to be changed
+    SendLinesDialog {
+        id: linesDialog
+        onSendRequested: root.sendText(field.text, field.text)
+        onOneLineRequested: {
+            const lines = field.text.split(/\r\n|\r|\n/).map(l => l.trim()).filter(l => l.length > 0)
+            root.sendText(lines.join(" "), field.text)
+        }
+        onClosed: field.forceActiveFocus()
     }
 
     InputFormatter {

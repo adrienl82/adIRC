@@ -956,6 +956,14 @@ void ClientController::sendInput(const QString &text)
         m_current->session()->sendInput(m_current, IrcFormatter::fromMarkers(text));
 }
 
+QVariantMap ClientController::outgoing(const QString &text) const
+{
+    if (!m_current)
+        return {{QStringLiteral("lines"), 0}, {QStringLiteral("messages"), 0}};
+    const IrcSession::Outgoing out = m_current->session()->outgoing(m_current, IrcFormatter::fromMarkers(text));
+    return {{QStringLiteral("lines"), out.lines}, {QStringLiteral("messages"), out.messages}};
+}
+
 void ClientController::runCommand(Buffer *buffer, const QString &text)
 {
     if (buffer)

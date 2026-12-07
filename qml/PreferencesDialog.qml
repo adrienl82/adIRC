@@ -16,6 +16,7 @@ Dialog {
 
     readonly property QtObject view: AppSettings.view
     readonly property QtObject behavior: AppSettings.window
+    readonly property QtObject input: AppSettings.input
     readonly property QtObject notifier: Client.notifier
     readonly property QtObject dcc: Client.dcc
     readonly property QtObject scripts: Client.scripts
@@ -466,6 +467,17 @@ Dialog {
                     text: qsTr("A Preview button on the messages with a link shows the title, description and "
                                + "picture of the page, or the image. Nothing is loaded before you click it: the "
                                + "site then sees your IP address, as when you open the link.")
+                }
+
+                Heading { text: qsTr("Several lines at once") }
+                SettingSwitch {
+                    text: qsTr("Ask before sending more than %1 lines at once").arg(AppSettings.linesWithoutAsking)
+                    target: dialog.input
+                    setting: "confirmLines"
+                }
+                Hint {
+                    text: qsTr("Where the server takes messages of several lines (IRCv3 multiline), they go as one "
+                               + "message. Elsewhere each line is a message of its own.")
                 }
 
                 Heading { text: qsTr("Joins and departures") }

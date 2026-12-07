@@ -138,6 +138,24 @@ private slots:
         QCOMPARE(IrcFormatter::strip(QStringLiteral("`ls`")), QStringLiteral("`ls`"));
     }
 
+    // A message of several lines (draft/multiline): its lines under one
+    // another, each plain as it was sent, their indent kept; a code span
+    // goes on from one to the next
+    void formatterLines()
+    {
+        QCOMPARE(IrcFormatter::toHtml(QStringLiteral("one\ntwo\n\nthree")), QStringLiteral("one<br>two<br><br>three"));
+        const QString styled = IrcFormatter::toHtml(QStringLiteral("\x02" "bold\nplain"));
+        QCOMPARE(styled, QStringLiteral("<span style=\"font-weight:600\">bold</span><br>plain"));
+        QCOMPARE(IrcFormatter::toHtml(QStringLiteral("if x:\n    y")), QStringLiteral("if x:<br>&nbsp;&nbsp; &nbsp;y"));
+        const QString code = IrcFormatter::toHtml(QStringLiteral("```\nint a;\n```"));
+        QVERIFY(code.contains(QStringLiteral("<br>int a;</span>")));
+        QVERIFY(!code.contains(u'`'));
+        QVERIFY(!code.contains(u'\n'));
+        QCOMPARE(IrcFormatter::strip(QStringLiteral("\x02" "a\x02\nb")), QStringLiteral("a\nb"));
+        QCOMPARE(IrcFormatter::links(QStringLiteral("https://a.example\nhttps://b.example")),
+                 (QStringList{QStringLiteral("https://a.example"), QStringLiteral("https://b.example")}));
+    }
+
     void formatterLinks()
     {
         const QString html = IrcFormatter::toHtml(QStringLiteral("see https://example.org/a?b=1&c=2."));
