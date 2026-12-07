@@ -177,7 +177,9 @@ ignores = (
   { mask = "chanonly!*@*"; level = "ALL"; channels = ( "#big" ); },
   { level = "PUBLICS"; pattern = "buy now"; },
   { mask = "friend!*@*"; level = "ALL"; exception = "yes"; },
-  { mask = "brief!*@*"; level = "MSGS"; unignore_time = "1999999999"; }
+  { mask = "brief!*@*"; level = "MSGS"; unignore_time = "1999999999"; },
+  { mask = "netonly!*@*"; level = "ALL"; servertag = "liberachat"; },
+  { mask = "quiet!*@*"; level = "NOHILIGHT"; servertag = "OFTC"; }
 );
 
 notifies = {
@@ -360,8 +362,9 @@ void TestIrssiConfig::ignores()
                                             QStringLiteral("loud!*@* private notice ctcp invite dcc")}));
     // NOHILIGHT: the nicks that never highlight
     QCOMPARE(m_config.highlightExceptions, QStringList({QStringLiteral("bot!*@*"), QStringLiteral("loud")}));
-    // Joins only, a channel only, a text, a while
-    QCOMPARE(m_config.ignoresLeftOut, 4);
+    // Joins only, a channel only, a text, a while, a network only (even
+    // for NOHILIGHT: adIRC's list is for every network)
+    QCOMPARE(m_config.ignoresLeftOut, 6);
     QCOMPARE(m_config.ignoreExceptionsLeftOut, 1);
 }
 

@@ -646,20 +646,20 @@
         <translation>%1 commandes envoyées par %2 à l&apos;entrée dans un canal ont été écartées : adIRC n&apos;en envoie pas.</translation>
     </message>
     <message>
-        <source>An entry of the ignore list of %1 was left out: adIRC ignores people on a whole network, for their messages, notices, CTCP, invitations or DCC, not in some channels only, for a text or for a while.</source>
-        <translation>Une entrée de la liste des ignorés, dans %1, a été écartée : adIRC ignore quelqu&apos;un sur tout un réseau, pour ses messages, notices, CTCP, invitations ou DCC, et non dans certains canaux seulement, pour un texte ou pour un temps.</translation>
-    </message>
-    <message>
-        <source>%1 entries of the ignore list of %2 were left out: adIRC ignores people on a whole network, for their messages, notices, CTCP, invitations or DCC, not in some channels only, for a text or for a while.</source>
-        <translation>%1 entrées de la liste des ignorés, dans %2, ont été écartées : adIRC ignore quelqu&apos;un sur tout un réseau, pour ses messages, notices, CTCP, invitations ou DCC, et non dans certains canaux seulement, pour un texte ou pour un temps.</translation>
-    </message>
-    <message>
         <source>A command on connect was left out, as it uses identifiers, variables or commands of %1 (%2): adIRC only knows $me, your nick.</source>
         <translation>Une commande à la connexion a été écartée, car elle utilise des identifiants, des variables ou des commandes propres à %1 (%2) : adIRC ne connaît que $me, votre pseudo.</translation>
     </message>
     <message>
         <source>%1 commands on connect were left out, as they use identifiers, variables or commands of %2 (%3): adIRC only knows $me, your nick.</source>
         <translation>%1 commandes à la connexion ont été écartées, car elles utilisent des identifiants, des variables ou des commandes propres à %2 (%3) : adIRC ne connaît que $me, votre pseudo.</translation>
+    </message>
+    <message>
+        <source>An entry of the ignore list of %1 was left out: adIRC imports the people ignored on every network, for their messages, notices, CTCP, invitations or DCC, not on one network or in some channels only, for a text, for a while or with a regular expression.</source>
+        <translation>Une entrée de la liste des ignorés, dans %1, a été écartée : adIRC importe les personnes ignorées sur tous les réseaux, pour leurs messages, notices, CTCP, invitations ou DCC, et non sur un seul réseau ou dans certains canaux, pour un texte, pour un temps ou avec une expression régulière.</translation>
+    </message>
+    <message>
+        <source>%1 entries of the ignore list of %2 were left out: adIRC imports the people ignored on every network, for their messages, notices, CTCP, invitations or DCC, not on one network or in some channels only, for a text, for a while or with a regular expression.</source>
+        <translation>%1 entrées de la liste des ignorés, dans %2, ont été écartées : adIRC importe les personnes ignorées sur tous les réseaux, pour leurs messages, notices, CTCP, invitations ou DCC, et non sur un seul réseau ou dans certains canaux, pour un texte, pour un temps ou avec une expression régulière.</translation>
     </message>
 </context>
 <context>

@@ -517,8 +517,8 @@ ClientConfig IrssiConfig::read(const QString &folder)
     }
 
     // The ignore list: by mask, for what adIRC ignores too; NOHILIGHT, the
-    // nicks that never highlight. Not those for some channels only, for a
-    // text or for a while, nor the exceptions
+    // nicks that never highlight. Not those for one network (servertag) or
+    // some channels only, for a text or for a while, nor the exceptions
     if (const Node *list = section(root, "ignores", Node::List)) {
         IgnoreList ignores;
         for (const Node &e : list->children) {
@@ -531,6 +531,7 @@ ClientConfig IrssiConfig::read(const QString &folder)
                 continue;
             }
             if (mask.isEmpty() || e.has(QStringLiteral("pattern")) || e.has(QStringLiteral("channels"))
+                || !e.text(QStringLiteral("servertag")).isEmpty()
                 || e.text(QStringLiteral("unignore_time")).toLongLong() > 0) {
                 ++config.ignoresLeftOut;
                 continue;

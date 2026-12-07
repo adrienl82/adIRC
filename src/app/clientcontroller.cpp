@@ -643,14 +643,14 @@ QVariantMap ClientController::importClientConfig(const QString &client, const QS
                        .arg(config.ignoreExceptionsLeftOut)
                        .arg(name);
     if (ignoreNotes && config.ignoresLeftOut == 1)
-        leftOut << tr("An entry of the ignore list of %1 was left out: adIRC ignores people on a whole network, for "
-                      "their messages, notices, CTCP, invitations or DCC, not in some channels only, for a text or "
-                      "for a while.")
+        leftOut << tr("An entry of the ignore list of %1 was left out: adIRC imports the people ignored on every "
+                      "network, for their messages, notices, CTCP, invitations or DCC, not on one network or in some "
+                      "channels only, for a text, for a while or with a regular expression.")
                        .arg(name);
     else if (ignoreNotes && config.ignoresLeftOut > 1)
-        leftOut << tr("%1 entries of the ignore list of %2 were left out: adIRC ignores people on a whole network, "
-                      "for their messages, notices, CTCP, invitations or DCC, not in some channels only, for a text "
-                      "or for a while.")
+        leftOut << tr("%1 entries of the ignore list of %2 were left out: adIRC imports the people ignored on every "
+                      "network, for their messages, notices, CTCP, invitations or DCC, not on one network or in some "
+                      "channels only, for a text, for a while or with a regular expression.")
                        .arg(config.ignoresLeftOut)
                        .arg(name);
     if (highlightNotes && !config.alwaysHighlightLeftOut.isEmpty())
