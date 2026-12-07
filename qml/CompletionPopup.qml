@@ -28,7 +28,8 @@ Popup {
 
     signal chosen(int index)
 
-    readonly property var commands: [
+    // adIRC's commands
+    readonly property var builtinCommands: [
         { name: "away", usage: qsTr("[message]"), text: qsTr("Mark yourself as away"), args: [] },
         { name: "back", usage: "", text: qsTr("Come back from being away"), args: [] },
         { name: "channel", usage: qsTr("[#channel]"), text: qsTr("The settings of a channel: topic, modes, bans"),
@@ -75,6 +76,8 @@ Popup {
           aliases: ["raw"] },
         { name: "reconnect", usage: "", text: qsTr("Connect to the server again"), args: [],
           aliases: ["connect", "server"] },
+        { name: "scripts", usage: qsTr("[reload]"), text: qsTr("The scripts, their commands and errors; reload: load them again"),
+          args: ["scripts"] },
         { name: "topic", usage: qsTr("[#channel] [new topic]"), text: qsTr("Show or change the topic"), args: ["channel"] },
         { name: "unignore", usage: qsTr("<nick|mask>"), text: qsTr("Stop ignoring someone"), args: ["ignored"],
           required: true },
@@ -83,6 +86,11 @@ Popup {
         { name: "who", usage: qsTr("<mask>"), text: qsTr("Look for people"), args: ["target"], required: true },
         { name: "whois", usage: qsTr("<nick>"), text: qsTr("Who is it?"), args: ["nick"], required: true, aliases: ["wi"] },
     ]
+    // With those that the scripts add (Client.scripts), by name
+    readonly property var commands: builtinCommands.concat(Array.from(Client.scripts.commands, c => ({
+            name: c.name, usage: c.usage, args: [], required: c.usage.startsWith("<"),
+            text: c.text.length > 0 ? c.text : qsTr("A command of %1").arg(c.script) })))
+        .sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)
 
     function refresh(text, cursor) {
         // A word stops at the formatting markers (␂ bold, ␃ color...)
@@ -184,6 +192,8 @@ Popup {
             return { heading: qsTr("What to ignore (all of it if none)"), items: ignoreTypeItems(word) }
         case "ignored":
             return { heading: qsTr("Ignored"), items: ignoredItems(word) }
+        case "scripts":
+            return { heading: qsTr("Scripts"), items: scriptsItems(word) }
         case "friend":
             return { heading: qsTr("Friends"), items: friendItems(word) }
         case "mode":
@@ -273,6 +283,12 @@ Popup {
                 ["TIME", qsTr("Their local time")],
                 ["CLIENTINFO", qsTr("The requests their client answers")]]
             .filter(c => c[0].startsWith(typed))
+            .map(c => ({ label: c[0], hint: "", detail: c[1], insert: c[0], suffix: "", final: true }))
+    }
+
+    function scriptsItems(word) {
+        return [["reload", qsTr("Load the scripts again, after a change")]]
+            .filter(c => c[0].startsWith(word.toLowerCase()))
             .map(c => ({ label: c[0], hint: "", detail: c[1], insert: c[0], suffix: "", final: true }))
     }
 

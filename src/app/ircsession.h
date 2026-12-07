@@ -171,6 +171,26 @@ public:
                     const QString &proxyPassword);
     // A line in the server's console
     void serverLine(const QString &text, bool isError = false);
+    // A line of information (or an error) in one of the buffers, not logged
+    void showLine(Buffer *buffer, const QString &text, bool isError = false);
+
+    // adIRC's own commands (processCommand), in lower case, with their other
+    // names (/j, /q...)
+    static QStringList commandNames();
+
+    // What the scripts can do (ScriptManager). A message to a channel or to
+    // someone, shown and logged as if typed (an action as with /me), or a
+    // notice, each line of the text apart: false when not connected, or not
+    // to a channel or a nick
+    bool say(const QString &target, const QString &text, bool action = false);
+    bool sendNotice(const QString &target, const QString &text);
+    // The commands that the scripts add, run like adIRC's own: `run` returns
+    // false when the command is not one of theirs; `names` lists them (/help)
+    void setScriptCommands(const std::function<bool(Buffer *, const QString &, const QString &)> &run,
+                           const std::function<QStringList()> &names);
+    // The events that the scripts listen to ("message", "join", "raw"...):
+    // only those are told (scriptEvent)
+    void setScriptEvents(const QSet<QString> &types) { m_scriptEvents = types; }
 
     // What makes a message a highlight besides the nick (the notifier's), or
     // nothing
@@ -255,6 +275,11 @@ signals:
     // The answer to whois(): WhoisReply::toMap(), with channels as {name,
     // prefix, joined (we are there too)}, color (of the nick), and self
     void whoisReceived(const QVariantMap &whois);
+    // Something happened on the network, of a type that the scripts listen
+    // to (setScriptEvents): what they are told of it (ScriptManager). Not
+    // the past (the server's history), nor what the ignored say; never a
+    // password.
+    void scriptEvent(const QString &type, const QVariantMap &event);
 
 private:
     Buffer *createBuffer(const QString &name, Buffer::Type type);
@@ -376,6 +401,10 @@ private:
 
     MessageLine line(int kind, const QString &text, const QString &sender = {},
                      const QDateTime &time = {}) const;
+    bool scriptsHear(const QString &type) const { return m_scriptEvents.contains(type); }
+    // Who did it and when, for the scripts: nick, user, host, self, time
+    // (milliseconds since 1970)
+    QVariantMap scriptEventOf(const IrcMessage &m) const;
     void info(Buffer *buffer, const QString &text);
     void error(Buffer *buffer, const QString &text);
     bool mentionsMe(const QString &text) const;
@@ -396,6 +425,9 @@ private:
     QStringList m_commands;
     IgnoreList m_ignores;
     QSet<QString> m_silentEcho; // "target text" of connect commands, not to be shown when echoed
+    std::function<bool(Buffer *, const QString &, const QString &)> m_runScriptCommand;
+    std::function<QStringList()> m_scriptCommandNames;
+    QSet<QString> m_scriptEvents;
     bool m_autoConnect = true;
     QVariantMap m_rejectedCertificate;
     bool m_collapsed = false;

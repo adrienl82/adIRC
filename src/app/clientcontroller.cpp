@@ -14,6 +14,7 @@
 #include "mentionbadge.h"
 #include "messagelog.h"
 #include "notifier.h"
+#include "scriptmanager.h"
 #include "secretstore.h"
 #include "serversecrets.h"
 
@@ -350,7 +351,14 @@ ClientController::ClientController(QObject *parent)
                           true);
     });
 
+    // The scripts hear the networks from the start, and run in the window
+    // the user is looking at
+    m_scripts = new ScriptManager(QDir(dataDirectory()).filePath(QStringLiteral("scripts")), settingsFile(), this);
+    m_scripts->setCurrentBuffer([this] { return m_current.data(); });
+
     loadSettings();
+    // Once the networks are there (they connect afterwards)
+    m_scripts->start();
     connect(qApp, &QCoreApplication::aboutToQuit, this, &ClientController::shutdown);
     // Asked to quit, Qt closes the windows before it quits
     qApp->installEventFilter(this);
@@ -761,6 +769,7 @@ IrcSession *ClientController::createSession(const ServerConfig &config, bool con
     });
     connect(s, &IrcSession::closeRequested, this, &ClientController::closeBuffer);
     m_dcc->addSession(s);
+    m_scripts->addSession(s);
     s->setHighlighter(&m_notifier->highlighter());
     s->setFriends(m_friends);
     connect(s, &IrcSession::friendEdited, this, [this](const QString &nick, bool add) {
@@ -841,6 +850,7 @@ void ClientController::removeServer(IrcSession *session)
     m_secrets->remove(session->logKey());
     m_connectWhenLoaded.remove(session->logKey());
     m_dcc->removeSession(session);
+    m_scripts->removeSession(session);
     m_buffers->removeSession(session);
     m_sessions.removeAll(session);
     if (wasCurrent)
@@ -1357,6 +1367,8 @@ void ClientController::shutdown()
         loop.exec();
     }
     saveSettings();
+    // Their "unload" handlers, while the networks are still there
+    m_scripts->stop();
     // What came in sight of the user last, before the connections close
     markCurrentRead(true);
     for (IrcSession *s : std::as_const(m_sessions))

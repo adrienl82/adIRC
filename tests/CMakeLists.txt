@@ -172,3 +172,14 @@ qt_add_executable(tst_ircsession tst_ircsession.cpp fakeserver.h ${session_sourc
 target_include_directories(tst_ircsession PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
 target_link_libraries(tst_ircsession PRIVATE adirc_core Qt6::Network Qt6::Qml Qt6::Test)
 add_test(NAME tst_ircsession COMMAND tst_ircsession)
+
+# The scripts (QJSEngine) of a session against a scripted server: their API,
+# the events they hear, their commands, timers and what they keep, those
+# that run too long
+qt_add_executable(tst_scripts tst_scripts.cpp fakeserver.h ${session_sources}
+    ${CMAKE_SOURCE_DIR}/src/app/scriptmanager.h ${CMAKE_SOURCE_DIR}/src/app/scriptmanager.cpp)
+target_include_directories(tst_scripts PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
+target_link_libraries(tst_scripts PRIVATE adirc_core Qt6::Network Qt6::Gui Qt6::Qml Qt6::Test)
+qt_add_resources(tst_scripts "scripting" PREFIX "/scripting" BASE ${CMAKE_SOURCE_DIR}/src/app
+    FILES ${CMAKE_SOURCE_DIR}/src/app/scriptapi.js)
+add_test(NAME tst_scripts COMMAND tst_scripts)

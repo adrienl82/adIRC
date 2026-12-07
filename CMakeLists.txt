@@ -177,6 +177,14 @@ qt_add_qml_module(adirc
         src/app/mentionbadge.h       src/app/mentionbadge.cpp
         src/app/linkpreviewer.h      src/app/linkpreviewer.cpp
         src/app/masklistmodel.h      src/app/masklistmodel.cpp
+        src/app/scriptmanager.h      src/app/scriptmanager.cpp
+)
+
+# adIRC's API for the scripts, run before each of them (ScriptManager)
+qt_add_resources(adirc "scripting"
+    PREFIX "/scripting"
+    BASE src/app
+    FILES src/app/scriptapi.js
 )
 
 # The translations of the interface (translations/adirc_<language>.ts),

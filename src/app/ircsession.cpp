@@ -153,6 +153,15 @@ QString replyOf(const IrcMessage &m)
     return reply.isEmpty() ? m.tags.value(QStringLiteral("+draft/reply")) : reply;
 }
 
+// The IRCv3 tags of a message, for the scripts
+QVariantMap tagsOf(const IrcMessage &m)
+{
+    QVariantMap tags;
+    for (auto it = m.tags.cbegin(); it != m.tags.cend(); ++it)
+        tags.insert(it.key(), it.value());
+    return tags;
+}
+
 } // namespace
 
 IrcSession::IrcSession(const ServerConfig &config, MessageLog *log, QObject *parent)
@@ -622,10 +631,31 @@ void IrcSession::forgetCertificates()
 
 void IrcSession::serverLine(const QString &text, bool isError)
 {
+    showLine(m_server, text, isError);
+}
+
+void IrcSession::showLine(Buffer *buffer, const QString &text, bool isError)
+{
     if (isError)
-        error(m_server, text);
+        error(buffer, text);
     else
-        info(m_server, text);
+        info(buffer, text);
+}
+
+void IrcSession::setScriptCommands(const std::function<bool(Buffer *, const QString &, const QString &)> &run,
+                                   const std::function<QStringList()> &names)
+{
+    m_runScriptCommand = run;
+    m_scriptCommandNames = names;
+}
+
+QVariantMap IrcSession::scriptEventOf(const IrcMessage &m) const
+{
+    return {{QStringLiteral("nick"), m.nick()},
+            {QStringLiteral("user"), m.ident()},
+            {QStringLiteral("host"), m.host()},
+            {QStringLiteral("self"), sameName(m.nick(), m_conn->nick())},
+            {QStringLiteral("time"), m.time().toMSecsSinceEpoch()}};
 }
 
 QString IrcSession::logName(const Buffer *buffer)
@@ -1383,6 +1413,7 @@ void IrcSession::notifyCommand(Buffer *buffer, const QString &args, bool remove)
 
 void IrcSession::onStateChanged(IrcConnection::State state)
 {
+    const bool wasConnected = m_server->isActive();
     m_server->setActive(state == IrcConnection::Connected);
     notifyNick();
     if (state == IrcConnection::Disconnected) {
@@ -1420,6 +1451,8 @@ void IrcSession::onStateChanged(IrcConnection::State state)
     }
     emit stateChanged();
     emit tagsChanged();
+    if (wasConnected && state != IrcConnection::Connected && scriptsHear(QStringLiteral("disconnect")))
+        emit scriptEvent(QStringLiteral("disconnect"), {});
 }
 
 void IrcSession::requestChannelList(const QString &args)
@@ -1460,6 +1493,8 @@ void IrcSession::onRegistered()
         m_joinAfterLogin = m_autojoin;
     else
         joinChannels(m_autojoin);
+    if (scriptsHear(QStringLiteral("connect")))
+        emit scriptEvent(QStringLiteral("connect"), {});
 }
 
 // Identification and the like, before joining: one command per line, with or
@@ -1801,6 +1836,22 @@ void IrcSession::handleMessage(const IrcMessage &m)
     const bool self = sameName(nick, m_conn->nick());
     const QDateTime time = m.time();
 
+    // Every line, for the scripts that want them: not those of the login
+    // (AUTHENTICATE), nor our own messages that carry a password, as the
+    // server sends them back (echo-message)
+    if (scriptsHear(QStringLiteral("raw")) && cmd != QLatin1String("AUTHENTICATE")
+        && !(self && (cmd == QLatin1String("PRIVMSG") || cmd == QLatin1String("NOTICE")) && isSensitive(m.param(1)))) {
+        QVariantMap event = scriptEventOf(m);
+        QByteArray raw = m.serialize();
+        raw.chop(2); // CRLF
+        event.insert(QStringLiteral("line"), QString::fromUtf8(raw));
+        event.insert(QStringLiteral("command"), cmd);
+        event.insert(QStringLiteral("params"), m.params);
+        event.insert(QStringLiteral("source"), m.source);
+        event.insert(QStringLiteral("tags"), tagsOf(m));
+        emit scriptEvent(QStringLiteral("raw"), event);
+    }
+
     // What the server passes on may change: known once the connection read it
     if (cmd == QLatin1String("005") || cmd == QLatin1String("CAP"))
         QMetaObject::invokeMethod(this, &IrcSession::tagsChanged, Qt::QueuedConnection);
@@ -1858,6 +1909,20 @@ void IrcSession::handleMessage(const IrcMessage &m)
     if (cmd == QLatin1String("JOIN")) {
         const QString channel = m.param(0);
         Buffer *b = ensureBuffer(channel, Buffer::Channel);
+        // Told to the scripts last: once the channel knows it (its members,
+        // active) and shows it
+        const auto tellScripts = [&] {
+            if (!scriptsHear(QStringLiteral("join")))
+                return;
+            QVariantMap event = scriptEventOf(m);
+            event.insert(QStringLiteral("channel"), b->name());
+            // extended-join: their account ("*": none) and real name
+            const bool extended = m.params.size() >= 3;
+            event.insert(QStringLiteral("account"),
+                         extended && m.param(1) != QLatin1String("*") ? m.param(1) : QString());
+            event.insert(QStringLiteral("realName"), extended ? IrcFormatter::strip(m.param(2)) : QString());
+            emit scriptEvent(QStringLiteral("join"), event);
+        };
         if (self) {
             m_needLogin.removeIf([&channel](const QString &c) { return sameName(c, channel); });
             b->users()->clear();
@@ -1877,6 +1942,7 @@ void IrcSession::handleMessage(const IrcMessage &m)
                 emit startupChannelJoined(b);
             }
             m_focusNextJoin = false;
+            tellScripts();
         } else {
             // extended-join: account ("*": none) and real name
             updateUser(nick, [&](UserInfo &u) {
@@ -1904,10 +1970,12 @@ void IrcSession::handleMessage(const IrcMessage &m)
             if (split.isValid()) {
                 addToSplitLine(m_splitJoins, b->name(), split, nick, l.time);
                 waitForSplitLines();
+                tellScripts();
                 return;
             }
             l.quiet = !b->spokeRecently(nick, l.time);
             b->addMessage(l);
+            tellScripts();
         }
         return;
     }
@@ -1934,6 +2002,12 @@ void IrcSession::handleMessage(const IrcMessage &m)
             l.quiet = !b->spokeRecently(nick, l.time);
             b->addMessage(l);
         }
+        if (scriptsHear(QStringLiteral("part"))) {
+            QVariantMap event = scriptEventOf(m);
+            event.insert(QStringLiteral("channel"), b->name());
+            event.insert(QStringLiteral("reason"), reason);
+            emit scriptEvent(QStringLiteral("part"), event);
+        }
         return;
     }
 
@@ -1945,11 +2019,14 @@ void IrcSession::handleMessage(const IrcMessage &m)
         const Netsplit split = self ? Netsplit() : splitOf(m, kNetsplitBatch);
         const QDateTime when = time.isValid() ? time : QDateTime::currentDateTime();
         QStringList splitChannels;
+        QStringList channels; // where they were
         for (Buffer *b : std::as_const(m_buffers)) {
             const bool inChannel = b->type() == Buffer::Channel && b->users()->remove(nick);
             const bool isQuery = b->type() == Buffer::Query && sameName(b->name(), nick);
             if (!inChannel && !isQuery)
                 continue;
+            if (inChannel)
+                channels << b->name();
             if (inChannel && split.isValid()) {
                 addToSplitLine(m_splitQuits, b->name(), split, nick, when);
                 splitChannels << b->name().toLower();
@@ -1964,6 +2041,13 @@ void IrcSession::handleMessage(const IrcMessage &m)
             waitForSplitLines();
         }
         m_users.remove(nick.toLower());
+        if (scriptsHear(QStringLiteral("quit"))) {
+            QVariantMap event = scriptEventOf(m);
+            event.insert(QStringLiteral("reason"), reason);
+            event.insert(QStringLiteral("channels"), channels);
+            event.insert(QStringLiteral("netsplit"), split.isValid());
+            emit scriptEvent(QStringLiteral("quit"), event);
+        }
         return;
     }
 
@@ -1979,8 +2063,10 @@ void IrcSession::handleMessage(const IrcMessage &m)
         bool renamedQuery = false;
         MessageLine l = line(MessageModel::Nick, text, newNick, time);
         l.self = self;
+        QStringList channels; // where they are
         for (Buffer *b : std::as_const(m_buffers)) {
             if (b->type() == Buffer::Channel && b->users()->rename(nick, newNick)) {
+                channels << b->name();
                 MessageLine change = l;
                 change.quiet = !self && !b->spokeRecently(nick, l.time);
                 b->renameSpeaker(nick, newNick);
@@ -1999,6 +2085,13 @@ void IrcSession::handleMessage(const IrcMessage &m)
         }
         if (renamedQuery)
             emit buffersChanged();
+        if (scriptsHear(QStringLiteral("nick"))) {
+            QVariantMap event = scriptEventOf(m);
+            event.insert(QStringLiteral("self"), self);
+            event.insert(QStringLiteral("newNick"), newNick);
+            event.insert(QStringLiteral("channels"), channels);
+            emit scriptEvent(QStringLiteral("nick"), event);
+        }
         return;
     }
 
@@ -2020,6 +2113,14 @@ void IrcSession::handleMessage(const IrcMessage &m)
             forgetUser(victim);
             b->addMessage(line(MessageModel::Kick, tr("%1 was kicked by %2 (%3)").arg(victim, nick, reason), nick, time));
         }
+        if (scriptsHear(QStringLiteral("kick"))) {
+            QVariantMap event = scriptEventOf(m);
+            event.insert(QStringLiteral("channel"), b->name());
+            event.insert(QStringLiteral("kicked"), victim);
+            event.insert(QStringLiteral("kickedSelf"), sameName(victim, m_conn->nick()));
+            event.insert(QStringLiteral("reason"), reason);
+            emit scriptEvent(QStringLiteral("kick"), event);
+        }
         return;
     }
 
@@ -2027,6 +2128,12 @@ void IrcSession::handleMessage(const IrcMessage &m)
         if (Buffer *b = findBuffer(m.param(0))) {
             b->setTopic(m.param(1), nick, time);
             b->addMessage(line(MessageModel::Topic, tr("%1 changed the topic to: %2").arg(nick, m.param(1)), nick, time));
+            if (scriptsHear(QStringLiteral("topic"))) {
+                QVariantMap event = scriptEventOf(m);
+                event.insert(QStringLiteral("channel"), b->name());
+                event.insert(QStringLiteral("topic"), m.param(1));
+                emit scriptEvent(QStringLiteral("topic"), event);
+            }
         }
         return;
     }
@@ -2047,12 +2154,26 @@ void IrcSession::handleMessage(const IrcMessage &m)
         } else {
             m_server->addMessage(line(MessageModel::Mode, tr("%1 sets mode %2 on %3").arg(nick, modes, target), nick, time));
         }
+        if (scriptsHear(QStringLiteral("mode"))) {
+            QVariantMap event = scriptEventOf(m);
+            event.insert(QStringLiteral("target"), target);
+            event.insert(QStringLiteral("channel"), isChannel(target) ? target : QString());
+            event.insert(QStringLiteral("modes"), m.param(1));
+            event.insert(QStringLiteral("args"), m.params.mid(2));
+            emit scriptEvent(QStringLiteral("mode"), event);
+        }
         return;
     }
 
     if (cmd == QLatin1String("INVITE")) {
-        if (!m_ignores.ignores(m.source, IgnoreList::Invite))
+        if (!m_ignores.ignores(m.source, IgnoreList::Invite)) {
             info(m_server, tr("%1 invites you to %2").arg(nick, m.param(1)));
+            if (scriptsHear(QStringLiteral("invite"))) {
+                QVariantMap event = scriptEventOf(m);
+                event.insert(QStringLiteral("channel"), m.param(1));
+                emit scriptEvent(QStringLiteral("invite"), event);
+            }
+        }
         return;
     }
 
@@ -2497,6 +2618,14 @@ void IrcSession::handleTextMessage(const IrcMessage &m, bool notice)
             } else if (!self) {
                 info(m_server, tr("CTCP %1 request from %2").arg(ctcp, nick));
                 replyCtcp(nick, ctcp, arg);
+                if (scriptsHear(QStringLiteral("ctcp"))) {
+                    QVariantMap event = scriptEventOf(m);
+                    event.insert(QStringLiteral("target"), target);
+                    event.insert(QStringLiteral("channel"), isChannel(target) ? target : QString());
+                    event.insert(QStringLiteral("command"), ctcp);
+                    event.insert(QStringLiteral("args"), arg);
+                    emit scriptEvent(QStringLiteral("ctcp"), event);
+                }
             }
             return;
         }
@@ -2529,6 +2658,25 @@ void IrcSession::handleTextMessage(const IrcMessage &m, bool notice)
     // Server notices ("*** Looking up your hostname...") are not worth keeping
     l.persist = !(notice && fromServer) && !(self && isSensitive(text));
     b->addMessage(l);
+
+    // What the others say, for the scripts: not our own messages, which
+    // could make a script answer itself
+    const QString type = notice ? QStringLiteral("notice") : QStringLiteral("message");
+    if (!self && scriptsHear(type)) {
+        QVariantMap event = scriptEventOf(m);
+        event.insert(QStringLiteral("target"), target);
+        event.insert(QStringLiteral("channel"), b->type() == Buffer::Channel ? b->name() : QString());
+        // Where it is shown: "" for the server's console
+        event.insert(QStringLiteral("window"), b->type() == Buffer::Server ? QString() : b->name());
+        event.insert(QStringLiteral("text"), text);
+        event.insert(QStringLiteral("action"), kind == MessageModel::Action);
+        event.insert(QStringLiteral("private"), !isChannel(target));
+        event.insert(QStringLiteral("server"), fromServer);
+        event.insert(QStringLiteral("highlight"), l.highlight);
+        event.insert(QStringLiteral("msgid"), l.msgid);
+        event.insert(QStringLiteral("tags"), tagsOf(m));
+        emit scriptEvent(type, event);
+    }
 }
 
 QString IrcSession::addressOf(const QString &nick) const
@@ -2710,6 +2858,78 @@ void IrcSession::sendText(const QString &target, const QString &text, bool actio
         l.persist = !isSensitive(chunk);
         b->addMessage(l);
     }
+}
+
+namespace {
+
+// One channel or one nick (not "a,b", nor a direct chat "=nick")
+bool isOneTarget(const QString &target)
+{
+    static const QRegularExpression invalid(QStringLiteral("[\\s,:\\x00]"));
+    return !target.isEmpty() && !target.startsWith(u'=') && !target.contains(invalid);
+}
+
+QStringList textLines(const QString &text)
+{
+    static const QRegularExpression newlines(QStringLiteral("[\r\n]+"));
+    return text.split(newlines, Qt::SkipEmptyParts);
+}
+
+} // namespace
+
+bool IrcSession::say(const QString &target, const QString &text, bool action)
+{
+    const QStringList lines = textLines(text);
+    if (!isConnected() || !isOneTarget(target) || lines.isEmpty())
+        return false;
+    for (const QString &l : lines)
+        sendText(target, l, action);
+    return true;
+}
+
+bool IrcSession::sendNotice(const QString &target, const QString &text)
+{
+    const QStringList lines = textLines(text);
+    if (!isConnected() || !isOneTarget(target) || lines.isEmpty())
+        return false;
+    // Shown where the conversation with them is, as /notice shows it
+    Buffer *b = findBuffer(isChannel(target) ? target : conversationOf(target));
+    if (!b)
+        b = m_server;
+    const int maxBytes = qMax(100, 400 - int(target.toUtf8().size()));
+    const bool echo = m_conn->hasCap(QStringLiteral("echo-message"));
+    for (const QString &l : lines) {
+        for (const QString &chunk : splitUtf8(l, maxBytes)) {
+            m_conn->send(IrcMessage::make(QStringLiteral("NOTICE"), {target, chunk}));
+            if (echo)
+                continue;
+            MessageLine shown = line(MessageModel::Notice, tr("→ %1: %2").arg(target, chunk), m_conn->nick());
+            shown.self = true;
+            b->addMessage(shown);
+        }
+    }
+    return true;
+}
+
+QStringList IrcSession::commandNames()
+{
+    // As processCommand reads them
+    return {
+        QStringLiteral("join"),     QStringLiteral("j"),          QStringLiteral("part"),
+        QStringLiteral("leave"),    QStringLiteral("msg"),        QStringLiteral("query"),
+        QStringLiteral("q"),        QStringLiteral("me"),         QStringLiteral("notice"),
+        QStringLiteral("nick"),     QStringLiteral("quit"),       QStringLiteral("disconnect"),
+        QStringLiteral("connect"),  QStringLiteral("reconnect"),  QStringLiteral("server"),
+        QStringLiteral("topic"),    QStringLiteral("whois"),      QStringLiteral("wi"),
+        QStringLiteral("away"),     QStringLiteral("back"),       QStringLiteral("mode"),
+        QStringLiteral("op"),       QStringLiteral("deop"),       QStringLiteral("voice"),
+        QStringLiteral("devoice"),  QStringLiteral("kick"),       QStringLiteral("invite"),
+        QStringLiteral("names"),    QStringLiteral("ctcp"),       QStringLiteral("list"),
+        QStringLiteral("dcc"),      QStringLiteral("raw"),        QStringLiteral("quote"),
+        QStringLiteral("close"),    QStringLiteral("clear"),      QStringLiteral("ignore"),
+        QStringLiteral("unignore"), QStringLiteral("notify"),     QStringLiteral("unnotify"),
+        QStringLiteral("friends"),  QStringLiteral("channel"),    QStringLiteral("help"),
+    };
 }
 
 void IrcSession::processCommand(Buffer *buffer, const QString &command, const QString &args)
@@ -2937,7 +3157,9 @@ void IrcSession::processCommand(Buffer *buffer, const QString &command, const QS
     } else if (command == QLatin1String("help")) {
         info(buffer, tr("Commands: /join /part /msg /query /me /notice /nick /topic /channel /whois /away /back /mode "
                         "/op /deop /voice /devoice /kick /invite /names /ctcp /dcc /quote /list /motd /who /ignore "
-                        "/unignore /notify /unnotify /friends /close /clear /reconnect /quit"));
+                        "/unignore /notify /unnotify /friends /scripts /close /clear /reconnect /quit"));
+        if (const QStringList names = m_scriptCommandNames ? m_scriptCommandNames() : QStringList(); !names.isEmpty())
+            info(buffer, tr("Commands of the scripts: %1").arg(u'/' + names.join(QStringLiteral(" /"))));
         info(buffer, tr("Shortcuts: Ctrl+K quick switcher · Alt+↑/↓ previous/next buffer · Alt+A next unread · "
                         "Ctrl+F search this buffer · Ctrl+Shift+F search all logs · Ctrl+J join a channel · Ctrl+L channel list · "
                         "Ctrl+T transfers · Ctrl+, servers and channels · Ctrl+P preferences · Ctrl+N new server · Ctrl+W close buffer · "
@@ -2946,6 +3168,8 @@ void IrcSession::processCommand(Buffer *buffer, const QString &command, const QS
                         "(e.g. :smile) · ↑/↓ choose · Tab or Enter complete · Esc close"));
         info(buffer, tr("Formatting: Ctrl+B bold · Ctrl+I italic · Ctrl+U underline · Ctrl+R reverse · Ctrl+O plain · "
                         "Ctrl+Shift+K colors · Shift+Enter another line"));
+    } else if (m_runScriptCommand && m_runScriptCommand(buffer, command, args)) {
+        // A command of the scripts (ScriptManager), connected or not
     } else {
         // Unknown command: send it as-is (e.g. /list, /motd, /who, services aliases...)
         if (requireConnection())

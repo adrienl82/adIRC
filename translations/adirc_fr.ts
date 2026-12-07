@@ -1008,6 +1008,26 @@
         <source>The settings of a channel: topic, modes, bans</source>
         <translation>Les réglages d&apos;un canal : sujet, modes, bannissements</translation>
     </message>
+    <message>
+        <source>[reload]</source>
+        <translation>[reload]</translation>
+    </message>
+    <message>
+        <source>The scripts, their commands and errors; reload: load them again</source>
+        <translation>Les scripts, leurs commandes et leurs erreurs ; reload : les recharger</translation>
+    </message>
+    <message>
+        <source>A command of %1</source>
+        <translation>Une commande de %1</translation>
+    </message>
+    <message>
+        <source>Scripts</source>
+        <translation>Scripts</translation>
+    </message>
+    <message>
+        <source>Load the scripts again, after a change</source>
+        <translation>Recharger les scripts, après une modification</translation>
+    </message>
 </context>
 <context>
     <name>ConfirmDialog</name>
@@ -2351,10 +2371,6 @@
         <translation>/channel [#canal] (un canal ouvert ici)</translation>
     </message>
     <message>
-        <source>Commands: /join /part /msg /query /me /notice /nick /topic /channel /whois /away /back /mode /op /deop /voice /devoice /kick /invite /names /ctcp /dcc /quote /list /motd /who /ignore /unignore /notify /unnotify /friends /close /clear /reconnect /quit</source>
-        <translation>Commandes : /join /part /msg /query /me /notice /nick /topic /channel /whois /away /back /mode /op /deop /voice /devoice /kick /invite /names /ctcp /dcc /quote /list /motd /who /ignore /unignore /notify /unnotify /friends /close /clear /reconnect /quit</translation>
-    </message>
-    <message>
         <source>%1 and %2</source>
         <translation>%1 et %2</translation>
     </message>
@@ -2409,6 +2425,14 @@
     <message>
         <source>Nickname %1 refused: %2</source>
         <translation>Pseudo %1 refusé : %2</translation>
+    </message>
+    <message>
+        <source>Commands: /join /part /msg /query /me /notice /nick /topic /channel /whois /away /back /mode /op /deop /voice /devoice /kick /invite /names /ctcp /dcc /quote /list /motd /who /ignore /unignore /notify /unnotify /friends /scripts /close /clear /reconnect /quit</source>
+        <translation>Commandes : /join /part /msg /query /me /notice /nick /topic /channel /whois /away /back /mode /op /deop /voice /devoice /kick /invite /names /ctcp /dcc /quote /list /motd /who /ignore /unignore /notify /unnotify /friends /scripts /close /clear /reconnect /quit</translation>
+    </message>
+    <message>
+        <source>Commands of the scripts: %1</source>
+        <translation>Commandes des scripts : %1</translation>
     </message>
 </context>
 <context>
@@ -3387,6 +3411,50 @@
         <source>By status: operators, voiced, then the others. In sections: each under its title. Present first: those who are away at the end.</source>
         <translation>Par statut : les opérateurs, les voix, puis les autres. En sections : chacun sous son titre. Présents d&apos;abord : les absents à la fin.</translation>
     </message>
+    <message>
+        <source>Scripts</source>
+        <translation>Scripts</translation>
+    </message>
+    <message>
+        <source>JavaScript files (.js) of the scripts folder, loaded when adIRC starts: they hear the messages and the events of the networks, add commands, answer and show things. Each one runs on its own; none can open files or other connections, nor see a password.</source>
+        <translation>Des fichiers JavaScript (.js) du dossier des scripts, chargés au démarrage d&apos;adIRC : ils reçoivent les messages et les événements des réseaux, ajoutent des commandes, répondent et affichent des informations. Chacun tourne à part ; aucun ne peut ouvrir de fichiers ni d&apos;autres connexions, ni voir un mot de passe.</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Désactivé</translation>
+    </message>
+    <message>
+        <source>Running</source>
+        <translation>En marche</translation>
+    </message>
+    <message>
+        <source>Stopped</source>
+        <translation>Arrêté</translation>
+    </message>
+    <message>
+        <source>commands: %1</source>
+        <translation>commandes : %1</translation>
+    </message>
+    <message>
+        <source>events: %1</source>
+        <translation>événements : %1</translation>
+    </message>
+    <message>
+        <source>None yet: put .js files in the folder below, then reload the scripts.</source>
+        <translation>Aucun pour l&apos;instant : placez des fichiers .js dans le dossier ci-dessous, puis rechargez les scripts.</translation>
+    </message>
+    <message>
+        <source>Reload the scripts</source>
+        <translation>Recharger les scripts</translation>
+    </message>
+    <message>
+        <source>Scripts folder</source>
+        <translation>Dossier des scripts</translation>
+    </message>
+    <message>
+        <source>/scripts lists them in a window, /scripts reload loads them again. What they can do: &lt;a href=&quot;%1&quot;&gt;the Scripts section of the README&lt;/a&gt;.</source>
+        <translation>/scripts les liste dans une fenêtre, /scripts reload les recharge. Ce qu&apos;ils peuvent faire : &lt;a href=&quot;%1&quot;&gt;la section Scripts du README&lt;/a&gt;.</translation>
+    </message>
 </context>
 <context>
     <name>ProxyFields</name>
@@ -3463,6 +3531,113 @@
     <message>
         <source>the server&apos;s message is not understood</source>
         <translation>le message du serveur n&apos;est pas compris</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptManager</name>
+    <message>
+        <source>It cannot be read: %1</source>
+        <translation>Le fichier ne peut pas être lu : %1</translation>
+    </message>
+    <message>
+        <source>It is too large to be a script (more than 1 MiB).</source>
+        <translation>Trop gros pour un script (plus de 1 Mo).</translation>
+    </message>
+    <message>
+        <source>adIRC&apos;s API could not be loaded: %1</source>
+        <translation>L&apos;API d&apos;adIRC n&apos;a pas pu être chargée : %1</translation>
+    </message>
+    <message>
+        <source>adIRC&apos;s API could not be loaded.</source>
+        <translation>L&apos;API d&apos;adIRC n&apos;a pas pu être chargée.</translation>
+    </message>
+    <message>
+        <source>Too many commands of scripts run one inside another (%1 at most).</source>
+        <translation>Trop de commandes de scripts lancées les unes dans les autres (%1 au plus).</translation>
+    </message>
+    <message>
+        <source>Line %1: %2</source>
+        <translation>Ligne %1 : %2</translation>
+    </message>
+    <message>
+        <source>%1, line %2: %3</source>
+        <translation>%1, ligne %2 : %3</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1 : %2</translation>
+    </message>
+    <message>
+        <source>A script cannot load the scripts again.</source>
+        <translation>Un script ne peut pas recharger les scripts.</translation>
+    </message>
+    <message>
+        <source>Usage: %1</source>
+        <translation>Utilisation : %1</translation>
+    </message>
+    <message>
+        <source>/scripts [reload]</source>
+        <translation>/scripts [reload]</translation>
+    </message>
+    <message>
+        <source>No scripts: put .js files in %1, then /scripts reload.</source>
+        <translation>Aucun script : placez des fichiers .js dans %1, puis /scripts reload.</translation>
+    </message>
+    <message>
+        <source>Scripts in %1:</source>
+        <translation>Scripts dans %1 :</translation>
+    </message>
+    <message>
+        <source>off</source>
+        <translation>désactivé</translation>
+    </message>
+    <message>
+        <source>running</source>
+        <translation>en marche</translation>
+    </message>
+    <message>
+        <source>stopped</source>
+        <translation>arrêté</translation>
+    </message>
+    <message>
+        <source>commands: %1</source>
+        <translation>commandes : %1</translation>
+    </message>
+    <message>
+        <source>events: %1</source>
+        <translation>événements : %1</translation>
+    </message>
+    <message>
+        <source>/scripts reload loads them again after a change; Preferences ▸ Scripts turns them on or off.</source>
+        <translation>/scripts reload les recharge après une modification ; Préférences ▸ Scripts les active ou les désactive.</translation>
+    </message>
+    <message>
+        <source>What it keeps cannot be read (%1): %2</source>
+        <translation>Ce qu&apos;il garde ne peut pas être lu (%1) : %2</translation>
+    </message>
+    <message>
+        <source>What it keeps cannot be saved (%1): %2</source>
+        <translation>Ce qu&apos;il garde ne peut pas être enregistré (%1) : %2</translation>
+    </message>
+    <message>
+        <source>The script is stopped.</source>
+        <translation>Le script est arrêté.</translation>
+    </message>
+    <message>
+        <source>/%1 is a command of adIRC.</source>
+        <translation>/%1 est une commande d&apos;adIRC.</translation>
+    </message>
+    <message>
+        <source>/%1 is already a command of %2.</source>
+        <translation>/%1 est déjà une commande de %2.</translation>
+    </message>
+    <message>
+        <source>Stopped: it ran for more than %1 s at once.</source>
+        <translation>Arrêté : il a tourné plus de %1 s d&apos;affilée.</translation>
+    </message>
+    <message>
+        <source>Scripts loaded again: %1 running.</source>
+        <translation>Scripts rechargés : %1 en marche.</translation>
     </message>
 </context>
 <context>

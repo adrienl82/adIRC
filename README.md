@@ -29,6 +29,7 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
   - *Notifications* : quand et comment alerter, le nombre sur l'icône d'adIRC, et l'essai ; les mots à surligner et les pseudos qui ne surlignent jamais.
   - *Transferts* : dossier des fichiers reçus, adresse et ports pour le DCC, DCC passif.
   - *Historique* : le garder ou non, dossier du profil.
+  - *Scripts* : les scripts du dossier `scripts`, chacun activé ou non, avec son état, ses commandes, ses événements et sa dernière erreur ; les recharger, ouvrir le dossier.
 
   Les menus *adIRC* et *Affichage* gardent les réglages les plus courants.
 - Deux dispositions, au choix dans le menu *Affichage* :
@@ -90,6 +91,7 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
   - **WeeChat** : ses serveurs (`irc.conf`, dans `~/.config/weechat`, ou `~/.weechat` avant WeeChat 3.2), tous cochés puisque WeeChat n'en propose aucun de lui-même ; pour chacun, comme le fait WeeChat, sa valeur, sinon celle de `[server_default]` : l'adresse et le port (la première de `addresses`), TLS, le pseudo (le premier de `nicks`), le nom d'utilisateur, le nom réel, le mode utilisateur, les commandes à la connexion (`command`), les canaux à rejoindre (`autojoin`) et la liste de notification (`notify`). Les ignorés d'`irc.conf` : WeeChat les écrit en expressions régulières, reprises quand ce sont des masques (`/ignore add`). Les mots à surligner et l'expression régulière de `weechat.conf` (en `/…/`), avec les mots qu'`irc.conf` ajoute dans les canaux. WeeChat garde les mots de passe dans `irc.conf` ou dans `sec.conf` (`${sec.data.nom}`) : adIRC n'en reprend aucun et ne lit jamais `sec.conf`, il note seulement qu'il y en a un. Dans les commandes, `$nick` devient `$me` et `/wait` perd son délai ; celles qui utilisent les expressions de WeeChat (`${…}`, `$channel`, `$server`) ou n'ont de sens que dans WeeChat (`/buffer`, `/set`…) sont écartées et signalées, comme les ignorés d'un seul serveur ou canal, les mots à surligner sensibles à la casse (`(?-i)`) et les étiquettes (`highlight_tags`).
   - **Konversation** : ses réseaux (`konversationrc`, dans `%LOCALAPPDATA%` sous Windows, `~/.config` ailleurs), dans l'ordre de sa liste, avec leur premier serveur, leurs canaux à rejoindre et leurs commandes à la connexion, et le pseudo, le nom d'utilisateur et le nom réel de leur identité ; ceux que Konversation propose à tout le monde (libera, freenode autrefois, avec `#konversation`) ne sont cochés que s'ils ont servi. La liste de notification de chaque réseau, la liste des ignorés (pour ce que cochent ses cases) et les mots à surligner : Konversation les trouve n'importe où dans le message, comme adIRC trouve `*mot*` ; ses expressions régulières en `/…/`. Konversation garde les mots de passe en clair (identités, serveurs, canaux) : adIRC n'en reprend aucun, il note seulement qu'il y en a un, et la façon dont Konversation se connectait (SASL, NickServ, mot de passe du serveur, certificat client). Dans les commandes, `%nick` devient `$me`, et les lignes que Konversation envoyait telles quelles au serveur passent par `/quote` quand adIRC les lirait comme une de ses commandes ; les commandes propres à Konversation (`/amsg`, `/exec`…), les alias et les codes de mise en forme (`%B`…) sont écartés et signalés, comme les exceptions de la liste des ignorés et les mots à surligner limités à certains onglets ou qui ne font que colorer la ligne.
   - **XChat** (XChat 2, et XChat-WDK avant qu'il devienne HexChat) : sa liste de réseaux (`servlist_.conf`, dans `%APPDATA%\X-Chat 2` sous Windows, `~/.xchat2` ailleurs), avec le serveur sélectionné de chaque réseau (sans port indiqué, `6667`, ou `9999` en SSL, comme le fait XChat), le pseudo, le nom d'utilisateur et le nom réel du réseau, sinon les globaux (`xchat.conf`), les canaux à rejoindre et les commandes à la connexion ; les réseaux de la liste fournie avec XChat ne sont cochés que s'ils ont servi (connexion au démarrage, favori, canaux, commandes, mot de passe, logs). Les amis (`notify.conf`), la liste des ignorés (`ignore.conf`, sur tous les réseaux), les mots à surligner et les pseudos qui ne surlignent jamais (`xchat.conf`). XChat garde les mots de passe en clair (serveur, NickServ) : adIRC n'en reprend aucun, il note seulement qu'il y en a un. Les commandes à la connexion sont reprises comme XChat les exécute : ses commandes utilisateur (`/umode`, `/j`, `/m`…, ou celles de `commands.conf`) remplies, `%n` devenant `$me`, et les lignes envoyées telles quelles au serveur passent par `/quote` quand adIRC les lirait comme une de ses commandes ; celles qui utilisent ce qui est propre à XChat (`/allchan`, `/exec`, `/timer`, `%c`…) sont écartées et signalées, comme les exceptions de la liste des ignorés et les pseudos toujours surlignés.
+- **Scripts en JavaScript** : des fichiers `.js` dans le dossier `scripts` du profil, chargés au démarrage, réagissent aux messages et aux événements des réseaux, ajoutent des commandes, répondent et affichent des informations. Chacun tourne à part, sans accès aux fichiers ni au réseau, et ne voit jamais un mot de passe ; un script qui tourne plus de 5 secondes d'affilée est arrêté. *Préférences › Scripts* les active ou les désactive, `/scripts` les liste. Voir [Scripts](#scripts).
 - **Import des logs HexChat** : `adIRC --import-hexchat` (sous Windows : `start /wait adIRC.exe --import-hexchat`) ajoute à vos logs les conversations enregistrées par HexChat, canaux et messages privés ; l'historique apparaît dans les canaux et dans la recherche. Les textes de HexChat en anglais et en français sont compris. Ne sont pas importés : les onglets serveur, les services (NickServ, X, Q…) et vos messages d'identification. Seules les lignes plus anciennes que ce qu'adIRC a enregistré lui-même dans le même canal sont importées, pour ne rien avoir en double. Relancer l'import n'ajoute que ce qui est nouveau ; `adIRC --remove-imported-logs` retire tout ce qui a été importé. Si HexChat n'est pas à sa place habituelle (`%APPDATA%\HexChat`, `~/.config/hexchat`), donner son dossier après l'option.
 
 ### Raccourcis
@@ -116,7 +118,7 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 | `Ctrl+Shift+K` | Styles et couleurs |
 | `Shift+Entrée` | Une ligne de plus (un message de plus) |
 
-Commandes : `/join /part /msg /query /me /notice /nick /topic /channel /whois /away /back /mode /op /deop /voice /devoice /kick /invite /names /ctcp /quote /list /motd /who /ignore /unignore /notify /unnotify /friends /dcc /close /clear /reconnect /quit /help` ; taper `/` les liste avec leur syntaxe. Toute commande inconnue est envoyée telle quelle au serveur.
+Commandes : `/join /part /msg /query /me /notice /nick /topic /channel /whois /away /back /mode /op /deop /voice /devoice /kick /invite /names /ctcp /quote /list /motd /who /ignore /unignore /notify /unnotify /friends /scripts /dcc /close /clear /reconnect /quit /help` ; taper `/` les liste avec leur syntaxe, avec celles des [scripts](#scripts). Toute commande inconnue est envoyée telle quelle au serveur.
 
 ### Mise en forme
 
@@ -187,6 +189,68 @@ Les codes de couleur et de mise en forme ne gênent pas : un pseudo ou un mot en
 - adIRC les suit avec `MONITOR` quand le serveur le permet (le serveur prévient aussitôt), sinon avec `ISON` chaque minute ; ce qu'ils font dans tes canaux (arrivée, départ, changement de pseudo) compte aussi, tout de suite.
 - Une fois connecté, la console du serveur dit en une ligne lesquels sont là. Ensuite, chaque arrivée et chaque départ y est écrit, et aussi dans la conversation privée avec cette personne si elle est ouverte.
 - **Alerte** quand un ami se connecte (*Préférences › Notifications › Quand un ami arrive en ligne*) : une notification si la fenêtre est en arrière-plan, et le son. Pas pour ceux déjà là à la connexion, et une seule pour plusieurs arrivées rapprochées (le retour de tout le monde après un netsplit).
+
+### Scripts
+
+Les scripts sont des fichiers JavaScript (`.js`) placés dans le dossier `scripts` du profil (`%APPDATA%\adIRC\scripts` sous Windows), chargés au démarrage par ordre de nom. Après une modification, `/scripts reload` (ou *Recharger les scripts* dans *Préférences › Scripts*) les recharge ; `/scripts` les liste avec leur état, leurs commandes, les événements qu'ils écoutent et leur dernière erreur. *Préférences › Scripts* active ou désactive chacun, aussi pour les démarrages suivants (`[scripts]` `disabled=` dans `adIRC.ini`).
+
+Chaque script a son propre moteur JavaScript (QJSEngine, ECMAScript 7) : ses variables ne se mélangent pas à celles des autres. Il n'a accès ni aux fichiers, ni au réseau, ni à l'interface, et ne voit jamais un mot de passe : seulement ce que décrit l'API ci-dessous. Un script qui tourne plus de 5 secondes d'affilée (une boucle sans fin) est arrêté. Une erreur s'affiche dans la fenêtre ouverte avec sa ligne, la même au plus une fois par minute, et le script continue ; une erreur au chargement l'arrête. Le moteur n'a ni `async`/`await` ni `Promise` (retiré, car ses fonctions s'exécuteraient hors de la surveillance du temps) : `setTimeout` et les événements en tiennent lieu.
+
+Exemple, `scripts/bonjour.js` :
+
+```js
+// Répond à !bonjour, accueille ceux qui arrivent dans #adirc, compte les bonjours
+let bonjours = irc.storage.get("bonjours", 0)
+
+irc.on("message", e => {
+    if (e.text === "!bonjour") {
+        irc.storage.set("bonjours", ++bonjours)
+        e.reply("Bonjour " + e.nick + " ! (" + bonjours + " depuis le début)")
+    }
+})
+
+irc.on("join", e => {
+    if (!e.self && e.channel === "#adirc")
+        setTimeout(() => e.network.say(e.channel, "Bienvenue " + e.nick), 2000)
+})
+
+irc.command("bonjours", e => e.print(bonjours + " bonjours"), { description: "Le nombre de bonjours" })
+```
+
+**`irc`**
+
+- `irc.on(type, fonction)` appelle `fonction(e)` à chaque événement de ce type ; `irc.off(type, fonction)` arrête.
+- `irc.command(nom, fonction, { usage, description })` ajoute la commande `/nom` (lettres, chiffres, `_` et `-`), proposée par les suggestions après `/` et listée par `/help`. Une commande d'adIRC ou d'un autre script ne peut pas être reprise. `fonction(e)` reçoit `e.network`, `e.window` (la fenêtre où elle est tapée, `""` pour la console), `e.channel`, `e.args` (le texte après la commande), `e.argv` (ses mots), `e.print(texte)` (une ligne affichée dans cette fenêtre) et `e.reply(texte)` (un message envoyé dans cette fenêtre, sauf la console). Elle fonctionne aussi hors connexion.
+- `irc.networks` : les réseaux ; `irc.network(nom)` : l'un d'eux, par son nom (`null` s'il n'y en a pas).
+- `irc.current` : la fenêtre ouverte, `{ network, window, type }`, `type` valant `console`, `channel` ou `query`.
+- `irc.print(texte)` : une ligne dans la fenêtre ouverte, sans l'envoyer ; `irc.execute(ligne)` : comme si elle était tapée dans la fenêtre ouverte (`/join #adirc`, ou un message).
+- `irc.storage.get(clé, défaut)`, `set(clé, valeur)`, `remove(clé)`, `keys()` : ce que le script garde d'un démarrage à l'autre, des valeurs JSON (1 Mo par script, dans `scripts/data/<script>.json`).
+- `irc.script` : le nom du fichier ; `irc.version` : la version d'adIRC.
+
+**Un réseau** (`e.network`, `irc.networks`…) : `id`, `name`, `host`, `port`, `tls`, `nick`, `connected`, `channels` (les canaux rejoints) ; `say(cible, texte)` (un message par ligne du texte), `action(cible, texte)` (comme `/me`), `notice(cible, texte)`, `ctcp(cible, requête, arguments)`, `join(canal, clé)`, `part(canal, raison)`, `send(ligne)` (une ligne IRC telle quelle), `execute(ligne, fenêtre)` (comme tapée dans cette fenêtre, la console sinon), `print(texte, fenêtre)` (une ligne affichée, dans la console sinon), `users(canal)` (les membres : `nick`, `prefix`, `modes`, `user`, `host`, `account`, `realName`, `away`), `isChannel(nom)`.
+
+**Les événements** : `e.type`, `e.network` et, pour ceux qui viennent de quelqu'un, `e.nick`, `e.user`, `e.host`, `e.self` (vrai pour soi-même) et `e.time` (une `Date`).
+
+| Type | En plus |
+|---|---|
+| `message` | `target`, `channel` (`""` en privé), `window`, `text`, `action` (`/me`), `private`, `highlight`, `server`, `msgid`, `tags` ; `e.reply(texte)` répond dans le canal, ou en privé |
+| `notice` | les mêmes, sans `reply` |
+| `ctcp` | `target`, `channel`, `command` (`VERSION`, `PING`…), `args` ; `e.reply(texte)` envoie la réponse CTCP (adIRC répond déjà à `VERSION`, `PING`, `TIME` et `CLIENTINFO`) |
+| `join` | `channel` ; `account` et `realName` quand le serveur les donne (`extended-join`) |
+| `part` | `channel`, `reason` |
+| `quit` | `reason`, `channels` (ceux où était la personne), `netsplit` |
+| `kick` | `channel`, `kicked`, `kickedSelf`, `reason` |
+| `nick` | `newNick`, `channels` |
+| `topic` | `channel`, `topic` |
+| `mode` | `target`, `channel` (`""` pour un mode d'utilisateur), `modes` (`+o`), `args` |
+| `invite` | `channel` |
+| `connect`, `disconnect` | la connexion établie, ou perdue |
+| `raw` | chaque ligne reçue : `line`, `command`, `params`, `source`, `tags` ; sans l'authentification SASL ni ses propres messages d'identification renvoyés par le serveur |
+| `unload` | le script s'arrête (désactivé, rechargé, ou adIRC qui quitte) |
+
+Ses propres messages ne déclenchent ni `message` ni `notice` (un script ne se répond pas à lui-même), pas plus que ceux des personnes ignorées ni l'historique rejoué par un bouncer.
+
+**Le reste** : `console.log`, `info`, `debug`, `warn` et `error` écrivent dans la fenêtre ouverte, précédés du nom du script ; `setTimeout`, `setInterval`, `clearTimeout` et `clearInterval` fonctionnent comme dans un navigateur (1 000 minuteries par script).
 
 ## Compiler
 
@@ -287,6 +351,9 @@ src/app/    Modèles exposés au QML
   serversecrets   Mots de passe et commandes à la connexion : trousseau, à défaut adIRC.ini
   certificateinfo Un certificat tel que les fenêtres le montrent
   language        Langue de l'interface : celle du système ou celle choisie, textes d'adIRC et de Qt
+  scriptmanager   Les scripts : un moteur JavaScript (QJSEngine) par script, leurs événements, commandes,
+                  minuteries et données gardées ; ceux qui tournent trop longtemps arrêtés (un thread de surveillance)
+  scriptapi.js    L'API des scripts (irc, console, minuteries), chargée avant chacun
   clientcontroller  Singleton « Client » côté QML, persistance
 qml/        Interface (Qt Quick Controls, style Basic personnalisé)
 translations/  Traductions de l'interface (Qt Linguist)
@@ -313,9 +380,9 @@ tests/      Tests unitaires (Qt Test)
 - [x] Import de la configuration XChat, sans les mots de passe
 - [ ] Import de la configuration d'autres clients : AdiIRC
 - [x] Aperçu des liens et images, chargé seulement sur demande
-- [x] Préférences : fenêtre, apparence des messages, notifications, logs
+- [x] Préférences : fenêtre, apparence des messages, notifications, logs, scripts
 - [x] Thème clair, ou celui du système
-- [ ] Scripting (QJSEngine)
+- [x] Scripts en JavaScript (QJSEngine) : événements, commandes, minuteries, données gardées
 - [x] Liste des canaux (`/list`) avec recherche et tri
 - [x] DCC : fichiers (reprise, DCC passif) et chats directs
 - [x] Certificats TLS : auto-signé accepté par son empreinte, certificat client (CertFP, SASL EXTERNAL)

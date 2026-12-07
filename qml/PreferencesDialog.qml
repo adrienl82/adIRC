@@ -5,8 +5,8 @@ import QtQuick.Dialogs
 import QtQuick.Layouts
 import AdIrc
 
-// The preferences of the interface, the notifications, the transfers and
-// the logs. They apply at once.
+// The preferences of the interface, the notifications, the transfers, the
+// logs and the scripts. They apply at once.
 Dialog {
     id: dialog
 
@@ -18,8 +18,9 @@ Dialog {
     readonly property QtObject behavior: AppSettings.window
     readonly property QtObject notifier: Client.notifier
     readonly property QtObject dcc: Client.dcc
+    readonly property QtObject scripts: Client.scripts
     readonly property var pages: [qsTr("Window"), qsTr("Messages"), qsTr("Notifications"), qsTr("Transfers"),
-                                  qsTr("Logs")]
+                                  qsTr("Logs"), qsTr("Scripts")]
 
     // Servers and channels, where the ignore lists are
     signal serversRequested()
@@ -756,6 +757,100 @@ Dialog {
                     text: qsTr("The settings (adIRC.ini) and the logs (logs.sqlite). adIRC --profile <folder> uses "
                                + "another folder; adIRC --import-hexchat adds HexChat's logs.")
                 }
+            }
+
+            // Scripts
+            Page {
+                Heading { text: qsTr("Scripts") }
+                Hint {
+                    text: qsTr("JavaScript files (.js) of the scripts folder, loaded when adIRC starts: they hear the "
+                               + "messages and the events of the networks, add commands, answer and show things. Each "
+                               + "one runs on its own; none can open files or other connections, nor see a password.")
+                }
+
+                Repeater {
+                    // Read while shown: the list changes with their errors
+                    model: dialog.visible ? dialog.scripts.scripts : []
+
+                    delegate: ColumnLayout {
+                        id: script
+                        required property var modelData
+                        Layout.fillWidth: true
+                        Layout.topMargin: 4
+                        spacing: 2
+
+                        AppSwitch {
+                            text: script.modelData.name
+                            checked: script.modelData.enabled
+                            onToggled: dialog.scripts.setEnabled(script.modelData.name, checked)
+                        }
+                        Hint {
+                            // Under the name, past the switch
+                            Layout.leftMargin: 48
+                            text: {
+                                const about = [!script.modelData.enabled ? qsTr("Off")
+                                               : script.modelData.running ? qsTr("Running") : qsTr("Stopped")]
+                                if (script.modelData.commands.length > 0)
+                                    about.push(qsTr("commands: %1").arg(script.modelData.commands.join(" ")))
+                                if (script.modelData.events.length > 0)
+                                    about.push(qsTr("events: %1").arg(script.modelData.events.join(", ")))
+                                return about.join(" · ")
+                            }
+                        }
+                        Hint {
+                            Layout.leftMargin: 48
+                            visible: script.modelData.error.length > 0
+                            color: Theme.mention
+                            text: script.modelData.error
+                        }
+                    }
+                }
+                Hint {
+                    visible: dialog.visible && dialog.scripts.scripts.length === 0
+                    text: qsTr("None yet: put .js files in the folder below, then reload the scripts.")
+                }
+                RowLayout {
+                    Layout.topMargin: 4
+                    spacing: 8
+
+                    AppButton {
+                        compact: true
+                        text: qsTr("Reload the scripts")
+                        onClicked: dialog.scripts.reload()
+                    }
+                    AppButton {
+                        compact: true
+                        text: qsTr("Open the folder")
+                        onClicked: dialog.scripts.openFolder()
+                    }
+                }
+
+                Heading { text: qsTr("Scripts folder") }
+                TextEdit {
+                    Layout.fillWidth: true
+                    readOnly: true
+                    selectByMouse: true
+                    wrapMode: TextEdit.WrapAnywhere
+                    text: dialog.scripts.folder
+                    color: Theme.text
+                    selectionColor: Theme.accent
+                    selectedTextColor: Theme.accentText
+                    font.family: Theme.monoFamily
+                    font.pixelSize: Theme.smallFontSize + 1
+                }
+                Hint {
+                    textFormat: Text.StyledText
+                    linkColor: Theme.accent
+                    text: qsTr("/scripts lists them in a window, /scripts reload loads them again. What they can do: "
+                               + "<a href=\"%1\">the Scripts section of the README</a>.")
+                              .arg("https://github.com/adrienl82/adIRC#scripts")
+                    onLinkActivated: link => Qt.openUrlExternally(link)
+
+                    HoverHandler {
+                        cursorShape: parent.hoveredLink.length > 0 ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    }
+                }
+                Item { Layout.preferredHeight: 8 }
             }
         }
     }
