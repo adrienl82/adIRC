@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scripts — adIRC</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="icon" type="image/png" href="../images/favicon.png">
+<script src="../lang.js" defer></script>
+</head>
+<body>
+<div class="lang" role="navigation" aria-label="Langue"><a href="../fr/scripts.html" lang="fr" class="current" aria-current="page">FR</a><a href="../en/scripts.html" lang="en">EN</a></div>
+<div class="layout">
+
+<nav>
+  <div class="brand"><a href="index.html"><img src="../images/icon.png" alt="" class="logo"><span class="name">ad<span>IRC</span></span></a></div>
+  <div class="subtitle">Documentation · version 0.1.0<br>© Adrien Lourdelle 2026</div>
+  <ol class="pages">
+    <li><a href="index.html">Accueil</a></li>
+    <li><a href="installation.html">Installation</a></li>
+    <li><a href="connecting.html">Se connecter à un réseau</a></li>
+    <li><a href="conversations.html">Conversations</a></li>
+    <li><a href="channels.html">Canaux et membres</a></li>
+    <li><a href="notifications.html">Notifications et mentions</a></li>
+    <li><a href="logs.html">Historique et recherche</a></li>
+    <li><a href="transfers.html">Fichiers et discussions en direct</a></li>
+    <li><a href="scripts.html" class="current">Scripts</a>
+        <ol class="toc">
+          <li><a href="#folder">Le dossier des scripts</a></li>
+          <li><a href="#example">Un exemple</a></li>
+          <li><a href="#irc">L&#x27;objet irc</a></li>
+          <li><a href="#network">Un réseau</a></li>
+          <li><a href="#events">Événements</a></li>
+          <li><a href="#more">Le reste</a></li>
+        </ol>
+    </li>
+    <li><a href="reference.html">Référence</a></li>
+  </ol>
+</nav>
+
+<main>
+<h1>Scripts</h1>
+<p class="lead">Des scripts en JavaScript réagissent aux messages et aux événements des réseaux,
+ajoutent des commandes, répondent et affichent des informations. Chacun tourne à part, sans accès aux
+fichiers ni au réseau, et ne voit jamais un mot de passe.</p>
+
+<h2 id="folder">Le dossier des scripts</h2>
+<figure class="shot">
+  <img width="832" height="652" src="../images/fr/prefs_scripts.png" alt="Préférences, page Scripts : bonjour.js et karma.js en marche, avec leurs commandes et leurs événements, Recharger les scripts et Ouvrir le dossier">
+  <figcaption><span class="path">Préférences › Scripts</span>.</figcaption>
+</figure>
+<p>Les scripts sont des fichiers <code>.js</code> placés dans le dossier <code>scripts</code> du profil
+(<code>%APPDATA%\adIRC\scripts</code> sous Windows, voir <a href="logs.html#profile">Le profil</a>),
+chargés au démarrage par ordre de nom.</p>
+<ul>
+  <li><span class="path">Préférences › Scripts</span> active ou désactive chacun, aussi pour les
+    démarrages suivants, et montre son état, ses commandes, les événements qu'il écoute et sa dernière
+    erreur ; <span class="path">Recharger les scripts</span> après une modification,
+    <span class="path">Ouvrir le dossier</span>.</li>
+  <li><code>/scripts</code> les liste de la même façon, <code>/scripts reload</code> les recharge.</li>
+  <li>Une erreur s'affiche dans la fenêtre ouverte avec sa ligne, la même au plus une fois par minute,
+    et le script continue ; une erreur au chargement l'arrête.</li>
+  <li>Un script qui tourne plus de 5 secondes d'affilée (une boucle sans fin) est arrêté.</li>
+</ul>
+<p class="note">Chaque script a son propre moteur JavaScript (ECMAScript 7) : ses variables ne se
+mélangent pas à celles des autres. Il n'a ni <code>async</code>/<code>await</code> ni
+<code>Promise</code>, dont les fonctions s'exécuteraient hors de la surveillance du temps :
+<code>setTimeout</code> et les événements en tiennent lieu.</p>
+
+<h2 id="example">Un exemple</h2>
+<p><code>scripts/bonjour.js</code> :</p>
+<pre><code>// Répond à !bonjour, accueille ceux qui arrivent dans #bienvenue, compte les bonjours
+let bonjours = irc.storage.get("bonjours", 0)
+
+irc.on("message", e =&gt; {
+    if (e.text === "!bonjour") {
+        irc.storage.set("bonjours", ++bonjours)
+        e.reply("Bonjour " + e.nick + " ! (" + bonjours + " depuis le début)")
+    }
+})
+
+irc.on("join", e =&gt; {
+    if (!e.self &amp;&amp; e.channel === "#bienvenue")
+        setTimeout(() =&gt; e.network.say(e.channel, "Bienvenue " + e.nick), 2000)
+})
+
+irc.command("bonjours", e =&gt; e.print(bonjours + " bonjours"), { description: "Le nombre de bonjours" })</code></pre>
+
+<h2 id="irc">L'objet <code>irc</code></h2>
+<table>
+  <tr><th>Nom</th><th>Rôle</th></tr>
+  <tr><td><code>irc.on(type, fonction)</code></td><td>Appelle <code>fonction(e)</code> à chaque
+    événement de ce type (voir <a href="#events">Événements</a>) ; <code>irc.off(type, fonction)</code>
+    arrête.</td></tr>
+  <tr><td><code>irc.command(nom, fonction, { usage, description })</code></td><td>Ajoute la commande
+    <code>/nom</code> (lettres, chiffres, <code>_</code> et <code>-</code>), proposée par les suggestions
+    après <code>/</code> et listée par <code>/help</code>. Une commande d'adIRC ou d'un autre script ne
+    peut pas être reprise. <code>fonction(e)</code> reçoit <code>e.network</code>, <code>e.window</code>
+    (la fenêtre où elle est tapée, <code>""</code> pour la console), <code>e.channel</code>,
+    <code>e.args</code> (le texte après la commande), <code>e.argv</code> (ses mots),
+    <code>e.print(texte)</code> (une ligne affichée dans cette fenêtre) et <code>e.reply(texte)</code>
+    (un message envoyé dans cette fenêtre, sauf la console). Elle fonctionne aussi hors
+    connexion.</td></tr>
+  <tr><td><code>irc.networks</code>, <code>irc.network(nom)</code></td><td>Les réseaux ; l'un d'eux par
+    son nom (<code>null</code> s'il n'y en a pas).</td></tr>
+  <tr><td><code>irc.current</code></td><td>La fenêtre ouverte : <code>{ network, window, type }</code>,
+    <code>type</code> valant <code>console</code>, <code>channel</code> ou <code>query</code>.</td></tr>
+  <tr><td><code>irc.print(texte)</code></td><td>Une ligne dans la fenêtre ouverte, sans l'envoyer.</td></tr>
+  <tr><td><code>irc.execute(ligne)</code></td><td>Comme si elle était tapée dans la fenêtre ouverte
+    (<code>/join #adirc</code>, ou un message).</td></tr>
+  <tr><td><code>irc.storage</code></td><td><code>get(clé, défaut)</code>, <code>set(clé, valeur)</code>,
+    <code>remove(clé)</code>, <code>keys()</code> : ce que le script garde d'un démarrage à l'autre, des
+    valeurs JSON (1 Mo par script, dans <code>scripts/data/&lt;script&gt;.json</code>).</td></tr>
+  <tr><td><code>irc.script</code>, <code>irc.version</code></td><td>Le nom du fichier ; la version
+    d'adIRC.</td></tr>
+</table>
+
+<h2 id="network">Un réseau</h2>
+<p>Un réseau (<code>e.network</code>, <code>irc.networks</code>…) a <code>id</code>, <code>name</code>,
+<code>host</code>, <code>port</code>, <code>tls</code>, <code>nick</code>, <code>connected</code>,
+<code>channels</code> (les canaux rejoints), et :</p>
+<table>
+  <tr><th>Méthode</th><th>Rôle</th></tr>
+  <tr><td><code>say(cible, texte)</code></td><td>Un message (un par ligne du texte).</td></tr>
+  <tr><td><code>action(cible, texte)</code></td><td>Comme <code>/me</code>.</td></tr>
+  <tr><td><code>notice(cible, texte)</code></td><td>Une notice.</td></tr>
+  <tr><td><code>ctcp(cible, requête, arguments)</code></td><td>Une requête CTCP.</td></tr>
+  <tr><td><code>join(canal, clé)</code>, <code>part(canal, raison)</code></td><td>Rejoint, quitte un
+    canal.</td></tr>
+  <tr><td><code>send(ligne)</code></td><td>Une ligne IRC telle quelle.</td></tr>
+  <tr><td><code>execute(ligne, fenêtre)</code></td><td>Comme tapée dans cette fenêtre (la console
+    sinon).</td></tr>
+  <tr><td><code>print(texte, fenêtre)</code></td><td>Une ligne affichée dans cette fenêtre (la console
+    sinon).</td></tr>
+  <tr><td><code>users(canal)</code></td><td>Les membres : <code>nick</code>, <code>prefix</code>,
+    <code>modes</code>, <code>user</code>, <code>host</code>, <code>account</code>,
+    <code>realName</code>, <code>away</code>.</td></tr>
+  <tr><td><code>isChannel(nom)</code></td><td>Si le nom est celui d'un canal.</td></tr>
+</table>
+
+<h2 id="events">Événements</h2>
+<p>Chaque événement a <code>e.type</code>, <code>e.network</code> et, pour ceux qui viennent de
+quelqu'un, <code>e.nick</code>, <code>e.user</code>, <code>e.host</code>, <code>e.self</code> (vrai pour
+vous-même) et <code>e.time</code> (une <code>Date</code>).</p>
+<table>
+  <tr><th>Type</th><th>En plus</th></tr>
+  <tr><td><code>message</code></td><td><code>target</code>, <code>channel</code> (<code>""</code> en
+    privé), <code>window</code>, <code>text</code>, <code>action</code> (<code>/me</code>),
+    <code>private</code>, <code>highlight</code>, <code>server</code>, <code>msgid</code>,
+    <code>tags</code> ; <code>e.reply(texte)</code> répond sur le canal, ou en privé</td></tr>
+  <tr><td><code>notice</code></td><td>Les mêmes, sans <code>reply</code></td></tr>
+  <tr><td><code>ctcp</code></td><td><code>target</code>, <code>channel</code>, <code>command</code>
+    (<code>VERSION</code>, <code>PING</code>…), <code>args</code> ; <code>e.reply(texte)</code> envoie la
+    réponse CTCP (adIRC répond déjà à <code>VERSION</code>, <code>PING</code>, <code>TIME</code> et
+    <code>CLIENTINFO</code>)</td></tr>
+  <tr><td><code>join</code></td><td><code>channel</code> ; <code>account</code> et <code>realName</code>
+    quand le serveur les donne</td></tr>
+  <tr><td><code>part</code></td><td><code>channel</code>, <code>reason</code></td></tr>
+  <tr><td><code>quit</code></td><td><code>reason</code>, <code>channels</code> (ceux où était la
+    personne), <code>netsplit</code></td></tr>
+  <tr><td><code>kick</code></td><td><code>channel</code>, <code>kicked</code>, <code>kickedSelf</code>,
+    <code>reason</code></td></tr>
+  <tr><td><code>nick</code></td><td><code>newNick</code>, <code>channels</code></td></tr>
+  <tr><td><code>topic</code></td><td><code>channel</code>, <code>topic</code></td></tr>
+  <tr><td><code>mode</code></td><td><code>target</code>, <code>channel</code> (<code>""</code> pour un
+    mode d'utilisateur), <code>modes</code> (<code>+o</code>), <code>args</code></td></tr>
+  <tr><td><code>invite</code></td><td><code>channel</code></td></tr>
+  <tr><td><code>connect</code>, <code>disconnect</code></td><td>La connexion établie, ou perdue</td></tr>
+  <tr><td><code>raw</code></td><td>Chaque ligne reçue : <code>line</code>, <code>command</code>,
+    <code>params</code>, <code>source</code>, <code>tags</code> ; sans l'authentification SASL ni vos
+    propres messages d'identification renvoyés par le serveur</td></tr>
+  <tr><td><code>unload</code></td><td>Le script s'arrête (désactivé, rechargé, ou adIRC qui
+    quitte)</td></tr>
+</table>
+<p>Vos propres messages ne déclenchent ni <code>message</code> ni <code>notice</code> (un script ne se
+répond pas à lui-même), pas plus que ceux des personnes ignorées ni l'historique rejoué par un
+bouncer.</p>
+
+<h2 id="more">Le reste</h2>
+<ul>
+  <li><code>console.log</code>, <code>info</code>, <code>debug</code>, <code>warn</code> et
+    <code>error</code> écrivent dans la fenêtre ouverte, précédés du nom du script.</li>
+  <li><code>setTimeout</code>, <code>setInterval</code>, <code>clearTimeout</code> et
+    <code>clearInterval</code> fonctionnent comme dans un navigateur (1 000 minuteries par script).</li>
+</ul>
+
+<div class="pager">
+  <a class="prev" href="transfers.html"><span>Précédent</span>Fichiers et discussions en direct</a>
+  <a class="next" href="reference.html"><span>Suivant</span>Référence</a>
+</div>
+
+<footer>adIRC 0.1.0 · © Adrien Lourdelle 2026</footer>
+</main>
+</div>
+</body>
+</html>

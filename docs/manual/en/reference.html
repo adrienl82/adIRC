@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reference — adIRC</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="icon" type="image/png" href="../images/favicon.png">
+<script src="../lang.js" defer></script>
+</head>
+<body>
+<div class="lang" role="navigation" aria-label="Language"><a href="../fr/reference.html" lang="fr">FR</a><a href="../en/reference.html" lang="en" class="current" aria-current="page">EN</a></div>
+<div class="layout">
+
+<nav>
+  <div class="brand"><a href="index.html"><img src="../images/icon.png" alt="" class="logo"><span class="name">ad<span>IRC</span></span></a></div>
+  <div class="subtitle">Documentation · version 0.1.0<br>© Adrien Lourdelle 2026</div>
+  <ol class="pages">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="installation.html">Installation</a></li>
+    <li><a href="connecting.html">Connecting to a network</a></li>
+    <li><a href="conversations.html">Conversations</a></li>
+    <li><a href="channels.html">Channels and members</a></li>
+    <li><a href="notifications.html">Notifications and mentions</a></li>
+    <li><a href="logs.html">Logs and search</a></li>
+    <li><a href="transfers.html">Files and direct chats</a></li>
+    <li><a href="scripts.html">Scripts</a></li>
+    <li><a href="reference.html" class="current">Reference</a>
+        <ol class="toc">
+          <li><a href="#preferences">Preferences</a></li>
+          <li><a href="#menus">Menus</a></li>
+          <li><a href="#shortcuts">Keyboard shortcuts</a></li>
+          <li><a href="#commands">Commands</a></li>
+          <li><a href="#command-line">Command line</a></li>
+          <li><a href="#files">Files of the profile</a></li>
+        </ol>
+    </li>
+  </ol>
+</nav>
+
+<main>
+<h1>Reference</h1>
+<p class="lead">The preferences, the menus, the keyboard shortcuts, the commands, the command line and
+the files of adIRC.</p>
+
+<h2 id="preferences">Preferences</h2>
+<figure class="shot">
+  <img width="832" height="652" src="../images/en/prefs_window.png" alt="Preferences, Window page: language, theme, closing the window, channels and conversations">
+  <figcaption><span class="path">adIRC › Preferences…</span> (<kbd>Ctrl+P</kbd>), page
+    <span class="path">Window</span>.</figcaption>
+</figure>
+<p>All the settings of the interface, applied at once:</p>
+<table>
+  <tr><th>Page</th><th>Settings</th></tr>
+  <tr><td><span class="path">Window</span></td><td>Language, theme, closing the window (notification
+    area), channels in a list on the left or in tabs at the bottom, members' list and its order.</td></tr>
+  <tr><td><span class="path">Messages</span></td><td>Size of the text, monospace font, colored
+    nicknames, time of the messages (24-hour, with seconds, 12-hour, none), link previews, joins and
+    departures, several lines at once, ignored people.</td></tr>
+  <tr><td><span class="path">Notifications</span></td><td>What notifies and how, the number on adIRC's
+    icon, the words to highlight and the nicknames that never highlight. See
+    <a href="notifications.html">Notifications and mentions</a>.</td></tr>
+  <tr><td><span class="path">Transfers</span></td><td>Folder of the files received, address and ports
+    for DCC, passive DCC. See <a href="transfers.html#connection">Connection</a>.</td></tr>
+  <tr><td><span class="path">Logs</span></td><td>Keeping them or not, the profile folder. See
+    <a href="logs.html">Logs and search</a>.</td></tr>
+  <tr><td><span class="path">Scripts</span></td><td>The scripts, each one on or off. See
+    <a href="scripts.html">Scripts</a>.</td></tr>
+</table>
+<figure class="shot">
+  <img loading="lazy" width="832" height="652" src="../images/en/prefs_messages.png" alt="Preferences, Messages page: size of the text, monospace font, colored nicknames, time of the messages with a preview">
+  <figcaption>Page <span class="path">Messages</span>, with a preview of the choices.</figcaption>
+</figure>
+
+<h2 id="menus">Menus</h2>
+<figure class="shot">
+  <img loading="lazy" width="405" height="534" src="../images/en/menu_view.png" alt="The View menu: channel list on the left, tabs at the bottom, expand and collapse all servers, channel members, sort the members, joins and departures, theme, transfers, mentions, friends, search, jump to">
+  <figcaption>The <span class="path">View</span> menu.</figcaption>
+</figure>
+<table>
+  <tr><th>Menu</th><th>Items</th></tr>
+  <tr><td><span class="path">adIRC</span></td><td><span class="path">Add a server…</span>,
+    <span class="path">Servers and channels…</span>, <span class="path">Import from another
+    client…</span>, <span class="path">Preferences…</span>, <span class="path">Notifications</span>,
+    <span class="path">Close to the notification area</span> (on macOS: <span class="path">Keep running
+    when the window is closed</span>), <span class="path">Quit</span>.</td></tr>
+  <tr><td><span class="path">Server</span></td><td>For the network of the conversation shown:
+    <span class="path">Connect</span> or <span class="path">Disconnect</span>,
+    <span class="path">Reconnect</span>, <span class="path">Join a channel…</span>,
+    <span class="path">Channel list…</span>, <span class="path">Channel settings…</span>,
+    <span class="path">Edit this server…</span>, <span class="path">Remove this server…</span>.</td></tr>
+  <tr><td><span class="path">View</span></td><td>The layout (<span class="path">Channel list on the
+    left</span>, <span class="path">Tabs at the bottom</span>), <span class="path">Expand all
+    servers</span>, <span class="path">Collapse all servers</span>, <span class="path">Channel
+    members</span>, <span class="path">Sort the members</span>, <span class="path">Joins and
+    departures</span>, <span class="path">Theme</span>, the panels (<span class="path">Transfers</span>,
+    <span class="path">Mentions</span>, <span class="path">Friends</span>), the search and
+    <span class="path">Jump to…</span>.</td></tr>
+  <tr><td><span class="path">Help</span></td><td><span class="path">Documentation</span> (this manual,
+    <kbd>F1</kbd>), <span class="path">Commands and shortcuts</span> (<code>/help</code>),
+    <span class="path">About adIRC</span> (the version, and the profile folder).</td></tr>
+</table>
+<p>A right-click on a network or a conversation, in the list or the tabs, opens its own menu: connect,
+join a channel, channel settings, who is it, notifications, search its logs, clear, close…</p>
+
+<h2 id="shortcuts">Keyboard shortcuts</h2>
+<p>On macOS, <kbd>Ctrl</kbd> is <kbd>⌘</kbd>.</p>
+<table>
+  <tr><th>Shortcut</th><th>Action</th></tr>
+  <tr><td><kbd>Ctrl+K</kbd></td><td>Jump to a channel or a conversation</td></tr>
+  <tr><td><kbd>Alt+↓</kbd> / <kbd>Alt+↑</kbd> (or <kbd>Ctrl+Tab</kbd> / <kbd>Ctrl+Shift+Tab</kbd>)</td>
+    <td>Next / previous conversation (skipping the channels of the networks folded)</td></tr>
+  <tr><td><kbd>Alt+A</kbd></td><td>Next conversation with unread messages (mentions first)</td></tr>
+  <tr><td><kbd>Ctrl+F</kbd></td><td>Search the logs of the conversation</td></tr>
+  <tr><td><kbd>Ctrl+Shift+F</kbd></td><td>Search all the logs</td></tr>
+  <tr><td><kbd>Ctrl+J</kbd></td><td>Join a channel</td></tr>
+  <tr><td><kbd>Ctrl+L</kbd></td><td>Channels of the network</td></tr>
+  <tr><td><kbd>Ctrl+N</kbd></td><td>Add a server</td></tr>
+  <tr><td><kbd>Ctrl+,</kbd></td><td>Servers and channels</td></tr>
+  <tr><td><kbd>Ctrl+P</kbd></td><td>Preferences</td></tr>
+  <tr><td><kbd>Ctrl+T</kbd></td><td>Transfers (files and direct chats)</td></tr>
+  <tr><td><kbd>Ctrl+Shift+M</kbd></td><td>Mentions and private messages, on every network</td></tr>
+  <tr><td><kbd>Ctrl+W</kbd></td><td>Close the conversation</td></tr>
+  <tr><td><kbd>Ctrl+Q</kbd></td><td>Quit (the close button leaves adIRC in the notification area)</td></tr>
+  <tr><td><kbd>F1</kbd></td><td>This manual</td></tr>
+  <tr><td><kbd>Tab</kbd> / <kbd>Shift+Tab</kbd></td><td>Completion (with the suggestions open: complete /
+    previous suggestion)</td></tr>
+  <tr><td><kbd>Esc</kbd></td><td>Close the suggestions</td></tr>
+  <tr><td><kbd>Ctrl+B</kbd> / <kbd>Ctrl+I</kbd> / <kbd>Ctrl+U</kbd></td><td>Bold / italic / underline</td></tr>
+  <tr><td><kbd>Ctrl+R</kbd> / <kbd>Ctrl+O</kbd></td><td>Reverse colors / plain text</td></tr>
+  <tr><td><kbd>Ctrl+Shift+K</kbd></td><td>Styles and colors</td></tr>
+  <tr><td><kbd>Shift+Enter</kbd></td><td>One more line</td></tr>
+</table>
+
+<h2 id="commands">Commands</h2>
+<p>Typing <code>/</code> lists them with their syntax, those of the <a href="scripts.html">scripts</a>
+too; <code>/help</code> shows them in the conversation. A command adIRC does not know is sent to the
+server as it is.</p>
+<table class="commands">
+  <tr><th>Command</th><th>What it does</th></tr>
+  <tr><td><code>/away [message]</code></td><td>Mark yourself as away</td></tr>
+  <tr><td><code>/back</code></td><td>Come back from being away</td></tr>
+  <tr><td><code>/channel [#channel]</code></td><td>The settings of a channel: topic, modes, bans</td></tr>
+  <tr><td><code>/clear</code></td><td>Clear this window</td></tr>
+  <tr><td><code>/close</code></td><td>Close this window</td></tr>
+  <tr><td><code>/ctcp &lt;nick&gt; &lt;request&gt;</code></td><td>Ask someone&#x27;s client: VERSION, PING, TIME…</td></tr>
+  <tr><td><code>/dcc send &lt;nick&gt; [file] | chat &lt;nick&gt;</code></td><td>Send a file, or chat directly; alone: the transfers</td></tr>
+  <tr><td><code>/deop &lt;nick&gt;…</code></td><td>Remove operator status (-o)</td></tr>
+  <tr><td><code>/devoice &lt;nick&gt;…</code></td><td>Remove voice (-v)</td></tr>
+  <tr><td><code>/friends</code></td><td>Your friends, and the networks where they are online</td></tr>
+  <tr><td><code>/help</code></td><td>Commands and shortcuts</td></tr>
+  <tr><td><code>/ignore [nick|mask] [channel|private|notice|ctcp|invite|dcc]…</code></td><td>Hide someone&#x27;s messages; alone: the ignore list</td></tr>
+  <tr><td><code>/invite &lt;nick&gt; [#channel]</code></td><td>Invite someone to a channel</td></tr>
+  <tr><td><code>/join &lt;#channel&gt; [key]</code></td><td>Join a channel</td></tr>
+  <tr><td><code>/kick &lt;nick&gt; [reason]</code></td><td>Remove someone from the channel</td></tr>
+  <tr><td><code>/list [filter]</code></td><td>Browse the channels of the network</td></tr>
+  <tr><td><code>/me &lt;action&gt;</code></td><td>Say what you are doing, e.g. /me waves</td></tr>
+  <tr><td><code>/mode [target] &lt;modes&gt; [parameters]</code></td><td>Change the modes of a channel or a person</td></tr>
+  <tr><td><code>/motd</code></td><td>The message of the day of the server</td></tr>
+  <tr><td><code>/msg &lt;target&gt; &lt;message&gt;</code></td><td>Send a private message</td></tr>
+  <tr><td><code>/names [#channel]</code></td><td>List the members of a channel</td></tr>
+  <tr><td><code>/nick &lt;nickname&gt;</code></td><td>Change your nickname</td></tr>
+  <tr><td><code>/notice &lt;target&gt; &lt;message&gt;</code></td><td>Send a notice</td></tr>
+  <tr><td><code>/notify [nick]…</code></td><td>Add a friend: adIRC tells you when they come online; alone: your friends</td></tr>
+  <tr><td><code>/op &lt;nick&gt;…</code></td><td>Make operator (+o)</td></tr>
+  <tr><td><code>/part [#channel] [reason]</code></td><td>Leave a channel</td></tr>
+  <tr><td><code>/query &lt;nick&gt; [message]</code></td><td>Open a private conversation</td></tr>
+  <tr><td><code>/quit [message]</code></td><td>Disconnect from the server</td></tr>
+  <tr><td><code>/quote &lt;line&gt;</code></td><td>Send a line to the server as it is</td></tr>
+  <tr><td><code>/reconnect</code></td><td>Connect to the server again</td></tr>
+  <tr><td><code>/scripts [reload]</code></td><td>The scripts, their commands and errors; reload: load them again</td></tr>
+  <tr><td><code>/topic [#channel] [new topic]</code></td><td>Show or change the topic</td></tr>
+  <tr><td><code>/unignore &lt;nick|mask&gt;</code></td><td>Stop ignoring someone</td></tr>
+  <tr><td><code>/unnotify &lt;nick&gt;…</code></td><td>Remove a friend</td></tr>
+  <tr><td><code>/voice &lt;nick&gt;…</code></td><td>Give voice (+v)</td></tr>
+  <tr><td><code>/who &lt;mask&gt;</code></td><td>Look for people</td></tr>
+  <tr><td><code>/whois &lt;nick&gt;</code></td><td>Who is it?</td></tr>
+</table>
+
+<h2 id="command-line">Command line</h2>
+<table>
+  <tr><th>Option</th><th>What it does</th></tr>
+  <tr><td><code>--profile &lt;folder&gt;</code></td><td>Uses that folder as the profile (settings and
+    logs). See <a href="logs.html#portable">Another profile</a>.</td></tr>
+  <tr><td><code>--import-hexchat [folder]</code></td><td>Adds HexChat's logs to adIRC's. See
+    <a href="logs.html#hexchat-logs">Importing HexChat's logs</a>.</td></tr>
+  <tr><td><code>--remove-imported-logs</code></td><td>Takes back all the logs imported.</td></tr>
+</table>
+
+<h2 id="files">Files of the profile</h2>
+<table>
+  <tr><th>File</th><th>Holds</th></tr>
+  <tr><td><code>adIRC.ini</code></td><td>The settings, in text: the networks (<code>[servers]</code>),
+    the interface (<code>[view]</code>), the notifications, the highlighted words
+    (<code>[highlights]</code>), the friends (<code>[friends]</code>), the scripts turned off
+    (<code>[scripts]</code>), whether the logs are kept (<code>[logging]</code>), the identifier of the
+    profile in the keychain (<code>[profile]</code>). No password, if the system has a keychain.</td></tr>
+  <tr><td><code>logs.sqlite</code></td><td>The logs of the conversations.</td></tr>
+  <tr><td><code>scripts/</code></td><td>The scripts, and in <code>scripts/data/</code> what they
+    keep.</td></tr>
+  <tr><td><code>adIRC.lock</code></td><td>Present while adIRC runs with this profile.</td></tr>
+</table>
+
+<div class="pager">
+  <a class="prev" href="scripts.html"><span>Previous</span>Scripts</a>
+</div>
+
+<footer>adIRC 0.1.0 · © Adrien Lourdelle 2026</footer>
+</main>
+</div>
+</body>
+</html>

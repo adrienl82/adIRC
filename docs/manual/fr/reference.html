@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Référence — adIRC</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="icon" type="image/png" href="../images/favicon.png">
+<script src="../lang.js" defer></script>
+</head>
+<body>
+<div class="lang" role="navigation" aria-label="Langue"><a href="../fr/reference.html" lang="fr" class="current" aria-current="page">FR</a><a href="../en/reference.html" lang="en">EN</a></div>
+<div class="layout">
+
+<nav>
+  <div class="brand"><a href="index.html"><img src="../images/icon.png" alt="" class="logo"><span class="name">ad<span>IRC</span></span></a></div>
+  <div class="subtitle">Documentation · version 0.1.0<br>© Adrien Lourdelle 2026</div>
+  <ol class="pages">
+    <li><a href="index.html">Accueil</a></li>
+    <li><a href="installation.html">Installation</a></li>
+    <li><a href="connecting.html">Se connecter à un réseau</a></li>
+    <li><a href="conversations.html">Conversations</a></li>
+    <li><a href="channels.html">Canaux et membres</a></li>
+    <li><a href="notifications.html">Notifications et mentions</a></li>
+    <li><a href="logs.html">Historique et recherche</a></li>
+    <li><a href="transfers.html">Fichiers et discussions en direct</a></li>
+    <li><a href="scripts.html">Scripts</a></li>
+    <li><a href="reference.html" class="current">Référence</a>
+        <ol class="toc">
+          <li><a href="#preferences">Préférences</a></li>
+          <li><a href="#menus">Menus</a></li>
+          <li><a href="#shortcuts">Raccourcis clavier</a></li>
+          <li><a href="#commands">Commandes</a></li>
+          <li><a href="#command-line">Ligne de commande</a></li>
+          <li><a href="#files">Fichiers du profil</a></li>
+        </ol>
+    </li>
+  </ol>
+</nav>
+
+<main>
+<h1>Référence</h1>
+<p class="lead">Les préférences, les menus, les raccourcis clavier, les commandes, la ligne de commande
+et les fichiers d'adIRC.</p>
+
+<h2 id="preferences">Préférences</h2>
+<figure class="shot">
+  <img width="832" height="652" src="../images/fr/prefs_window.png" alt="Préférences, page Fenêtre : langue, thème, fermeture de la fenêtre, canaux et conversations">
+  <figcaption><span class="path">adIRC › Préférences…</span> (<kbd>Ctrl+P</kbd>), page
+    <span class="path">Fenêtre</span>.</figcaption>
+</figure>
+<p>Tous les réglages de l'interface, appliqués aussitôt :</p>
+<table>
+  <tr><th>Page</th><th>Réglages</th></tr>
+  <tr><td><span class="path">Fenêtre</span></td><td>Langue, thème, fermeture de la fenêtre (zone de
+    notification), canaux en liste à gauche ou en onglets en bas, liste des membres et son ordre.</td></tr>
+  <tr><td><span class="path">Messages</span></td><td>Taille du texte, police à chasse fixe, pseudos en
+    couleur, heure des messages (sur 24 heures, avec les secondes, sur 12 heures, aucune), aperçus des
+    liens, arrivées et départs, plusieurs lignes d'un coup, personnes ignorées.</td></tr>
+  <tr><td><span class="path">Notifications</span></td><td>Ce qui alerte et comment, le nombre sur l'icône
+    d'adIRC, les mots à mettre en évidence et les pseudos qui ne surlignent jamais. Voir
+    <a href="notifications.html">Notifications et mentions</a>.</td></tr>
+  <tr><td><span class="path">Transferts</span></td><td>Dossier des fichiers reçus, adresse et ports du
+    DCC, DCC passif. Voir <a href="transfers.html#connection">Connexion</a>.</td></tr>
+  <tr><td><span class="path">Historique</span></td><td>Le garder ou non, le dossier du profil. Voir
+    <a href="logs.html">Historique et recherche</a>.</td></tr>
+  <tr><td><span class="path">Scripts</span></td><td>Les scripts, chacun activé ou non. Voir
+    <a href="scripts.html">Scripts</a>.</td></tr>
+</table>
+<figure class="shot">
+  <img loading="lazy" width="832" height="652" src="../images/fr/prefs_messages.png" alt="Préférences, page Messages : taille du texte, police à chasse fixe, pseudos en couleur, heure des messages avec un aperçu">
+  <figcaption>Page <span class="path">Messages</span>, avec un aperçu des choix.</figcaption>
+</figure>
+
+<h2 id="menus">Menus</h2>
+<figure class="shot">
+  <img loading="lazy" width="460" height="534" src="../images/fr/menu_view.png" alt="Le menu Affichage : liste des canaux à gauche, onglets en bas, déplier et replier tous les serveurs, membres du canal, trier les membres, arrivées et départs, thème, transferts, mentions, amis, chercher, aller à">
+  <figcaption>Le menu <span class="path">Affichage</span>.</figcaption>
+</figure>
+<table>
+  <tr><th>Menu</th><th>Éléments</th></tr>
+  <tr><td><span class="path">adIRC</span></td><td><span class="path">Ajouter un serveur…</span>,
+    <span class="path">Serveurs et canaux…</span>, <span class="path">Importer depuis un autre
+    client…</span>, <span class="path">Préférences…</span>, <span class="path">Notifications</span>,
+    <span class="path">Fermer dans la zone de notification</span> (sous macOS : <span class="path">Rester
+    ouvert quand la fenêtre est fermée</span>), <span class="path">Quitter</span>.</td></tr>
+  <tr><td><span class="path">Serveur</span></td><td>Pour le réseau de la conversation affichée :
+    <span class="path">Se connecter</span> ou <span class="path">Se déconnecter</span>,
+    <span class="path">Se reconnecter</span>, <span class="path">Rejoindre un canal…</span>,
+    <span class="path">Liste des canaux…</span>, <span class="path">Réglages du canal…</span>,
+    <span class="path">Modifier ce serveur…</span>, <span class="path">Supprimer ce serveur…</span>.</td></tr>
+  <tr><td><span class="path">Affichage</span></td><td>La disposition (<span class="path">Liste des canaux
+    à gauche</span>, <span class="path">Onglets en bas</span>), <span class="path">Déplier tous les
+    serveurs</span>, <span class="path">Replier tous les serveurs</span>, <span class="path">Membres du
+    canal</span>, <span class="path">Trier les membres</span>, <span class="path">Arrivées et
+    départs</span>, <span class="path">Thème</span>, les panneaux (<span class="path">Transferts</span>,
+    <span class="path">Mentions</span>, <span class="path">Amis</span>), la recherche et
+    <span class="path">Aller à…</span>.</td></tr>
+  <tr><td><span class="path">Aide</span></td><td><span class="path">Documentation</span> (ce manuel,
+    <kbd>F1</kbd>), <span class="path">Commandes et raccourcis</span> (<code>/help</code>),
+    <span class="path">À propos d'adIRC</span> (la version, et le dossier du profil).</td></tr>
+</table>
+<p>Un clic droit sur un réseau ou une conversation, dans la liste ou les onglets, ouvre son propre
+menu : se connecter, rejoindre un canal, réglages du canal, qui est-ce, notifications, chercher dans
+l'historique, effacer, fermer…</p>
+
+<h2 id="shortcuts">Raccourcis clavier</h2>
+<p>Sous macOS, <kbd>Ctrl</kbd> est <kbd>⌘</kbd>.</p>
+<table>
+  <tr><th>Raccourci</th><th>Action</th></tr>
+  <tr><td><kbd>Ctrl+K</kbd></td><td>Aller à un canal ou une conversation</td></tr>
+  <tr><td><kbd>Alt+↓</kbd> / <kbd>Alt+↑</kbd> (ou <kbd>Ctrl+Tab</kbd> / <kbd>Ctrl+Maj+Tab</kbd>)</td>
+    <td>Conversation suivante / précédente (sans les canaux des réseaux repliés)</td></tr>
+  <tr><td><kbd>Alt+A</kbd></td><td>Prochaine conversation avec des messages non lus (les mentions
+    d'abord)</td></tr>
+  <tr><td><kbd>Ctrl+F</kbd></td><td>Chercher dans l'historique de la conversation</td></tr>
+  <tr><td><kbd>Ctrl+Maj+F</kbd></td><td>Chercher dans tout l'historique</td></tr>
+  <tr><td><kbd>Ctrl+J</kbd></td><td>Rejoindre un canal</td></tr>
+  <tr><td><kbd>Ctrl+L</kbd></td><td>Canaux du réseau</td></tr>
+  <tr><td><kbd>Ctrl+N</kbd></td><td>Ajouter un serveur</td></tr>
+  <tr><td><kbd>Ctrl+,</kbd></td><td>Serveurs et canaux</td></tr>
+  <tr><td><kbd>Ctrl+P</kbd></td><td>Préférences</td></tr>
+  <tr><td><kbd>Ctrl+T</kbd></td><td>Transferts (fichiers et discussions en direct)</td></tr>
+  <tr><td><kbd>Ctrl+Maj+M</kbd></td><td>Mentions et messages privés, sur tous les réseaux</td></tr>
+  <tr><td><kbd>Ctrl+W</kbd></td><td>Fermer la conversation</td></tr>
+  <tr><td><kbd>Ctrl+Q</kbd></td><td>Quitter (le bouton de fermeture laisse adIRC dans la zone de
+    notification)</td></tr>
+  <tr><td><kbd>F1</kbd></td><td>Ce manuel</td></tr>
+  <tr><td><kbd>Tab</kbd> / <kbd>Maj+Tab</kbd></td><td>Complétion (suggestions ouvertes : compléter /
+    suggestion précédente)</td></tr>
+  <tr><td><kbd>Échap</kbd></td><td>Fermer les suggestions</td></tr>
+  <tr><td><kbd>Ctrl+B</kbd> / <kbd>Ctrl+I</kbd> / <kbd>Ctrl+U</kbd></td><td>Gras / italique /
+    souligné</td></tr>
+  <tr><td><kbd>Ctrl+R</kbd> / <kbd>Ctrl+O</kbd></td><td>Couleurs inversées / texte normal</td></tr>
+  <tr><td><kbd>Ctrl+Maj+K</kbd></td><td>Styles et couleurs</td></tr>
+  <tr><td><kbd>Maj+Entrée</kbd></td><td>Une ligne de plus</td></tr>
+</table>
+
+<h2 id="commands">Commandes</h2>
+<p>Taper <code>/</code> les liste avec leur syntaxe, celles des <a href="scripts.html">scripts</a>
+aussi ; <code>/help</code> les affiche dans la conversation. Une commande qu'adIRC ne connaît pas est
+envoyée telle quelle au serveur.</p>
+<table class="commands">
+  <tr><th>Commande</th><th>Rôle</th></tr>
+  <tr><td><code>/away [message]</code></td><td>Vous signaler absent</td></tr>
+  <tr><td><code>/back</code></td><td>Signaler votre retour</td></tr>
+  <tr><td><code>/channel [#canal]</code></td><td>Les réglages d&#x27;un canal : sujet, modes, bannissements</td></tr>
+  <tr><td><code>/clear</code></td><td>Effacer cette fenêtre</td></tr>
+  <tr><td><code>/close</code></td><td>Fermer cette fenêtre</td></tr>
+  <tr><td><code>/ctcp &lt;pseudo&gt; &lt;requête&gt;</code></td><td>Interroger le client de quelqu&#x27;un : VERSION, PING, TIME…</td></tr>
+  <tr><td><code>/dcc send &lt;pseudo&gt; [fichier] | chat &lt;pseudo&gt;</code></td><td>Fichier ou discussion en direct ; seul : les transferts</td></tr>
+  <tr><td><code>/deop &lt;pseudo&gt;…</code></td><td>Retirer le statut d&#x27;opérateur (-o)</td></tr>
+  <tr><td><code>/devoice &lt;pseudo&gt;…</code></td><td>Retirer la parole (-v)</td></tr>
+  <tr><td><code>/friends</code></td><td>Vos amis, et les réseaux où ils sont connectés</td></tr>
+  <tr><td><code>/help</code></td><td>Commandes et raccourcis</td></tr>
+  <tr><td><code>/ignore [pseudo|masque] [channel|private|notice|ctcp|invite|dcc]…</code></td><td>Masquer les messages de quelqu&#x27;un ; seul : la liste des personnes ignorées</td></tr>
+  <tr><td><code>/invite &lt;pseudo&gt; [#canal]</code></td><td>Inviter quelqu&#x27;un sur un canal</td></tr>
+  <tr><td><code>/join &lt;#canal&gt; [clé]</code></td><td>Rejoindre un canal</td></tr>
+  <tr><td><code>/kick &lt;pseudo&gt; [raison]</code></td><td>Exclure quelqu&#x27;un du canal</td></tr>
+  <tr><td><code>/list [filtre]</code></td><td>Parcourir les canaux du réseau</td></tr>
+  <tr><td><code>/me &lt;action&gt;</code></td><td>Dire ce que vous faites, par exemple /me salue</td></tr>
+  <tr><td><code>/mode [cible] &lt;modes&gt; [paramètres]</code></td><td>Changer les modes d&#x27;un canal ou d&#x27;une personne</td></tr>
+  <tr><td><code>/motd</code></td><td>Le message du jour du serveur</td></tr>
+  <tr><td><code>/msg &lt;cible&gt; &lt;message&gt;</code></td><td>Envoyer un message privé</td></tr>
+  <tr><td><code>/names [#canal]</code></td><td>Lister les membres d&#x27;un canal</td></tr>
+  <tr><td><code>/nick &lt;pseudo&gt;</code></td><td>Changer de pseudo</td></tr>
+  <tr><td><code>/notice &lt;cible&gt; &lt;message&gt;</code></td><td>Envoyer une notice</td></tr>
+  <tr><td><code>/notify [pseudo]…</code></td><td>Ajouter un ami : adIRC vous prévient quand il se connecte ; seul : vos amis</td></tr>
+  <tr><td><code>/op &lt;pseudo&gt;…</code></td><td>Nommer opérateur (+o)</td></tr>
+  <tr><td><code>/part [#canal] [raison]</code></td><td>Quitter un canal</td></tr>
+  <tr><td><code>/query &lt;pseudo&gt; [message]</code></td><td>Ouvrir une conversation privée</td></tr>
+  <tr><td><code>/quit [message]</code></td><td>Se déconnecter du serveur</td></tr>
+  <tr><td><code>/quote &lt;ligne&gt;</code></td><td>Envoyer une ligne telle quelle au serveur</td></tr>
+  <tr><td><code>/reconnect</code></td><td>Se reconnecter au serveur</td></tr>
+  <tr><td><code>/scripts [reload]</code></td><td>Les scripts, leurs commandes et leurs erreurs ; reload : les recharger</td></tr>
+  <tr><td><code>/topic [#canal] [nouveau sujet]</code></td><td>Afficher ou changer le sujet</td></tr>
+  <tr><td><code>/unignore &lt;pseudo|masque&gt;</code></td><td>Ne plus ignorer quelqu&#x27;un</td></tr>
+  <tr><td><code>/unnotify &lt;pseudo&gt;…</code></td><td>Retirer un ami</td></tr>
+  <tr><td><code>/voice &lt;pseudo&gt;…</code></td><td>Donner la parole (+v)</td></tr>
+  <tr><td><code>/who &lt;masque&gt;</code></td><td>Chercher des personnes</td></tr>
+  <tr><td><code>/whois &lt;pseudo&gt;</code></td><td>Qui est-ce ?</td></tr>
+</table>
+
+<h2 id="command-line">Ligne de commande</h2>
+<table>
+  <tr><th>Option</th><th>Effet</th></tr>
+  <tr><td><code>--profile &lt;dossier&gt;</code></td><td>Utilise ce dossier comme profil (réglages et
+    historique). Voir <a href="logs.html#portable">Un autre profil</a>.</td></tr>
+  <tr><td><code>--import-hexchat [dossier]</code></td><td>Ajoute à l'historique d'adIRC les logs du
+    client HexChat. Voir <a href="logs.html#hexchat-logs">Importer les logs du client
+    HexChat</a>.</td></tr>
+  <tr><td><code>--remove-imported-logs</code></td><td>Retire tout ce qui a été importé.</td></tr>
+</table>
+
+<h2 id="files">Fichiers du profil</h2>
+<table>
+  <tr><th>Fichier</th><th>Contenu</th></tr>
+  <tr><td><code>adIRC.ini</code></td><td>Les réglages, en texte : les réseaux (<code>[servers]</code>),
+    l'interface (<code>[view]</code>), les notifications, les mots surlignés
+    (<code>[highlights]</code>), les amis (<code>[friends]</code>), les scripts désactivés
+    (<code>[scripts]</code>), si l'historique est gardé (<code>[logging]</code>), l'identifiant du
+    profil dans le trousseau (<code>[profile]</code>). Aucun mot de passe, si le système a un
+    trousseau.</td></tr>
+  <tr><td><code>logs.sqlite</code></td><td>L'historique des conversations.</td></tr>
+  <tr><td><code>scripts/</code></td><td>Les scripts, et dans <code>scripts/data/</code> ce qu'ils
+    gardent.</td></tr>
+  <tr><td><code>adIRC.lock</code></td><td>Présent pendant qu'adIRC tourne avec ce profil.</td></tr>
+</table>
+
+<div class="pager">
+  <a class="prev" href="scripts.html"><span>Précédent</span>Scripts</a>
+</div>
+
+<footer>adIRC 0.1.0 · © Adrien Lourdelle 2026</footer>
+</main>
+</div>
+</body>
+</html>

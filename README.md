@@ -4,6 +4,9 @@ Un client IRC moderne et multiplateforme (Windows, macOS, Linux), construit avec
 
 L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIRC, HexChat, Quassel, Konversation…) dans une interface actuelle.
 
+Documentation utilisateur complète, en français et en anglais, avec des captures d'écran :
+[docs/manual/index.html](docs/manual/index.html), ouverte dans adIRC par *Aide › Documentation* (`F1`).
+
 ## Fonctionnalités
 
 **Protocole**
@@ -114,6 +117,7 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 | `Ctrl+Shift+M` | Mentions et messages privés, sur tous les réseaux |
 | `Ctrl+W` | Fermer le buffer |
 | `Ctrl+Q` | Quitter (la croix laisse adIRC dans la zone de notification) |
+| `F1` | La documentation, dans le navigateur |
 | `Tab` / `Shift+Tab` | Complétion (avec les suggestions ouvertes : compléter / suggestion précédente) |
 | `Échap` | Fermer les suggestions |
 | `Ctrl+B` / `Ctrl+I` / `Ctrl+U` | Gras / italique / souligné |
@@ -289,6 +293,12 @@ lupdate src qml -ts translations/adirc_fr.ts -locations none -no-obsolete
 
 puis traduire ce qui est nouveau avec Qt Linguist (`linguist translations/adirc_fr.ts`). Le test `tst_translations` vérifie que chaque texte est traduit, avec les mêmes `%1`, et que le fichier suit les sources. Une nouvelle langue : `-ts translations/adirc_<code>.ts` (`de`, `es`…), et elle apparaît d'elle-même dans les préférences.
 
+### Documentation
+
+Le manuel ([`docs/manual`](docs/manual/index.html)) est un site statique, sans serveur : une page HTML par sujet dans `docs/manual/en` et `docs/manual/fr`, avec les mêmes sections (les mêmes `id`) d'une langue à l'autre, et les captures d'écran dans `docs/manual/images/<langue>`. Après avoir changé une page, `python docs/make_search_index.py` refait l'index de la recherche (`search-index.js`). Le test `tst_manual` vérifie que chaque lien, image et ancre existe, et que les deux langues ont les mêmes pages et les mêmes sections.
+
+`cmake --install` le copie avec adIRC : `docs/manual` à côté de `bin` sous Windows, `adIRC.app/Contents/Resources/docs/manual` sous macOS, `share/doc/adirc/manual` sous Linux. *Aide › Documentation* (`F1`) l'ouvre dans le navigateur, dans la langue de l'interface ; compilé sans être installé, adIRC ouvre celui des sources.
+
 ## Intégration continue
 
 Pour économiser les minutes de CI (sur un dépôt privé, une minute macOS en compte 10 et une minute Windows 2), **rien n'est compilé sur GitHub à chaque push** : on compile et on teste en local (`run.bat`, `ctest`).
@@ -357,6 +367,7 @@ src/app/    Modèles exposés au QML
   serversecrets   Mots de passe et commandes à la connexion : trousseau, à défaut adIRC.ini
   certificateinfo Un certificat tel que les fenêtres le montrent
   language        Langue de l'interface : celle du système ou celle choisie, textes d'adIRC et de Qt
+  manual          Le manuel installé avec adIRC (docs/manual) : où le trouver, sa page dans la langue de l'interface
   scriptmanager   Les scripts : un moteur JavaScript (QJSEngine) par script, leurs événements, commandes,
                   minuteries et données gardées ; ceux qui tournent trop longtemps arrêtés (un thread de surveillance)
   scriptapi.js    L'API des scripts (irc, console, minuteries), chargée avant chacun
@@ -364,6 +375,7 @@ src/app/    Modèles exposés au QML
 qml/        Interface (Qt Quick Controls, style Basic personnalisé)
 translations/  Traductions de l'interface (Qt Linguist)
 tests/      Tests unitaires (Qt Test)
+docs/       Documentation utilisateur (manuel HTML, en français et en anglais) et son index de recherche
 ```
 
 ## Feuille de route

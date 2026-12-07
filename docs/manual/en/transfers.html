@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Files and direct chats — adIRC</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="icon" type="image/png" href="../images/favicon.png">
+<script src="../lang.js" defer></script>
+</head>
+<body>
+<div class="lang" role="navigation" aria-label="Language"><a href="../fr/transfers.html" lang="fr">FR</a><a href="../en/transfers.html" lang="en" class="current" aria-current="page">EN</a></div>
+<div class="layout">
+
+<nav>
+  <div class="brand"><a href="index.html"><img src="../images/icon.png" alt="" class="logo"><span class="name">ad<span>IRC</span></span></a></div>
+  <div class="subtitle">Documentation · version 0.1.0<br>© Adrien Lourdelle 2026</div>
+  <ol class="pages">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="installation.html">Installation</a></li>
+    <li><a href="connecting.html">Connecting to a network</a></li>
+    <li><a href="conversations.html">Conversations</a></li>
+    <li><a href="channels.html">Channels and members</a></li>
+    <li><a href="notifications.html">Notifications and mentions</a></li>
+    <li><a href="logs.html">Logs and search</a></li>
+    <li><a href="transfers.html" class="current">Files and direct chats</a>
+        <ol class="toc">
+          <li><a href="#offers">Offers</a></li>
+          <li><a href="#receiving">Receiving</a></li>
+          <li><a href="#sending">Sending</a></li>
+          <li><a href="#chat">Direct chat</a></li>
+          <li><a href="#panel">The Transfers panel</a></li>
+          <li><a href="#connection">Connection</a></li>
+          <li><a href="#compatibility">Compatibility</a></li>
+        </ol>
+    </li>
+    <li><a href="scripts.html">Scripts</a></li>
+    <li><a href="reference.html">Reference</a></li>
+  </ol>
+</nav>
+
+<main>
+<h1>Files and direct chats</h1>
+<p class="lead">Files and direct chats go from one computer to the other, without the server (DCC):
+nothing comes in without your consent.</p>
+
+<h2 id="offers">Offers</h2>
+<figure class="shot">
+  <img width="610" height="148" src="../images/en/transfer_offer.png" alt="The private conversation with bob: bob offers to send you manual-screenshots.zip (23 MB), accept or decline it in Transfers">
+  <figcaption>A file offered, in the conversation with the person.</figcaption>
+</figure>
+<p>A file or a direct chat offered shows in the conversation with the person and in the
+<span class="path">Transfers</span> panel, which opens by itself: <span class="path">Accept</span> or
+<span class="path">Decline</span>. The offers waiting are limited (3 per person, 20 in all), and
+<code>/ignore nick dcc</code> makes those of someone disappear.</p>
+<figure class="shot">
+  <img loading="lazy" width="1200" height="780" src="../images/en/transfers.png" alt="The Transfers panel: a file from carol waiting for an answer, with Accept and Decline, and a file from bob being received, with its progress, speed and time left">
+  <figcaption>The <span class="path">Transfers</span> panel (<kbd>Ctrl+T</kbd>).</figcaption>
+</figure>
+
+<h2 id="receiving">Receiving</h2>
+<ul>
+  <li>The file goes to the folder of <span class="path">Preferences › Transfers</span> (Downloads by
+    default), under a safe name: no path, no forbidden character, no reserved name of Windows. If the
+    name is taken, it becomes “name (2)”.</li>
+  <li>During the transfer, the file ends with <code>.part</code>. A transfer cut off resumes where it
+    stopped when the person offers the file again (<span class="path">Resume</span>, or
+    <span class="path">Start over</span>).</li>
+  <li>Before accepting, adIRC checks that there is enough room.</li>
+</ul>
+
+<h2 id="sending">Sending</h2>
+<ul>
+  <li>A right-click on a nickname, <span class="path">Send a file…</span>;</li>
+  <li>files dragged onto the conversation with the person;</li>
+  <li>or <code>/dcc send nick [file]</code>.</li>
+</ul>
+
+<h2 id="chat">Direct chat</h2>
+<p><span class="path">Chat directly (DCC)</span> in the menu of a member, or <code>/dcc chat nick</code>:
+the conversation “=nick” goes from one computer to the other without the server, and <code>/me</code>
+works there.</p>
+
+<h2 id="panel">The Transfers panel</h2>
+<p><kbd>Ctrl+T</kbd>, <span class="path">View › Transfers</span>, or the <code>⇅</code> button at the top
+of the conversation. Each transfer shows its progress, speed, the time left and its errors;
+<span class="path">Show in folder</span> shows a file received; <span class="path">Clear</span> removes
+those finished from the list. At the bottom, the folder of the files received, with
+<span class="path">Open</span>.</p>
+
+<h2 id="connection">Connection</h2>
+<figure class="shot">
+  <img loading="lazy" width="832" height="652" src="../images/en/prefs_transfers.png" alt="Preferences, Transfers page: the folder of the files received, your address, the ports, passive DCC">
+  <figcaption><span class="path">Preferences › Transfers</span>.</figcaption>
+</figure>
+<p>To receive your files, the other side connects to you. adIRC gives it the address of your computer
+or, behind a router, the one the server sees (<span class="path">Your address</span>,
+<em>found out</em>). The router must then forward the <span class="path">Ports</span> chosen here to
+your computer. Behind a <a href="connecting.html#proxy">proxy</a>, only the address written here is
+given, never one found out.</p>
+<p>When nobody can connect to you, <span class="path">Ask the other side to connect to me (passive
+DCC)</span>: the other side opens the connection, if its client can and it can receive connections
+itself. Passive offers received work too: adIRC then waits for the connection.</p>
+
+<h2 id="compatibility">Compatibility</h2>
+<p>adIRC exchanges files and chats with mIRC, HexChat and the other clients: <code>DCC SEND</code>,
+<code>DCC CHAT</code>, <code>RESUME</code>/<code>ACCEPT</code>, passive DCC (with a token),
+<code>REJECT</code>.</p>
+
+<div class="pager">
+  <a class="prev" href="logs.html"><span>Previous</span>Logs and search</a>
+  <a class="next" href="scripts.html"><span>Next</span>Scripts</a>
+</div>
+
+<footer>adIRC 0.1.0 · © Adrien Lourdelle 2026</footer>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fichiers et discussions en direct — adIRC</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="icon" type="image/png" href="../images/favicon.png">
+<script src="../lang.js" defer></script>
+</head>
+<body>
+<div class="lang" role="navigation" aria-label="Langue"><a href="../fr/transfers.html" lang="fr" class="current" aria-current="page">FR</a><a href="../en/transfers.html" lang="en">EN</a></div>
+<div class="layout">
+
+<nav>
+  <div class="brand"><a href="index.html"><img src="../images/icon.png" alt="" class="logo"><span class="name">ad<span>IRC</span></span></a></div>
+  <div class="subtitle">Documentation · version 0.1.0<br>© Adrien Lourdelle 2026</div>
+  <ol class="pages">
+    <li><a href="index.html">Accueil</a></li>
+    <li><a href="installation.html">Installation</a></li>
+    <li><a href="connecting.html">Se connecter à un réseau</a></li>
+    <li><a href="conversations.html">Conversations</a></li>
+    <li><a href="channels.html">Canaux et membres</a></li>
+    <li><a href="notifications.html">Notifications et mentions</a></li>
+    <li><a href="logs.html">Historique et recherche</a></li>
+    <li><a href="transfers.html" class="current">Fichiers et discussions en direct</a>
+        <ol class="toc">
+          <li><a href="#offers">Propositions</a></li>
+          <li><a href="#receiving">Recevoir</a></li>
+          <li><a href="#sending">Envoyer</a></li>
+          <li><a href="#chat">Discussion en direct</a></li>
+          <li><a href="#panel">Le panneau Transferts</a></li>
+          <li><a href="#connection">Connexion</a></li>
+          <li><a href="#compatibility">Compatibilité</a></li>
+        </ol>
+    </li>
+    <li><a href="scripts.html">Scripts</a></li>
+    <li><a href="reference.html">Référence</a></li>
+  </ol>
+</nav>
+
+<main>
+<h1>Fichiers et discussions en direct</h1>
+<p class="lead">Les fichiers et les discussions en direct vont d'un ordinateur à l'autre, sans passer
+par le serveur (DCC) : rien n'arrive sans votre accord.</p>
+
+<h2 id="offers">Propositions</h2>
+<figure class="shot">
+  <img width="610" height="148" src="../images/fr/transfer_offer.png" alt="La conversation privée avec bob : bob vous propose de vous envoyer captures-manuel.zip (23 Mo), à accepter ou refuser dans Transferts">
+  <figcaption>Un fichier proposé, dans la conversation avec la personne.</figcaption>
+</figure>
+<p>Un fichier ou une discussion en direct proposés s'annoncent dans la conversation avec la personne et
+dans le panneau <span class="path">Transferts</span>, qui s'ouvre de lui-même :
+<span class="path">Accepter</span> ou <span class="path">Refuser</span>. Les propositions en attente sont
+limitées (3 par personne, 20 en tout), et <code>/ignore pseudo dcc</code> fait disparaître celles de
+quelqu'un.</p>
+<figure class="shot">
+  <img loading="lazy" width="1200" height="780" src="../images/fr/transfers.png" alt="Le panneau Transferts : un fichier de carol en attente de réponse, avec Accepter et Refuser, et un fichier de bob en cours de réception, avec sa progression, son débit et le temps restant">
+  <figcaption>Le panneau <span class="path">Transferts</span> (<kbd>Ctrl+T</kbd>).</figcaption>
+</figure>
+
+<h2 id="receiving">Recevoir</h2>
+<ul>
+  <li>Le fichier va dans le dossier de <span class="path">Préférences › Transferts</span>
+    (Téléchargements par défaut), sous un nom sans danger : ni chemin, ni caractère interdit, ni nom
+    réservé de Windows. Si le nom est déjà pris, il devient « nom (2) ».</li>
+  <li>Pendant le transfert, le fichier se termine par <code>.part</code>. Un transfert coupé reprend où
+    il s'était arrêté quand la personne propose de nouveau le fichier (<span class="path">Reprendre</span>,
+    ou <span class="path">Recommencer</span>).</li>
+  <li>Avant d'accepter, adIRC vérifie qu'il reste assez de place.</li>
+</ul>
+
+<h2 id="sending">Envoyer</h2>
+<ul>
+  <li>Un clic droit sur un pseudo, <span class="path">Envoyer un fichier…</span> ;</li>
+  <li>des fichiers glissés sur la conversation avec la personne ;</li>
+  <li>ou <code>/dcc send pseudo [fichier]</code>.</li>
+</ul>
+
+<h2 id="chat">Discussion en direct</h2>
+<p><span class="path">Discuter en direct (DCC)</span> dans le menu d'un membre, ou
+<code>/dcc chat pseudo</code> : la conversation « =pseudo » va d'un ordinateur à l'autre sans passer
+par le serveur, et <code>/me</code> y fonctionne.</p>
+
+<h2 id="panel">Le panneau Transferts</h2>
+<p><kbd>Ctrl+T</kbd>, <span class="path">Affichage › Transferts</span>, ou le bouton <code>⇅</code> en haut
+de la conversation. Chaque transfert montre sa progression, son débit, le temps restant et ses erreurs ;
+<span class="path">Afficher dans le dossier</span> montre un fichier reçu ;
+<span class="path">Effacer</span> retire de la liste ceux qui sont terminés. En bas, le dossier des
+fichiers reçus, avec <span class="path">Ouvrir</span>.</p>
+
+<h2 id="connection">Connexion</h2>
+<figure class="shot">
+  <img loading="lazy" width="832" height="652" src="../images/fr/prefs_transfers.png" alt="Préférences, page Transferts : le dossier des fichiers reçus, votre adresse, les ports, le DCC passif">
+  <figcaption><span class="path">Préférences › Transferts</span>.</figcaption>
+</figure>
+<p>Pour recevoir vos fichiers, l'autre côté se connecte à vous. adIRC lui donne l'adresse de votre
+ordinateur ou, derrière une box, celle que le serveur voit (<span class="path">Votre adresse</span>,
+<em>détectée</em>). La box doit alors rediriger les <span class="path">Ports</span> choisis ici vers
+votre ordinateur. Derrière un <a href="connecting.html#proxy">proxy</a>, seule l'adresse écrite ici est
+donnée, jamais une adresse détectée.</p>
+<p>Quand personne ne peut se connecter à vous, <span class="path">Demander à l'autre côté de se
+connecter à moi (DCC passif)</span> : l'autre côté ouvre la connexion, si son client le sait et s'il
+peut lui-même recevoir des connexions. Les propositions passives reçues fonctionnent aussi : c'est
+alors adIRC qui attend la connexion.</p>
+
+<h2 id="compatibility">Compatibilité</h2>
+<p>adIRC échange fichiers et discussions avec mIRC, HexChat et les autres clients : <code>DCC SEND</code>,
+<code>DCC CHAT</code>, <code>RESUME</code>/<code>ACCEPT</code>, DCC passif (avec un jeton),
+<code>REJECT</code>.</p>
+
+<div class="pager">
+  <a class="prev" href="logs.html"><span>Précédent</span>Historique et recherche</a>
+  <a class="next" href="scripts.html"><span>Suivant</span>Scripts</a>
+</div>
+
+<footer>adIRC 0.1.0 · © Adrien Lourdelle 2026</footer>
+</main>
+</div>
+</body>
+</html>

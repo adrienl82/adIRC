@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Installation — adIRC</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="icon" type="image/png" href="../images/favicon.png">
+<script src="../lang.js" defer></script>
+</head>
+<body>
+<div class="lang" role="navigation" aria-label="Language"><a href="../fr/installation.html" lang="fr">FR</a><a href="../en/installation.html" lang="en" class="current" aria-current="page">EN</a></div>
+<div class="layout">
+
+<nav>
+  <div class="brand"><a href="index.html"><img src="../images/icon.png" alt="" class="logo"><span class="name">ad<span>IRC</span></span></a></div>
+  <div class="subtitle">Documentation · version 0.1.0<br>© Adrien Lourdelle 2026</div>
+  <ol class="pages">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="installation.html" class="current">Installation</a>
+        <ol class="toc">
+          <li><a href="#requirements">System requirements</a></li>
+          <li><a href="#windows">Windows</a></li>
+          <li><a href="#macos">macOS</a></li>
+          <li><a href="#linux">Linux</a></li>
+          <li><a href="#first-start">First start</a></li>
+          <li><a href="#building">Building from the sources</a></li>
+          <li><a href="#license">License</a></li>
+        </ol>
+    </li>
+    <li><a href="connecting.html">Connecting to a network</a></li>
+    <li><a href="conversations.html">Conversations</a></li>
+    <li><a href="channels.html">Channels and members</a></li>
+    <li><a href="notifications.html">Notifications and mentions</a></li>
+    <li><a href="logs.html">Logs and search</a></li>
+    <li><a href="transfers.html">Files and direct chats</a></li>
+    <li><a href="scripts.html">Scripts</a></li>
+    <li><a href="reference.html">Reference</a></li>
+  </ol>
+</nav>
+
+<main>
+<h1>Installation</h1>
+<p class="lead">adIRC runs on Windows, macOS and Linux. Each version is published with a package for
+each of them on the <a href="https://github.com/adrienl82/adIRC/releases">Releases page</a> of the
+project; it can also be built from its sources.</p>
+
+<h2 id="requirements">System requirements</h2>
+<table>
+  <tr><th>System</th><th>Versions</th><th>Package</th></tr>
+  <tr><td>Windows</td><td>Windows 10 (version 1809 or later) or Windows 11, 64-bit (x64)</td>
+    <td><code>adIRC-windows-x64.zip</code></td></tr>
+  <tr><td>macOS</td><td>macOS 12 Monterey or later, Apple Silicon or Intel</td>
+    <td><code>adIRC-macos-universal.dmg</code></td></tr>
+  <tr><td>Linux</td><td>64-bit (x86_64), a distribution as recent as Ubuntu 22.04 or more</td>
+    <td><code>adIRC-linux-x86_64.AppImage</code></td></tr>
+</table>
+<p>On Linux, the passwords go to the Secret Service (GNOME Keyring, KeePassXC…) or to KWallet, and
+the icon of the notification area needs a desktop that shows StatusNotifierItem icons (KDE Plasma,
+or GNOME with the <em>AppIndicator</em> extension).</p>
+
+<h2 id="windows">Windows</h2>
+<ol>
+  <li>Extract <code>adIRC-windows-x64.zip</code> into a folder of your choice.</li>
+  <li>Start <code>adIRC.exe</code>, in its <code>bin</code> folder. Windows may ask for a
+    confirmation the first time, as the program is not signed: <span class="path">More info</span>,
+    then <span class="path">Run anyway</span>.</li>
+</ol>
+<p>Nothing is installed anywhere else: to remove adIRC, delete its folder. Your settings and logs stay
+in your profile (<code>%APPDATA%\adIRC</code>), see <a href="logs.html#profile">The profile</a>.</p>
+
+<h2 id="macos">macOS</h2>
+<ol>
+  <li>Open <code>adIRC-macos-universal.dmg</code> and drag <span class="path">adIRC</span> into
+    <span class="path">Applications</span>.</li>
+  <li>Start it. As it is not notarized by Apple, macOS refuses to open it the first time: up to
+    macOS 14, Control-click the app, then <span class="path">Open</span>; from macOS 15, choose
+    <span class="path">Open Anyway</span> in <span class="path">System Settings › Privacy &amp;
+    Security</span>.</li>
+</ol>
+
+<h2 id="linux">Linux</h2>
+<pre><code>chmod +x adIRC-linux-x86_64.AppImage
+./adIRC-linux-x86_64.AppImage</code></pre>
+<p>If it does not start because FUSE is missing on the system,
+<code>./adIRC-linux-x86_64.AppImage --appimage-extract-and-run</code> starts it without it.</p>
+
+<h2 id="first-start">First start</h2>
+<ul>
+  <li><strong>Language</strong>: that of the system if adIRC speaks it (English or French), English
+    otherwise; <span class="path">Preferences › Window › Language</span> changes it at once.</li>
+  <li><strong>Profile</strong>: the settings and the logs go to a folder of their own, shown in
+    <span class="path">Help › About adIRC</span>. See <a href="logs.html#profile">The profile</a>.</li>
+  <li><strong>One adIRC at a time</strong>: starting it again (shortcut, Start menu) brings back the
+    window of the one running, even from the notification area, instead of connecting a second time.</li>
+</ul>
+
+<h2 id="building">Building from the sources</h2>
+<p>adIRC is written in C++20 with Qt 6 (6.5 or later) and built with CMake 3.21 or later. The
+<a href="https://github.com/adrienl82/adIRC#compiler">README</a> of the project (in French) gives the
+commands, for Windows, macOS and Linux.</p>
+
+<h2 id="license">License</h2>
+<p>adIRC is free software, under the GNU General Public License, version 3 or (at your option) any
+later version (<code>GPL-3.0-or-later</code>). The packages embed the Qt libraries (LGPL-3.0) and
+QtKeychain (BSD-3-Clause), whose notice is installed with adIRC's in the <code>licenses</code>
+folder.</p>
+
+<div class="pager">
+  <a class="prev" href="index.html"><span>Previous</span>Home</a>
+  <a class="next" href="connecting.html"><span>Next</span>Connecting to a network</a>
+</div>
+
+<footer>adIRC 0.1.0 · © Adrien Lourdelle 2026</footer>
+</main>
+</div>
+</body>
+</html>

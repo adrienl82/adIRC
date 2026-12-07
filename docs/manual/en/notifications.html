@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notifications and mentions — adIRC</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="icon" type="image/png" href="../images/favicon.png">
+<script src="../lang.js" defer></script>
+</head>
+<body>
+<div class="lang" role="navigation" aria-label="Language"><a href="../fr/notifications.html" lang="fr">FR</a><a href="../en/notifications.html" lang="en" class="current" aria-current="page">EN</a></div>
+<div class="layout">
+
+<nav>
+  <div class="brand"><a href="index.html"><img src="../images/icon.png" alt="" class="logo"><span class="name">ad<span>IRC</span></span></a></div>
+  <div class="subtitle">Documentation · version 0.1.0<br>© Adrien Lourdelle 2026</div>
+  <ol class="pages">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="installation.html">Installation</a></li>
+    <li><a href="connecting.html">Connecting to a network</a></li>
+    <li><a href="conversations.html">Conversations</a></li>
+    <li><a href="channels.html">Channels and members</a></li>
+    <li><a href="notifications.html" class="current">Notifications and mentions</a>
+        <ol class="toc">
+          <li><a href="#notifications">Notifications</a></li>
+          <li><a href="#per-conversation">Per conversation</a></li>
+          <li><a href="#highlights">Highlighted words</a></li>
+          <li><a href="#badge">The number on adIRC&#x27;s icon</a></li>
+          <li><a href="#mentions">Mentions</a></li>
+          <li><a href="#tray">Notification area</a></li>
+        </ol>
+    </li>
+    <li><a href="logs.html">Logs and search</a></li>
+    <li><a href="transfers.html">Files and direct chats</a></li>
+    <li><a href="scripts.html">Scripts</a></li>
+    <li><a href="reference.html">Reference</a></li>
+  </ol>
+</nav>
+
+<main>
+<h1>Notifications and mentions</h1>
+<p class="lead">adIRC tells you when someone mentions your nickname, writes to you in private, or
+when a friend comes online; the mentions of every network are gathered in one panel.</p>
+
+<h2 id="notifications">Notifications</h2>
+<figure class="shot">
+  <img width="832" height="652" src="../images/en/prefs_notifications.png" alt="Preferences, Notifications page: notify me when my nick is mentioned, of private messages, when a friend comes online; the words to highlight">
+  <figcaption><span class="path">Preferences › Notifications</span>.</figcaption>
+</figure>
+<p>adIRC alerts when your nickname (or one of your <a href="#highlights">highlighted words</a>) is
+mentioned, or when someone writes to you in private, in a conversation you are not looking at; and
+when a friend comes online.</p>
+<ul>
+  <li>Window in the background: a notification of the system, adIRC's button that flashes in the
+    taskbar (its icon that bounces in the Dock, on macOS) and a sound. Window in front, another
+    conversation shown: the sound only.</li>
+  <li>A click on the notification opens the conversation.</li>
+  <li>The history replayed by a bouncer alerts nothing, and the same conversation alerts at most once
+    every 5 seconds.</li>
+</ul>
+<p>What alerts and how: <span class="path">adIRC › Notifications</span>, or
+<span class="path">Preferences › Notifications</span> (<span class="path">Notify me</span>,
+<span class="path">How</span>); <span class="path">Try them</span> shows what they look like.</p>
+<ul>
+  <li><strong>Windows</strong>: the notifications play the system's sound themselves, set in
+    <span class="path">Settings › System › Notifications › adIRC</span>; adIRC's sound is
+    <em>Instant Message Notification</em> of the Windows sound scheme. No sound during a game, a video
+    or a presentation in full screen.</li>
+  <li><strong>Linux</strong>: the notifications go through the icon of the notification area
+    (StatusNotifierItem; on GNOME, with the <em>AppIndicator</em> extension). The sound is the
+    theme's (<code>canberra-gtk-play</code>, else <code>pw-play</code> or <code>paplay</code>).</li>
+</ul>
+
+<h2 id="per-conversation">Per conversation</h2>
+<figure class="shot">
+  <img loading="lazy" width="561" height="237" src="../images/en/conversation_notifications.png" alt="The menu of the #linux channel, Notifications: all messages, mentions only (default), muted">
+  <figcaption>A right-click on a channel, then <span class="path">Notifications</span>.</figcaption>
+</figure>
+<p>A right-click on a channel or a private conversation, then <span class="path">Notifications</span>:</p>
+<ul>
+  <li><span class="path">All messages</span>: each message alerts, and counts on adIRC's icon;</li>
+  <li><span class="path">Mentions only</span>: a private conversation only alerts when your nickname
+    is in the message;</li>
+  <li><span class="path">Muted</span>: never alerts, and does not count as unread; marked 🔕 in the
+    list, the tabs and at the top of the window.</li>
+</ul>
+<p>The choice that follows the preferences is marked <span class="path">default</span>. It is kept in
+the profile, even after leaving the channel or closing the conversation.</p>
+
+<h2 id="highlights">Highlighted words</h2>
+<p>In <span class="path">Preferences › Notifications › Highlight</span>, besides your nickname, a
+message that holds one of these words is highlighted, counts as a mention and alerts like one. One per
+line:</p>
+<ul>
+  <li>whole words, in any case: <code>adIRC</code> finds “I use ADIRC” but not “adircd”;</li>
+  <li>wildcards: <code>*</code> for any characters of the same word, <code>?</code> for one
+    (<code>release*</code> finds “releases”);</li>
+  <li>several words on a line follow one another (<code>good night</code>);</li>
+  <li>a line written <code>/like this/</code> is a regular expression, found anywhere in the message
+    (<code>/build (failed|broken)/</code>); those that are not valid are pointed out under the list.</li>
+</ul>
+<p><span class="path">Never from</span>: nicknames or masks (<code>nick!ident@host</code>), one per
+line, whose messages never highlight, even with your nickname: bots, services, news feeds. The colors
+and formatting of a message do not get in the way.</p>
+
+<h2 id="badge">The number on adIRC's icon</h2>
+<p>The mentions and private messages not read yet show as a number on adIRC's icon: on its taskbar
+button (Windows), on the Dock icon (macOS), on the icon of the notification area (Windows, Linux) and,
+on Linux, on the launcher when the desktop shows it (KDE Plasma, Ubuntu Dock, Dash to Dock). They count
+as for the notifications, but for a conversation with a choice of its own. Reading the conversation
+takes them off. <span class="path">adIRC › Notifications › Their number on adIRC's icon</span>, or
+<span class="path">Preferences › Notifications</span>, turns it off.</p>
+
+<h2 id="mentions">Mentions</h2>
+<figure class="shot">
+  <img loading="lazy" width="1200" height="780" src="../images/en/mentions.png" alt="The Mentions panel on the right of the window: messages of bob, lena, quinn and alice that mention maya, with their channel and network">
+  <figcaption>The <span class="path">Mentions</span> panel (<kbd>Ctrl+Shift+M</kbd>).</figcaption>
+</figure>
+<p><kbd>Ctrl+Shift+M</kbd>, <span class="path">View › Mentions</span>, or the <code>@</code> button at the
+top, which shows the number of mentions and private messages not read yet. The panel lists, on every
+network and the most recent first, the messages that hold your nickname or a highlighted word, and the
+private messages received: the 200 most recent of the logs, then those that come, even while it is
+closed.</p>
+<ul>
+  <li>A click opens the conversation and makes the message stand out a moment. If the conversation no
+    longer shows it (an old message, a conversation closed), the panel shows it among the lines around
+    it, with <span class="path">Open</span> to open the conversation.</li>
+  <li><kbd>↑</kbd>/<kbd>↓</kbd> and <kbd>Enter</kbd> go through the list; <kbd>Esc</kbd> goes back to
+    the list, then closes the panel.</li>
+</ul>
+
+<h2 id="tray">Notification area</h2>
+<figure class="shot">
+  <img loading="lazy" width="288" height="299" src="../images/en/menu_adirc.png" alt="The adIRC menu: add a server, servers and channels, import, preferences, notifications, close to the notification area, quit">
+  <figcaption>The <span class="path">adIRC</span> menu.</figcaption>
+</figure>
+<p>The close button of the window keeps adIRC connected, with its icon in the notification area (by the
+clock). A click on the icon brings the window back; a right-click, <span class="path">Quit</span>, quits,
+as does <span class="path">adIRC › Quit</span> (<kbd>Ctrl+Q</kbd>). For the close button to quit adIRC,
+uncheck <span class="path">adIRC › Close to the notification area</span>.</p>
+<p>On macOS, adIRC stays in the Dock instead (<span class="path">Keep running when the window is
+closed</span>). Without a notification area (Linux without StatusNotifierItem), the close button
+quits.</p>
+
+<div class="pager">
+  <a class="prev" href="channels.html"><span>Previous</span>Channels and members</a>
+  <a class="next" href="logs.html"><span>Next</span>Logs and search</a>
+</div>
+
+<footer>adIRC 0.1.0 · © Adrien Lourdelle 2026</footer>
+</main>
+</div>
+</body>
+</html>

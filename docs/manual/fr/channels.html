@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canaux et membres — adIRC</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="icon" type="image/png" href="../images/favicon.png">
+<script src="../lang.js" defer></script>
+</head>
+<body>
+<div class="lang" role="navigation" aria-label="Langue"><a href="../fr/channels.html" lang="fr" class="current" aria-current="page">FR</a><a href="../en/channels.html" lang="en">EN</a></div>
+<div class="layout">
+
+<nav>
+  <div class="brand"><a href="index.html"><img src="../images/icon.png" alt="" class="logo"><span class="name">ad<span>IRC</span></span></a></div>
+  <div class="subtitle">Documentation · version 0.1.0<br>© Adrien Lourdelle 2026</div>
+  <ol class="pages">
+    <li><a href="index.html">Accueil</a></li>
+    <li><a href="installation.html">Installation</a></li>
+    <li><a href="connecting.html">Se connecter à un réseau</a></li>
+    <li><a href="conversations.html">Conversations</a></li>
+    <li><a href="channels.html" class="current">Canaux et membres</a>
+        <ol class="toc">
+          <li><a href="#joining">Rejoindre un canal</a></li>
+          <li><a href="#channel-list">Les canaux d&#x27;un réseau</a></li>
+          <li><a href="#members">Membres</a></li>
+          <li><a href="#sorting">Ordre des membres</a></li>
+          <li><a href="#settings">Réglages du canal</a></li>
+          <li><a href="#joins">Arrivées, départs et netsplits</a></li>
+          <li><a href="#whois">Qui est-ce ?</a></li>
+          <li><a href="#friends">Amis</a></li>
+          <li><a href="#ignore">Ignorer quelqu&#x27;un</a></li>
+        </ol>
+    </li>
+    <li><a href="notifications.html">Notifications et mentions</a></li>
+    <li><a href="logs.html">Historique et recherche</a></li>
+    <li><a href="transfers.html">Fichiers et discussions en direct</a></li>
+    <li><a href="scripts.html">Scripts</a></li>
+    <li><a href="reference.html">Référence</a></li>
+  </ol>
+</nav>
+
+<main>
+<h1>Canaux et membres</h1>
+<p class="lead">Trouver et rejoindre des canaux, les personnes qui s'y trouvent, les réglages d'un canal
+quand vous en êtes opérateur, et les personnes que vous suivez ou ignorez.</p>
+
+<h2 id="joining">Rejoindre un canal</h2>
+<ul>
+  <li><code>/join #canal</code>, <span class="path">Serveur › Rejoindre un canal…</span>
+    (<kbd>Ctrl+J</kbd>), les <a href="#channel-list">canaux du réseau</a>, ou les canaux de quelqu'un
+    dans <a href="#whois">Qui est-ce ?</a>.</li>
+  <li>Les canaux rejoints le sont de nouveau à chaque connexion : ce sont les
+    <span class="path">Canaux</span> du réseau dans <span class="path">Serveurs et canaux</span>.
+    Quitter un canal (<code>/part</code>, ou le fermer) l'en retire.</li>
+  <li>Un canal qui vous refuse (sur invitation, plein, banni, réservé aux comptes identifiés, clé…) dit
+    pourquoi dans la liste de ses membres, avec un bouton <span class="path">Rejoindre</span> pour
+    réessayer. Ceux réservés aux comptes identifiés (<code>+r</code>) sont rejoints dès que vous êtes
+    identifié.</li>
+</ul>
+
+<h2 id="channel-list">Les canaux d'un réseau</h2>
+<figure class="shot">
+  <img width="932" height="692" src="../images/fr/channel_list.png" alt="La fenêtre Canaux d'ExampleNet : un champ de recherche, un minimum d'utilisateurs, et les canaux avec leur nombre d'utilisateurs et leur sujet">
+  <figcaption><span class="path">Serveur › Liste des canaux…</span> (<kbd>Ctrl+L</kbd>).</figcaption>
+</figure>
+<p><span class="path">Serveur › Liste des canaux…</span> (<kbd>Ctrl+L</kbd>, <code>/list</code>, ou le menu
+d'un réseau) liste tous ses canaux, avec leur nombre d'utilisateurs et leur sujet, triés par
+utilisateurs ou par nom (un clic sur le titre de la colonne). La recherche porte sur les noms et les
+sujets (tous les mots tapés), avec <span class="path">Au moins</span> un nombre d'utilisateurs. Un
+double-clic ou <kbd>Entrée</kbd> rejoint un canal ; ceux déjà rejoints sont marqués.</p>
+<p>La liste arrive au fur et à mesure que le serveur l'envoie, même avec des dizaines de milliers de
+canaux, puis reste en mémoire : <span class="path">Actualiser</span> la redemande. <code>/list</code>
+accepte aussi les filtres du serveur (<code>/list &gt;100</code>, <code>/list #linux*</code>).</p>
+
+<h2 id="members">Membres</h2>
+<div class="grid2">
+  <figure class="shot">
+    <img loading="lazy" width="354" height="300" src="../images/fr/member_tooltip.png" alt="L'infobulle d'un membre : alice, son rang d'opérateur, son adresse, son nom réel, son compte">
+    <figcaption>Un membre survolé.</figcaption>
+  </figure>
+  <figure class="shot">
+    <img loading="lazy" width="282" height="662" src="../images/fr/member_menu.png" alt="Le menu d'un membre : conversation privée, qui est-ce, envoyer un fichier, discuter en direct, ignorer, ajouter aux amis, les rangs à donner, exclure et bannir">
+    <figcaption>Le menu d'un membre (clic droit), pour un opérateur.</figcaption>
+  </figure>
+</div>
+<ul>
+  <li>Le survol d'un membre montre ce que le réseau dit de lui : ses rangs, son adresse
+    (<code>ident@hôte</code>), son nom réel, son compte, et son message d'absence. Les absents sont
+    grisés.</li>
+  <li>Un double-clic ouvre une conversation privée avec lui.</li>
+  <li>Un clic droit : <span class="path">Conversation privée</span>, <span class="path">Qui est-ce
+    ?</span>, <span class="path">Envoyer un fichier…</span>, <span class="path">Discuter en direct
+    (DCC)</span>, <span class="path">Ignorer</span>, <span class="path">Ajouter aux amis</span>. Pour
+    les opérateurs du canal, les rangs qu'ils peuvent donner ou retirer (<code>+q +a +o +h +v</code>,
+    selon le réseau), <span class="path">Exclure</span>, <span class="path">Bannir</span>
+    (<code>*!*@hôte</code>) et <span class="path">Exclure et bannir</span>.</li>
+</ul>
+
+<h2 id="sorting">Ordre des membres</h2>
+<div class="grid2">
+  <figure class="shot">
+    <img loading="lazy" width="400" height="498" src="../images/fr/member_sort.png" alt="Le menu du bouton au-dessus des membres : par statut, par statut en sections, par nom, présents d'abord">
+    <figcaption>Le bouton au-dessus de la liste.</figcaption>
+  </figure>
+  <figure class="shot">
+    <img loading="lazy" width="200" height="748" src="../images/fr/member_sections.png" alt="Les membres par statut, en sections : propriétaires, opérateurs, demi-opérateurs, voix, membres, chacune avec son nombre">
+    <figcaption><span class="path">Par statut, en sections</span>.</figcaption>
+  </figure>
+</div>
+<p>Le bouton au-dessus de la liste (ou <span class="path">Affichage › Trier les membres</span>, ou
+<span class="path">Préférences › Fenêtre</span>) choisit l'ordre :</p>
+<ul>
+  <li><span class="path">Par statut</span> : les opérateurs, les voix, puis les autres, par nom dans
+    chaque groupe ;</li>
+  <li><span class="path">Par statut, en sections</span> : de même, sous des titres avec leur nombre
+    (<span class="path">Opérateurs — 3</span>…, et propriétaires, administrateurs, demi-opérateurs là
+    où le réseau en a) ;</li>
+  <li><span class="path">Par nom</span> ;</li>
+  <li><span class="path">Présents d'abord</span> : les absents à la fin.</li>
+</ul>
+<p>Un rang donné ou retiré, une absence ou un retour déplacent aussitôt la personne.</p>
+
+<h2 id="settings">Réglages du canal</h2>
+<figure class="shot">
+  <img loading="lazy" width="812" height="652" src="../images/fr/channel_topic.png" alt="Les réglages de #adirc, page Sujet : le sujet, qui l'a défini et quand, les octets utilisés, Changer le sujet">
+  <figcaption>Le sujet du canal.</figcaption>
+</figure>
+<p>Ouverts par un clic sur le nom ou le sujet du canal, en haut de la conversation, par
+<code>/channel</code>, <span class="path">Serveur › Réglages du canal…</span>, ou le menu du canal.
+Chaque changement part tout de suite au serveur et s'affiche une fois fait, comme ceux des autres
+opérateurs ; ce que le serveur refuse s'affiche en bas de la fenêtre.</p>
+<ul>
+  <li><span class="path">Sujet</span> : avec sa mise en forme (<kbd>Ctrl+B</kbd>, <kbd>Ctrl+I</kbd>,
+    <kbd>Ctrl+U</kbd>…), <kbd>Entrée</kbd> pour le changer ; qui l'a défini et quand, et le nombre
+    d'octets que le serveur garde.</li>
+  <li><span class="path">Modes</span> : des interrupteurs pour <code>+n</code>, <code>+t</code>,
+    <code>+i</code> et <code>+m</code>, la clé (<code>+k</code>) et le nombre maximal de membres
+    (<code>+l</code>), puis les autres modes du canal avec leur sens.</li>
+  <li><span class="path">Bannissements</span>, <span class="path">Exceptions aux bannissements</span>,
+    <span class="path">Exceptions à l'invitation</span> (<code>+b</code>, <code>+e</code>,
+    <code>+I</code>, ceux que le réseau connaît) : chaque masque avec qui l'a posé et quand, les plus
+    récents en tête ; une recherche pour les longues listes ; ajouter un masque, ou le retirer au
+    survol.</li>
+</ul>
+<p>Sans être opérateur, vous voyez tout sans pouvoir le changer, sauf le sujet quand il n'est pas
+protégé.</p>
+<div class="grid2">
+  <figure class="shot">
+    <img loading="lazy" width="812" height="652" src="../images/fr/channel_modes.png" alt="La page Modes : des interrupteurs pour pas de messages de l'extérieur, sujet protégé, sur invitation seulement, modéré, la clé et le nombre maximal de membres">
+    <figcaption><span class="path">Modes</span>.</figcaption>
+  </figure>
+  <figure class="shot">
+    <img loading="lazy" width="812" height="652" src="../images/fr/channel_bans.png" alt="La page Bannissements : un champ pour ajouter un masque, et quatre bannissements avec qui les a posés et quand">
+    <figcaption><span class="path">Bannissements</span>.</figcaption>
+  </figure>
+</div>
+
+<h2 id="joins">Arrivées, départs et netsplits</h2>
+<figure class="shot">
+  <img loading="lazy" width="750" height="342" src="../images/fr/netsplit.png" alt="Une conversation de #linux : une ligne de netsplit qui nomme les personnes parties, puis la fin du netsplit quand elles reviennent">
+  <figcaption>Un netsplit, puis sa fin.</figcaption>
+</figure>
+<p><span class="path">Affichage › Arrivées et départs</span> les affiche toutes, seulement celles des
+personnes qui ont parlé ces 10 dernières minutes, ou aucune ; les vôtres sont toujours affichées, et le
+choix s'applique aussi à l'historique.</p>
+<p>Quand deux serveurs d'un réseau perdent leur lien, les personnes de l'autre côté partent toutes à la
+fois. adIRC les retire aussitôt des membres, et les nomme en une seule ligne une seconde et demie après
+la dernière : <em>Netsplit (hub.example.net ↔ leaf.example.net) : anna, ben… ont quitté le réseau</em>.
+Leur retour s'affiche de même (<em>Fin du netsplit… sont de retour</em>), suivi des modes que le serveur
+leur rend. Au-delà de 15 personnes, la ligne nomme les 12 premières et compte les autres.</p>
+
+<h2 id="whois">Qui est-ce ?</h2>
+<figure class="shot">
+  <img loading="lazy" width="572" height="454" src="../images/fr/whois.png" alt="La fenêtre Qui est-ce pour alice : le badge Ami, en ligne sur ExampleNet, son adresse, son compte, ses canaux, son serveur, son inactivité, en ligne depuis, connexion sécurisée">
+  <figcaption><code>/whois alice</code></figcaption>
+</figure>
+<p><code>/whois pseudo</code>, ou <span class="path">Qui est-ce ?</span> dans le menu d'un membre, ouvre
+une fenêtre avec ce que le serveur dit de la personne : en ligne ou son message d'absence, adresse (et
+la vraie quand le serveur la donne), compte, canaux (un clic y mène, ou les rejoint), serveur,
+inactivité, en ligne depuis, connexion sécurisée et empreinte de son certificat, opérateur, bot. Les
+boutons : <span class="path">Écrire</span>, <span class="path">Ajouter aux amis</span>,
+<span class="path">Actualiser</span>. Pour un pseudo que personne n'utilise, la fenêtre le dit, et
+propose de l'ajouter à vos amis, pour savoir quand il arrive.</p>
+
+<h2 id="friends">Amis</h2>
+<figure class="shot">
+  <img loading="lazy" width="592" height="592" src="../images/fr/friends.png" alt="La fenêtre Amis : alice et ken en ligne sur ExampleNet, sam hors ligne, un champ pour ajouter un ami">
+  <figcaption><span class="path">Affichage › Amis</span></figcaption>
+</figure>
+<ul>
+  <li><code>/notify pseudo</code> ajoute un ami (plusieurs à la fois si besoin),
+    <code>/unnotify pseudo</code> en retire un ; <code>/notify</code> seul les liste avec leur présence
+    sur le réseau. Aussi dans le menu d'un membre (<span class="path">Ajouter aux amis</span>), et dans
+    <span class="path">Affichage › Amis</span> (<code>/friends</code>), qui montre sur quels réseaux
+    chacun est connecté ; un double-clic ou <span class="path">Écrire</span> ouvre une
+    conversation.</li>
+  <li>La liste est la même pour tous les réseaux. adIRC les suit avec <code>MONITOR</code> là où le
+    serveur l'a (il prévient aussitôt), avec <code>ISON</code> chaque minute sinon.</li>
+  <li>Une fois connecté, la console du réseau dit en une ligne lesquels sont là ; ensuite, chaque
+    arrivée et chaque départ y est écrit, et aussi dans la conversation privée avec cette personne si
+    elle est ouverte.</li>
+  <li>Une alerte quand un ami arrive en ligne : <span class="path">Préférences › Notifications › Quand
+    un ami arrive en ligne</span>.</li>
+</ul>
+
+<h2 id="ignore">Ignorer quelqu'un</h2>
+<ul>
+  <li><code>/ignore pseudo</code> ou <code>/ignore *!*@hôte</code> (jokers <code>*</code> et
+    <code>?</code>), suivi si besoin de ce qu'il faut ignorer : <code>channel private notice ctcp invite
+    dcc</code> (tout, sinon). <code>/ignore</code> seul affiche la liste, <code>/unignore</code> retire
+    quelqu'un.</li>
+  <li>Aussi dans le menu d'un membre (<span class="path">Ignorer</span>, par son hôte quand il est
+    connu, ou <span class="path">Ne plus ignorer</span>) et dans <span class="path">Serveurs et
+    canaux</span> (<span class="path">Ignorés</span>, un masque par ligne).</li>
+  <li>Une liste par réseau. Ce qui est ignoré n'est ni affiché, ni gardé, ni notifié, et les requêtes
+    CTCP restent sans réponse.</li>
+</ul>
+
+<div class="pager">
+  <a class="prev" href="conversations.html"><span>Précédent</span>Conversations</a>
+  <a class="next" href="notifications.html"><span>Suivant</span>Notifications et mentions</a>
+</div>
+
+<footer>adIRC 0.1.0 · © Adrien Lourdelle 2026</footer>
+</main>
+</div>
+</body>
+</html>

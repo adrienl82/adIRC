@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Channels and members — adIRC</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="icon" type="image/png" href="../images/favicon.png">
+<script src="../lang.js" defer></script>
+</head>
+<body>
+<div class="lang" role="navigation" aria-label="Language"><a href="../fr/channels.html" lang="fr">FR</a><a href="../en/channels.html" lang="en" class="current" aria-current="page">EN</a></div>
+<div class="layout">
+
+<nav>
+  <div class="brand"><a href="index.html"><img src="../images/icon.png" alt="" class="logo"><span class="name">ad<span>IRC</span></span></a></div>
+  <div class="subtitle">Documentation · version 0.1.0<br>© Adrien Lourdelle 2026</div>
+  <ol class="pages">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="installation.html">Installation</a></li>
+    <li><a href="connecting.html">Connecting to a network</a></li>
+    <li><a href="conversations.html">Conversations</a></li>
+    <li><a href="channels.html" class="current">Channels and members</a>
+        <ol class="toc">
+          <li><a href="#joining">Joining a channel</a></li>
+          <li><a href="#channel-list">The channels of a network</a></li>
+          <li><a href="#members">Members</a></li>
+          <li><a href="#sorting">Order of the members</a></li>
+          <li><a href="#settings">Channel settings</a></li>
+          <li><a href="#joins">Joins, departures and netsplits</a></li>
+          <li><a href="#whois">Who is it?</a></li>
+          <li><a href="#friends">Friends</a></li>
+          <li><a href="#ignore">Ignoring someone</a></li>
+        </ol>
+    </li>
+    <li><a href="notifications.html">Notifications and mentions</a></li>
+    <li><a href="logs.html">Logs and search</a></li>
+    <li><a href="transfers.html">Files and direct chats</a></li>
+    <li><a href="scripts.html">Scripts</a></li>
+    <li><a href="reference.html">Reference</a></li>
+  </ol>
+</nav>
+
+<main>
+<h1>Channels and members</h1>
+<p class="lead">Finding and joining channels, the people in them, the settings of a channel when you
+are one of its operators, and the people you follow or ignore.</p>
+
+<h2 id="joining">Joining a channel</h2>
+<ul>
+  <li><code>/join #channel</code>, <span class="path">Server › Join a channel…</span>
+    (<kbd>Ctrl+J</kbd>), the <a href="#channel-list">channels of the network</a>, or the channels of
+    someone in <a href="#whois">Who is it?</a>.</li>
+  <li>The channels joined are joined again at each connection: they are the
+    <span class="path">Channels</span> of the network in <span class="path">Servers and
+    channels</span>. Leaving a channel (<code>/part</code>, or closing it) takes it off.</li>
+  <li>A channel that refuses you (invitation only, full, banned, identified accounts only, key…) says
+    why in its members' list, with a <span class="path">Join</span> button to try again. Those for
+    identified accounts (<code>+r</code>) are joined as soon as you are identified.</li>
+</ul>
+
+<h2 id="channel-list">The channels of a network</h2>
+<figure class="shot">
+  <img width="932" height="692" src="../images/en/channel_list.png" alt="The Channels of ExampleNet window: a search field, a minimum of users, and the channels with their number of users and their topic">
+  <figcaption><span class="path">Server › Channel list…</span> (<kbd>Ctrl+L</kbd>).</figcaption>
+</figure>
+<p><span class="path">Server › Channel list…</span> (<kbd>Ctrl+L</kbd>, <code>/list</code>, or the menu of a
+network) lists all its channels, with their number of users and their topic, sorted by users or by
+name (a click on the title of the column). The search looks in the names and the topics (every word
+typed), with <span class="path">At least</span> a number of users. A double-click or
+<kbd>Enter</kbd> joins a channel; those joined already are marked.</p>
+<p>The list comes as the server sends it, even with tens of thousands of channels, then stays in
+memory: <span class="path">Refresh</span> asks for it again. <code>/list</code> also takes the filters
+of the server (<code>/list &gt;100</code>, <code>/list #linux*</code>).</p>
+
+<h2 id="members">Members</h2>
+<div class="grid2">
+  <figure class="shot">
+    <img loading="lazy" width="379" height="300" src="../images/en/member_tooltip.png" alt="The tooltip of a member: alice, the rank of operator, the address, real name and account">
+    <figcaption>A member hovered.</figcaption>
+  </figure>
+  <figure class="shot">
+    <img loading="lazy" width="282" height="662" src="../images/en/member_menu.png" alt="The menu of a member: private conversation, who is it, send a file, direct chat, ignore, add to friends, the ranks to give, kick and ban">
+    <figcaption>The menu of a member (right-click), for an operator.</figcaption>
+  </figure>
+</div>
+<ul>
+  <li>Hovering a member shows what the network says of them: their ranks, their address
+    (<code>ident@host</code>), real name, account, and their away message. Those away are greyed.</li>
+  <li>A double-click opens a private conversation with them.</li>
+  <li>A right-click: <span class="path">Private conversation</span>, <span class="path">Who is
+    it?</span>, <span class="path">Send a file…</span>, <span class="path">Chat directly
+    (DCC)</span>, <span class="path">Ignore</span>, <span class="path">Add to friends</span>. For the
+    operators of the channel, the ranks they may give or take (<code>+q +a +o +h +v</code>, depending
+    on the network), <span class="path">Kick</span>, <span class="path">Ban</span>
+    (<code>*!*@host</code>) and <span class="path">Kick and ban</span>.</li>
+</ul>
+
+<h2 id="sorting">Order of the members</h2>
+<div class="grid2">
+  <figure class="shot">
+    <img loading="lazy" width="400" height="498" src="../images/en/member_sort.png" alt="The menu of the button above the members: by status, by status in sections, by name, present first">
+    <figcaption>The button above the list.</figcaption>
+  </figure>
+  <figure class="shot">
+    <img loading="lazy" width="200" height="748" src="../images/en/member_sections.png" alt="The members by status, in sections: owners, operators, half-operators, voiced, members, each with its number">
+    <figcaption><span class="path">By status, in sections</span>.</figcaption>
+  </figure>
+</div>
+<p>The button above the list (or <span class="path">View › Sort the members</span>, or
+<span class="path">Preferences › Window</span>) chooses the order:</p>
+<ul>
+  <li><span class="path">By status</span>: operators, voiced, then the others, by name in each group;</li>
+  <li><span class="path">By status, in sections</span>: the same under titles with their number
+    (<span class="path">Operators — 3</span>…, and owners, admins, half-operators where the network
+    has them);</li>
+  <li><span class="path">By name</span>;</li>
+  <li><span class="path">Present first</span>: those away at the end.</li>
+</ul>
+<p>A rank given or taken, a departure or a return moves the person at once.</p>
+
+<h2 id="settings">Channel settings</h2>
+<figure class="shot">
+  <img loading="lazy" width="812" height="652" src="../images/en/channel_topic.png" alt="The settings of #adirc, Topic page: the topic, who set it and when, the bytes used, Change the topic">
+  <figcaption>The topic of the channel.</figcaption>
+</figure>
+<p>Opened by a click on the name or the topic of the channel, at the top of the conversation, by
+<code>/channel</code>, <span class="path">Server › Channel settings…</span>, or the menu of the channel.
+Each change goes to the server at once and shows once done, like those of the other operators; what
+the server refuses shows at the bottom of the window.</p>
+<ul>
+  <li><span class="path">Topic</span>: with its formatting (<kbd>Ctrl+B</kbd>, <kbd>Ctrl+I</kbd>,
+    <kbd>Ctrl+U</kbd>…), <kbd>Enter</kbd> to change it; who set it and when, and the number of bytes
+    the server keeps.</li>
+  <li><span class="path">Modes</span>: switches for <code>+n</code>, <code>+t</code>, <code>+i</code>
+    and <code>+m</code>, the key (<code>+k</code>) and the member limit (<code>+l</code>), then the
+    other modes of the channel with what they mean.</li>
+  <li><span class="path">Bans</span>, <span class="path">Ban exceptions</span>,
+    <span class="path">Invite exceptions</span> (<code>+b</code>, <code>+e</code>, <code>+I</code>,
+    those the network knows): each mask with who set it and when, the most recent first; a search for
+    the long lists; add a mask, or remove one when hovered.</li>
+</ul>
+<p>Without being an operator, you see everything but cannot change it, except the topic when it is not
+protected.</p>
+<div class="grid2">
+  <figure class="shot">
+    <img loading="lazy" width="812" height="652" src="../images/en/channel_modes.png" alt="The Modes page: switches for no messages from outside, protected topic, invite only, moderated, the key and the member limit">
+    <figcaption><span class="path">Modes</span>.</figcaption>
+  </figure>
+  <figure class="shot">
+    <img loading="lazy" width="812" height="652" src="../images/en/channel_bans.png" alt="The Bans page: a field to add a mask, and four bans with who set them and when">
+    <figcaption><span class="path">Bans</span>.</figcaption>
+  </figure>
+</div>
+
+<h2 id="joins">Joins, departures and netsplits</h2>
+<figure class="shot">
+  <img loading="lazy" width="750" height="342" src="../images/en/netsplit.png" alt="A conversation of #linux: a netsplit line naming the people who left, then the end of the netsplit when they come back">
+  <figcaption>A netsplit, then its end.</figcaption>
+</figure>
+<p><span class="path">View › Joins and departures</span> shows them all, only those of the people who
+spoke in the last 10 minutes, or none; yours are always shown, and the choice applies to the history
+too.</p>
+<p>When two servers of a network lose their link, the people on the other side all leave at once.
+adIRC takes them off the members at once, and names them on one line a second and a half after the
+last one: <em>Netsplit (hub.example.net ↔ leaf.example.net): anna, ben… have quit</em>. Their return
+shows the same way (<em>Netsplit over… are back</em>), followed by the modes the server gives them
+back. Beyond 15 people,
+the line names the first 12 and counts the others.</p>
+
+<h2 id="whois">Who is it?</h2>
+<figure class="shot">
+  <img loading="lazy" width="572" height="454" src="../images/en/whois.png" alt="The Who is it window for alice: the Friend badge, online on ExampleNet, address, account, channels, server, idle time, connected since, secure connection">
+  <figcaption><code>/whois alice</code></figcaption>
+</figure>
+<p><code>/whois nick</code>, or <span class="path">Who is it?</span> in the menu of a member, opens a window
+with what the server says of the person: online or their away message, address (and the real one when
+the server gives it), account, channels (a click goes there, or joins), server, idle time, connected
+since, secure connection and the fingerprint of their certificate, operator, bot. The buttons:
+<span class="path">Message</span>, <span class="path">Add to friends</span>,
+<span class="path">Refresh</span>. For a nickname nobody uses, the window says so, and offers to add
+it to your friends, to know when it comes.</p>
+
+<h2 id="friends">Friends</h2>
+<figure class="shot">
+  <img loading="lazy" width="592" height="592" src="../images/en/friends.png" alt="The Friends window: alice and ken online on ExampleNet, sam offline, a field to add a friend">
+  <figcaption><span class="path">View › Friends</span></figcaption>
+</figure>
+<ul>
+  <li><code>/notify nick</code> adds a friend (several at once if need be), <code>/unnotify nick</code>
+    removes one; <code>/notify</code> alone lists them with their presence on the network. Also in the
+    menu of a member (<span class="path">Add to friends</span>), and in <span class="path">View ›
+    Friends</span> (<code>/friends</code>), which shows on which networks each one is online; a
+    double-click or <span class="path">Message</span> opens a conversation.</li>
+  <li>The list is the same for every network. adIRC follows them with <code>MONITOR</code> where the
+    server has it (it says at once), with <code>ISON</code> every minute otherwise.</li>
+  <li>Once connected, the console of the network says in one line which ones are there; then each
+    arrival and departure is written there, and in the private conversation with that person if it is
+    open.</li>
+  <li>An alert when a friend comes online: <span class="path">Preferences › Notifications › When a
+    friend comes online</span>.</li>
+</ul>
+
+<h2 id="ignore">Ignoring someone</h2>
+<ul>
+  <li><code>/ignore nick</code> or <code>/ignore *!*@host</code> (wildcards <code>*</code> and
+    <code>?</code>), followed if need be by what to ignore: <code>channel private notice ctcp invite
+    dcc</code> (everything otherwise). <code>/ignore</code> alone shows the list,
+    <code>/unignore</code> takes someone off.</li>
+  <li>Also in the menu of a member (<span class="path">Ignore</span>, by their host when it is known,
+    or <span class="path">Stop ignoring</span>) and in <span class="path">Servers and channels</span>
+    (<span class="path">Ignored</span>, one mask per line).</li>
+  <li>One list per network. What is ignored is neither shown, logged nor notified, and the CTCP
+    requests get no answer.</li>
+</ul>
+
+<div class="pager">
+  <a class="prev" href="conversations.html"><span>Previous</span>Conversations</a>
+  <a class="next" href="notifications.html"><span>Next</span>Notifications and mentions</a>
+</div>
+
+<footer>adIRC 0.1.0 · © Adrien Lourdelle 2026</footer>
+</main>
+</div>
+</body>
+</html>

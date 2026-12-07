@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logs and search — adIRC</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="icon" type="image/png" href="../images/favicon.png">
+<script src="../lang.js" defer></script>
+</head>
+<body>
+<div class="lang" role="navigation" aria-label="Language"><a href="../fr/logs.html" lang="fr">FR</a><a href="../en/logs.html" lang="en" class="current" aria-current="page">EN</a></div>
+<div class="layout">
+
+<nav>
+  <div class="brand"><a href="index.html"><img src="../images/icon.png" alt="" class="logo"><span class="name">ad<span>IRC</span></span></a></div>
+  <div class="subtitle">Documentation · version 0.1.0<br>© Adrien Lourdelle 2026</div>
+  <ol class="pages">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="installation.html">Installation</a></li>
+    <li><a href="connecting.html">Connecting to a network</a></li>
+    <li><a href="conversations.html">Conversations</a></li>
+    <li><a href="channels.html">Channels and members</a></li>
+    <li><a href="notifications.html">Notifications and mentions</a></li>
+    <li><a href="logs.html" class="current">Logs and search</a>
+        <ol class="toc">
+          <li><a href="#logs">Logs</a></li>
+          <li><a href="#search">Search</a></li>
+          <li><a href="#profile">The profile</a></li>
+          <li><a href="#portable">Another profile</a></li>
+          <li><a href="#hexchat-logs">Importing HexChat&#x27;s logs</a></li>
+        </ol>
+    </li>
+    <li><a href="transfers.html">Files and direct chats</a></li>
+    <li><a href="scripts.html">Scripts</a></li>
+    <li><a href="reference.html">Reference</a></li>
+  </ol>
+</nav>
+
+<main>
+<h1>Logs and search</h1>
+<p class="lead">adIRC keeps every conversation, finds a word in all of them in an instant, and keeps
+everything in one folder, the profile.</p>
+
+<h2 id="logs">Logs</h2>
+<figure class="shot">
+  <img width="832" height="652" src="../images/en/prefs_logs.png" alt="Preferences, Logs page: keep a log of the conversations, and the profile folder with Open the folder">
+  <figcaption><span class="path">Preferences › Logs</span>.</figcaption>
+</figure>
+<ul>
+  <li>Every conversation is kept in a database of the profile (<code>logs.sqlite</code>); at startup,
+    each channel gets back its last 200 lines.</li>
+  <li>Not kept: the information messages of the server and its message of the day, its notices, the
+    commands on connect, and your identification messages (<code>IDENTIFY</code>, <code>LOGIN</code>,
+    <code>AUTH</code>…).</li>
+  <li>Replies and reactions are kept too, and come back after a restart.</li>
+  <li><span class="path">Preferences › Logs › Keep a log of the conversations</span>: unchecked,
+    nothing is kept any more, from the next start of adIRC.</li>
+</ul>
+
+<h2 id="search">Search</h2>
+<figure class="shot">
+  <img loading="lazy" width="1200" height="780" src="../images/en/search.png" alt="The Search the logs panel: the word release, everywhere, and three results in #adirc, #linux and #lounge">
+  <figcaption>The panel <span class="path">Search the logs</span> (<kbd>Ctrl+Shift+F</kbd>).</figcaption>
+</figure>
+<p><kbd>Ctrl+F</kbd> searches the conversation shown, <kbd>Ctrl+Shift+F</kbd> all the logs (also
+<span class="path">View › Search this buffer</span>, <span class="path">Search all the logs</span>,
+and the magnifier at the top). The buttons under the field choose where: the conversation, its
+network, or <span class="path">Everywhere</span>.</p>
+<ul>
+  <li>Accents and case are ignored, and the last word can be incomplete: <code>relea</code> finds
+    “release”.</li>
+  <li><code>"exact phrase"</code> between quotes; <code>from:nick</code> for what a person wrote.</li>
+  <li>A click on a result shows the conversation around it; <span class="path">Open</span> opens the
+    conversation.</li>
+</ul>
+<figure class="shot">
+  <img loading="lazy" width="1200" height="780" src="../images/en/search_context.png" alt="A result opened: the lines around it, in #lounge, the result marked, with Results and Open">
+  <figcaption>A result in its conversation.</figcaption>
+</figure>
+
+<h2 id="profile">The profile</h2>
+<p>Everything is in one folder, the profile: the settings (<code>adIRC.ini</code>, a text file), the
+logs (<code>logs.sqlite</code>) and the scripts (<code>scripts</code>).</p>
+<table>
+  <tr><th>Windows</th><th>macOS</th><th>Linux</th></tr>
+  <tr><td><code>%APPDATA%\adIRC</code></td><td><code>~/Library/Application Support/adIRC</code></td>
+    <td><code>~/.config/adIRC</code></td></tr>
+</table>
+<p>The folder is shown in <span class="path">Help › About adIRC</span> and in
+<span class="path">Preferences › Logs</span>, which opens it. The passwords are not there but in the
+keychain of the system: see <a href="connecting.html#passwords">Passwords</a>.</p>
+
+<h2 id="portable">Another profile</h2>
+<p><code>adIRC --profile &lt;folder&gt;</code> keeps the settings and the logs right in that folder,
+instead of the usual profile, without touching it: to try something, or to carry adIRC on a USB
+key.</p>
+<p>adIRC runs once per profile: starting it again brings back the window of the one running. While it
+runs, the profile holds an <code>adIRC.lock</code> file. Two different profiles can run at the same
+time.</p>
+
+<h2 id="hexchat-logs">Importing HexChat's logs</h2>
+<p><code>adIRC --import-hexchat</code> adds to your logs the conversations HexChat kept, channels and
+private messages; they then show in the channels and in the search. On Windows:</p>
+<pre><code>start /wait adIRC.exe --import-hexchat</code></pre>
+<ul>
+  <li>HexChat's texts in English and in French are understood.</li>
+  <li>Not imported: the server tabs, the services (NickServ, X, Q…) and your identification
+    messages.</li>
+  <li>Only the lines older than what adIRC kept itself in the same channel are imported, so that nothing
+    is there twice; importing again only adds what is new.</li>
+  <li><code>adIRC --remove-imported-logs</code> takes back all that was imported.</li>
+  <li>If HexChat is not in its usual place (<code>%APPDATA%\HexChat</code>,
+    <code>~/.config/hexchat</code>), give its folder after the option.</li>
+</ul>
+
+<div class="pager">
+  <a class="prev" href="notifications.html"><span>Previous</span>Notifications and mentions</a>
+  <a class="next" href="transfers.html"><span>Next</span>Files and direct chats</a>
+</div>
+
+<footer>adIRC 0.1.0 · © Adrien Lourdelle 2026</footer>
+</main>
+</div>
+</body>
+</html>

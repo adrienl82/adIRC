@@ -2758,6 +2758,10 @@
         <source>Mentions</source>
         <translation>Mentions</translation>
     </message>
+    <message>
+        <source>Documentation</source>
+        <translation>Documentation</translation>
+    </message>
 </context>
 <context>
     <name>MemberMenu</name>
@@ -3374,7 +3378,7 @@
     </message>
     <message>
         <source>The settings (adIRC.ini) and the logs (logs.sqlite). adIRC --profile &lt;folder&gt; uses another folder; adIRC --import-hexchat adds HexChat&apos;s logs.</source>
-        <translation>Les réglages (adIRC.ini) et l&apos;historique (logs.sqlite). adIRC --profile &lt;dossier&gt; utilise un autre dossier ; adIRC --import-hexchat ajoute l&apos;historique de HexChat.</translation>
+        <translation>Les réglages (adIRC.ini) et l&apos;historique (logs.sqlite). adIRC --profile &lt;dossier&gt; utilise un autre dossier ; adIRC --import-hexchat ajoute l&apos;historique du client HexChat.</translation>
     </message>
     <message>
         <source>Where to save the files received</source>

@@ -462,6 +462,13 @@ ApplicationWindow {
 
         AppMenu {
             title: qsTr("Help")
+            // The manual installed with adIRC, in the browser
+            AppMenuItem {
+                visible: Client.hasManual
+                text: qsTr("Documentation")
+                hint: "F1"
+                onTriggered: Client.openManual()
+            }
             AppAction {
                 enabled: window.current !== null
                 text: qsTr("Commands and shortcuts")
@@ -501,6 +508,7 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+T"; onActivated: window.toggleTransfers() }
     Shortcut { sequence: "Ctrl+Shift+M"; onActivated: window.toggleMentions() }
     Shortcut { sequence: "Ctrl+Q"; onActivated: Qt.quit() }
+    Shortcut { sequence: "F1"; enabled: Client.hasManual; onActivated: Client.openManual() }
     Shortcut {
         sequence: "Ctrl+W"
         onActivated: if (Client.currentBuffer && Client.currentBuffer.type !== Buffer.Server)

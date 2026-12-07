@@ -69,6 +69,8 @@ class ClientController : public QObject
     Q_PROPERTY(QString profilePath READ profilePath CONSTANT)
     // The profile's settings file, for the QML Settings
     Q_PROPERTY(QUrl settingsUrl READ settingsUrl CONSTANT)
+    // Whether the manual was installed with adIRC (Help › Documentation)
+    Q_PROPERTY(bool hasManual READ hasManual CONSTANT)
     Q_PROPERTY(QString version READ version CONSTANT)
     Q_PROPERTY(QString qtVersion READ qtVersion CONSTANT)
     // What is meant for the user and not seen yet: the mentions of their
@@ -110,6 +112,9 @@ public:
     // Shows the profile's folder (settings and logs) in the file manager
     Q_INVOKABLE void openProfileFolder() const;
     QUrl settingsUrl() const;
+    bool hasManual() const;
+    // Opens the manual in the browser, in the language of the interface
+    Q_INVOKABLE void openManual() const;
     QString version() const;
     QString qtVersion() const;
     QVariantList languages() const;

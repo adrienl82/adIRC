@@ -11,6 +11,7 @@
 #include "language.h"
 #include "linkpreviewer.h"
 #include "logsearch.h"
+#include "manual.h"
 #include "mentionbadge.h"
 #include "mentionlist.h"
 #include "messagelog.h"
@@ -439,6 +440,27 @@ QString ClientController::profilePath() const
 QUrl ClientController::settingsUrl() const
 {
     return QUrl::fromLocalFile(settingsFile());
+}
+
+namespace {
+
+const QString &manualFolder()
+{
+    static const QString folder = Manual::folder(QCoreApplication::applicationDirPath());
+    return folder;
+}
+
+} // namespace
+
+bool ClientController::hasManual() const
+{
+    return !manualFolder().isEmpty();
+}
+
+void ClientController::openManual() const
+{
+    if (hasManual())
+        QDesktopServices::openUrl(Manual::page(manualFolder(), Language::current()));
 }
 
 QString ClientController::version() const

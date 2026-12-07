@@ -108,6 +108,15 @@ if(TARGET Qt6::lrelease AND TARGET Qt6::lupdate)
     add_test(NAME tst_translations COMMAND tst_translations)
 endif()
 
+# The manual: where adIRC finds it once installed, and its pages, links
+# and pictures (docs/manual)
+qt_add_executable(tst_manual tst_manual.cpp
+    ${CMAKE_SOURCE_DIR}/src/app/manual.h ${CMAKE_SOURCE_DIR}/src/app/manual.cpp)
+target_include_directories(tst_manual PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
+target_link_libraries(tst_manual PRIVATE Qt6::Core Qt6::Test)
+target_compile_definitions(tst_manual PRIVATE ADIRC_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+add_test(NAME tst_manual COMMAND tst_manual)
+
 # The number on adIRC's icon: what counts, and the icon of the notification
 # area with it
 qt_add_executable(tst_badge tst_badge.cpp

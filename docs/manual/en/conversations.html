@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conversations — adIRC</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="icon" type="image/png" href="../images/favicon.png">
+<script src="../lang.js" defer></script>
+</head>
+<body>
+<div class="lang" role="navigation" aria-label="Language"><a href="../fr/conversations.html" lang="fr">FR</a><a href="../en/conversations.html" lang="en" class="current" aria-current="page">EN</a></div>
+<div class="layout">
+
+<nav>
+  <div class="brand"><a href="index.html"><img src="../images/icon.png" alt="" class="logo"><span class="name">ad<span>IRC</span></span></a></div>
+  <div class="subtitle">Documentation · version 0.1.0<br>© Adrien Lourdelle 2026</div>
+  <ol class="pages">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="installation.html">Installation</a></li>
+    <li><a href="connecting.html">Connecting to a network</a></li>
+    <li><a href="conversations.html" class="current">Conversations</a>
+        <ol class="toc">
+          <li><a href="#reading">Reading</a></li>
+          <li><a href="#previews">Link previews</a></li>
+          <li><a href="#replies">Replies and reactions</a></li>
+          <li><a href="#writing">Writing</a></li>
+          <li><a href="#lines">Several lines at once</a></li>
+          <li><a href="#formatting">Formatting</a></li>
+          <li><a href="#emoji">Emoji</a></li>
+          <li><a href="#switcher">Going from one conversation to another</a></li>
+          <li><a href="#layout">Layout and theme</a></li>
+        </ol>
+    </li>
+    <li><a href="channels.html">Channels and members</a></li>
+    <li><a href="notifications.html">Notifications and mentions</a></li>
+    <li><a href="logs.html">Logs and search</a></li>
+    <li><a href="transfers.html">Files and direct chats</a></li>
+    <li><a href="scripts.html">Scripts</a></li>
+    <li><a href="reference.html">Reference</a></li>
+  </ol>
+</nav>
+
+<main>
+<h1>Conversations</h1>
+<p class="lead">Channels and private conversations work the same way: the messages under the day they
+were written, a field to write in at the bottom, and for each message, a reply, a reaction or the
+preview of its links.</p>
+
+<h2 id="reading">Reading</h2>
+<ul>
+  <li>Each message has its time (hover it for the full date) and its author, in a color of their own
+    that stays the same. <span class="path">Preferences › Messages</span> sets the size of the text, a
+    monospace font, the format of the time and the colors of the nicknames.</li>
+  <li>The line between the nicknames and the text, shown when hovered, moves to change the width of
+    their column; a double-click puts it back.</li>
+  <li>Bold, italics, colors (those of mIRC) and links are shown as written. A <code>`code`</code>
+    between backquotes, as in Markdown, is shown in a monospace font, on a background of its own.</li>
+  <li>When you leave a conversation or adIRC's window, what comes next is shown after a red
+    <span class="path">New messages</span> line; if it is above the screen, a button with their number
+    brings you back to it. Another button, when you scroll up, goes back to the bottom.</li>
+  <li><span class="path">View › Joins and departures</span>: <span class="path">All of them</span>,
+    only those <span class="path">Of people who spoke in the last 10 minutes</span>, or
+    <span class="path">None</span>. Yours are always shown.</li>
+</ul>
+
+<h2 id="previews">Link previews</h2>
+<figure class="shot">
+  <img width="750" height="204" src="../images/en/link_preview.png" alt="A message with a link to a blog, and its preview under it: the site, the title, the description and the picture of the page">
+  <figcaption>The preview of a link, under its message.</figcaption>
+</figure>
+<p>Hovering a message that holds a link shows <span class="path">Preview</span>: a click shows, under
+the message, the title, the description and the picture of the page, a picture itself in small, or
+the name, the type and the size of another file (for the first three links of the message). A click on
+the preview opens the link; <span class="path">Hide preview</span> closes it.</p>
+<p>Nothing is loaded before that click; the site then sees your IP address, as when you open the
+link. adIRC sends neither cookie nor the page you came from, reads only the beginning of a page
+(1 MB at most) and pictures of 10 MB at most, and does not follow a redirection from
+<code>https</code> to <code>http</code>, nor from a site to the local network.
+<span class="path">Preferences › Messages › Offer a preview of links</span> turns the button off.</p>
+
+<h2 id="replies">Replies and reactions</h2>
+<figure class="shot">
+  <img loading="lazy" width="750" height="221" src="../images/en/replies.png" alt="Messages of #adirc: the reactions under a message, Reply and React on the message hovered, and a reply with the message it answers above it">
+  <figcaption>Reactions under a message; <span class="path">Reply</span> and <span class="path">React</span> on the message hovered; a reply, under the message it answers.</figcaption>
+</figure>
+<ul>
+  <li><span class="path">Reply</span> recalls the message above the input field
+    (<span class="path">Replying to alice</span>): the message sent next answers it. <kbd>Esc</kbd> or
+    ✕ gives up. A reply shows on one line, above it, the message it answers: a click goes there.</li>
+  <li><span class="path">React</span> offers 👍 ❤️ 😂 😮 😢 🎉, and every other emoji with …. The
+    reactions show under the message with their number, and who reacted when hovered; a click on one
+    adds yours, or takes it back.</li>
+  <li>A reply to one of your messages counts as a mention.</li>
+</ul>
+<figure class="shot">
+  <img loading="lazy" width="750" height="174" src="../images/en/react_box.png" alt="The reactions offered under a message: thumbs up, heart, laughing, surprised, crying, party popper, and more">
+  <figcaption>The reactions offered by <span class="path">React</span>.</figcaption>
+</figure>
+<p class="note">Replies and reactions need a server that passes the tags of the clients and gives each
+message an identifier (IRCv3 <code>message-tags</code> and <code>msgid</code>: soju, Ergo…); the buttons
+only show there.</p>
+
+<h2 id="writing">Writing</h2>
+<figure class="shot">
+  <img loading="lazy" width="774" height="352" src="../images/en/suggestions.png" alt="The suggestions above the input field after typing a slash: the commands with their syntax and what they do">
+  <figcaption>After <code>/</code>, the commands with their syntax.</figcaption>
+</figure>
+<ul>
+  <li><kbd>Enter</kbd> sends; <kbd>↑</kbd> and <kbd>↓</kbd> go through what you wrote before.</li>
+  <li>Suggestions while typing: <code>/</code> lists the commands with their syntax, then their
+    arguments (channels, members, modes); <code>@</code> offers the members; <code>:</code> and two
+    letters the emoji (<code>:smil</code>). <kbd>↑</kbd>/<kbd>↓</kbd> choose, <kbd>Tab</kbd> or
+    <kbd>Enter</kbd> complete, <kbd>Esc</kbd> closes.</li>
+  <li><kbd>Tab</kbd> completes the nickname or the channel being typed.</li>
+  <li>A line that starts with <code>/</code> is a command (the list is in the
+    <a href="reference.html#commands">Reference</a>); <code>//</code> sends a line that starts with
+    <code>/</code>. <code>/me waves</code> says what you do.</li>
+  <li>Your nickname, on the left of the field: a double-click changes it, see
+    <a href="connecting.html#nickname">Your nickname</a>.</li>
+</ul>
+
+<h2 id="lines">Several lines at once</h2>
+<figure class="shot">
+  <img loading="lazy" width="492" height="212" src="../images/en/send_lines.png" alt="The question Send 5 lines? They go to #adirc as one message, with Cancel, On one line and Send">
+  <figcaption>Five lines pasted, on a server that takes messages of several lines.</figcaption>
+</figure>
+<p><kbd>Shift+Enter</kbd> adds a line, and a paste of several lines keeps them all. Beyond 3 lines,
+adIRC asks before sending them: <span class="path">Send</span>, <span class="path">On one line</span>
+(joined by spaces), or <span class="path">Cancel</span> to take them back.</p>
+<p>Where the server takes messages of several lines (IRCv3 <code>draft/multiline</code>, Ergo for
+example), they go as one message, blank lines included; elsewhere each line is a message of its own,
+without the blank ones. <span class="path">Preferences › Messages › Ask before sending more than 3 lines
+at once</span> turns the question off.</p>
+
+<h2 id="formatting">Formatting</h2>
+<figure class="shot">
+  <img loading="lazy" width="774" height="337" src="../images/en/format_palette.png" alt="The formatting palette above the input field: the styles, then the sixteen mIRC colors for the text and for the background">
+  <figcaption>The palette (<kbd>Ctrl+Shift+K</kbd>), the word <em>release</em> in bold in the field.</figcaption>
+</figure>
+<p>The message being written is formatted with the codes of mIRC, which the other clients
+understand:</p>
+<ul>
+  <li><kbd>Ctrl+B</kbd> bold, <kbd>Ctrl+I</kbd> italic, <kbd>Ctrl+U</kbd> underline,
+    <kbd>Ctrl+R</kbd> reverse colors, <kbd>Ctrl+O</kbd> plain text. On a selection, the style applies
+    to the text chosen, and doing it again removes it; without one, to what you type next.</li>
+  <li>The <code>A</code> button of the field, or <kbd>Ctrl+Shift+K</kbd>, opens the palette: the
+    styles, strikethrough and monospace included, and the 16 colors of mIRC for the text and the
+    background (<span class="path">Default</span>: the color of the theme). From the keyboard: the
+    arrows, then <kbd>Enter</kbd>.</li>
+  <li>In the field, each code is a small discreet sign (␂ bold, ␃ color, ␏ plain) that is erased like
+    a character, and the text already shows in its style. A text pasted keeps its codes.</li>
+</ul>
+
+<h2 id="emoji">Emoji</h2>
+<figure class="shot">
+  <img loading="lazy" width="774" height="477" src="../images/en/emoji_picker.png" alt="The emoji window: a search field, the categories, then the smileys">
+  <figcaption>The emoji button, on the right of the field.</figcaption>
+</figure>
+<p>The emoji button, on the right of the input field, shows them by category, those used recently
+first; the field at the top finds them by their name (in English). A click inserts the emoji and
+leaves the window open for another one.</p>
+
+<h2 id="switcher">Going from one conversation to another</h2>
+<figure class="shot">
+  <img loading="lazy" width="572" height="241" src="../images/en/quick_switcher.png" alt="The Jump to window: the letter l typed, and the networks and channels whose name holds it">
+  <figcaption><kbd>Ctrl+K</kbd>, then a few letters of the name.</figcaption>
+</figure>
+<ul>
+  <li><kbd>Ctrl+K</kbd> (<span class="path">View › Jump to…</span>): a few letters of a channel, a
+    person or a network, then <kbd>Enter</kbd>.</li>
+  <li><kbd>Alt+↓</kbd> and <kbd>Alt+↑</kbd> (or <kbd>Ctrl+Tab</kbd> and <kbd>Ctrl+Shift+Tab</kbd>):
+    the next and the previous conversation; <kbd>Alt+A</kbd>: the next one with unread messages,
+    mentions first.</li>
+  <li><kbd>Ctrl+W</kbd> closes the conversation, as does a middle-click on it in the list; a channel
+    closed is left, and no longer joined on connection.</li>
+</ul>
+
+<h2 id="layout">Layout and theme</h2>
+<figure class="shot">
+  <img loading="lazy" width="1200" height="780" src="../images/en/tabs_layout.png" alt="adIRC with its conversations in tabs at the bottom of the window, grouped by network">
+  <figcaption><span class="path">View › Tabs at the bottom</span>.</figcaption>
+</figure>
+<ul>
+  <li><span class="path">View › Channel list on the left</span>, a tree folded per network (the
+    chevron, or a double-click), or <span class="path">View › Tabs at the bottom</span>, grouped by
+    network. A network folded shows the total of the unread messages and mentions of its channels.</li>
+  <li><span class="path">View › Channel members</span> shows or hides the members' list.</li>
+  <li><span class="path">View › Theme</span>: <span class="path">Dark</span> (the default),
+    <span class="path">Light</span>, or <span class="path">Match the system</span>, followed as soon
+    as it changes. The nicknames keep their colors, darker on a light background.</li>
+</ul>
+<figure class="shot">
+  <img loading="lazy" width="1200" height="780" src="../images/en/main_window_light.png" alt="adIRC in its light theme">
+  <figcaption>The light theme.</figcaption>
+</figure>
+
+<div class="pager">
+  <a class="prev" href="connecting.html"><span>Previous</span>Connecting to a network</a>
+  <a class="next" href="channels.html"><span>Next</span>Channels and members</a>
+</div>
+
+<footer>adIRC 0.1.0 · © Adrien Lourdelle 2026</footer>
+</main>
+</div>
+</body>
+</html>

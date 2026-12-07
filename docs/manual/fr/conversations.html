@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conversations — adIRC</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="icon" type="image/png" href="../images/favicon.png">
+<script src="../lang.js" defer></script>
+</head>
+<body>
+<div class="lang" role="navigation" aria-label="Langue"><a href="../fr/conversations.html" lang="fr" class="current" aria-current="page">FR</a><a href="../en/conversations.html" lang="en">EN</a></div>
+<div class="layout">
+
+<nav>
+  <div class="brand"><a href="index.html"><img src="../images/icon.png" alt="" class="logo"><span class="name">ad<span>IRC</span></span></a></div>
+  <div class="subtitle">Documentation · version 0.1.0<br>© Adrien Lourdelle 2026</div>
+  <ol class="pages">
+    <li><a href="index.html">Accueil</a></li>
+    <li><a href="installation.html">Installation</a></li>
+    <li><a href="connecting.html">Se connecter à un réseau</a></li>
+    <li><a href="conversations.html" class="current">Conversations</a>
+        <ol class="toc">
+          <li><a href="#reading">Lire</a></li>
+          <li><a href="#previews">Aperçu des liens</a></li>
+          <li><a href="#replies">Réponses et réactions</a></li>
+          <li><a href="#writing">Écrire</a></li>
+          <li><a href="#lines">Plusieurs lignes d&#x27;un coup</a></li>
+          <li><a href="#formatting">Mise en forme</a></li>
+          <li><a href="#emoji">Émojis</a></li>
+          <li><a href="#switcher">Passer d&#x27;une conversation à l&#x27;autre</a></li>
+          <li><a href="#layout">Disposition et thème</a></li>
+        </ol>
+    </li>
+    <li><a href="channels.html">Canaux et membres</a></li>
+    <li><a href="notifications.html">Notifications et mentions</a></li>
+    <li><a href="logs.html">Historique et recherche</a></li>
+    <li><a href="transfers.html">Fichiers et discussions en direct</a></li>
+    <li><a href="scripts.html">Scripts</a></li>
+    <li><a href="reference.html">Référence</a></li>
+  </ol>
+</nav>
+
+<main>
+<h1>Conversations</h1>
+<p class="lead">Les canaux et les conversations privées fonctionnent de la même façon : les messages
+sous le jour où ils ont été écrits, un champ pour écrire en bas, et pour chaque message, une réponse,
+une réaction ou l'aperçu de ses liens.</p>
+
+<h2 id="reading">Lire</h2>
+<ul>
+  <li>Chaque message a son heure (survolez-la pour la date complète) et son auteur, dans une couleur à
+    lui qui ne change pas. <span class="path">Préférences › Messages</span> règle la taille du texte, une
+    police à chasse fixe, le format de l'heure et les couleurs des pseudos.</li>
+  <li>La ligne entre les pseudos et le texte, visible au survol, se déplace pour changer la largeur de
+    leur colonne ; un double-clic la remet en place.</li>
+  <li>Le gras, l'italique, les couleurs (celles de mIRC) et les liens s'affichent tels qu'ils ont été
+    écrits. Un <code>`code`</code> entre accents graves, comme en Markdown, s'affiche en police à chasse
+    fixe, sur un fond à part.</li>
+  <li>Quand vous quittez une conversation ou la fenêtre d'adIRC, ce qui arrive ensuite s'affiche après
+    une ligne rouge <span class="path">Nouveaux messages</span> ; si elle est plus haut que l'écran, un
+    bouton avec leur nombre y ramène. Un autre bouton, quand vous remontez, revient en bas.</li>
+  <li><span class="path">Affichage › Arrivées et départs</span> : <span class="path">Toutes</span>,
+    seulement celles <span class="path">Des personnes qui ont parlé ces 10 dernières minutes</span>, ou
+    <span class="path">Aucune</span>. Les vôtres sont toujours affichées.</li>
+</ul>
+
+<h2 id="previews">Aperçu des liens</h2>
+<figure class="shot">
+  <img width="750" height="204" src="../images/fr/link_preview.png" alt="Un message avec un lien vers un blog, et son aperçu dessous : le site, le titre, la description et l'image de la page">
+  <figcaption>L'aperçu d'un lien, sous son message.</figcaption>
+</figure>
+<p>Le survol d'un message qui contient un lien affiche <span class="path">Aperçu</span> : un clic
+montre, sous le message, le titre, la description et l'image de la page, une image elle-même en
+réduction, ou le nom, le type et la taille d'un autre fichier (pour les trois premiers liens du
+message). Un clic sur l'aperçu ouvre le lien ; <span class="path">Masquer l'aperçu</span> le
+referme.</p>
+<p>Rien n'est chargé avant ce clic ; le site voit alors votre adresse IP, comme quand vous ouvrez le
+lien. adIRC n'envoie ni cookie ni la page d'où vous venez, ne lit que le début d'une page (1 Mo au
+plus) et les images de 10 Mo au plus, et ne suit pas une redirection de <code>https</code> vers
+<code>http</code>, ni d'un site vers le réseau local. <span class="path">Préférences › Messages ›
+Proposer un aperçu des liens</span> retire le bouton.</p>
+
+<h2 id="replies">Réponses et réactions</h2>
+<figure class="shot">
+  <img loading="lazy" width="750" height="221" src="../images/fr/replies.png" alt="Des messages de #adirc : les réactions sous un message, Répondre et Réagir sur le message survolé, et une réponse avec au-dessus le message auquel elle répond">
+  <figcaption>Des réactions sous un message ; <span class="path">Répondre</span> et <span class="path">Réagir</span> sur le message survolé ; une réponse, sous le message auquel elle répond.</figcaption>
+</figure>
+<ul>
+  <li><span class="path">Répondre</span> rappelle le message au-dessus de la zone de saisie
+    (<span class="path">Réponse à alice</span>) : le message envoyé ensuite y répond. <kbd>Échap</kbd>
+    ou ✕ y renonce. Une réponse montre en une ligne, au-dessus d'elle, le message auquel elle
+    répond : un clic y mène.</li>
+  <li><span class="path">Réagir</span> propose 👍 ❤️ 😂 😮 😢 🎉, et tous les autres émojis avec ….
+    Les réactions s'affichent sous le message avec leur nombre, et qui a réagi au survol ; un clic sur
+    l'une d'elles ajoute la vôtre, ou la retire.</li>
+  <li>Une réponse à l'un de vos messages compte comme une mention.</li>
+</ul>
+<figure class="shot">
+  <img loading="lazy" width="750" height="174" src="../images/fr/react_box.png" alt="Les réactions proposées sous un message : pouce levé, cœur, rire, surprise, larmes, cotillons, et d'autres">
+  <figcaption>Les réactions proposées par <span class="path">Réagir</span>.</figcaption>
+</figure>
+<p class="note">Les réponses et les réactions demandent un serveur qui transmet les tags des clients et
+donne un identifiant à chaque message (IRCv3 <code>message-tags</code> et <code>msgid</code> : soju,
+Ergo…) ; les boutons n'apparaissent que là.</p>
+
+<h2 id="writing">Écrire</h2>
+<figure class="shot">
+  <img loading="lazy" width="774" height="352" src="../images/fr/suggestions.png" alt="Les suggestions au-dessus de la zone de saisie après une barre oblique : les commandes avec leur syntaxe et leur rôle">
+  <figcaption>Après <code>/</code>, les commandes avec leur syntaxe.</figcaption>
+</figure>
+<ul>
+  <li><kbd>Entrée</kbd> envoie ; <kbd>↑</kbd> et <kbd>↓</kbd> parcourent ce que vous avez écrit
+    avant.</li>
+  <li>Des suggestions pendant la saisie : <code>/</code> liste les commandes avec leur syntaxe, puis
+    leurs arguments (canaux, membres, modes) ; <code>@</code> propose les membres ; <code>:</code> et
+    deux lettres les émojis (<code>:smil</code>). <kbd>↑</kbd>/<kbd>↓</kbd> pour choisir,
+    <kbd>Tab</kbd> ou <kbd>Entrée</kbd> pour compléter, <kbd>Échap</kbd> pour fermer.</li>
+  <li><kbd>Tab</kbd> complète le pseudo ou le canal en cours de saisie.</li>
+  <li>Une ligne qui commence par <code>/</code> est une commande (la liste est dans la
+    <a href="reference.html#commands">Référence</a>) ; <code>//</code> envoie une ligne qui commence par
+    <code>/</code>. <code>/me salue</code> dit ce que vous faites.</li>
+  <li>Votre pseudo, à gauche du champ : un double-clic le change, voir
+    <a href="connecting.html#nickname">Votre pseudo</a>.</li>
+</ul>
+
+<h2 id="lines">Plusieurs lignes d'un coup</h2>
+<figure class="shot">
+  <img loading="lazy" width="492" height="212" src="../images/fr/send_lines.png" alt="La question Envoyer 5 lignes ? Elles partent vers #adirc en un seul message, avec Annuler, Sur une seule ligne et Envoyer">
+  <figcaption>Cinq lignes collées, sur un serveur qui accepte les messages de plusieurs lignes.</figcaption>
+</figure>
+<p><kbd>Maj+Entrée</kbd> ajoute une ligne, et un collage de plusieurs lignes les garde toutes. Au-delà
+de 3 lignes, adIRC demande avant de les envoyer : <span class="path">Envoyer</span>,
+<span class="path">Sur une seule ligne</span> (jointes par des espaces), ou
+<span class="path">Annuler</span> pour les reprendre.</p>
+<p>Là où le serveur accepte les messages de plusieurs lignes (IRCv3 <code>draft/multiline</code>, Ergo
+par exemple), elles partent en un seul message, lignes vides comprises ; ailleurs, chaque ligne est un
+message à part, sans les lignes vides. <span class="path">Préférences › Messages › Demander avant
+d'envoyer plus de 3 lignes d'un coup</span> retire la question.</p>
+
+<h2 id="formatting">Mise en forme</h2>
+<figure class="shot">
+  <img loading="lazy" width="774" height="337" src="../images/fr/format_palette.png" alt="La palette de mise en forme au-dessus de la zone de saisie : les styles, puis les seize couleurs de mIRC pour le texte et pour le fond">
+  <figcaption>La palette (<kbd>Ctrl+Maj+K</kbd>), le mot <em>version</em> en gras dans le champ.</figcaption>
+</figure>
+<p>Le message en cours se met en forme avec les codes de mIRC, que les autres clients comprennent :</p>
+<ul>
+  <li><kbd>Ctrl+B</kbd> gras, <kbd>Ctrl+I</kbd> italique, <kbd>Ctrl+U</kbd> souligné,
+    <kbd>Ctrl+R</kbd> couleurs inversées, <kbd>Ctrl+O</kbd> texte normal. Sur une sélection, le style
+    s'applique au texte choisi, et le refaire l'enlève ; sans sélection, à ce que vous tapez
+    ensuite.</li>
+  <li>Le bouton <code>A</code> du champ, ou <kbd>Ctrl+Maj+K</kbd>, ouvre la palette : les styles, dont
+    barré et chasse fixe, et les 16 couleurs de mIRC pour le texte et le fond
+    (<span class="path">Par défaut</span> : la couleur du thème). Au clavier : les flèches, puis
+    <kbd>Entrée</kbd>.</li>
+  <li>Dans le champ, chaque code est un petit signe discret (␂ gras, ␃ couleur, ␏ normal) qui s'efface
+    comme un caractère, et le texte est déjà dans son style. Un texte collé garde ses codes.</li>
+</ul>
+
+<h2 id="emoji">Émojis</h2>
+<figure class="shot">
+  <img loading="lazy" width="774" height="477" src="../images/fr/emoji_picker.png" alt="La fenêtre des émojis : un champ de recherche, les catégories, puis les smileys">
+  <figcaption>Le bouton des émojis, à droite du champ.</figcaption>
+</figure>
+<p>Le bouton des émojis, à droite de la zone de saisie, les présente par catégorie, ceux utilisés
+récemment d'abord ; le champ du haut les trouve par leur nom (en anglais). Un clic insère l'émoji et
+laisse la fenêtre ouverte pour un autre.</p>
+
+<h2 id="switcher">Passer d'une conversation à l'autre</h2>
+<figure class="shot">
+  <img loading="lazy" width="572" height="241" src="../images/fr/quick_switcher.png" alt="La fenêtre Aller à : la lettre l tapée, et les réseaux et canaux dont le nom la contient">
+  <figcaption><kbd>Ctrl+K</kbd>, puis quelques lettres du nom.</figcaption>
+</figure>
+<ul>
+  <li><kbd>Ctrl+K</kbd> (<span class="path">Affichage › Aller à…</span>) : quelques lettres d'un canal,
+    d'une personne ou d'un réseau, puis <kbd>Entrée</kbd>.</li>
+  <li><kbd>Alt+↓</kbd> et <kbd>Alt+↑</kbd> (ou <kbd>Ctrl+Tab</kbd> et <kbd>Ctrl+Maj+Tab</kbd>) : la
+    conversation suivante et la précédente ; <kbd>Alt+A</kbd> : la prochaine qui a des messages non
+    lus, les mentions d'abord.</li>
+  <li><kbd>Ctrl+W</kbd> ferme la conversation, comme un clic du milieu sur elle dans la liste ; un canal
+    fermé est quitté, et n'est plus rejoint à la connexion.</li>
+</ul>
+
+<h2 id="layout">Disposition et thème</h2>
+<figure class="shot">
+  <img loading="lazy" width="1200" height="780" src="../images/fr/tabs_layout.png" alt="adIRC avec ses conversations en onglets en bas de la fenêtre, groupés par réseau">
+  <figcaption><span class="path">Affichage › Onglets en bas</span>.</figcaption>
+</figure>
+<ul>
+  <li><span class="path">Affichage › Liste des canaux à gauche</span>, un arbre repliable par réseau (le
+    chevron, ou un double-clic), ou <span class="path">Affichage › Onglets en bas</span>, groupés par
+    réseau. Un réseau replié affiche le total des messages non lus et des mentions de ses canaux.</li>
+  <li><span class="path">Affichage › Membres du canal</span> affiche ou masque la liste des
+    membres.</li>
+  <li><span class="path">Affichage › Thème</span> : <span class="path">Sombre</span> (par défaut),
+    <span class="path">Clair</span>, ou <span class="path">Celui du système</span>, suivi dès qu'il
+    change. Les pseudos gardent leurs couleurs, plus foncées sur fond clair.</li>
+</ul>
+<figure class="shot">
+  <img loading="lazy" width="1200" height="780" src="../images/fr/main_window_light.png" alt="adIRC dans son thème clair">
+  <figcaption>Le thème clair.</figcaption>
+</figure>
+
+<div class="pager">
+  <a class="prev" href="connecting.html"><span>Précédent</span>Se connecter à un réseau</a>
+  <a class="next" href="channels.html"><span>Suivant</span>Canaux et membres</a>
+</div>
+
+<footer>adIRC 0.1.0 · © Adrien Lourdelle 2026</footer>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connecting to a network — adIRC</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="icon" type="image/png" href="../images/favicon.png">
+<script src="../lang.js" defer></script>
+</head>
+<body>
+<div class="lang" role="navigation" aria-label="Language"><a href="../fr/connecting.html" lang="fr">FR</a><a href="../en/connecting.html" lang="en" class="current" aria-current="page">EN</a></div>
+<div class="layout">
+
+<nav>
+  <div class="brand"><a href="index.html"><img src="../images/icon.png" alt="" class="logo"><span class="name">ad<span>IRC</span></span></a></div>
+  <div class="subtitle">Documentation · version 0.1.0<br>© Adrien Lourdelle 2026</div>
+  <ol class="pages">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="installation.html">Installation</a></li>
+    <li><a href="connecting.html" class="current">Connecting to a network</a>
+        <ol class="toc">
+          <li><a href="#connect">Connect to a network</a></li>
+          <li><a href="#servers">Servers and channels</a></li>
+          <li><a href="#authentication">Identifying</a></li>
+          <li><a href="#passwords">Passwords</a></li>
+          <li><a href="#certificates">TLS certificates</a></li>
+          <li><a href="#proxy">Proxy</a></li>
+          <li><a href="#nickname">Your nickname</a></li>
+          <li><a href="#reconnecting">Disconnections</a></li>
+          <li><a href="#bouncers">Bouncers and history</a></li>
+          <li><a href="#import">Importing from another client</a></li>
+        </ol>
+    </li>
+    <li><a href="conversations.html">Conversations</a></li>
+    <li><a href="channels.html">Channels and members</a></li>
+    <li><a href="notifications.html">Notifications and mentions</a></li>
+    <li><a href="logs.html">Logs and search</a></li>
+    <li><a href="transfers.html">Files and direct chats</a></li>
+    <li><a href="scripts.html">Scripts</a></li>
+    <li><a href="reference.html">Reference</a></li>
+  </ol>
+</nav>
+
+<main>
+<h1>Connecting to a network</h1>
+<p class="lead">A network is set up once, with its server, your nickname and its channels: adIRC
+connects to it at startup, identifies you, joins your channels, and comes back by itself after a
+disconnection.</p>
+
+<h2 id="connect">Connect to a network</h2>
+<figure class="shot">
+  <img width="512" height="614" src="../images/en/connect_dialog.png" alt="The Connect to a network window, with Libera.Chat chosen: server, port, secure connection, nickname, real name, channels to join">
+  <figcaption><span class="path">adIRC › Add a server…</span> (<kbd>Ctrl+N</kbd>).</figcaption>
+</figure>
+<p>Opened by <span class="path">adIRC › Add a server…</span> (<kbd>Ctrl+N</kbd>), by the
+<code>+</code> at the top of the channel list, or by the <span class="path">Add a server</span> button
+of an empty window.</p>
+<ul>
+  <li><span class="path">Network</span>: Libera.Chat, OFTC, EFnet, Rizon, IRCnet, Undernet fill in the
+    server and the port; <span class="path">Custom server</span> lets you type them.</li>
+  <li><span class="path">Secure connection (TLS)</span>: on by default, on port 6697. See
+    <a href="#certificates">TLS certificates</a>.</li>
+  <li><span class="path">Nickname</span> (your user name to start with) and
+    <span class="path">Real name</span>, which others see in <code>/whois</code>.</li>
+  <li><span class="path">Channels to join</span>: separated by commas or spaces.</li>
+  <li><span class="path">Authentication</span> and <span class="path">Proxy</span>, folded: an
+    account, a password, a proxy, see <a href="#authentication">Identifying</a> and
+    <a href="#proxy">Proxy</a>.</li>
+</ul>
+<p><span class="path">Connect</span> adds the network to the list, keeps it for the next starts, and
+connects. <span class="path">Import from another client…</span>, at the bottom, takes the networks of
+another IRC client instead (see <a href="#import">Importing from another client</a>).</p>
+
+<h2 id="servers">Servers and channels</h2>
+<figure class="shot">
+  <img loading="lazy" width="952" height="712" src="../images/en/server_dialog.png" alt="The Servers and channels window: the networks on the left, the settings of ExampleNet on the right">
+  <figcaption><span class="path">adIRC › Servers and channels…</span> (<kbd>Ctrl+,</kbd>).</figcaption>
+</figure>
+<p>All the settings of each network, opened by <span class="path">adIRC › Servers and channels…</span>
+(<kbd>Ctrl+,</kbd>) or <span class="path">Edit server…</span> in the menu of a network (right-click
+it in the list). The networks are on the left, a green dot for those connected.</p>
+<ul>
+  <li><span class="path">Name</span> (by default the one the network gives itself),
+    <span class="path">Server</span>, <span class="path">Port</span>, <span class="path">Secure
+    connection (TLS)</span>, <span class="path">Connect at startup</span>.</li>
+  <li><span class="path">Nickname</span>, <span class="path">Username</span> (the <em>ident</em>
+    shown in your address), <span class="path">Real name</span>.</li>
+  <li><span class="path">Channels</span>: one per line, joined on connection. Joining or leaving a
+    channel updates the list.</li>
+  <li><span class="path">Commands on connect</span>: one per line, run before joining the channels,
+    for example <code>msg NickServ IDENTIFY …</code> where the network has no SASL. <code>$me</code>
+    stands for your nickname. These messages are neither shown nor logged, and when one identifies
+    you to a service, the channels wait for its answer (five seconds at most).</li>
+  <li><span class="path">Authentication</span>, <span class="path">Proxy</span>,
+    <span class="path">Ignored</span>: see <a href="#authentication">Identifying</a>,
+    <a href="#proxy">Proxy</a> and <a href="channels.html#ignore">Ignoring someone</a>.</li>
+</ul>
+<p>A change is applied by <span class="path">Save</span> (or undone by <span class="path">Revert</span>):
+channels joined or left at once, and a reconnection proposed when the address, the identity or the
+proxy changes. <span class="path">Remove…</span> deletes the network and its settings; its logs are
+kept.</p>
+
+<h2 id="authentication">Identifying</h2>
+<p>Most networks keep your nickname for you once registered with their service (NickServ). adIRC
+identifies you on connection, before joining the channels, in one of these ways
+(<span class="path">Authentication</span>, in both windows):</p>
+<ul>
+  <li><strong>SASL</strong> (<span class="path">SASL account</span>, <span class="path">SASL
+    password</span>): the usual way, on Libera.Chat, OFTC and most networks. When the network offers
+    SCRAM-SHA-256 or SCRAM-SHA-512, the password is not even sent: adIRC proves it knows it, and the
+    server has to prove it knows it too.</li>
+  <li><strong>A command on connect</strong>, where the network has no SASL:
+    <code>msg NickServ IDENTIFY password</code>, or on QuakeNet
+    <code>msg Q@CServe.quakenet.org AUTH account password</code>.</li>
+  <li><span class="path">Server password</span>: for a bouncer (ZNC, soju) or a private server.</li>
+  <li><span class="path">Client certificate (CertFP)</span>: a PEM file with the certificate and its
+    private key, presented over TLS; adIRC then identifies with it (SASL EXTERNAL) where the network
+    allows it, the SASL account and password serving as a fallback.</li>
+</ul>
+<p>A certificate for CertFP can be made with OpenSSL, then tied to your account, once connected and
+identified, with <code>/msg NickServ CERT ADD</code>:</p>
+<pre><code>openssl req -x509 -new -newkey rsa:4096 -sha256 -days 1096 -nodes -keyout me.pem -out me.pem</code></pre>
+<p>RSA keys work everywhere; EC keys only with OpenSSL, that is on Linux. A key protected by a
+passphrase cannot be used.</p>
+<p>Some channels only let identified accounts in (mode <code>+r</code>, common on QuakeNet and
+Undernet): adIRC joins them as soon as you are identified.</p>
+
+<h2 id="passwords">Passwords</h2>
+<p>The passwords (server, SASL, proxy) and the commands on connect, which often hold one, are kept
+in the keychain of the system, not in the settings file: the Credential Manager on Windows, the
+Keychain on macOS, the Secret Service (GNOME Keyring, KeePassXC…) or KWallet on Linux.</p>
+<ul>
+  <li>The eye on the right of a password field shows what was typed; it is hidden again the next time
+    the window opens.</li>
+  <li>Without a keychain, they stay in the settings file (<code>adIRC.ini</code>), as
+    <span class="path">Servers and channels</span> says.</li>
+  <li>Not found (a profile copied to another computer, an entry deleted): adIRC does not connect to
+    that network without them and says so in its console; enter them again in
+    <span class="path">Servers and channels</span>.</li>
+  <li>Removing a network deletes its passwords from the keychain.</li>
+</ul>
+
+<h2 id="certificates">TLS certificates</h2>
+<figure class="shot">
+  <img loading="lazy" width="612" height="468" src="../images/en/certificate.png" alt="The Untrusted certificate window: a self-signed certificate of irc.home.example, its dates and its SHA-256 fingerprint, with Cancel and Trust and connect">
+  <figcaption>A server whose certificate is self-signed.</figcaption>
+</figure>
+<p>When the certificate of a server cannot be verified (self-signed, made for another name, expired),
+adIRC does not connect: it shows the certificate (for whom, by whom, its dates, its SHA-256
+fingerprint) and why it could not be verified. Trust it only if you expect it: a server of your own,
+or a network that publishes this fingerprint.</p>
+<ul>
+  <li><span class="path">Trust and connect</span> accepts this very certificate for this server, and
+    no other that cannot be verified.</li>
+  <li>If the server shows another one later, the window comes back with a warning: it may have been
+    renewed, but someone may also be intercepting the connection.</li>
+  <li><span class="path">Servers and channels</span> says when certificates were trusted for a server;
+    <span class="path">Forget</span> forgets them.</li>
+</ul>
+
+<h2 id="proxy">Proxy</h2>
+<figure class="shot">
+  <img loading="lazy" width="952" height="712" src="../images/en/server_dialog_end.png" alt="The bottom of the Servers and channels window: the Proxy section with SOCKS5 chosen, address 127.0.0.1, port 9050">
+  <figcaption>A network reached through Tor (SOCKS5, <code>127.0.0.1</code>, port 9050).</figcaption>
+</figure>
+<p>Each network can go through a SOCKS5 or HTTP proxy (<span class="path">Proxy</span>), with an
+account if it asks for one. The proxy finds the server by its name: adIRC asks no DNS server of its
+own, as Tor wants. Without the proxy's address, adIRC does not connect rather than connecting
+directly. File transfers and direct chats (DCC) do not go through the proxy: see
+<a href="transfers.html#connection">Files and direct chats</a>.</p>
+
+<h2 id="nickname">Your nickname</h2>
+<ul>
+  <li>Taken when you connect (often by your own ghost after a disconnection): adIRC connects as
+    <code>nick_</code>, then takes your nickname back as soon as it is free.</li>
+  <li>To change it: a double-click on your nickname, on the left of the input field, then
+    <kbd>Enter</kbd> (or <code>/nick newnick</code>). <kbd>Esc</kbd> gives up.</li>
+  <li>A nickname refused (taken, invalid) is reported where it was asked for.</li>
+</ul>
+
+<h2 id="reconnecting">Disconnections</h2>
+<p>When the connection is lost, adIRC reconnects by itself, waiting a little longer after each
+failure, and joins the channels again. <span class="path">Server › Reconnect</span> (or
+<code>/reconnect</code>) reconnects at once; <span class="path">Server › Disconnect</span> stays
+disconnected until <span class="path">Connect</span>.</p>
+
+<h2 id="bouncers">Bouncers and history</h2>
+<p>With a bouncer (soju, ZNC) or a server that keeps the history (IRCv3 <code>chathistory</code>, like
+Ergo), what was said while you were away appears in its place in each conversation, once only, even
+after adIRC was restarted: up to 1,000 messages per conversation, counted as unread, without
+notifications. With ZNC, adIRC uses its <em>playback</em> module when it has it.</p>
+<p>With soju or Ergo (IRCv3 <code>draft/read-marker</code>), what you read on another client of the
+same account (Goguma on a phone, gamja…) is no longer counted as unread in adIRC, and the reverse.</p>
+
+<h2 id="import">Importing from another client</h2>
+<figure class="shot">
+  <img loading="lazy" width="672" height="712" src="../images/en/import_dialog.png" alt="The Import from another client window, HexChat chosen: two networks checked, with what is left to enter, and the highlighted words">
+  <figcaption><span class="path">adIRC › Import from another client…</span></figcaption>
+</figure>
+<p><span class="path">adIRC › Import from another client…</span> (or the button of
+<span class="path">Connect to a network</span>) takes the networks of HexChat, mIRC, KVIrc, irssi,
+WeeChat, Konversation or XChat, with their server, nickname, real name, channels and commands on
+connect, and the friends, ignored people and highlighted words. The clients found on the computer come
+first in the list; <span class="path">Choose its folder…</span> reads another one (a portable mIRC,
+for example).</p>
+<ul>
+  <li>The networks you used (connected at startup, favorite, channels, commands…) are checked; the
+    others of the client's list show on demand. Those already in adIRC are not imported twice.</li>
+  <li><strong>Never a password</strong>: neither those of the networks, nor the commands that hold one
+    (<code>IDENTIFY</code>, <code>PASS</code>…), nor the channels with a key. The window, then the
+    console of each network, say what to enter and where.</li>
+  <li>The networks imported do not connect by themselves, as the other client may still be connected
+    with the same nickname: <span class="path">Connect now</span> connects those that the other client
+    connected at startup.</li>
+</ul>
+<p>To also take the conversations that HexChat logged, see
+<a href="logs.html#hexchat-logs">Importing HexChat's logs</a>.</p>
+
+<div class="pager">
+  <a class="prev" href="installation.html"><span>Previous</span>Installation</a>
+  <a class="next" href="conversations.html"><span>Next</span>Conversations</a>
+</div>
+
+<footer>adIRC 0.1.0 · © Adrien Lourdelle 2026</footer>
+</main>
+</div>
+</body>
+</html>

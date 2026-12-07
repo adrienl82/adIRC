@@ -1,0 +1,249 @@
+:root {
+  /* adIRC's colors (qml/Theme.qml) */
+  --bg: #f8f9fb;
+  --panel: #ffffff;
+  --text: #1f2430;
+  --muted: #5d6474;
+  --border: #d9dde4;
+  --accent: #4f5bd5;
+  --accent-soft: #e6e9fa;
+  --mention: #b86e00;
+  --code-bg: #f1f3f6;
+  --kbd-bg: #ffffff;
+  --nav-1: #1f2430;   /* the menu: the pages, their sections, their subsections */
+  --nav-2: #4b5263;
+  --nav-3: #6b7282;
+  --nav-2-bg: #f1f3f6;
+  --nav-3-bg: #e8ebf1;
+  --scroll-thumb: #cfd4de;   /* the menu's scroll bar */
+  --scroll-thumb-hover: #a3a9b5;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15171c;
+    --panel: #1a1d23;
+    --text: #e6e9ef;
+    --muted: #9aa1b0;
+    --border: #2a2f3a;
+    --accent: #8f9cff;
+    --accent-soft: #252b40;
+    --mention: #f5a524;
+    --code-bg: #21252e;
+    --kbd-bg: #21252e;
+    --nav-1: #e0e4ec;
+    --nav-2: #aab1c0;
+    --nav-3: #8a91a1;
+    --nav-2-bg: #181b21;
+    --nav-3-bg: #1d2128;
+    --scroll-thumb: #333947;
+    --scroll-thumb-hover: #4a5163;
+  }
+}
+* { box-sizing: border-box; }
+/* The scroll bar's place always kept: the page does not move between a long page and a short one. */
+html { scroll-behavior: smooth; scrollbar-gutter: stable; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+.layout { display: flex; max-width: 1220px; margin: 0 auto; }
+nav {
+  position: sticky; top: 0; align-self: flex-start;
+  width: 290px; flex: 0 0 290px; height: 100vh; overflow-y: auto;
+  scrollbar-gutter: stable;   /* its own scroll bar (a long menu) does not move its entries */
+  padding: 28px 18px; border-right: 1px solid var(--border);
+}
+nav .brand { font-weight: 600; font-size: 17px; margin-bottom: 4px; }
+nav .brand .name span { color: var(--accent); }
+nav .subtitle { color: var(--muted); font-size: 12px; margin-bottom: 14px; }
+/* The search field (search.js) and its results, under the version. */
+nav .search { margin-bottom: 18px; }
+nav .search input {
+  width: 100%; padding: 6px 9px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--panel); color: var(--text); font: inherit; font-size: 14px;
+}
+nav .search input:focus { outline: none; border-color: var(--accent); }
+nav .search .results {
+  margin: 6px 0 0; max-height: 60vh; overflow-y: auto;
+  border: 1px solid var(--border); border-radius: 6px; background: var(--panel);
+}
+nav .search .results li { margin: 0; border-bottom: 1px solid var(--border); }
+nav .search .results li:last-child { border-bottom: none; }
+nav .search .results a { display: block; padding: 6px 9px; border-radius: 0; }
+nav .search .results a.chosen, nav .search .results a:hover { background: var(--accent-soft); }
+nav .search .where { display: block; color: var(--text); font-size: 13px; font-weight: 600; }
+nav .search .snippet { display: block; color: var(--muted); font-size: 12px; line-height: 1.45; }
+nav .search .none { padding: 6px 9px; color: var(--muted); font-size: 13px; }
+/* Wide screens: the results in a panel to the right of the menu, over the page (search.js places it). */
+nav .search .results.floating {
+  position: fixed; z-index: 50; margin: 0; max-height: 75vh;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+}
+nav .search .results.floating a { padding: 8px 14px; }
+nav .search .results.floating .where { font-size: 14px; }
+nav .search .results.floating .snippet { font-size: 13px; margin-top: 2px; }
+nav .search mark, mark.hit { background: var(--accent-soft); color: inherit; border-radius: 2px; }
+mark.hit { outline: 1px solid var(--accent); }
+nav ol { list-style: none; padding: 0; margin: 0; }
+nav li { margin: 2px 0; }
+nav a {
+  display: block; padding: 3px 8px; border-radius: 5px;
+  color: var(--muted); text-decoration: none; font-size: 14px;
+}
+nav a:hover { color: var(--text); background: var(--accent-soft); }
+nav ol ol { margin: 2px 0 6px 10px; }
+nav ol ol a { font-size: 13px; }
+main { flex: 1; min-width: 0; padding: 36px 44px 80px; }
+h1 { font-size: 30px; margin: 0 0 6px; }
+h2 {
+  font-size: 22px; margin: 52px 0 12px; padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+h3 { font-size: 17px; margin: 30px 0 8px; }
+p, ul, ol { margin: 8px 0; }
+.lead { color: var(--muted); font-size: 16px; margin-bottom: 28px; }
+a { color: var(--accent); }
+code, kbd, pre { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; font-size: 13.5px; }
+code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre {
+  background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+  padding: 14px 16px; overflow-x: auto; line-height: 1.5;
+}
+pre code { background: none; padding: 0; }
+pre.license { white-space: pre-wrap; font-size: 12px; max-height: 420px; overflow-y: auto; }
+kbd {
+  background: var(--kbd-bg); border: 1px solid var(--border); border-bottom-width: 2px;
+  border-radius: 4px; padding: 0 5px; font-size: 12.5px; white-space: nowrap;
+}
+table { border-collapse: collapse; width: 100%; margin: 10px 0 16px; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 6px 10px; border-bottom: 1px solid var(--border); }
+th { color: var(--muted); font-weight: 600; font-size: 13px; }
+td code { white-space: nowrap; }
+.note {
+  background: var(--accent-soft); border-left: 3px solid var(--accent);
+  border-radius: 0 6px 6px 0; padding: 10px 14px; margin: 14px 0;
+}
+.path { font-weight: 600; }
+figure.hero { margin: 0 0 28px; }
+figure.hero img {
+  display: block; width: 100%; height: auto;
+  border-radius: 10px; border: 1px solid var(--border);
+}
+figure.hero figcaption { color: var(--muted); font-size: 13px; margin-top: 8px; }
+footer {
+  margin-top: 56px; padding-top: 14px; border-top: 1px solid var(--border);
+  color: var(--muted); font-size: 13px;
+}
+@media (max-width: 860px) {
+  .layout { display: block; }
+  nav {
+    position: static; width: auto; height: auto;
+    border-right: none; border-bottom: 1px solid var(--border);
+    padding: 16px;
+  }
+  main { padding: 24px 16px 60px; }
+  table { display: block; overflow-x: auto; }
+  .shots-row { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Pages */
+/* The levels, a gradient: the pages, their sections on a lighter band, the subsections on a lighter one again (darker
+   in the light theme), each text a step softer. */
+nav ol.pages > li > a { color: var(--nav-1); }
+nav ol.pages > li > a.current { color: var(--text); font-weight: 600; background: var(--accent-soft); }
+nav ol.toc { margin: 4px 0 8px 10px; padding: 3px 0; border-radius: 6px; background: var(--nav-2-bg); }
+nav ol.toc a { font-size: 13px; padding: 2px 8px; color: var(--nav-2); }
+nav ol.toc ol.toc { margin: 0 0 2px 10px; }
+/* The third level (lang.js): the subsections of a section, smaller, a thin line on their left. */
+nav ol.toc3 { margin: 1px 6px 4px 14px; padding: 2px 0 2px 6px; border-left: 1px solid var(--border);
+  border-radius: 0 6px 6px 0; background: var(--nav-3-bg); }
+nav ol.toc3 a { font-size: 12px; padding: 1px 6px; color: var(--nav-3); }
+nav ol.pages a:hover, nav ol.toc3 a:hover { color: var(--text); }
+/* Folding (lang.js): a chevron on the left of an entry with subentries, in a margin every entry of the pages and of
+   the sections has (their texts aligned, with a chevron or not). */
+nav ol.pages > li > a, nav ol.toc > li > a { padding-left: 24px; }
+nav li.foldable { position: relative; }
+nav button.fold {
+  position: absolute; left: 2px; top: 2px; width: 20px; height: 20px; padding: 0;
+  border: none; border-radius: 4px; background: none; color: var(--nav-2); line-height: 20px; cursor: pointer;
+}
+nav ol.toc button.fold { top: 1px; }
+nav button.fold:hover { color: var(--accent); background: var(--accent-soft); }
+/* A small solid triangle drawn in CSS, turning softly: down when unfolded, to the right when folded. */
+nav button.fold::before {
+  content: ""; display: inline-block; width: 0; height: 0; vertical-align: middle;
+  border-left: 5px solid currentColor; border-top: 3.5px solid transparent; border-bottom: 3.5px solid transparent;
+  transform: rotate(90deg); transition: transform 0.15s ease;
+}
+nav li.folded > button.fold::before { transform: rotate(0deg); }
+nav li.folded > ol { display: none; }
+/* The menu's scroll bar (a long menu, unfolded): thin, rounded, in the theme's grays, faint until the mouse is over
+   the menu. Chrome and Edge: drawn (::-webkit-scrollbar); Firefox: its thin bar in the same colors. */
+nav::-webkit-scrollbar { width: 6px; }
+nav::-webkit-scrollbar-track { background: transparent; }
+nav::-webkit-scrollbar-thumb { background: transparent; border-radius: 3px; }
+nav:hover::-webkit-scrollbar-thumb { background: var(--scroll-thumb); }
+nav::-webkit-scrollbar-thumb:hover, nav::-webkit-scrollbar-thumb:active { background: var(--scroll-thumb-hover); }
+@supports not selector(::-webkit-scrollbar) {
+  nav { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+  nav:hover { scrollbar-color: var(--scroll-thumb) transparent; }
+}
+figure.shot { margin: 16px 0 20px; }
+figure.shot img {
+  display: block; max-width: 100%; height: auto;
+  border-radius: 8px; border: 1px solid var(--border);
+}
+figure.shot figcaption { color: var(--muted); font-size: 13px; margin-top: 6px; }
+/* Several shots side by side (one column on a narrow screen). */
+.shots-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 16px 0 20px; }
+.shots-row figure.shot { margin: 0; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+.grid2 figure.shot { margin: 0; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin: 14px 0 24px; }
+.cards a {
+  display: block; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--panel); color: var(--text); text-decoration: none;
+}
+.cards a:hover { border-color: var(--accent); }
+.cards a span { display: block; color: var(--muted); font-size: 13px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 48px; }
+.pager a {
+  flex: 1; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px;
+  text-decoration: none; color: var(--text); background: var(--panel);
+}
+.pager a:hover { border-color: var(--accent); }
+.pager a.next { text-align: right; }
+.pager a span { display: block; color: var(--muted); font-size: 12px; }
+@media (max-width: 860px) {
+  .grid2 { grid-template-columns: minmax(0, 1fr); }
+}
+nav .brand a {
+  color: var(--text); text-decoration: none;
+  display: flex; align-items: center; gap: 8px; padding-left: 0;
+}
+nav .brand a:hover { background: none; }
+/* The application icon, by the name (menu) or the title (root page). */
+.logo { width: 28px; height: 28px; flex: none; }
+h1 .logo { width: 36px; height: 36px; vertical-align: middle; margin-right: 10px; }
+
+/* Language switcher, always at the top right */
+.lang {
+  position: fixed; top: 12px; right: 16px; z-index: 10;
+  display: flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden;
+  background: var(--panel); font-size: 13px;
+}
+.lang a { padding: 3px 10px; color: var(--muted); text-decoration: none; }
+.lang a + a { border-left: 1px solid var(--border); }
+.lang a:hover { color: var(--text); }
+.lang a.current { background: var(--accent-soft); color: var(--text); font-weight: 600; }
+
+/* The screenshots at their own size at most (a dialog the size it has in adIRC); .wide: as wide as the column. */
+figure.shot img { width: auto; }
+figure.shot.wide img { width: 100%; }
+/* The interface's numbers, as on the picture. */
+.num {
+  display: inline-block; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px;
+  background: #e8590c; color: #fff; font-weight: 700; font-size: 13px; line-height: 22px; text-align: center;
+}

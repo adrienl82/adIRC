@@ -179,6 +179,7 @@ qt_add_qml_module(adirc
         src/app/certificateinfo.h    src/app/certificateinfo.cpp
         src/app/inputformatter.h     src/app/inputformatter.cpp
         src/app/language.h           src/app/language.cpp
+        src/app/manual.h             src/app/manual.cpp
         src/app/mentionbadge.h       src/app/mentionbadge.cpp
         src/app/linkpreviewer.h      src/app/linkpreviewer.cpp
         src/app/masklistmodel.h      src/app/masklistmodel.cpp
@@ -225,7 +226,9 @@ qt_add_resources(adirc "icons"
 )
 
 target_include_directories(adirc PRIVATE src/app)
-target_compile_definitions(adirc PRIVATE ADIRC_VERSION="${PROJECT_VERSION}")
+# The manual of the sources, for a build that is not installed (Manual)
+target_compile_definitions(adirc PRIVATE ADIRC_VERSION="${PROJECT_VERSION}"
+    ADIRC_MANUAL_SOURCE="${CMAKE_CURRENT_SOURCE_DIR}/docs/manual")
 target_link_libraries(adirc PRIVATE
     adirc_core
     qt6keychain
@@ -274,6 +277,16 @@ else()
     set(ADIRC_LICENSE_DIR ${CMAKE_INSTALL_DATADIR}/licenses/adirc)
 endif()
 install(FILES LICENSE packaging/licenses/QtKeychain.txt DESTINATION ${ADIRC_LICENSE_DIR})
+
+# The manual (docs/manual), which Help › Documentation opens (Manual)
+if(APPLE)
+    set(ADIRC_MANUAL_DIR adIRC.app/Contents/Resources/docs/manual)
+elseif(WIN32)
+    set(ADIRC_MANUAL_DIR docs/manual)
+else()
+    set(ADIRC_MANUAL_DIR ${CMAKE_INSTALL_DATADIR}/doc/adirc/manual)
+endif()
+install(DIRECTORY docs/manual/ DESTINATION ${ADIRC_MANUAL_DIR})
 
 if(WIN32 OR APPLE)
     # Copies Qt libraries, plugins and QML modules next to the app (windeployqt / macdeployqt)

@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>adIRC — Documentation</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="icon" type="image/png" href="../images/favicon.png">
+<script src="../lang.js" defer></script>
+</head>
+<body>
+<div class="lang" role="navigation" aria-label="Langue"><a href="../fr/index.html" lang="fr" class="current" aria-current="page">FR</a><a href="../en/index.html" lang="en">EN</a></div>
+<div class="layout">
+
+<nav>
+  <div class="brand"><a href="index.html"><img src="../images/icon.png" alt="" class="logo"><span class="name">ad<span>IRC</span></span></a></div>
+  <div class="subtitle">Documentation · version 0.1.0<br>© Adrien Lourdelle 2026</div>
+  <ol class="pages">
+    <li><a href="index.html" class="current">Accueil</a>
+        <ol class="toc">
+          <li><a href="#start">Prise en main</a></li>
+          <li><a href="#interface">L&#x27;interface</a></li>
+        </ol>
+    </li>
+    <li><a href="installation.html">Installation</a></li>
+    <li><a href="connecting.html">Se connecter à un réseau</a></li>
+    <li><a href="conversations.html">Conversations</a></li>
+    <li><a href="channels.html">Canaux et membres</a></li>
+    <li><a href="notifications.html">Notifications et mentions</a></li>
+    <li><a href="logs.html">Historique et recherche</a></li>
+    <li><a href="transfers.html">Fichiers et discussions en direct</a></li>
+    <li><a href="scripts.html">Scripts</a></li>
+    <li><a href="reference.html">Référence</a></li>
+  </ol>
+</nav>
+
+<main>
+<h1>adIRC</h1>
+<p class="lead">Un client IRC moderne pour Windows, macOS et Linux : plusieurs réseaux à la fois, toutes
+les conversations gardées et retrouvées en un instant, des notifications, des fichiers et des
+discussions en direct, des scripts, en français ou en anglais.</p>
+<figure class="hero">
+  <img width="1200" height="780" src="../images/fr/main_window.png" alt="La fenêtre d'adIRC : deux réseaux et leurs canaux à gauche, une conversation sur le canal #adirc au centre, les membres du canal à droite">
+  <figcaption>adIRC connecté à deux réseaux, sur le canal <code>#adirc</code>.</figcaption>
+</figure>
+
+<div class="cards">
+  <a href="installation.html">Installation<span>Windows, macOS, Linux, premier démarrage</span></a>
+  <a href="connecting.html">Se connecter à un réseau<span>Serveurs, comptes, mots de passe, certificats, proxy, import</span></a>
+  <a href="conversations.html">Conversations<span>Lire, écrire, mise en forme, réponses, réactions, aperçus</span></a>
+  <a href="channels.html">Canaux et membres<span>Liste des canaux, membres, réglages, whois, amis, ignorés</span></a>
+  <a href="notifications.html">Notifications et mentions<span>Alertes, mots surlignés, mentions, zone de notification</span></a>
+  <a href="logs.html">Historique et recherche<span>Historique, recherche, profil, logs de HexChat</span></a>
+  <a href="transfers.html">Fichiers et discussions en direct<span>Envoyer et recevoir des fichiers, discussions en direct (DCC)</span></a>
+  <a href="scripts.html">Scripts<span>Scripts JavaScript : événements, commandes, API</span></a>
+  <a href="reference.html">Référence<span>Préférences, menus, raccourcis, commandes, fichiers</span></a>
+</div>
+
+<h2 id="start">Prise en main</h2>
+<ol>
+  <li>Installez adIRC et lancez-le (voir <a href="installation.html">Installation</a>). La première
+    fois, la fenêtre n'a encore aucun réseau : son bouton <span class="path">Ajouter un serveur</span>
+    ouvre <span class="path">Se connecter à un réseau</span>, comme <span class="path">adIRC › Ajouter
+    un serveur…</span> et <kbd>Ctrl+N</kbd>.</li>
+  <li>Choisissez un réseau dans la liste (Libera.Chat, OFTC, EFnet, Rizon, IRCnet, Undernet), ou
+    <span class="path">Serveur personnalisé</span> pour saisir son adresse. Vérifiez votre pseudo,
+    écrivez les canaux à rejoindre (<code>#adirc, #linux</code>), puis
+    <span class="path">Se connecter</span>. Voir <a href="connecting.html#connect">Se connecter à un
+    réseau</a>.</li>
+  <li>Le réseau apparaît dans la liste de gauche, puis ses canaux à mesure qu'adIRC les rejoint.
+    Cliquez sur un canal pour le lire ; écrivez dans le champ du bas et appuyez sur <kbd>Entrée</kbd>
+    pour envoyer.</li>
+  <li>Rejoignez d'autres canaux avec <code>/join #canal</code> (<kbd>Ctrl+J</kbd>), parcourez ceux du
+    réseau avec <kbd>Ctrl+L</kbd>, et allez sur n'importe quel canal ou conversation avec
+    <kbd>Ctrl+K</kbd>.</li>
+  <li>Un autre client IRC est déjà configuré sur cet ordinateur (HexChat, mIRC, KVIrc, irssi, WeeChat,
+    Konversation, XChat) ? <span class="path">adIRC › Importer depuis un autre client…</span> reprend
+    ses réseaux, ses canaux, ses amis et ses mots à surligner. Voir
+    <a href="connecting.html#import">Importer depuis un autre client</a>.</li>
+</ol>
+<p>adIRC garde chaque réseau dans la liste et s'y connecte au démarrage suivant. Les réglages et
+l'historique sont dans le dossier du profil : voir <a href="logs.html#profile">Le profil</a>.</p>
+
+<h2 id="interface">L'interface</h2>
+<figure class="shot">
+  <img loading="lazy" width="1200" height="780" src="../images/fr/interface.png" alt="La fenêtre d'adIRC avec des numéros sur ses parties : les menus, la liste des canaux, la barre du canal, la conversation, les membres, le champ de saisie et le bouton des mentions">
+  <figcaption>La fenêtre principale. Les numéros renvoient au tableau ci-dessous.</figcaption>
+</figure>
+<table>
+  <tr><th>#</th><th>Élément</th><th>Rôle</th></tr>
+  <tr><td><span class="num">1</span></td><td>Menus</td><td><span class="path">adIRC</span> (serveurs,
+    import, préférences, notifications, quitter), <span class="path">Serveur</span> (connexion, canaux
+    du réseau), <span class="path">Affichage</span> (disposition, membres, thème, panneaux, recherche)
+    et <span class="path">Aide</span>. Voir <a href="reference.html#menus">Menus</a>.</td></tr>
+  <tr><td><span class="num">2</span></td><td>Liste des canaux</td><td>Les réseaux, chacun avec ses
+    canaux et ses conversations privées. Un nombre compte les messages pas encore lus : en orange, les
+    mentions de votre pseudo. Le chevron replie un réseau ; <code>+</code> ajoute un serveur ; un clic
+    droit ouvre le menu d'un réseau ou d'un canal. <span class="path">Affichage › Onglets en bas</span>
+    les présente en onglets (voir <a href="conversations.html#layout">Disposition et thème</a>).</td></tr>
+  <tr><td><span class="num">3</span></td><td>Barre du canal</td><td>Le nom et le sujet du canal : un
+    clic ouvre ses réglages (sujet, modes, bannissements). À droite, les boutons des panneaux :
+    transferts (<code>⇅</code>, quand il y en a), mentions, recherche, et les membres, qui affiche ou
+    masque leur liste.</td></tr>
+  <tr><td><span class="num">4</span></td><td>Conversation</td><td>Les messages, avec leur heure et
+    leur auteur, sous le jour où ils ont été écrits. Le survol d'un message affiche
+    <span class="path">Répondre</span>, <span class="path">Réagir</span> et, pour un lien,
+    <span class="path">Aperçu</span>. Voir <a href="conversations.html">Conversations</a>.</td></tr>
+  <tr><td><span class="num">5</span></td><td>Membres</td><td>Les personnes présentes sur le canal, les
+    opérateurs d'abord. Le survol de l'une d'elles dit ce que le réseau sait d'elle ; un double-clic
+    ouvre une conversation privée, un clic droit les actions. Voir
+    <a href="channels.html#members">Membres</a>.</td></tr>
+  <tr><td><span class="num">6</span></td><td>Zone de saisie</td><td>Votre pseudo à gauche (un
+    double-clic le change), le message, puis les boutons de mise en forme (<code>A</code>) et des
+    émojis. <code>/</code> liste les commandes. Voir <a href="conversations.html#writing">Écrire</a>.</td></tr>
+  <tr><td><span class="num">7</span></td><td>Mentions</td><td>Le nombre de mentions et de messages
+    privés pas encore lus, sur tous les réseaux ; un clic ouvre leur liste. Voir
+    <a href="notifications.html#mentions">Mentions</a>.</td></tr>
+</table>
+<p>Tout a un raccourci clavier : <kbd>Ctrl+K</kbd> va sur un canal, <kbd>Ctrl+F</kbd> cherche dans
+l'historique, <kbd>Ctrl+P</kbd> ouvre les préférences, <kbd>F1</kbd> ce manuel. La liste est dans
+<a href="reference.html#shortcuts">Raccourcis clavier</a>. Sous macOS, <kbd>Ctrl</kbd> est
+<kbd>⌘</kbd>.</p>
+
+<div class="pager">
+  <a class="next" href="installation.html"><span>Suivant</span>Installation</a>
+</div>
+
+<footer>adIRC 0.1.0 · © Adrien Lourdelle 2026</footer>
+</main>
+</div>
+</body>
+</html>
