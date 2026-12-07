@@ -2267,10 +2267,6 @@
         <translation>Le pseudo sera %1 à la prochaine connexion.</translation>
     </message>
     <message>
-        <source>Shortcuts: Ctrl+K quick switcher · Alt+↑/↓ previous/next buffer · Alt+A next unread · Ctrl+F search this buffer · Ctrl+Shift+F search all logs · Ctrl+J join a channel · Ctrl+L channel list · Ctrl+T transfers · Ctrl+, servers and channels · Ctrl+P preferences · Ctrl+N new server · Ctrl+W close buffer · Tab nick completion</source>
-        <translation>Raccourcis : Ctrl+K aller à… · Alt+↑/↓ fenêtre précédente/suivante · Alt+A prochaine non lue · Ctrl+F chercher dans cette fenêtre · Ctrl+Maj+F chercher dans tout l&apos;historique · Ctrl+J rejoindre un canal · Ctrl+L liste des canaux · Ctrl+T transferts · Ctrl+, serveurs et canaux · Ctrl+P préférences · Ctrl+N nouveau serveur · Ctrl+W fermer la fenêtre · Tab compléter un pseudo</translation>
-    </message>
-    <message>
         <source>While typing: / lists the commands, then their arguments · @ the members · :name the emoji (e.g. :smile) · ↑/↓ choose · Tab or Enter complete · Esc close</source>
         <translation>En tapant : / liste les commandes, puis leurs arguments · @ les membres · :nom les émojis (par exemple :smile) · ↑/↓ choisir · Tab ou Entrée compléter · Échap fermer</translation>
     </message>
@@ -2434,6 +2430,10 @@
         <source>Commands of the scripts: %1</source>
         <translation>Commandes des scripts : %1</translation>
     </message>
+    <message>
+        <source>Shortcuts: Ctrl+K quick switcher · Alt+↑/↓ previous/next buffer · Alt+A next unread · Ctrl+F search this buffer · Ctrl+Shift+F search all logs · Ctrl+J join a channel · Ctrl+L channel list · Ctrl+T transfers · Ctrl+Shift+M mentions · Ctrl+, servers and channels · Ctrl+P preferences · Ctrl+N new server · Ctrl+W close buffer · Tab nick completion</source>
+        <translation>Raccourcis : Ctrl+K aller à… · Alt+↑/↓ fenêtre précédente/suivante · Alt+A prochaine non lue · Ctrl+F chercher dans cette fenêtre · Ctrl+Maj+F chercher dans tout l&apos;historique · Ctrl+J rejoindre un canal · Ctrl+L liste des canaux · Ctrl+T transferts · Ctrl+Maj+M mentions · Ctrl+, serveurs et canaux · Ctrl+P préférences · Ctrl+N nouveau serveur · Ctrl+W fermer la fenêtre · Tab compléter un pseudo</translation>
+    </message>
 </context>
 <context>
     <name>LinkPreview</name>
@@ -2483,6 +2483,13 @@
     <message>
         <source>The server could not be reached</source>
         <translation>Le serveur est injoignable</translation>
+    </message>
+</context>
+<context>
+    <name>LogContext</name>
+    <message>
+        <source>Open</source>
+        <translation>Ouvrir</translation>
     </message>
 </context>
 <context>
@@ -2747,6 +2754,10 @@
         <source>Import from another client…</source>
         <translation>Importer depuis un autre client…</translation>
     </message>
+    <message>
+        <source>Mentions</source>
+        <translation>Mentions</translation>
+    </message>
 </context>
 <context>
     <name>MemberMenu</name>
@@ -2833,6 +2844,37 @@
     <message>
         <source>Kick and ban</source>
         <translation>Exclure et bannir</translation>
+    </message>
+</context>
+<context>
+    <name>MentionsPanel</name>
+    <message>
+        <source>MENTIONS</source>
+        <translation>MENTIONS</translation>
+    </message>
+    <message>
+        <source>Close (Esc)</source>
+        <translation>Fermer (Échap)</translation>
+    </message>
+    <message>
+        <source>Loading…</source>
+        <translation>Chargement…</translation>
+    </message>
+    <message>
+        <source>No mentions yet: the messages that mention you and your private messages, on every network, come here.</source>
+        <translation>Aucune mention pour le moment : les messages qui vous mentionnent et vos messages privés, sur tous les réseaux, arrivent ici.</translation>
+    </message>
+    <message>
+        <source>The messages that mention you and your private messages, on every network. Click one to see it in its conversation.</source>
+        <translation>Les messages qui vous mentionnent et vos messages privés, sur tous les réseaux. Un clic en montre un dans sa conversation.</translation>
+    </message>
+    <message>
+        <source>Logs are disabled: only those received since adIRC started.</source>
+        <translation>Les logs sont désactivés : seulement ceux reçus depuis le démarrage d&apos;adIRC.</translation>
+    </message>
+    <message>
+        <source>‹ Mentions</source>
+        <translation>‹ Mentions</translation>
     </message>
 </context>
 <context>
@@ -3694,10 +3736,6 @@
         <source>‹ Results</source>
         <translation>‹ Résultats</translation>
     </message>
-    <message>
-        <source>Open</source>
-        <translation>Ouvrir</translation>
-    </message>
 </context>
 <context>
     <name>SecretStore</name>
@@ -4034,6 +4072,14 @@
 Right-click the conversation, then Notifications, to change it.</source>
         <translation>Notifications coupées : rien ici ne notifie, ni ne compte comme non lu.
 Clic droit sur la conversation, puis Notifications, pour changer cela.</translation>
+    </message>
+    <message>
+        <source>Mentions and private messages: %1 unread (%2)</source>
+        <translation>Mentions et messages privés : %1 à lire (%2)</translation>
+    </message>
+    <message>
+        <source>Mentions and private messages (%1)</source>
+        <translation>Mentions et messages privés (%1)</translation>
     </message>
 </context>
 <context>

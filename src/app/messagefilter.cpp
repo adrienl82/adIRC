@@ -46,6 +46,12 @@ int MessageFilter::rowOf(const QString &msgid) const
     return row < 0 ? -1 : mapFromSource(m_messages->index(row)).row();
 }
 
+int MessageFilter::rowOfLine(const QDateTime &time, const QString &sender, const QString &text) const
+{
+    const int row = m_messages ? m_messages->rowOfLine(time, sender, text) : -1;
+    return row < 0 ? -1 : mapFromSource(m_messages->index(row)).row();
+}
+
 bool MessageFilter::shows(Events events, int kind, bool self, bool quiet)
 {
     switch (kind) {

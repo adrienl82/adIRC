@@ -11,9 +11,11 @@ Rectangle {
     property bool nickListShown: true
     property bool searchShown: false
     property bool transfersShown: false
+    property bool mentionsShown: false
     signal toggleNickList()
     signal searchRequested()
     signal transfersRequested()
+    signal mentionsRequested()
     // A click on the name or the topic of a channel
     signal channelSettingsRequested()
 
@@ -119,6 +121,31 @@ Rectangle {
             background: Rectangle {
                 radius: 8
                 color: root.transfersShown ? Theme.selection : parent.hovered ? Theme.hover : "transparent"
+            }
+        }
+
+        // The mentions and private messages: those unread, in the color of
+        // mentions
+        ToolButton {
+            visible: root.buffer !== null
+            implicitWidth: Client.mentionCount > 0 ? 54 : 36
+            implicitHeight: 30
+            onClicked: root.mentionsRequested()
+            ToolTip.visible: hovered
+            ToolTip.text: Client.mentionCount > 0
+                          ? qsTr("Mentions and private messages: %1 unread (%2)")
+                            .arg(Client.mentionCount).arg(Theme.shortcutText("Ctrl+Shift+M"))
+                          : qsTr("Mentions and private messages (%1)").arg(Theme.shortcutText("Ctrl+Shift+M"))
+            contentItem: Label {
+                text: "@" + (Client.mentionCount > 0 ? " " + Client.mentionCount : "")
+                color: Client.mentionCount > 0 ? Theme.mention : Theme.textSecondary
+                font.weight: Client.mentionCount > 0 ? Font.DemiBold : Font.Normal
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+            }
+            background: Rectangle {
+                radius: 8
+                color: root.mentionsShown ? Theme.selection : parent.hovered ? Theme.hover : "transparent"
             }
         }
 

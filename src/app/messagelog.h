@@ -34,6 +34,12 @@ public:
     int requestAround(qint64 id, int before, int after);
     // The time of the newest line logged on a network (LogStore::lastSeen)
     int requestLastSeen(const QString &network);
+    // The newest lines meant for the user (LogStore::forUser)
+    int requestForUser(int limit);
+    // The line `sender` said at `time` in a conversation (LogStore::lineId),
+    // surrounded by its neighbours (LogStore::around): told by aroundLoaded
+    int requestAroundLine(const QString &network, const QString &buffer, const QDateTime &time,
+                          const QString &sender, const QString &text, int before, int after);
 
 signals:
     void readyChanged();
@@ -41,6 +47,7 @@ signals:
     void searchFinished(int requestId, const QList<LogHit> &hits);
     void aroundLoaded(int requestId, const QList<LogEntry> &entries);
     void lastSeenLoaded(int requestId, const QDateTime &time);
+    void forUserLoaded(int requestId, const QList<LogEntry> &entries);
 
 private:
     QString m_path;

@@ -37,12 +37,30 @@ Rectangle {
 
     // Shows the message with this id, if it is here, for a moment
     function showMessage(msgid) {
-        const row = shown.rowOf(msgid)
+        showRow(shown.rowOf(msgid), msgid)
+    }
+
+    // Shows the message `sender` said at `time`, its raw text `text` (a
+    // mention), if it is here, for a moment: once the view has moved to the
+    // end of a conversation it has just opened
+    function showLine(time, sender, text) {
+        Qt.callLater(() => showRow(shown.rowOfLine(time, sender, text), lineKey(time, sender, text)))
+    }
+
+    function lineKey(time, sender, text) {
+        return new Date(time).getTime() + "\n" + sender + "\n" + text
+    }
+
+    // The line of `row` in the middle of the view, shown by `key` (its id,
+    // or lineKey())
+    function showRow(row, key) {
         if (row < 0)
             return
         list.positionViewAtIndex(row, ListView.Center)
-        list.stick = false
-        list.flashed = msgid
+        // A line of the last screen leaves the view at the end: it still
+        // follows what comes
+        list.stick = list.atEnd()
+        list.flashed = key
         flashTimer.restart()
     }
 
@@ -132,7 +150,7 @@ Rectangle {
 
         // Follow new messages only when the user is at the bottom
         property bool stick: true
-        // The message shown for a moment (showMessage): its id
+        // The message shown for a moment (showRow): its id, or lineKey()
         property string flashed: ""
         // Where the view was when it was last at the bottom
         property real stuckAt: 0
@@ -141,6 +159,11 @@ Rectangle {
             contentY
             count
             return indexAt(30, contentY + 12)
+        }
+
+        // At the bottom, or nearly
+        function atEnd() {
+            return atYEnd || (contentY + height >= contentHeight + originY + bottomMargin - 24)
         }
 
         function scrollToEnd() {
@@ -161,7 +184,7 @@ Rectangle {
         onModelChanged: Qt.callLater(scrollToEnd)
         onCountChanged: if (stick) Qt.callLater(scrollToEnd)
         onContentYChanged: {
-            stick = atYEnd || (contentY + height >= contentHeight + originY + bottomMargin - 24)
+            stick = atEnd()
             if (stick)
                 stuckAt = contentY
         }
@@ -179,6 +202,8 @@ Rectangle {
             required property int kind
             required property string sender
             required property string senderColor
+            // Raw, with its formatting codes
+            required property string text
             required property string html
             required property bool highlight
             required property bool self
@@ -210,7 +235,9 @@ Rectangle {
             readonly property bool hasReactions: isLine && reactions !== undefined && reactions.length > 0
             readonly property bool canReply: root.canReply && isLine && !isEvent && msgid !== ""
             readonly property bool canReact: root.canReact && canReply
-            readonly property bool flashed: msgid !== "" && list.flashed === msgid
+            readonly property bool flashed: list.flashed !== ""
+                                            && (list.flashed === msgid
+                                                || list.flashed === root.lineKey(line.time, line.sender, line.text))
 
             width: ListView.view.width
             height: isSeparator ? 38
@@ -291,7 +318,8 @@ Rectangle {
                 }
             }
 
-            // Shown for a moment (showMessage): a click on an answer's quote
+            // Shown for a moment (showRow): a click on an answer's quote, or
+            // on a mention
             Rectangle {
                 visible: line.isLine && opacity > 0
                 anchors.fill: parent

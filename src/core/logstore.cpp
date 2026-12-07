@@ -13,7 +13,7 @@
 
 namespace {
 
-constexpr int kSchemaVersion = 3;
+constexpr int kSchemaVersion = 4;
 
 QAtomicInt s_connectionId;
 
@@ -28,6 +28,17 @@ const QString kColumns = QStringLiteral(
     " m.msgid, m.reply_to, m.reactions");
 // The columns readEntry() reads: those a query adds come after them
 constexpr int kColumnCount = 13;
+
+// The lines meant for the user (LogStore::forUser): the messages, actions
+// and notices of others, logged by adIRC, that mention the user or come
+// from a private conversation: not the server's console ("*",
+// IrcSession::serverLogName) nor a channel (#, &, !, +). The partial index
+// messages_for_user holds them: a query uses it only when its condition is
+// written the same.
+static_assert(LogKind::Message == 0 && LogKind::Action == 1 && LogKind::Notice == 2 && LogOrigin::Live == 0);
+const QString kForUser = QStringLiteral(
+    "self = 0 AND origin = 0 AND kind IN (0, 1, 2)"
+    " AND (highlight = 1 OR (buffer <> '*' AND substr(buffer, 1, 1) NOT IN ('#', '&', '!', '+')))");
 
 LogEntry readEntry(const QSqlQuery &q)
 {
@@ -232,6 +243,7 @@ bool LogStore::open(const QString &path, bool allowFullText)
 
 // Version 2: the origin of the lines (imports), lines ordered by time.
 // Version 3: the ids of the messages, those they answer, their reactions.
+// Version 4: the index of the lines meant for the user.
 bool LogStore::migrate()
 {
     QSet<QString> columns;
@@ -255,7 +267,8 @@ bool LogStore::migrate()
             return false;
     }
     return exec(QStringLiteral("CREATE INDEX IF NOT EXISTS messages_by_time ON messages(network, buffer_key, ts)"))
-           && exec(QStringLiteral("DROP INDEX IF EXISTS messages_by_buffer"));
+           && exec(QStringLiteral("DROP INDEX IF EXISTS messages_by_buffer"))
+           && exec(QStringLiteral("CREATE INDEX IF NOT EXISTS messages_for_user ON messages(ts) WHERE ") + kForUser);
 }
 
 void LogStore::close()
@@ -588,6 +601,46 @@ bool LogStore::noteSeen(const QString &network, qint64 ms) const
     return exec(QStringLiteral("INSERT INTO meta(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET"
                                " value = MAX(CAST(value AS INTEGER), CAST(excluded.value AS INTEGER))"),
                 {seenKey(network), QString::number(ms)});
+}
+
+QList<LogEntry> LogStore::forUser(int limit) const
+{
+    QList<LogEntry> out;
+    if (!m_open)
+        return out;
+    QSqlQuery q(QSqlDatabase::database(m_connection));
+    q.setForwardOnly(true);
+    q.prepare(QStringLiteral("SELECT %1 FROM messages m WHERE %2 ORDER BY m.ts DESC, m.id DESC LIMIT ?")
+                  .arg(kColumns, kForUser));
+    q.bindValue(0, limit);
+    if (!q.exec()) {
+        m_error = q.lastError().text();
+        return out;
+    }
+    while (q.next())
+        out.append(readEntry(q));
+    return out;
+}
+
+qint64 LogStore::lineId(const QString &network, const QString &buffer, const QDateTime &time,
+                        const QString &sender, const QString &text) const
+{
+    if (!m_open)
+        return 0;
+    QSqlQuery q(QSqlDatabase::database(m_connection));
+    q.setForwardOnly(true);
+    q.prepare(QStringLiteral("SELECT id FROM messages WHERE network = ? AND buffer_key = ? AND ts = ? AND sender = ?"
+                             " AND COALESCE(raw, text) = ? ORDER BY id DESC LIMIT 1"));
+    q.bindValue(0, network);
+    q.bindValue(1, buffer.toLower());
+    q.bindValue(2, time.toMSecsSinceEpoch());
+    q.bindValue(3, sender);
+    q.bindValue(4, text.isNull() ? QStringLiteral("") : text);
+    if (!q.exec()) {
+        m_error = q.lastError().text();
+        return 0;
+    }
+    return q.next() ? q.value(0).toLongLong() : 0;
 }
 
 QDateTime LogStore::firstTime(const QString &network, const QString &buffer, int origin) const

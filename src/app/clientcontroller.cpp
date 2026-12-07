@@ -12,6 +12,7 @@
 #include "linkpreviewer.h"
 #include "logsearch.h"
 #include "mentionbadge.h"
+#include "mentionlist.h"
 #include "messagelog.h"
 #include "notifier.h"
 #include "scriptmanager.h"
@@ -301,6 +302,18 @@ ClientController::ClientController(QObject *parent)
         return s ? s->name() : QString();
     });
     connect(m_logSearch, &LogSearch::openRequested, this, &ClientController::openLogBuffer);
+    m_mentions = new MentionList(m_log, this);
+    m_mentions->setNetworkNamer([this](const QString &key) {
+        const IrcSession *s = sessionForLogKey(key);
+        return s ? s->name() : QString();
+    });
+    m_mentions->setBufferFinder([this](const QString &network, const QString &name) -> Buffer * {
+        const IrcSession *s = sessionForLogKey(network);
+        if (!s)
+            return nullptr;
+        return name == IrcSession::serverLogName() ? s->serverBuffer() : s->findBuffer(name);
+    });
+    connect(m_mentions, &MentionList::openRequested, this, &ClientController::openLogBuffer);
     m_notifier = new Notifier(settingsFile(), this);
     connect(m_notifier, &Notifier::settingsChanged, this, &ClientController::scheduleMentionCount);
     // The other clients whose settings can be imported, those found on this
@@ -804,7 +817,8 @@ IrcSession *ClientController::createSession(const ServerConfig &config, bool con
     connect(s, &IrcSession::notifyLevelsChanged, this, &ClientController::scheduleSave);
     connect(s, &IrcSession::notifyLevelsChanged, this, &ClientController::scheduleMentionCount);
     // Mentions and private messages where the user is not looking
-    connect(s, &IrcSession::messageAdded, this, [this](Buffer *b, const MessageLine &l) {
+    connect(s, &IrcSession::messageAdded, this, [this, s](Buffer *b, const MessageLine &l) {
+        m_mentions->add(s->logKey(), b, l);
         const bool active = QGuiApplication::applicationState() == Qt::ApplicationActive;
         const bool privateConversation = b->type() == Buffer::Query;
         m_notifier->notify(b, b->name(), privateConversation, l, b == m_current, active, b->notifyLevel());
@@ -917,6 +931,8 @@ void ClientController::setTheme(const QString &scheme, const QVariantMap &colors
         }
         m_logSearch->results()->refreshHtml();
         m_logSearch->context()->refreshHtml();
+        m_mentions->results()->refreshHtml();
+        m_mentions->context()->refreshHtml();
     }
 
 #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)

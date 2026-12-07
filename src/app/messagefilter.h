@@ -38,6 +38,9 @@ public:
     // The row of the message with this id (IRCv3 msgid), -1 if it is not
     // shown
     Q_INVOKABLE int rowOf(const QString &msgid) const;
+    // The row of the message, action or notice `sender` said at `time`, its
+    // raw text `text`, -1 if it is not shown
+    Q_INVOKABLE int rowOfLine(const QDateTime &time, const QString &sender, const QString &text) const;
 
     // Whether a line is shown
     static bool shows(Events events, int kind, bool self, bool quiet);

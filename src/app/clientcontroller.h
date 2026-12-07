@@ -16,6 +16,7 @@ class DccManager;
 class IrcSession;
 class LinkPreviewer;
 class LogSearch;
+class MentionList;
 class MessageLog;
 class Notifier;
 class ScriptManager;
@@ -26,6 +27,7 @@ Q_MOC_INCLUDE("dccmanager.h")
 Q_MOC_INCLUDE("ircsession.h")
 Q_MOC_INCLUDE("linkpreviewer.h")
 Q_MOC_INCLUDE("logsearch.h")
+Q_MOC_INCLUDE("mentionlist.h")
 Q_MOC_INCLUDE("notifier.h")
 Q_MOC_INCLUDE("scriptmanager.h")
 
@@ -41,6 +43,8 @@ class ClientController : public QObject
     Q_PROPERTY(QList<IrcSession *> sessions READ sessions NOTIFY sessionsChanged)
     Q_PROPERTY(int sessionCount READ sessionCount NOTIFY sessionsChanged)
     Q_PROPERTY(LogSearch *logSearch READ logSearch CONSTANT)
+    // The messages meant for the user, on every network
+    Q_PROPERTY(MentionList *mentions READ mentions CONSTANT)
     // Alerts for mentions and private messages, and their settings
     Q_PROPERTY(Notifier *notifier READ notifier CONSTANT)
     // Files and direct chats (DCC), and their settings
@@ -93,6 +97,7 @@ public:
     QList<IrcSession *> sessions() const { return m_sessions; }
     int sessionCount() const { return int(m_sessions.size()); }
     LogSearch *logSearch() const { return m_logSearch; }
+    MentionList *mentions() const { return m_mentions; }
     Notifier *notifier() const { return m_notifier; }
     DccManager *dcc() const { return m_dcc; }
     LinkPreviewer *previews() const { return m_previews; }
@@ -252,6 +257,7 @@ private:
     BufferListModel *m_buffers;
     MessageLog *m_log = nullptr;
     LogSearch *m_logSearch = nullptr;
+    MentionList *m_mentions = nullptr;
     Notifier *m_notifier = nullptr;
     DccManager *m_dcc = nullptr;
     LinkPreviewer *m_previews = nullptr;

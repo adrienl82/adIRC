@@ -146,6 +146,31 @@ int MessageLog::requestLastSeen(const QString &network)
     return id;
 }
 
+int MessageLog::requestForUser(int limit)
+{
+    const int id = ++m_lastRequest;
+    QMetaObject::invokeMethod(m_worker, [this, worker = m_worker, id, limit] {
+        worker->flush();
+        const QList<LogEntry> entries = worker->store.forUser(limit);
+        QMetaObject::invokeMethod(this, [this, id, entries] { emit forUserLoaded(id, entries); }, Qt::QueuedConnection);
+    }, Qt::QueuedConnection);
+    return id;
+}
+
+int MessageLog::requestAroundLine(const QString &network, const QString &buffer, const QDateTime &time,
+                                  const QString &sender, const QString &text, int before, int after)
+{
+    const int id = ++m_lastRequest;
+    QMetaObject::invokeMethod(m_worker, [this, worker = m_worker, id, network, buffer, time, sender, text, before,
+                                         after] {
+        worker->flush();
+        const qint64 line = worker->store.lineId(network, buffer, time, sender, text);
+        const QList<LogEntry> entries = line ? worker->store.around(line, before, after) : QList<LogEntry>();
+        QMetaObject::invokeMethod(this, [this, id, entries] { emit aroundLoaded(id, entries); }, Qt::QueuedConnection);
+    }, Qt::QueuedConnection);
+    return id;
+}
+
 int MessageLog::requestAround(qint64 entryId, int before, int after)
 {
     const int id = ++m_lastRequest;

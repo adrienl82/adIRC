@@ -59,6 +59,7 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
   - Windows : les notifications jouent elles-mêmes le son du système, réglable dans *Paramètres › Système › Notifications › adIRC* ; le son d'adIRC est « Notification de message instantané » du thème sonore de Windows. Aucun son pendant un jeu, une vidéo ou une présentation en plein écran.
   - Linux : les notifications passent par l'icône de la zone de notification (StatusNotifierItem) ; sous GNOME, il faut l'extension *AppIndicator*. Le son est celui du thème (`canberra-gtk-play`, sinon `pw-play` ou `paplay`).
 - **Nombre sur l'icône** : les mentions et les messages privés pas encore lus s'affichent en nombre sur l'icône d'adIRC : sur son bouton dans la barre des tâches (Windows), sur l'icône du Dock (macOS), sur l'icône de la zone de notification (Windows, Linux) et, sous Linux, sur le lanceur quand le bureau le montre (KDE Plasma, Ubuntu Dock, Dash to Dock). Ils comptent comme pour les notifications : les mentions si *Quand on mentionne mon pseudo* est coché, les messages privés si *Pour les messages privés* l'est, sauf pour une conversation qui a son propre réglage (une conversation coupée ne compte pas). Lire la conversation les retire ; ce qui arrive dans la conversation affichée pendant que la fenêtre est en arrière-plan compte jusqu'à ce que tu y reviennes. Réglage : *adIRC › Notifications › Leur nombre sur l'icône d'adIRC*, ou *Préférences › Notifications*.
+- **Mentions** (**Ctrl+Shift+M**, *Affichage › Mentions*, ou le bouton @ en haut, qui affiche le nombre de mentions et de messages privés non lus) : un panneau liste, sur tous les réseaux et du plus récent au plus ancien, les messages qui contiennent le pseudo ou un mot surligné et les messages privés reçus ; il reprend les 200 plus récents des logs, puis ajoute ceux qui arrivent, même pendant qu'il est fermé. Un clic ouvre la conversation et y fait ressortir le message un instant. Si la conversation ne l'affiche plus (message trop ancien, conversation fermée), le panneau le montre au milieu des lignes qui l'entourent, avec *Ouvrir* pour ouvrir la conversation. **↑/↓** et **Entrée** parcourent la liste au clavier, **Échap** revient à la liste puis ferme le panneau. Sans logs (`logging/enabled=false`), seuls ceux reçus depuis le démarrage sont listés.
 - **Zone de notification** : la croix ferme la fenêtre, mais adIRC reste connecté, avec son icône dans la zone de notification (à côté de l'horloge). Un clic sur l'icône rouvre la fenêtre ; clic droit, *Quitter* pour quitter, comme *adIRC › Quitter* (**Ctrl+Q**). Pour que la croix quitte adIRC, décocher *adIRC › Fermer dans la zone de notification*. Sous macOS, adIRC reste dans le Dock (*Rester ouvert quand la fenêtre est fermée*) ; sans zone de notification (Linux sans StatusNotifierItem), la croix quitte.
 - **Ignorer quelqu'un** : `/ignore pseudo` ou `/ignore *!*@hôte` (jokers `*` et `?`), suivi si besoin de ce qu'il faut ignorer : `channel private notice ctcp invite dcc` (tout, sinon). `/ignore` seul affiche la liste, `/unignore` retire. Aussi dans le menu d'un membre (*Ignorer*, par son hôte quand il est connu, ou *Ne plus ignorer*) et dans *Serveurs et canaux* (section *Ignorés*, une ligne par masque). Une liste par réseau. Ce qui est ignoré n'est ni affiché, ni enregistré, ni notifié, et les requêtes CTCP restent sans réponse.
 - **Mots surlignés et amis** : des mots, des jokers ou des expressions régulières qui surlignent un message comme ton pseudo, des bots qui ne surlignent jamais ; une liste d'amis, suivis sur tous les réseaux, avec une alerte quand ils se connectent. Voir [Mots surlignés et amis](#mots-surlignés-et-amis).
@@ -109,6 +110,7 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 | `Ctrl+,` | Serveurs et canaux |
 | `Ctrl+P` | Préférences |
 | `Ctrl+T` | Transferts (fichiers et chats directs) |
+| `Ctrl+Shift+M` | Mentions et messages privés, sur tous les réseaux |
 | `Ctrl+W` | Fermer le buffer |
 | `Ctrl+Q` | Quitter (la croix laisse adIRC dans la zone de notification) |
 | `Tab` / `Shift+Tab` | Complétion (avec les suggestions ouvertes : compléter / suggestion précédente) |
@@ -338,6 +340,8 @@ src/app/    Modèles exposés au QML
   membersortmodel La liste des membres dans l'ordre choisi : statut, sections (rang de chacun), nom, présents d'abord
   messagelog      logstore dans un thread dédié, écritures groupées
   logsearch       Recherche dans les logs et contexte d'un résultat
+  mentionlist     Mentions et messages privés de tous les réseaux : les plus récents des logs, puis en direct ;
+                  montrés dans leur conversation, ou dans leur contexte tiré des logs
   notifier        Notifications : quand alerter, son du système ; mots à surligner
   mentionbadge    Le nombre sur l'icône d'adIRC : ce qui compte, l'icône de la zone de notification
   inputformatter  La saisie : aperçu de la mise en forme, commandes de style et de couleur, codes collés
@@ -368,6 +372,7 @@ tests/      Tests unitaires (Qt Test)
 - [x] Notifications système, son et clignotement de la barre des tâches
 - [x] Nombre de mentions et de messages privés sur l'icône d'adIRC (barre des tâches, Dock, zone de notification)
 - [x] Notifications par conversation : tous les messages, seulement les mentions, ou coupées
+- [x] Panneau des mentions et des messages privés, sur tous les réseaux, un clic menant au message
 - [x] Mots de passe dans le trousseau système (QtKeychain)
 - [x] `chathistory` / support des bouncers (soju, ZNC), sans doublons quand l'historique est rejoué
 - [x] Ce qui a été lu partagé avec les autres appareils (`draft/read-marker` : soju, Ergo)

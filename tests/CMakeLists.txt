@@ -173,6 +173,15 @@ target_include_directories(tst_ircsession PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
 target_link_libraries(tst_ircsession PRIVATE adirc_core Qt6::Network Qt6::Qml Qt6::Test)
 add_test(NAME tst_ircsession COMMAND tst_ircsession)
 
+# The messages meant for the user (MentionList) as a session gets them,
+# read again from the logs, and shown where they were said
+qt_add_executable(tst_mentions tst_mentions.cpp fakeserver.h ${session_sources}
+    ${CMAKE_SOURCE_DIR}/src/app/logsearch.h ${CMAKE_SOURCE_DIR}/src/app/logsearch.cpp
+    ${CMAKE_SOURCE_DIR}/src/app/mentionlist.h ${CMAKE_SOURCE_DIR}/src/app/mentionlist.cpp)
+target_include_directories(tst_mentions PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
+target_link_libraries(tst_mentions PRIVATE adirc_core Qt6::Network Qt6::Qml Qt6::Test)
+add_test(NAME tst_mentions COMMAND tst_mentions)
+
 # The scripts (QJSEngine) of a session against a scripted server: their API,
 # the events they hear, their commands, timers and what they keep, those
 # that run too long

@@ -535,6 +535,43 @@ private slots:
                  QStringLiteral("dinner at 8"));
     }
 
+    // A message found by its time and who said it (a mention to show), in
+    // the model and as shown
+    void rowOfLine()
+    {
+        const QDateTime noon(QDate(2026, 12, 5), QTime(12, 0));
+        MessageModel m;
+        MessageFilter f;
+        f.setMessages(&m);
+        f.setEvents(MessageFilter::NoEvents);
+        m.append(line(QStringLiteral("first"), MessageModel::Message, false, noon));
+        m.append(line(QStringLiteral("alice has joined"), MessageModel::Join, false, noon.addMSecs(250)));
+        m.append(line(QStringLiteral("same time"), MessageModel::Message, false, noon.addMSecs(250)));
+        m.append(line(QStringLiteral("again"), MessageModel::Notice, false, noon.addMSecs(250)));
+        MessageLine bob = line(QStringLiteral("bob waves"), MessageModel::Action, false, noon.addSecs(1));
+        bob.sender = QStringLiteral("bob");
+        m.append(bob);
+
+        // Row 0 is the day's separator; each of the same time and sender by
+        // its text, the newest of the same text; not an arrival or departure
+        QCOMPARE(m.rowOfLine(noon, QStringLiteral("alice"), QStringLiteral("first")), 1);
+        QCOMPARE(m.rowOfLine(noon.addMSecs(250), QStringLiteral("alice"), QStringLiteral("same time")), 3);
+        QCOMPARE(m.rowOfLine(noon.addMSecs(250), QStringLiteral("alice"), QStringLiteral("again")), 4);
+        QCOMPARE(m.rowOfLine(noon.addMSecs(250), QStringLiteral("alice"), QStringLiteral("alice has joined")), -1);
+        m.append(line(QStringLiteral("again"), MessageModel::Message, false, noon.addMSecs(250)));
+        QCOMPARE(m.rowOfLine(noon.addMSecs(250), QStringLiteral("alice"), QStringLiteral("again")), 6);
+        QCOMPARE(m.rowOfLine(noon.addSecs(1), QStringLiteral("bob"), QStringLiteral("bob waves")), 5);
+        QCOMPARE(m.rowOfLine(noon.addSecs(1), QStringLiteral("alice"), QStringLiteral("bob waves")), -1);
+        QCOMPARE(m.rowOfLine(noon.addMSecs(1), QStringLiteral("alice"), QStringLiteral("first")), -1);
+        QCOMPARE(m.rowOfLine(QDateTime(), QStringLiteral("alice"), QStringLiteral("first")), -1);
+        // The same time in another time zone
+        QCOMPARE(m.rowOfLine(noon.toUTC(), QStringLiteral("alice"), QStringLiteral("first")), 1);
+        QCOMPARE(f.rowOfLine(noon.addSecs(1), QStringLiteral("bob"), QStringLiteral("bob waves")), 4);
+        QCOMPARE(f.rowOfLine(noon.addMSecs(2), QStringLiteral("bob"), QStringLiteral("bob waves")), -1);
+        m.clear();
+        QCOMPARE(m.rowOfLine(noon, QStringLiteral("alice"), QStringLiteral("first")), -1);
+    }
+
     // Ours, shown as sent (no echo from the server), then in its history: it
     // gets its id, to be answered and reacted to
     void historyGivesTheIdOfALineShown()

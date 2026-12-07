@@ -98,6 +98,16 @@ public:
     // Most recent matches first
     QList<LogHit> search(const LogSearchQuery &query) const;
 
+    // The newest `limit` lines meant for the user that adIRC logged
+    // (LogOrigin::Live): the messages, actions and notices of others that
+    // mention them, and those of the private conversations. Newest first.
+    QList<LogEntry> forUser(int limit) const;
+
+    // The id of the line `sender` said at `time` in a conversation, its raw
+    // text `text` (the newest of them), 0 when there is none
+    qint64 lineId(const QString &network, const QString &buffer, const QDateTime &time, const QString &sender,
+                  const QString &text) const;
+
     // Time of the oldest line of a buffer that comes from `origin`, invalid when there is none
     QDateTime firstTime(const QString &network, const QString &buffer, int origin) const;
 

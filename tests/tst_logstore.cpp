@@ -48,6 +48,32 @@ QString marked(const QString &text)
     return out;
 }
 
+LogEntry entryOf(const QString &buffer, const QString &sender, const QString &text, int kind)
+{
+    LogEntry e = entry(buffer, sender, text);
+    e.kind = kind;
+    return e;
+}
+
+bool hasIndex(const QString &path, const QString &name)
+{
+    const QString connection = QStringLiteral("indexes");
+    bool found = false;
+    {
+        QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), connection);
+        db.setDatabaseName(path);
+        if (db.open()) {
+            QSqlQuery q(db);
+            q.prepare(QStringLiteral("SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = ?"));
+            q.bindValue(0, name);
+            found = q.exec() && q.next() && q.value(0).toInt() == 1;
+            db.close();
+        }
+    }
+    QSqlDatabase::removeDatabase(connection);
+    return found;
+}
+
 LogSearchQuery query(const QString &text, const QString &buffer = {})
 {
     LogSearchQuery q;
@@ -444,7 +470,8 @@ private slots:
         QVERIFY(!store.setReactions(kNetwork, QStringLiteral("#chan"), message.time, QStringLiteral("m1"), two));
     }
 
-    // A database of version 2 gets the columns of version 3, its lines kept
+    // A database of version 2 gets the columns of version 3 and the index of
+    // version 4, its lines kept
     void fromVersion2()
     {
         const QString path = newPath();
@@ -462,6 +489,9 @@ private slots:
             QVERIFY(q.exec(QStringLiteral("INSERT INTO messages(network, buffer, buffer_key, ts, kind, sender, text)"
                                           " VALUES ('%1', '#chan', '#chan', 1000, 0, 'alice', 'old line')")
                                .arg(kNetwork)));
+            QVERIFY(q.exec(QStringLiteral("INSERT INTO messages(network, buffer, buffer_key, ts, kind, sender, text)"
+                                          " VALUES ('%1', 'alice', 'alice', 2000, 0, 'alice', 'old private line')")
+                               .arg(kNetwork)));
             QVERIFY(q.exec(QStringLiteral("PRAGMA user_version = 2")));
             db.close();
         }
@@ -478,7 +508,10 @@ private slots:
         QVERIFY(lines.first().msgid.isEmpty());
         QCOMPARE(lines.last().msgid, QStringLiteral("x"));
         QCOMPARE(lines.last().replyTo, QStringLiteral("y"));
+        // The lines meant for the user, with their index
+        QCOMPARE(texts(store.forUser(10)), QStringList{QStringLiteral("old private line")});
         store.close();
+        QVERIFY(hasIndex(path, QStringLiteral("messages_for_user")));
 
         QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), connection);
         db.setDatabaseName(path);
@@ -486,11 +519,123 @@ private slots:
         {
             QSqlQuery q(db);
             QVERIFY(q.exec(QStringLiteral("PRAGMA user_version")) && q.next());
-            QCOMPARE(q.value(0).toInt(), 3);
+            QCOMPARE(q.value(0).toInt(), 4);
         }
         db.close();
         db = QSqlDatabase();
         QSqlDatabase::removeDatabase(connection);
+    }
+
+    // The lines meant for the user: those of others that mention them, and
+    // those of the private conversations, logged by adIRC; newest first
+    void forUser()
+    {
+        const QString path = newPath();
+        LogStore store;
+        QVERIFY2(store.open(path), qPrintable(store.lastError()));
+        QVERIFY(hasIndex(path, QStringLiteral("messages_for_user")));
+
+        LogEntry mention = entryOf(QStringLiteral("#chan"), QStringLiteral("alice"), QStringLiteral("adrien: hi"),
+                                   LogKind::Message);
+        mention.highlight = true;
+        LogEntry ownMention = entryOf(QStringLiteral("#chan"), QStringLiteral("adrien"), QStringLiteral("adrien!"),
+                                      LogKind::Message);
+        ownMention.self = true;
+        ownMention.highlight = true;
+        LogEntry own = entryOf(QStringLiteral("alice"), QStringLiteral("adrien"), QStringLiteral("mine"),
+                               LogKind::Message);
+        own.self = true;
+        LogEntry imported = entryOf(QStringLiteral("carol"), QStringLiteral("carol"), QStringLiteral("from HexChat"),
+                                    LogKind::Message);
+        imported.origin = LogOrigin::HexChat;
+        LogEntry consoleMention = entryOf(QStringLiteral("*"), QStringLiteral("server"), QStringLiteral("to adrien"),
+                                          LogKind::Notice);
+        consoleMention.highlight = true;
+        LogEntry highlightedJoin = entryOf(QStringLiteral("#chan"), QStringLiteral("adrien_"), QStringLiteral("joined"),
+                                           LogKind::Join);
+        highlightedJoin.highlight = true;
+        QVERIFY(store.append({
+            mention,
+            entryOf(QStringLiteral("#chan"), QStringLiteral("bob"), QStringLiteral("in the channel"), LogKind::Message),
+            entryOf(QStringLiteral("alice"), QStringLiteral("alice"), QStringLiteral("in private"), LogKind::Message),
+            ownMention,
+            own,
+            imported,
+            entryOf(QStringLiteral("*"), QStringLiteral("alice"), QStringLiteral("a notice"), LogKind::Notice),
+            consoleMention,
+            entryOf(QStringLiteral("alice"), QStringLiteral("alice"), QStringLiteral("waves"), LogKind::Action),
+            entryOf(QStringLiteral("Bob"), QStringLiteral("Bob"), QStringLiteral("a private notice"), LogKind::Notice),
+            entryOf(QStringLiteral("alice"), QStringLiteral("alice"), QStringLiteral("has quit"), LogKind::Quit),
+            highlightedJoin,
+            entryOf(QStringLiteral("&local"), QStringLiteral("dave"), QStringLiteral("local channel"), LogKind::Message),
+            entryOf(QStringLiteral("!12345chan"), QStringLiteral("dave"), QStringLiteral("safe channel"), LogKind::Message),
+            entryOf(QStringLiteral("+modeless"), QStringLiteral("dave"), QStringLiteral("modeless channel"),
+                    LogKind::Message),
+            entryOf(QStringLiteral("=dave"), QStringLiteral("dave"), QStringLiteral("direct chat"), LogKind::Message),
+        }));
+
+        const QList<LogEntry> lines = store.forUser(100);
+        QCOMPARE(texts(lines), (QStringList{QStringLiteral("direct chat"), QStringLiteral("a private notice"),
+                                           QStringLiteral("waves"), QStringLiteral("in private"),
+                                           QStringLiteral("to adrien"), QStringLiteral("adrien: hi")}));
+        QCOMPARE(lines.last().buffer, QStringLiteral("#chan"));
+        QCOMPARE(lines.last().sender, QStringLiteral("alice"));
+        QVERIFY(lines.last().highlight);
+        QVERIFY(lines.last().id > 0);
+        QCOMPARE(texts(store.forUser(2)), (QStringList{QStringLiteral("direct chat"), QStringLiteral("a private notice")}));
+        // In the order of their time, whatever the order they were written in
+        LogEntry late = entryOf(QStringLiteral("erin"), QStringLiteral("erin"), QStringLiteral("said earlier"),
+                                LogKind::Message);
+        late.time = mention.time.addMSecs(500);
+        QVERIFY(store.append({late}));
+        QCOMPARE(texts(store.forUser(100)).mid(4),
+                 (QStringList{QStringLiteral("to adrien"), QStringLiteral("said earlier"), QStringLiteral("adrien: hi")}));
+
+        store.close();
+        QVERIFY(store.forUser(10).isEmpty());
+    }
+
+    // A line found by its conversation, its time, who said it and its text
+    void lineId()
+    {
+        LogStore store;
+        QVERIFY2(store.open(newPath()), qPrintable(store.lastError()));
+        const LogEntry first = entry(QStringLiteral("#Chan"), QStringLiteral("alice"), QStringLiteral("one"));
+        LogEntry second = first;
+        second.text = QStringLiteral("two");
+        const LogEntry third = entry(QStringLiteral("#chan"), QStringLiteral("bob"), QStringLiteral("\x02three\x02"));
+        QVERIFY(store.append({first, second, third}));
+        const QList<LogEntry> lines = store.recent(kNetwork, QStringLiteral("#chan"), 10);
+        QCOMPARE(texts(lines),
+                 (QStringList{QStringLiteral("one"), QStringLiteral("two"), QStringLiteral("\x02three\x02")}));
+
+        // Each of the same time and sender by its text, the newest of the
+        // same text; the raw text, its formatting codes included
+        QCOMPARE(store.lineId(kNetwork, QStringLiteral("#CHAN"), first.time, QStringLiteral("alice"),
+                              QStringLiteral("one")),
+                 lines.at(0).id);
+        QCOMPARE(store.lineId(kNetwork, QStringLiteral("#chan"), first.time, QStringLiteral("alice"),
+                              QStringLiteral("two")),
+                 lines.at(1).id);
+        QCOMPARE(store.lineId(kNetwork, QStringLiteral("#chan"), third.time, QStringLiteral("bob"),
+                              QStringLiteral("\x02three\x02")),
+                 lines.at(2).id);
+        QCOMPARE(store.lineId(kNetwork, QStringLiteral("#chan"), third.time, QStringLiteral("bob"),
+                              QStringLiteral("three")),
+                 0);
+        QCOMPARE(store.lineId(kNetwork, QStringLiteral("#chan"), third.time, QStringLiteral("alice"),
+                              QStringLiteral("\x02three\x02")),
+                 0);
+        QCOMPARE(store.lineId(kNetwork, QStringLiteral("#chan"), third.time.addMSecs(1), QStringLiteral("bob"),
+                              QStringLiteral("\x02three\x02")),
+                 0);
+        QCOMPARE(store.lineId(QStringLiteral("other.net"), QStringLiteral("#chan"), third.time, QStringLiteral("bob"),
+                              QStringLiteral("\x02three\x02")),
+                 0);
+        const QList<LogEntry> around = store.around(
+            store.lineId(kNetwork, QStringLiteral("#chan"), first.time, QStringLiteral("alice"), QStringLiteral("one")),
+            1, 1);
+        QCOMPARE(texts(around), (QStringList{QStringLiteral("one"), QStringLiteral("two")}));
     }
 
     void reopenKeepsData()

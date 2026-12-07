@@ -428,6 +428,19 @@ int MessageModel::rowOf(const QString &msgid) const
     return -1;
 }
 
+int MessageModel::rowOfLine(const QDateTime &time, const QString &sender, const QString &text) const
+{
+    if (!time.isValid())
+        return -1;
+    for (int r = int(m_lines.size()) - 1; r >= 0; --r) {
+        const MessageLine &l = m_lines.at(r);
+        const bool spoken = l.kind == Message || l.kind == Action || l.kind == Notice;
+        if (spoken && l.time == time && l.sender == sender && l.text == text)
+            return r;
+    }
+    return -1;
+}
+
 const MessageLine *MessageModel::message(const QString &msgid) const
 {
     const int row = rowOf(msgid);

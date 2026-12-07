@@ -157,6 +157,9 @@ public:
 
     // The row of the message with this id (the newest), -1 if there is none
     int rowOf(const QString &msgid) const;
+    // The row of the message, action or notice `sender` said at `time`, its
+    // raw text `text` (the newest), -1 if there is none
+    int rowOfLine(const QDateTime &time, const QString &sender, const QString &text) const;
     // The message with this id, nullptr if there is none
     const MessageLine *message(const QString &msgid) const;
     // A reaction of `nick` to the message `msgid`, added or (!add) taken

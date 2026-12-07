@@ -105,6 +105,19 @@ QtObject {
                            .replace(/>/g, "&gt;").replace(/"/g, "&quot;")
     }
 
+    // A line of the logs in a list (LogHit, LogContext): who said it, then
+    // its text in HTML
+    function logLineHtml(kind, sender, senderColor, html) {
+        const nick = "<span style=\"color:" + AppSettings.nickColor(senderColor) + "; font-weight:600\">"
+                     + escapeHtml(sender) + "</span>"
+        switch (kind) {
+        case MessageModel.Message: return nick + "&nbsp; " + html
+        case MessageModel.Action: return "• " + nick + " " + html
+        case MessageModel.Notice: return "-" + nick + "- " + html
+        }
+        return html
+    }
+
     // Day separators: "Today", "Yesterday" or the full date
     function dayLabel(time) {
         const day = new Date(time)

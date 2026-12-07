@@ -56,6 +56,10 @@ ApplicationWindow {
     property bool searchOpen: false
     // The files and direct chats (DCC), in place of the members
     property bool transfersOpen: false
+    // The mentions and private messages, in place of the members
+    property bool mentionsOpen: false
+    // A panel in place of the members
+    readonly property bool panelOpen: searchOpen || transfersOpen || mentionsOpen
     // The conversation of the last desktop notification: a click on it opens it
     property Buffer notifiedBuffer: null
     // How to show the window again once minimized
@@ -102,13 +106,28 @@ ApplicationWindow {
     function openSearch(scope) {
         Client.logSearch.scope = scope
         transfersOpen = false
+        mentionsOpen = false
         searchOpen = true
         searchPanel.focusSearch()
     }
 
     function openTransfers() {
         searchOpen = false
+        mentionsOpen = false
         transfersOpen = true
+    }
+
+    function toggleMentions() {
+        if (mentionsOpen) {
+            mentionsOpen = false
+            inputBar.focusInput()
+            return
+        }
+        searchOpen = false
+        transfersOpen = false
+        mentionsOpen = true
+        Client.mentions.load()
+        mentionsPanel.focusList()
     }
 
     function toggleTransfers() {
@@ -410,6 +429,16 @@ ApplicationWindow {
                 }
             }
             AppAction {
+                text: qsTr("Mentions")
+                hint: "Ctrl+Shift+M"
+                checkable: true
+                checked: window.mentionsOpen
+                onTriggered: {
+                    window.toggleMentions()
+                    checked = Qt.binding(() => window.mentionsOpen)
+                }
+            }
+            AppAction {
                 text: qsTr("Friends")
                 onTriggered: friendsDialog.open()
             }
@@ -445,6 +474,15 @@ ApplicationWindow {
         }
     }
 
+    // A mention shown in its conversation (the mentions panel)
+    Connections {
+        target: Client.mentions
+        function onLineRequested(buffer, time, sender, text) {
+            Client.currentBuffer = buffer
+            messageView.showLine(time, sender, text)
+        }
+    }
+
     Shortcut { sequence: "Ctrl+K"; onActivated: switcher.open() }
     Shortcut { sequences: ["Alt+Down", "Ctrl+Tab"]; onActivated: Client.selectRelative(1, !window.tabsLayout) }
     Shortcut { sequences: ["Alt+Up", "Ctrl+Shift+Tab"]; onActivated: Client.selectRelative(-1, !window.tabsLayout) }
@@ -461,6 +499,7 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+F"; onActivated: window.openSearch(LogSearch.ThisBuffer) }
     Shortcut { sequence: "Ctrl+Shift+F"; onActivated: window.openSearch(LogSearch.AllNetworks) }
     Shortcut { sequence: "Ctrl+T"; onActivated: window.toggleTransfers() }
+    Shortcut { sequence: "Ctrl+Shift+M"; onActivated: window.toggleMentions() }
     Shortcut { sequence: "Ctrl+Q"; onActivated: Qt.quit() }
     Shortcut {
         sequence: "Ctrl+W"
@@ -504,26 +543,30 @@ ApplicationWindow {
                 TopicBar {
                     Layout.fillWidth: true
                     buffer: Client.currentBuffer
-                    nickListShown: viewSettings.showNickList && !window.searchOpen && !window.transfersOpen
+                    nickListShown: viewSettings.showNickList && !window.panelOpen
                     searchShown: window.searchOpen
                     transfersShown: window.transfersOpen
+                    mentionsShown: window.mentionsOpen
                     onToggleNickList: {
-                        if (window.searchOpen || window.transfersOpen) {
+                        if (window.panelOpen) {
                             if (window.searchOpen)
                                 window.closeSearch()
                             window.transfersOpen = false
+                            window.mentionsOpen = false
                             viewSettings.showNickList = true
                         } else {
                             viewSettings.showNickList = !viewSettings.showNickList
                         }
                     }
                     onTransfersRequested: window.toggleTransfers()
+                    onMentionsRequested: window.toggleMentions()
                     onChannelSettingsRequested: channelDialog.openFor(Client.currentBuffer, 0)
                     onSearchRequested: window.searchOpen ? window.closeSearch()
                                                          : window.openSearch(LogSearch.ThisBuffer)
                 }
 
                 MessageView {
+                    id: messageView
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     buffer: Client.currentBuffer
@@ -543,7 +586,7 @@ ApplicationWindow {
 
             NickList {
                 visible: window.current !== null && window.current.type === Buffer.Channel
-                         && viewSettings.showNickList && !window.searchOpen && !window.transfersOpen
+                         && viewSettings.showNickList && !window.panelOpen
                 SplitView.preferredWidth: 200
                 SplitView.minimumWidth: 130
                 SplitView.maximumWidth: 360
@@ -558,6 +601,15 @@ ApplicationWindow {
                 SplitView.minimumWidth: 280
                 SplitView.maximumWidth: 680
                 onCloseRequested: window.closeSearch()
+            }
+
+            MentionsPanel {
+                id: mentionsPanel
+                visible: window.mentionsOpen
+                SplitView.preferredWidth: 380
+                SplitView.minimumWidth: 280
+                SplitView.maximumWidth: 680
+                onCloseRequested: window.toggleMentions()
             }
 
             TransfersPanel {

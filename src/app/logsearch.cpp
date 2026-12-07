@@ -111,6 +111,25 @@ void SearchResultModel::setRows(QList<Row> rows)
     emit countChanged();
 }
 
+void SearchResultModel::insert(int row, const Row &r)
+{
+    row = qBound(0, row, int(m_rows.size()));
+    beginInsertRows({}, row, row);
+    m_rows.insert(row, r);
+    endInsertRows();
+    emit countChanged();
+}
+
+void SearchResultModel::truncate(int count)
+{
+    if (count < 0 || count >= m_rows.size())
+        return;
+    beginRemoveRows({}, count, int(m_rows.size()) - 1);
+    m_rows.resize(count);
+    endRemoveRows();
+    emit countChanged();
+}
+
 void SearchResultModel::refreshHtml()
 {
     if (!m_rows.isEmpty())
@@ -263,19 +282,24 @@ void LogSearch::onAroundLoaded(int requestId, const QList<LogEntry> &entries)
         return;
     m_context->clear();
     for (const LogEntry &e : entries) {
-        MessageLine l;
-        l.time = e.time;
-        l.kind = e.kind;
-        l.sender = e.sender;
-        l.text = e.text;
-        l.self = e.self;
-        l.highlight = e.highlight;
-        l.persist = false;
-        m_context->append(l);
+        m_context->append(contextLine(e));
         if (e.id == m_contextEntry)
             m_contextRow = m_context->count() - 1;
     }
     emit contextChanged();
+}
+
+MessageLine LogSearch::contextLine(const LogEntry &entry)
+{
+    MessageLine l;
+    l.time = entry.time;
+    l.kind = entry.kind;
+    l.sender = entry.sender;
+    l.text = entry.text;
+    l.self = entry.self;
+    l.highlight = entry.highlight;
+    l.persist = false;
+    return l;
 }
 
 void LogSearch::openResult(int row)

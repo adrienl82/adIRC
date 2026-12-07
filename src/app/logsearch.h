@@ -53,6 +53,10 @@ public:
     const Row *rowAt(int row) const;
     void setRows(QList<Row> rows);
     void clear() { setRows({}); }
+    // A row put at `row`
+    void insert(int row, const Row &r);
+    // Only the first `count` rows stay
+    void truncate(int count);
     // The colors of the theme changed
     void refreshHtml();
 
@@ -115,6 +119,9 @@ public:
                    const QString &networkLabel);
     // Display name of a network from its log key
     void setNetworkNamer(std::function<QString(const QString &)> namer) { m_networkNamer = std::move(namer); }
+
+    // A line of the logs as the context shows it
+    static MessageLine contextLine(const LogEntry &entry);
 
     Q_INVOKABLE void refresh();
     Q_INVOKABLE void showContext(int row);
