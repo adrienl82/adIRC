@@ -142,6 +142,26 @@ bool isBlank(const QString &line)
     return line.trimmed().isEmpty();
 }
 
+// The input holds a message for the others: a line of text, or an action
+// (/me), not only commands (IRCv3 typing: nothing told for those)
+bool writesMessage(const QString &text)
+{
+    for (const InputPart &part : inputParts(text)) {
+        if (!part.command) {
+            if (std::any_of(part.lines.cbegin(), part.lines.cend(), [](const QString &l) { return !isBlank(l); }))
+                return true;
+        } else if (const QString &l = part.lines.first();
+                   l.startsWith(QLatin1String("/me "), Qt::CaseInsensitive) && !isBlank(l.mid(4))) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// An error about a conversation answers a typing notification sent there
+// this long before at most
+constexpr qint64 kTypingAnswerMs = 30000;
+
 // The server's history: the conversations asked for at once (TARGETS), how
 // far back when no line was ever logged, and the most kept of one batch
 constexpr int kTargetsMax = 50;
@@ -247,6 +267,8 @@ IrcSession::IrcSession(const ServerConfig &config, MessageLog *log, QObject *par
     });
     m_splitTimer.setSingleShot(true);
     connect(&m_splitTimer, &QTimer::timeout, this, &IrcSession::showSplitLines);
+    m_typingTimer.setSingleShot(true);
+    connect(&m_typingTimer, &QTimer::timeout, this, &IrcSession::sendTyping);
     m_loginTimer.setSingleShot(true);
     connect(&m_loginTimer, &QTimer::timeout, this, &IrcSession::onLoginTimeout);
     connect(m_conn, &IrcConnection::certificateRejected, this,
@@ -554,6 +576,7 @@ void IrcSession::closeBuffer(Buffer *buffer)
         m_needLogin.removeIf(same);
     }
     emit bufferAboutToBeRemoved(buffer);
+    m_typingOut.remove(buffer);
     m_historyAfter.remove(buffer);
     m_historyAfterLogs.remove(buffer);
     m_buffers.removeAll(buffer);
@@ -1315,27 +1338,153 @@ void IrcSession::toggleReaction(Buffer *buffer, const QString &msgid, const QStr
         applyReaction(buffer, msgid, emoji, m_conn->nick(), add, true);
 }
 
-// TAGMSG <target> with +draft/react=<emoji> (or +draft/unreact) and +reply=<msgid>
+// TAGMSG <target> with +typing=<state>; with +draft/react=<emoji> (or
+// +draft/unreact) and +reply=<msgid>
 void IrcSession::handleTagMessage(const IrcMessage &m)
 {
-    const QString msgid = replyOf(m);
-    const QString react = m.tags.value(QStringLiteral("+draft/react"), m.tags.value(QStringLiteral("+react")));
-    const QString unreact = m.tags.value(QStringLiteral("+draft/unreact"), m.tags.value(QStringLiteral("+unreact")));
-    // One of them, to a message
-    if (msgid.isEmpty() || react.isEmpty() == unreact.isEmpty())
-        return;
     QString target = m.param(0);
     while (target.size() > 1 && m_prefixSymbols.contains(target.at(0)) && !isChannel(target))
         target.remove(0, 1);
     const QString nick = m.nick();
     const bool self = sameName(nick, m_conn->nick());
-    if (!self && m.source.contains(u'!')
-        && m_ignores.ignores(m.source, isChannel(target) ? IgnoreList::Channel : IgnoreList::Private))
+    const bool fromUser = m.source.contains(u'!');
+    if (!self && fromUser && m_ignores.ignores(m.source, isChannel(target) ? IgnoreList::Channel : IgnoreList::Private))
         return;
-    // To a message here: no conversation opened for it
+    if (!self && fromUser && !isChannel(target))
+        m_heardFrom.insert(nick.toLower());
+    // To a conversation here: none opened for it
     Buffer *b = findBuffer(isChannel(target) || self ? target : nick);
-    if (b && b->type() != Buffer::Server)
+    if (!b || b->type() == Buffer::Server)
+        return;
+
+    // Their typing (not ours, as the server sends it back); another message
+    // of theirs ends it
+    if (!self) {
+        const auto typing = m.tags.constFind(QStringLiteral("+typing"));
+        if (typing != m.tags.cend())
+            b->noteTyping(nick, Typing::fromName(typing.value()));
+        else
+            b->stopTyping(nick);
+    }
+
+    const QString msgid = replyOf(m);
+    const QString react = m.tags.value(QStringLiteral("+draft/react"), m.tags.value(QStringLiteral("+react")));
+    const QString unreact = m.tags.value(QStringLiteral("+draft/unreact"), m.tags.value(QStringLiteral("+unreact")));
+    // One of them, to a message here
+    if (!msgid.isEmpty() && react.isEmpty() != unreact.isEmpty())
         applyReaction(b, msgid, react.isEmpty() ? unreact : react, nick, unreact.isEmpty(), self);
+}
+
+// ---------------------------------------------------------------------------
+// The user's typing (IRCv3 typing)
+// ---------------------------------------------------------------------------
+
+bool IrcSession::isPresent(const QString &nick) const
+{
+    if (m_heardFrom.contains(nick.toLower()) || m_conn->presence(nick) == IrcConnection::Online)
+        return true;
+    return std::any_of(m_buffers.cbegin(), m_buffers.cend(), [&nick](const Buffer *b) {
+        return b->type() == Buffer::Channel && b->isActive() && b->users()->contains(nick);
+    });
+}
+
+bool IrcSession::takesTyping(const Buffer *buffer) const
+{
+    if (buffer->type() == Buffer::Server || buffer->isDirectChat() || !clientTagAllowed(QStringLiteral("typing"))
+        || m_typingRefused.contains(buffer->name().toLower()))
+        return false;
+    if (buffer->type() == Buffer::Query)
+        return isPresent(buffer->name());
+    // A channel joined, where the user may speak (+m: with a rank, voice or more)
+    return buffer->isActive()
+           && (!buffer->modes().contains(u'm')
+               || !buffer->users()->member(m_conn->nick()).value(QStringLiteral("prefixes")).toString().isEmpty());
+}
+
+void IrcSession::noteInput(Buffer *buffer, const QString &text)
+{
+    if (!buffer || !m_buffers.contains(buffer))
+        return;
+    const bool writing = writesMessage(text) && takesTyping(buffer);
+    auto it = m_typingOut.find(buffer);
+    if (it == m_typingOut.end()) {
+        if (!writing)
+            return; // nothing said there
+        it = m_typingOut.insert(buffer, Typing::Outgoing());
+    }
+    it->input(writing, Typing::now());
+    sendTyping();
+}
+
+void IrcSession::leaveInput(Buffer *buffer)
+{
+    const auto it = m_typingOut.find(buffer);
+    if (it == m_typingOut.end())
+        return;
+    it->input(false, Typing::now());
+    sendTyping();
+}
+
+void IrcSession::sendTyping()
+{
+    const qint64 now = Typing::now();
+    qint64 next = -1;
+    for (auto it = m_typingOut.begin(); it != m_typingOut.end();) {
+        Buffer *b = it.key();
+        // Nowhere to tell it any more (left, disconnected...): forgotten
+        if (!m_buffers.contains(b) || !takesTyping(b)) {
+            it = m_typingOut.erase(it);
+            continue;
+        }
+        if (const Typing::State state = it->due(now); state != Typing::None) {
+            IrcMessage m = IrcMessage::make(QStringLiteral("TAGMSG"), {b->name()});
+            m.tags.insert(QStringLiteral("+typing"), Typing::name(state));
+            // Never before the user's lines, nor in their way: later otherwise
+            if (m_conn->sendIfIdle(m)) {
+                it->markSent(state, now);
+                m_typingLast.insert(b->name().toLower(), now);
+            }
+        }
+        if (it->idle(now)) {
+            it = m_typingOut.erase(it);
+            continue;
+        }
+        if (const qint64 at = it->next(now); at >= 0)
+            next = next < 0 ? at : std::min(next, at);
+        ++it;
+    }
+    if (next < 0) {
+        m_typingTimer.stop();
+        return;
+    }
+    // A moment at least: the connection may be busy
+    m_typingTimer.start(int(std::clamp<qint64>(next - now, 200, Typing::Outgoing::PauseAfter)));
+}
+
+void IrcSession::noteMessageSent(const QString &target)
+{
+    const QString key = target.toLower();
+    m_typingLast.remove(key);
+    m_typingRefused.remove(key);
+    // Its typing ends, and the next waits a moment (even if nothing was
+    // told yet): an error answering the message is not taken for one
+    // answering a notification
+    if (Buffer *b = findBuffer(target); b && b != m_server)
+        m_typingOut[b].sent(Typing::now());
+}
+
+bool IrcSession::answersTyping(const IrcMessage &m)
+{
+    const int code = m.command.toInt();
+    if (code < 400 || code >= 600 || m_typingLast.isEmpty())
+        return false;
+    const QString key = m.param(1).toLower();
+    const auto it = m_typingLast.constFind(key);
+    if (it == m_typingLast.cend() || Typing::now() - it.value() > kTypingAnswerMs)
+        return false;
+    m_typingLast.erase(it);
+    m_typingRefused.insert(key);
+    return true;
 }
 
 void IrcSession::applyReaction(Buffer *buffer, const QString &msgid, const QString &emoji, const QString &nick,
@@ -1557,12 +1706,18 @@ void IrcSession::onStateChanged(IrcConnection::State state)
         m_splitBatches.clear();
         m_multiline.clear();
         for (Buffer *b : std::as_const(m_buffers)) {
+            b->clearTyping();
             if (b->type() == Buffer::Channel && b->isActive()) {
                 b->setActive(false);
                 b->users()->clear();
                 info(b, tr("Disconnected"));
             }
         }
+        m_typingOut.clear();
+        m_typingTimer.stop();
+        m_typingLast.clear();
+        m_typingRefused.clear();
+        m_heardFrom.clear();
         m_users.clear();
         m_whoOnJoin.clear();
         m_whoPending.clear();
@@ -2065,6 +2220,7 @@ void IrcSession::processMessage(const IrcMessage &m)
             emit scriptEvent(QStringLiteral("join"), event);
         };
         if (self) {
+            m_typingRefused.remove(channel.toLower());
             m_needLogin.removeIf([&channel](const QString &c) { return sameName(c, channel); });
             b->users()->clear();
             b->setActive(true);
@@ -2129,6 +2285,7 @@ void IrcSession::processMessage(const IrcMessage &m)
         if (self) {
             b->setActive(false);
             b->users()->clear();
+            b->clearTyping();
             forgetAbsentUsers();
             removeAutojoin(b->name());
             MessageLine l = line(MessageModel::Part, tr("You have left %1").arg(b->name()), nick, time);
@@ -2136,6 +2293,7 @@ void IrcSession::processMessage(const IrcMessage &m)
             b->addMessage(l);
         } else {
             b->users()->remove(nick);
+            b->stopTyping(nick);
             forgetUser(nick);
             const QString text = reason.isEmpty() ? tr("%1 has left").arg(nick)
                                                   : tr("%1 has left (%2)").arg(nick, reason);
@@ -2166,6 +2324,7 @@ void IrcSession::processMessage(const IrcMessage &m)
             const bool isQuery = b->type() == Buffer::Query && sameName(b->name(), nick);
             if (!inChannel && !isQuery)
                 continue;
+            b->stopTyping(nick);
             if (inChannel)
                 channels << b->name();
             if (inChannel && split.isValid()) {
@@ -2182,6 +2341,7 @@ void IrcSession::processMessage(const IrcMessage &m)
             waitForSplitLines();
         }
         m_users.remove(nick.toLower());
+        m_heardFrom.remove(nick.toLower());
         if (scriptsHear(QStringLiteral("quit"))) {
             QVariantMap event = scriptEventOf(m);
             event.insert(QStringLiteral("reason"), reason);
@@ -2201,11 +2361,14 @@ void IrcSession::processMessage(const IrcMessage &m)
             m_users.erase(it);
             m_users.insert(newNick.toLower(), info);
         }
+        if (m_heardFrom.remove(nick.toLower()))
+            m_heardFrom.insert(newNick.toLower());
         bool renamedQuery = false;
         MessageLine l = line(MessageModel::Nick, text, newNick, time);
         l.self = self;
         QStringList channels; // where they are
         for (Buffer *b : std::as_const(m_buffers)) {
+            b->renameTyping(nick, newNick);
             if (b->type() == Buffer::Channel && b->users()->rename(nick, newNick)) {
                 channels << b->name();
                 MessageLine change = l;
@@ -2245,12 +2408,14 @@ void IrcSession::processMessage(const IrcMessage &m)
         if (sameName(victim, m_conn->nick())) {
             b->setActive(false);
             b->users()->clear();
+            b->clearTyping();
             forgetAbsentUsers();
             removeAutojoin(b->name());
             b->addMessage(line(MessageModel::Kick,
                                tr("You were kicked from %1 by %2 (%3)").arg(b->name(), nick, reason), nick, time));
         } else {
             b->users()->remove(victim);
+            b->stopTyping(victim);
             forgetUser(victim);
             b->addMessage(line(MessageModel::Kick, tr("%1 was kicked by %2 (%3)").arg(victim, nick, reason), nick, time));
         }
@@ -2400,6 +2565,8 @@ void IrcSession::processMessage(const IrcMessage &m)
     if (silent.contains(cmd))
         return;
 
+    if (m.isNumeric() && answersTyping(m))
+        return;
     if (m.isNumeric()) {
         const int code = cmd.toInt();
         const QString text = m.params.mid(1).join(u' ');
@@ -2778,6 +2945,8 @@ void IrcSession::handleTextMessage(const IrcMessage &m, bool notice)
 
     Buffer *b = nullptr;
     const bool fromServer = !m.source.contains(u'!');
+    if (!self && !fromServer && !isChannel(target))
+        m_heardFrom.insert(nick.toLower());
     if (isChannel(target)) {
         b = ensureBuffer(target, Buffer::Channel);
     } else if (notice) {
@@ -3063,6 +3232,7 @@ bool IrcSession::sendMultiline(Buffer *buffer, const QStringList &lines)
             sendText(target, message.first().text, false, replied);
             continue;
         }
+        noteMessageSent(target);
         noteLoginSent(target, message.first().text);
         const QString reference = QStringLiteral("multiline") + QString::number(++m_multilineSent);
         IrcMessage open = IrcMessage::make(QStringLiteral("BATCH"), {u'+' + reference, kMultilineBatch, target});
@@ -3129,6 +3299,7 @@ void IrcSession::sayText(Buffer *buffer, const QString &message)
 
 void IrcSession::sendText(const QString &target, const QString &text, bool action, const QString &replyTo)
 {
+    noteMessageSent(target);
     if (!action)
         noteLoginSent(target, text);
     const int maxBytes = textBytes(target, action);

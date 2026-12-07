@@ -359,6 +359,15 @@ void IrcConnection::send(const IrcMessage &message)
     enqueue(message.serialize());
 }
 
+bool IrcConnection::sendIfIdle(const IrcMessage &message)
+{
+    // One token kept for the user's next line
+    if (m_socket->state() != QAbstractSocket::ConnectedState || !m_sendQueue.isEmpty() || m_tokens < 2)
+        return false;
+    enqueue(message.serialize());
+    return true;
+}
+
 void IrcConnection::sendRaw(const QString &line)
 {
     QString clean = line;

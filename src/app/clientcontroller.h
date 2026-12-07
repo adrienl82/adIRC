@@ -190,6 +190,10 @@ public:
     Q_INVOKABLE void setLanguage(const QString &setting);
 
     Q_INVOKABLE void sendInput(const QString &text);
+    // The text being written in the current conversation changed (typed, or
+    // put there): the others there may be told that the user is writing
+    // (IRCv3 typing, IrcSession::noteInput)
+    Q_INVOKABLE void noteInput(const QString &text);
     // What sendInput() would send of this text in the current conversation:
     // {lines, messages} (IrcSession::outgoing)
     Q_INVOKABLE QVariantMap outgoing(const QString &text) const;

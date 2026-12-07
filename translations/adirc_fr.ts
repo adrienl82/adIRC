@@ -1836,6 +1836,22 @@
         <source>Your nickname: double-click to change it</source>
         <translation>Votre pseudo : double-cliquez pour le changer</translation>
     </message>
+    <message>
+        <source>%1 is typing…</source>
+        <translation>%1 est en train d&apos;écrire…</translation>
+    </message>
+    <message>
+        <source>%1 and %2 are typing…</source>
+        <translation>%1 et %2 sont en train d&apos;écrire…</translation>
+    </message>
+    <message>
+        <source>%1, %2 and %3 are typing…</source>
+        <translation>%1, %2 et %3 sont en train d&apos;écrire…</translation>
+    </message>
+    <message>
+        <source>Several people are typing…</source>
+        <translation>Plusieurs personnes sont en train d&apos;écrire…</translation>
+    </message>
 </context>
 <context>
     <name>IrcConnection</name>
@@ -3512,6 +3528,22 @@
     <message>
         <source>Where the server takes messages of several lines (IRCv3 multiline), they go as one message. Elsewhere each line is a message of its own.</source>
         <translation>Là où le serveur accepte les messages de plusieurs lignes (IRCv3 multiline), elles partent en un seul message. Ailleurs, chaque ligne est un message à part.</translation>
+    </message>
+    <message>
+        <source>Typing</source>
+        <translation>Indicateurs de saisie</translation>
+    </message>
+    <message>
+        <source>Show who is typing</source>
+        <translation>Montrer qui est en train d&apos;écrire</translation>
+    </message>
+    <message>
+        <source>Let the others know when I am typing</source>
+        <translation>Montrer aux autres quand j&apos;écris</translation>
+    </message>
+    <message>
+        <source>Where the server passes it on (IRCv3 typing): the others see that you are writing to them, never what. Nothing is told for a command.</source>
+        <translation>Là où le serveur le transmet (IRCv3 typing) : les autres voient que vous leur écrivez, jamais quoi. Rien n&apos;est signalé pour une commande.</translation>
     </message>
 </context>
 <context>

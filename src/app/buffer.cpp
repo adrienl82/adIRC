@@ -11,6 +11,8 @@ Buffer::Buffer(const QString &name, Type type, IrcSession *session, QObject *par
     , m_users(new UserListModel(this))
     , m_session(session)
 {
+    m_typingTimer.setSingleShot(true);
+    connect(&m_typingTimer, &QTimer::timeout, this, [this] { typingUpdated(m_typing.expire(Typing::now())); });
 }
 
 void Buffer::setName(const QString &name)
@@ -224,8 +226,42 @@ bool Buffer::countsAsUnread(const MessageLine &line) const
     return !m_current && isSpokenByOthers(line) && (!m_readUpTo.isValid() || line.time > m_readUpTo);
 }
 
+void Buffer::noteTyping(const QString &nick, Typing::State state)
+{
+    typingUpdated(m_typing.notify(nick, state, Typing::now()));
+}
+
+void Buffer::stopTyping(const QString &nick)
+{
+    typingUpdated(m_typing.remove(nick));
+}
+
+void Buffer::renameTyping(const QString &from, const QString &to)
+{
+    typingUpdated(m_typing.rename(from, to));
+}
+
+void Buffer::clearTyping()
+{
+    typingUpdated(m_typing.clear());
+}
+
+void Buffer::typingUpdated(bool changed)
+{
+    const qint64 next = m_typing.next();
+    if (next < 0)
+        m_typingTimer.stop();
+    else
+        m_typingTimer.start(int(qBound<qint64>(0, next - Typing::now() + 1, Typing::People::PausedFor)));
+    if (changed)
+        emit typingChanged();
+}
+
 void Buffer::addMessage(const MessageLine &line)
 {
+    // Their message ends their typing (not one of the server's history)
+    if (isSpokenByOthers(line) && !line.replayed)
+        stopTyping(line.sender);
     noteSpeaker(line);
     m_messages->append(line);
     emit messageAdded(line);

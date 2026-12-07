@@ -38,6 +38,29 @@ Rectangle {
 
     function focusInput() { field.forceActiveFocus() }
 
+    // The others may be told that the user writes (IRCv3 typing): never
+    // what, nothing for a command
+    function noteInput() {
+        if (AppSettings.input.sendTyping)
+            Client.noteInput(field.text)
+    }
+
+    // Who is writing here: "alice is typing…", for one, two, three, more
+    function typingText(nicks) {
+        switch (nicks.length) {
+        case 0:
+            return ""
+        case 1:
+            return qsTr("%1 is typing…").arg(nicks[0])
+        case 2:
+            return qsTr("%1 and %2 are typing…").arg(nicks[0]).arg(nicks[1])
+        case 3:
+            return qsTr("%1, %2 and %3 are typing…").arg(nicks[0]).arg(nicks[1]).arg(nicks[2])
+        default:
+            return qsTr("Several people are typing…")
+        }
+    }
+
     // Our nick, on the left of the field (not connected: the one the next
     // connection asks for). A double-click writes another one in its place.
     readonly property string nick: buffer && buffer.session ? buffer.session.nick : ""
@@ -264,6 +287,15 @@ Rectangle {
         formatBox.close()
         cancelNick(false)
         linesDialog.close()
+    }
+
+    // Turned off: those told the user was writing are told they no longer are
+    Connections {
+        target: AppSettings.input
+        function onSendTypingChanged() {
+            if (!AppSettings.input.sendTyping)
+                Client.noteInput("")
+        }
     }
 
     // Several lines at once: sent, on one line, or kept to be changed
@@ -497,6 +529,8 @@ Rectangle {
                                  : qsTr("Message %1", "person").arg(root.buffer.name)
 
                 onTextChanged: {
+                    // Put there too (completion, history): the message changes
+                    root.noteInput()
                     if (root.settingText)
                         return
                     root.resetCompletion()
@@ -707,6 +741,56 @@ Rectangle {
                     color: emojiButton.hovered || emojiPicker.visible ? Theme.hover : "transparent"
                 }
             }
+        }
+    }
+
+    // Who is writing here (IRCv3 typing), under the field
+    Item {
+        id: typingLine
+        objectName: "typingLine"
+        readonly property var nicks: root.buffer && AppSettings.view.showTyping ? root.buffer.typing : []
+        visible: nicks.length > 0
+        x: frame.x + 14
+        y: frame.y + frame.height
+        width: frame.width - 28
+        height: root.height - y
+
+        Row {
+            id: typingDots
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 3
+
+            Repeater {
+                model: 3
+                Rectangle {
+                    required property int index
+                    width: 4
+                    height: 4
+                    radius: 2
+                    color: Theme.textMuted
+                    opacity: 0.3
+                    // One after the other
+                    SequentialAnimation on opacity {
+                        running: typingLine.visible
+                        loops: Animation.Infinite
+                        PauseAnimation { duration: index * 160 }
+                        NumberAnimation { to: 1; duration: 320 }
+                        NumberAnimation { to: 0.3; duration: 320 }
+                        PauseAnimation { duration: (2 - index) * 160 }
+                    }
+                }
+            }
+        }
+        Text {
+            anchors.left: typingDots.right
+            anchors.leftMargin: 6
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            textFormat: Text.PlainText
+            elide: Text.ElideRight
+            text: root.typingText(typingLine.nicks)
+            color: Theme.textMuted
+            font.pixelSize: Theme.smallFontSize - 1
         }
     }
 

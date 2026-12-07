@@ -26,6 +26,7 @@
           <li><a href="#replies">Réponses et réactions</a></li>
           <li><a href="#writing">Écrire</a></li>
           <li><a href="#lines">Plusieurs lignes d&#x27;un coup</a></li>
+          <li><a href="#typing">Qui écrit</a></li>
           <li><a href="#formatting">Mise en forme</a></li>
           <li><a href="#emoji">Émojis</a></li>
           <li><a href="#switcher">Passer d&#x27;une conversation à l&#x27;autre</a></li>
@@ -137,6 +138,24 @@ de 3 lignes, adIRC demande avant de les envoyer : <span class="path">Envoyer</sp
 par exemple), elles partent en un seul message, lignes vides comprises ; ailleurs, chaque ligne est un
 message à part, sans les lignes vides. <span class="path">Préférences › Messages › Demander avant
 d'envoyer plus de 3 lignes d'un coup</span> retire la question.</p>
+
+<h2 id="typing">Qui écrit</h2>
+<figure class="shot">
+  <img loading="lazy" width="774" height="81" src="../images/fr/typing.png" alt="Sous le champ de saisie de #adirc, trois points et alice et bob sont en train d'écrire…">
+  <figcaption>alice et bob en train d'écrire dans #adirc.</figcaption>
+</figure>
+<p>Sous le champ de saisie, <span class="path">alice est en train d'écrire…</span> indique qui écrit
+dans la conversation, jusqu'à l'arrivée de son message ou jusqu'à ce que la personne s'arrête : après
+6 secondes sans nouvelles, ou quand elle efface ce qu'elle a écrit. Au-delà de trois personnes :
+<span class="path">Plusieurs personnes sont en train d'écrire…</span></p>
+<p>Les autres voient de la même façon que vous leur écrivez, jamais quoi : adIRC le leur signale quand
+vous commencez, toutes les 3 secondes tant que vous écrivez, quand vous vous arrêtez 5 secondes, et
+quand vous videz le champ ou passez à une autre conversation. Rien n'est signalé pour une commande,
+dans un canal où vous ne pouvez pas parler (modéré), ni à une personne dont adIRC ignore si elle est
+connectée. <span class="path">Préférences › Messages › Montrer qui est en train d'écrire</span> et
+<span class="path">Montrer aux autres quand j'écris</span> coupent chaque sens.</p>
+<p class="note">Il faut un serveur qui transmet les tags des clients (IRCv3 <code>message-tags</code> :
+soju, Ergo…), et, de l'autre côté, un client qui le signale (IRCv3 <code>typing</code>).</p>
 
 <h2 id="formatting">Mise en forme</h2>
 <figure class="shot">

@@ -4,6 +4,7 @@
 #include "ircsession.h"
 #include "masklistmodel.h"
 
+#include <QElapsedTimer>
 #include <QRegularExpression>
 #include <QSignalSpy>
 #include <QTest>
@@ -1029,9 +1030,204 @@ private slots:
         QTRY_VERIFY(server->sent("PRIVMSG #adirc hi"));
         QVERIFY(b->replyMsgid().isEmpty());
         session->toggleReaction(b, u"a1"_s, u"👍"_s);
+        session->noteInput(b, u"typing"_s);
         server->send(":srv PING :sync");
         QTRY_VERIFY(server->sent("PONG :sync") || server->sent("PONG sync"));
         QCOMPARE(server->lines.filter(u"@"_s), QStringList());
+    }
+
+    // IRCv3 typing: who is writing where, until their message, "done",
+    // their leaving, or the time of "active" runs out
+    void typingReceived()
+    {
+        join(true, "message-tags echo-message server-time");
+        Buffer *b = channel();
+        QSignalSpy changed(b, &Buffer::typingChanged);
+        server->send("@+typing=active :alice!a@alice.example TAGMSG #adirc");
+        server->send("@+typing=active :bob!b@bob.example TAGMSG @#adirc");
+        // Ours, as the server sends it back; a value it does not know
+        server->send("@+typing=active :adrien!u@adrien.example TAGMSG #adirc");
+        server->send("@+typing=thinking :carol!c@carol.example TAGMSG #adirc");
+        QTRY_COMPARE(b->typing(), (QStringList{u"alice"_s, u"bob"_s}));
+        QCOMPARE(changed.count(), 2);
+
+        // Their message ends it; "paused" and "done" too
+        server->send(":alice!a@alice.example PRIVMSG #adirc :hello");
+        QTRY_COMPARE(b->typing(), QStringList{u"bob"_s});
+        server->send("@+typing=paused :bob!b@bob.example TAGMSG #adirc");
+        QTRY_COMPARE(b->typing(), QStringList());
+        server->send("@+typing=active :bob!b@bob.example TAGMSG #adirc");
+        QTRY_COMPARE(b->typing(), QStringList{u"bob"_s});
+        server->send("@+typing=done :bob!b@bob.example TAGMSG #adirc");
+        QTRY_COMPARE(b->typing(), QStringList());
+        // A reaction of theirs is a message too
+        server->send("@+typing=active :bob!b@bob.example TAGMSG #adirc");
+        QTRY_COMPARE(b->typing(), QStringList{u"bob"_s});
+        server->send("@+reply=zz;+draft/react=👍 :bob!b@bob.example TAGMSG #adirc");
+        QTRY_COMPARE(b->typing(), QStringList());
+
+        // A new nick, leaving, quitting, kicked
+        server->send("@+typing=active :bob!b@bob.example TAGMSG #adirc");
+        QTRY_COMPARE(b->typing(), QStringList{u"bob"_s});
+        server->send(":bob!b@bob.example NICK robert");
+        QTRY_COMPARE(b->typing(), QStringList{u"robert"_s});
+        server->send(":robert!b@bob.example PART #adirc");
+        QTRY_COMPARE(b->typing(), QStringList());
+        server->send(":carol!c@carol.example JOIN #adirc");
+        server->send(":dave!d@dave.example JOIN #adirc");
+        server->send("@+typing=active :carol!c@carol.example TAGMSG #adirc");
+        server->send("@+typing=active :dave!d@dave.example TAGMSG #adirc");
+        QTRY_COMPARE(b->typing(), (QStringList{u"carol"_s, u"dave"_s}));
+        server->send(":carol!c@carol.example QUIT :bye");
+        server->send(":alice!a@alice.example KICK #adirc dave :no");
+        QTRY_COMPARE(b->typing(), QStringList());
+
+        // The ignored; a private conversation not open: none opened for it
+        session->addIgnores({u"spammer!*@*"_s});
+        server->send("@+typing=active :spammer!s@spam.example TAGMSG #adirc");
+        server->send("@+typing=active :erin!e@erin.example TAGMSG adrien");
+        sync("t1");
+        QCOMPARE(b->typing(), QStringList());
+        QVERIFY(!session->findBuffer(u"erin"_s));
+        server->send(":erin!e@erin.example PRIVMSG adrien :hi");
+        QTRY_VERIFY(session->findBuffer(u"erin"_s));
+        Buffer *query = session->findBuffer(u"erin"_s);
+        server->send("@+typing=active :erin!e@erin.example TAGMSG adrien");
+        QTRY_COMPARE(query->typing(), QStringList{u"erin"_s});
+        QVERIFY(b->typing().isEmpty());
+
+        // "active" for 6 s
+        server->send("@+typing=active :alice!a@alice.example TAGMSG #adirc");
+        QTRY_COMPARE(b->typing(), QStringList{u"alice"_s});
+        QTest::qWait(4000);
+        QCOMPARE(b->typing(), QStringList{u"alice"_s});
+        QTRY_COMPARE_WITH_TIMEOUT(b->typing(), QStringList(), 4000);
+        QCOMPARE(query->typing(), QStringList()); // erin's ran out too
+
+        // Disconnected: nobody
+        server->send("@+typing=active :alice!a@alice.example TAGMSG #adirc");
+        QTRY_COMPARE(b->typing(), QStringList{u"alice"_s});
+        server->send(":srv ERROR :Closing link");
+        session->connection()->close();
+        QTRY_VERIFY(!session->isConnected());
+        QCOMPARE(b->typing(), QStringList());
+    }
+
+    // The user's typing: "active" at once, then at most every 3 s, nothing
+    // after a message sent, "done" once cleared; never for a command, nor
+    // to someone not known to be there
+    void typingSent()
+    {
+        join(true, "message-tags echo-message server-time");
+        Buffer *b = channel();
+        const auto typingTo = [this](const char *target) {
+            return server->lines.filter(QRegularExpression(u"^@\\+typing=\\w+ TAGMSG "_s + QLatin1String(target) + u'$'))
+                .size();
+        };
+        // Commands, nothing, the console: nothing told
+        session->noteInput(b, u"/join #other"_s);
+        session->noteInput(b, u"  "_s);
+        session->noteInput(b, u"/me"_s);
+        session->noteInput(session->serverBuffer(), u"hello"_s);
+        sync("t1");
+        QCOMPARE(server->lines.filter(u"TAGMSG"_s), QStringList());
+
+        session->noteInput(b, u"h"_s);
+        QTRY_VERIFY(server->sent("@+typing=active TAGMSG #adirc"));
+        session->noteInput(b, u"hello"_s);
+        session->sendInput(b, u"hello"_s);
+        session->noteInput(b, QString()); // emptied once sent: no "done"
+        QTRY_VERIFY(server->sent("PRIVMSG #adirc hello"));
+        sync("t2");
+        QCOMPARE(typingTo("#adirc"), 1);
+
+        // The next message: 3 s after the last notification; then cleared
+        QElapsedTimer waited;
+        waited.start();
+        session->noteInput(b, u"/me waves"_s);
+        QTRY_COMPARE_WITH_TIMEOUT(typingTo("#adirc"), 2, 5000);
+        QVERIFY(waited.elapsed() > 2000);
+        QCOMPARE(server->lines.filter(u"TAGMSG #adirc"_s).last(), u"@+typing=active TAGMSG #adirc"_s);
+        session->noteInput(b, QString());
+        QTRY_VERIFY_WITH_TIMEOUT(server->sent("@+typing=done TAGMSG #adirc"), 5000);
+
+        // Someone not known to be on the network: nothing; once in the
+        // channel, told
+        session->sendInput(b, u"/query frank"_s);
+        QTRY_VERIFY(session->findBuffer(u"frank"_s));
+        Buffer *query = session->findBuffer(u"frank"_s);
+        session->noteInput(query, u"hi"_s);
+        QTest::qWait(1000);
+        sync("t3");
+        QCOMPARE(typingTo("frank"), 0);
+        server->send(":frank!f@frank.example JOIN #adirc");
+        QTRY_VERIFY(channel()->users()->contains(u"frank"_s));
+        session->noteInput(query, u"hi frank"_s);
+        QTRY_VERIFY(server->sent("@+typing=active TAGMSG frank"));
+        // The server refuses it: not shown, and no more of them there
+        server->send(":srv 401 adrien frank :No such nick/channel");
+        sync("t4");
+        QVERIFY(!shown(u"No such nick"_s));
+        QVERIFY(!texts(query).join(u' ').contains(u"No such nick"_s));
+        QTest::qWait(3200);
+        session->noteInput(query, u"hi frank!"_s);
+        sync("t5");
+        QCOMPARE(typingTo("frank"), 1);
+        // A message: the errors are the user's again
+        session->sendInput(query, u"hi"_s);
+        QElapsedTimer afterMessage;
+        afterMessage.start();
+        QTRY_VERIFY(server->sent("PRIVMSG frank hi"));
+        server->send(":srv 401 adrien frank :No such nick/channel");
+        QTRY_VERIFY(texts(query).join(u' ').contains(u"No such nick"_s));
+        // Writing again at once: told only a moment after the message (its
+        // error comes first)
+        session->noteInput(query, u"and"_s);
+        QTRY_COMPARE_WITH_TIMEOUT(typingTo("frank"), 2, 5000);
+        QVERIFY(afterMessage.elapsed() >= 1900);
+
+        // Refused by the server's CLIENTTAGDENY
+        server->send(":srv 005 adrien CLIENTTAGDENY=typing :are supported by this server");
+        sync("t6");
+        session->noteInput(b, u"still here"_s);
+        QTest::qWait(1000);
+        sync("t7");
+        QCOMPARE(typingTo("#adirc"), 3);
+    }
+
+    // Another conversation shown: "done" where the user was writing
+    void typingLeft()
+    {
+        join(true, "message-tags");
+        Buffer *b = channel();
+        session->noteInput(b, u"so"_s);
+        QTRY_VERIFY(server->sent("@+typing=active TAGMSG #adirc"));
+        session->leaveInput(b);
+        QTRY_VERIFY_WITH_TIMEOUT(server->sent("@+typing=done TAGMSG #adirc"), 5000);
+        // Left before: nothing more
+        session->noteInput(b, u"so what"_s);
+        server->send(":adrien!u@adrien.example PART #adirc");
+        QTRY_VERIFY(!b->isActive());
+        QTest::qWait(3200);
+        sync("t1");
+        QCOMPARE(server->lines.filter(u"TAGMSG"_s).size(), 2);
+    }
+
+    // A moderated channel: only with a rank
+    void typingModerated()
+    {
+        join(false, "message-tags");
+        Buffer *b = channel();
+        server->send(":alice!a@alice.example MODE #adirc +m");
+        QTRY_VERIFY(b->modes().contains(u'm'));
+        session->noteInput(b, u"hello?"_s);
+        QTest::qWait(1000); // what the connection could not send at once would be sent by now
+        sync("t1");
+        QCOMPARE(server->lines.filter(u"TAGMSG"_s), QStringList());
+        server->send(":alice!a@alice.example MODE #adirc +v adrien");
+        QTRY_COMPARE(b->users()->member(u"adrien"_s).value(u"prefixes"_s).toString(), u"+"_s);
+        session->noteInput(b, u"hello!"_s);
+        QTRY_VERIFY(server->sent("@+typing=active TAGMSG #adirc"));
     }
 
     // QuakeNet: Q logs us in (the connect commands) before the channels are

@@ -246,6 +246,17 @@ public:
     // or takes back their reaction with it (+draft/react, +draft/unreact)
     Q_INVOKABLE void toggleReaction(Buffer *buffer, const QString &msgid, const QString &emoji);
 
+    // The text being written in `buffer` changed (typed, or put there): the
+    // conversation is told that the user is writing, has paused, or no
+    // longer is (IRCv3 typing), at most every 3 s; nothing for a command.
+    // Only where it reaches someone: a channel where the user may speak, a
+    // person known to be on the network (in a channel with the user, a
+    // friend online, or who wrote to them since connecting).
+    void noteInput(Buffer *buffer, const QString &text);
+    // The user no longer writes in `buffer` (another one shown): "done"
+    // there, if it was told they were writing
+    void leaveInput(Buffer *buffer);
+
     QVariantMap rejectedCertificate() const { return m_rejectedCertificate; }
     // The user trusts this certificate of the server (by its fingerprint),
     // or none any more
@@ -385,8 +396,23 @@ private:
     void handleReadMarker(const IrcMessage &m);
     // Whether the server passes the client tag `tag` (without its "+") on
     bool clientTagAllowed(const QString &tag) const;
-    // TAGMSG: a reaction to a message, or a reaction taken back
+    // TAGMSG: someone's typing, a reaction to a message, or a reaction
+    // taken back
     void handleTagMessage(const IrcMessage &m);
+    // Where the user's typing may be told (noteInput)
+    bool takesTyping(const Buffer *buffer) const;
+    // Someone is on the network, as far as adIRC knows: in a channel with
+    // the user, a friend online, or who wrote to them since connecting
+    bool isPresent(const QString &nick) const;
+    // The typing notifications due, sent if the connection is free; the
+    // timer set for the next ones
+    void sendTyping();
+    // A message of ours went to `target`: it ends our typing there
+    void noteMessageSent(const QString &target);
+    // An error about a conversation whose last line from us was a typing
+    // notification (someone not there, a channel that refuses it): it is
+    // not shown, and none is sent there again before a message
+    bool answersTyping(const IrcMessage &m);
     // Kept with the message, in the logs too
     void applyReaction(Buffer *buffer, const QString &msgid, const QString &emoji, const QString &nick, bool add,
                        bool self);
@@ -531,6 +557,15 @@ private:
 
     // What is known about the people of our channels, by lower-case nick
     QHash<QString, UserInfo> m_users;
+    // IRCv3 typing: what each conversation is told of the user's, when the
+    // next notifications are due, the conversations whose last line from us
+    // was one (lower-case, when), those that refused one, and the people
+    // who wrote to the user since connecting (lower-case)
+    QHash<Buffer *, Typing::Outgoing> m_typingOut;
+    QTimer m_typingTimer;
+    QHash<QString, qint64> m_typingLast;
+    QSet<QString> m_typingRefused;
+    QSet<QString> m_heardFrom;
     QSet<QString> m_whoOnJoin;  // channels just joined: WHO after NAMES
     QSet<QString> m_whoPending; // channels whose WHO replies are not shown
     // The settings of channels asked by adIRC, by lower-case channel: the

@@ -54,6 +54,11 @@ qt_add_executable(tst_ignorelist tst_ignorelist.cpp)
 target_link_libraries(tst_ignorelist PRIVATE adirc_core Qt6::Test)
 add_test(NAME tst_ignorelist COMMAND tst_ignorelist)
 
+# IRCv3 typing notifications: what is told when, who writes
+qt_add_executable(tst_typing tst_typing.cpp)
+target_link_libraries(tst_typing PRIVATE adirc_core Qt6::Test)
+add_test(NAME tst_typing COMMAND tst_typing)
+
 qt_add_executable(tst_highlighter tst_highlighter.cpp)
 target_link_libraries(tst_highlighter PRIVATE adirc_core Qt6::Test)
 add_test(NAME tst_highlighter COMMAND tst_highlighter)

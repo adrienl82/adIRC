@@ -480,6 +480,22 @@ Dialog {
                                + "message. Elsewhere each line is a message of its own.")
                 }
 
+                Heading { text: qsTr("Typing") }
+                SettingSwitch {
+                    text: qsTr("Show who is typing")
+                    target: dialog.view
+                    setting: "showTyping"
+                }
+                SettingSwitch {
+                    text: qsTr("Let the others know when I am typing")
+                    target: dialog.input
+                    setting: "sendTyping"
+                }
+                Hint {
+                    text: qsTr("Where the server passes it on (IRCv3 typing): the others see that you are writing to "
+                               + "them, never what. Nothing is told for a command.")
+                }
+
                 Heading { text: qsTr("Joins and departures") }
                 SettingChoice {
                     text: qsTr("All of them")

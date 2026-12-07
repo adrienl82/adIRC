@@ -131,6 +131,10 @@ public slots:
     void reconnect();
     void send(const IrcMessage &message);
     void sendRaw(const QString &line);
+    // Sends a line only if it goes at once, without waiting behind others
+    // under flood control nor making them wait: for what may be dropped
+    // (typing notifications). Whether it was sent.
+    bool sendIfIdle(const IrcMessage &message);
     // A nick chosen by the user (/nick, settings). Once obtained it is the
     // wanted nick, and a fallback nick is no longer taken back.
     void changeNick(const QString &nick);

@@ -3,12 +3,14 @@
 
 #include "masklistmodel.h"
 #include "messagemodel.h"
+#include "typing.h"
 #include "userlistmodel.h"
 
 #include <QDateTime>
 #include <QHash>
 #include <QMap>
 #include <QObject>
+#include <QTimer>
 #include <QVariantMap>
 #include <QtQml/qqmlregistration.h>
 
@@ -60,6 +62,8 @@ class Buffer : public QObject
     Q_PROPERTY(QString replyMsgid READ replyMsgid NOTIFY replyChanged)
     Q_PROPERTY(QString replySender READ replySender NOTIFY replyChanged)
     Q_PROPERTY(QString replyText READ replyText NOTIFY replyChanged)
+    // Who is writing here now (IRCv3 typing), in the order they started
+    Q_PROPERTY(QStringList typing READ typing NOTIFY typingChanged)
 
 public:
     enum Type { Server, Channel, Query };
@@ -152,6 +156,16 @@ public:
     // The message answered by what is sent now: no longer to answer
     QString takeReply();
 
+    // Who is writing here now, from what they tell (IRCv3 typing):
+    // "active" for a few seconds, until "done", a message of theirs (one
+    // added here), or their leaving
+    QStringList typing() const { return m_typing.writing(); }
+    void noteTyping(const QString &nick, Typing::State state);
+    // They no longer write here: their leaving, or a message of theirs
+    void stopTyping(const QString &nick);
+    void renameTyping(const QString &from, const QString &to);
+    void clearTyping();
+
     void addMessage(const MessageLine &line);
     // Lines of the past (the server's history, a bouncer's playback), each
     // in its place by time, without those already here: unread like the
@@ -223,6 +237,7 @@ signals:
     // An error line: what the server refused here (a change of mode...)
     void errorAdded(const QString &text);
     void replyChanged();
+    void typingChanged();
 
 private:
     // Who spoke when (spokeRecently)
@@ -230,6 +245,8 @@ private:
     // A message, action or notice of someone else, while the buffer is not
     // shown, and not read on another device
     bool countsAsUnread(const MessageLine &line) const;
+    // typingChanged() if `changed`; the timer set for the next to expire
+    void typingUpdated(bool changed);
 
     QString m_name;
     Type m_type;
@@ -251,6 +268,8 @@ private:
     QString m_replySender;
     QString m_replyText;
     QHash<QString, QDateTime> m_lastSpoke; // by lower-case nick
+    Typing::People m_typing;
+    QTimer m_typingTimer; // the next of m_typing whose time runs out
     MessageModel *m_messages;
     UserListModel *m_users;
     IrcSession *m_session;

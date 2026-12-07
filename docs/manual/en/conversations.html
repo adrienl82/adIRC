@@ -26,6 +26,7 @@
           <li><a href="#replies">Replies and reactions</a></li>
           <li><a href="#writing">Writing</a></li>
           <li><a href="#lines">Several lines at once</a></li>
+          <li><a href="#typing">Who is typing</a></li>
           <li><a href="#formatting">Formatting</a></li>
           <li><a href="#emoji">Emoji</a></li>
           <li><a href="#switcher">Going from one conversation to another</a></li>
@@ -132,6 +133,23 @@ adIRC asks before sending them: <span class="path">Send</span>, <span class="pat
 example), they go as one message, blank lines included; elsewhere each line is a message of its own,
 without the blank ones. <span class="path">Preferences › Messages › Ask before sending more than 3 lines
 at once</span> turns the question off.</p>
+
+<h2 id="typing">Who is typing</h2>
+<figure class="shot">
+  <img loading="lazy" width="774" height="81" src="../images/en/typing.png" alt="Under the input field of #adirc, three dots and alice and bob are typing…">
+  <figcaption>alice and bob writing in #adirc.</figcaption>
+</figure>
+<p>Under the input field, <span class="path">alice is typing…</span> tells who is writing in the
+conversation, until their message comes or they stop: after 6 seconds without news, or once they clear
+what they wrote. Beyond three people: <span class="path">Several people are typing…</span></p>
+<p>The others see in the same way that you are writing to them, never what: adIRC tells them when you
+start, every 3 seconds while you write, when you stop for 5 seconds, and when you clear the field or go
+to another conversation. Nothing is told for a command, in a channel where you cannot speak
+(moderated), nor to someone adIRC does not know to be connected.
+<span class="path">Preferences › Messages › Show who is typing</span> and
+<span class="path">Let the others know when I am typing</span> turn each side off.</p>
+<p class="note">This needs a server that passes the tags of the clients (IRCv3 <code>message-tags</code>:
+soju, Ergo…), and on the other side a client that tells it (IRCv3 <code>typing</code>).</p>
 
 <h2 id="formatting">Formatting</h2>
 <figure class="shot">

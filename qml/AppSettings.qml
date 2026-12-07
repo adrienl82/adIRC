@@ -37,6 +37,8 @@ QtObject {
         // A Preview button on the messages with links: nothing is loaded
         // before it is clicked
         property bool linkPreviews: true
+        // Who is writing, under the input field (IRCv3 typing)
+        property bool showTyping: true
         // "dark", "light", or "system": as the system is
         property string theme: "dark"
         // The language of the interface: "system" (the system's, if adIRC
@@ -65,6 +67,8 @@ QtObject {
         category: "input"
         // More than linesWithoutAsking lines at once (a paste): asked first
         property bool confirmLines: true
+        // The others told that the user is writing, never what (IRCv3 typing)
+        property bool sendTyping: true
 
         Component.onCompleted: confirmLinesChanged()
     }

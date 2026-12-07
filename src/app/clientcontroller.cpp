@@ -481,6 +481,8 @@ void ClientController::setCurrentBuffer(Buffer *buffer)
         // What came while it was shown
         markCurrentRead();
         m_current->setCurrent(false);
+        // What the user writes no longer goes there
+        m_current->session()->leaveInput(m_current);
     }
     m_current = buffer;
     m_unseenInCurrent = 0;
@@ -976,6 +978,12 @@ void ClientController::sendInput(const QString &text)
     // The formatting is written with markers in the input
     if (m_current)
         m_current->session()->sendInput(m_current, IrcFormatter::fromMarkers(text));
+}
+
+void ClientController::noteInput(const QString &text)
+{
+    if (m_current)
+        m_current->session()->noteInput(m_current, IrcFormatter::fromMarkers(text));
 }
 
 QVariantMap ClientController::outgoing(const QString &text) const
