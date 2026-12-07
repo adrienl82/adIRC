@@ -1206,7 +1206,8 @@ private slots:
         }
         conn->setSettings(proxiedSettings(IrcConnection::Settings::Proxy::Socks5, nothing));
         conn->open();
-        QTRY_VERIFY_WITH_TIMEOUT(hasStatus(qPrintable(QStringLiteral("Proxy 127.0.0.1:%1: ").arg(nothing))), 10000);
+        QTRY_VERIFY2_WITH_TIMEOUT(hasStatus(qPrintable(QStringLiteral("Proxy 127.0.0.1:%1: ").arg(nothing))),
+                                  qPrintable(statuses.join(u" | ")), 10000);
         QTRY_COMPARE(conn->state(), IrcConnection::Disconnected);
 
         // An account it does not know

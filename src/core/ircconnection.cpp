@@ -137,6 +137,7 @@ IrcConnection::IrcConnection(QObject *parent)
     , m_socket(new QSslSocket(this))
 {
     connect(m_socket, &QSslSocket::connected, this, [this] {
+        m_reachedServer = true;
         if (!m_settings.tls)
             onTransportReady();
     });
@@ -159,12 +160,14 @@ IrcConnection::IrcConnection(QObject *parent)
     });
     connect(m_socket, &QAbstractSocket::errorOccurred, this, [this](QAbstractSocket::SocketError error) {
         if (!m_certificateRejected) { // the refused certificate was told already
-            // The errors of the proxy say which one
-            const QString text = isProxyError(error) ? tr("Proxy %1:%2: %3")
-                                                           .arg(m_settings.proxy.host,
-                                                                QString::number(m_settings.proxy.port),
-                                                                m_socket->errorString())
-                                                     : m_socket->errorString();
+            // The errors of the proxy say which one, as do all those before
+            // the server is reached through it (not all are told as the
+            // proxy's: macOS)
+            const bool atProxy = isProxyError(error) || (m_settings.proxy.isUsed() && !m_reachedServer);
+            const QString text = atProxy ? tr("Proxy %1:%2: %3")
+                                               .arg(m_settings.proxy.host, QString::number(m_settings.proxy.port),
+                                                    m_socket->errorString())
+                                         : m_socket->errorString();
             emit statusMessage(text, true);
         }
         if (m_socket->state() == QAbstractSocket::UnconnectedState)
@@ -257,6 +260,7 @@ void IrcConnection::open()
     m_reconnectTimer.stop();
     m_userClosed = false;
     m_certificateRejected = false;
+    m_reachedServer = false;
 
     // Not around a proxy that is to be used
     if (m_settings.proxy.isUsed() && (m_settings.proxy.host.isEmpty() || m_settings.proxy.port == 0)) {

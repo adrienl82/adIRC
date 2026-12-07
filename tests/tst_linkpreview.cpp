@@ -563,12 +563,19 @@ private slots:
         QCOMPARE(p.preview(missing).value(u"title"_s).toString(), u"Back"_s);
         QCOMPARE(web.count("/missing"), 2);
 
-        // Nobody listens there (Windows takes a while to say so)
+        // Nobody listens there (Windows takes a while to say so; macOS may
+        // say nothing, until the wait ends)
         LinkPreviewer patient;
         const QString closed = u"http://127.0.0.1:1/x"_s;
         patient.load({closed});
-        QTRY_COMPARE_WITH_TIMEOUT(stateOf(patient, closed), u"failed"_s, 10000);
-        QCOMPARE(patient.preview(closed).value(u"error"_s).toString(), u"The server could not be reached"_s);
+        QTRY_COMPARE_WITH_TIMEOUT(stateOf(patient, closed), u"failed"_s, 20000);
+        const QString why = patient.preview(closed).value(u"error"_s).toString();
+#ifdef Q_OS_MACOS
+        QVERIFY2(why == u"The server could not be reached"_s || why == u"The server did not answer"_s,
+                 qPrintable(why));
+#else
+        QCOMPARE(why, u"The server could not be reached"_s);
+#endif
     }
 
     // Only the web, and nothing that could follow the user

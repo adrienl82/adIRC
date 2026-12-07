@@ -231,6 +231,9 @@ private:
     bool m_saslAborted = false;  // by us, who said why
     bool m_clientCertificateInUse = false;
     bool m_certificateRejected = false; // this attempt: not to be tried again by itself
+    // This attempt reached the server (through the proxy, when there is
+    // one): what fails before is the proxy's
+    bool m_reachedServer = false;
     bool m_userClosed = false;
     bool m_reconnectAfterClose = false;
     bool m_awaitingPong = false;

@@ -567,7 +567,14 @@ void TestDcc::cannotConnect()
     receiver.setDestination(dir.filePath(u"f.bin"_s), 0);
     receiver.start(local());
     QTRY_COMPARE_WITH_TIMEOUT(receiver.state(), DccTransfer::Failed, 10000);
+#ifdef Q_OS_MACOS
+    // macOS may tell the refusal only once the connection seems open
+    QVERIFY2(receiver.error().startsWith(u"Cannot connect to 127.0.0.1"_s)
+                 || receiver.error() == u"Connection refused"_s,
+             qPrintable(receiver.error()));
+#else
     QVERIFY2(receiver.error().startsWith(u"Cannot connect to 127.0.0.1"_s), qPrintable(receiver.error()));
+#endif
     QVERIFY(!QFile::exists(Dcc::partPath(dir.filePath(u"f.bin"_s))));
 
     // An offer without an address to connect to
