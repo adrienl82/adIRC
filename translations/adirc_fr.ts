@@ -622,28 +622,44 @@
         <translation>%1 avait un mot de passe pour ce réseau : celui du serveur, ou pour se connecter avec SASL ou NickServ. Saisissez le vôtre dans Serveurs et canaux (Ctrl+,).</translation>
     </message>
     <message>
-        <source>A command on connect was left out, as it uses identifiers or variables of %1 ($nick, %name): adIRC only knows $me, your nick.</source>
-        <translation>Une commande à la connexion a été écartée, car elle utilise des identifiants ou des variables de %1 ($nick, %name) : adIRC ne connaît que $me, votre pseudo.</translation>
-    </message>
-    <message>
-        <source>%1 commands on connect were left out, as they use identifiers or variables of %2 ($nick, %name): adIRC only knows $me, your nick.</source>
-        <translation>%1 commandes à la connexion ont été écartées, car elles utilisent des identifiants ou des variables de %2 ($nick, %name) : adIRC ne connaît que $me, votre pseudo.</translation>
-    </message>
-    <message>
         <source>Imported from %1.</source>
         <translation>Importé depuis %1.</translation>
     </message>
     <message>
         <source>An exception of the ignore list of %1: adIRC has none.</source>
-        <translation>Une exception de la liste des ignorés de %1 : adIRC n&apos;en a pas.</translation>
+        <translation>%1 avait une exception à sa liste des ignorés : adIRC n&apos;en a pas.</translation>
     </message>
     <message>
         <source>%1 exceptions of the ignore list of %2: adIRC has none.</source>
-        <translation>%1 exceptions de la liste des ignorés de %2 : adIRC n&apos;en a pas.</translation>
+        <translation>%2 avait %1 exceptions à sa liste des ignorés : adIRC n&apos;en a pas.</translation>
     </message>
     <message>
         <source>Highlights written for %1, with a regular expression or an identifier (%2): enter them again in Preferences › Notifications, as words (with * and ?) or /regular expressions/.</source>
         <translation>Mots à surligner écrits pour %1, avec une expression régulière ou un identifiant (%2) : saisissez-les de nouveau dans Préférences › Notifications, en mots (avec * et ?) ou en /expressions régulières/.</translation>
+    </message>
+    <message>
+        <source>A command %1 sent on joining a channel was left out: adIRC sends none.</source>
+        <translation>Une commande envoyée par %1 à l&apos;entrée dans un canal a été écartée : adIRC n&apos;en envoie pas.</translation>
+    </message>
+    <message>
+        <source>%1 commands %2 sent on joining a channel were left out: adIRC sends none.</source>
+        <translation>%1 commandes envoyées par %2 à l&apos;entrée dans un canal ont été écartées : adIRC n&apos;en envoie pas.</translation>
+    </message>
+    <message>
+        <source>An entry of the ignore list of %1 was left out: adIRC ignores people on a whole network, for their messages, notices, CTCP, invitations or DCC, not in some channels only, for a text or for a while.</source>
+        <translation>Une entrée de la liste des ignorés, dans %1, a été écartée : adIRC ignore quelqu&apos;un sur tout un réseau, pour ses messages, notices, CTCP, invitations ou DCC, et non dans certains canaux seulement, pour un texte ou pour un temps.</translation>
+    </message>
+    <message>
+        <source>%1 entries of the ignore list of %2 were left out: adIRC ignores people on a whole network, for their messages, notices, CTCP, invitations or DCC, not in some channels only, for a text or for a while.</source>
+        <translation>%1 entrées de la liste des ignorés, dans %2, ont été écartées : adIRC ignore quelqu&apos;un sur tout un réseau, pour ses messages, notices, CTCP, invitations ou DCC, et non dans certains canaux seulement, pour un texte ou pour un temps.</translation>
+    </message>
+    <message>
+        <source>A command on connect was left out, as it uses identifiers, variables or commands of %1 (%2): adIRC only knows $me, your nick.</source>
+        <translation>Une commande à la connexion a été écartée, car elle utilise des identifiants, des variables ou des commandes propres à %1 (%2) : adIRC ne connaît que $me, votre pseudo.</translation>
+    </message>
+    <message>
+        <source>%1 commands on connect were left out, as they use identifiers, variables or commands of %2 (%3): adIRC only knows $me, your nick.</source>
+        <translation>%1 commandes à la connexion ont été écartées, car elles utilisent des identifiants, des variables ou des commandes propres à %2 (%3) : adIRC ne connaît que $me, votre pseudo.</translation>
     </message>
 </context>
 <context>
@@ -1628,7 +1644,7 @@
     </message>
     <message>
         <source>%1&apos;s folder</source>
-        <translation>Dossier de %1</translation>
+        <translation>Dossier %1</translation>
     </message>
     <message>
         <source>Import from another client</source>
@@ -1644,11 +1660,11 @@
     </message>
     <message>
         <source>The settings of %1 are not in %2.</source>
-        <translation>Les réglages de %1 ne sont pas dans %2.</translation>
+        <translation>Aucun réglage %1 dans %2.</translation>
     </message>
     <message>
         <source>The settings of %1 were not found on this computer.</source>
-        <translation>Les réglages de %1 sont introuvables sur cet ordinateur.</translation>
+        <translation>Aucun réglage %1 sur cet ordinateur.</translation>
     </message>
     <message>
         <source>Choose its folder…</source>
@@ -1660,11 +1676,11 @@
     </message>
     <message>
         <source>Show the %1 other networks of %2&apos;s list</source>
-        <translation>Afficher les %1 autres réseaux de la liste de %2</translation>
+        <translation>Afficher les %1 autres réseaux que connaît %2</translation>
     </message>
     <message>
         <source>No network in %1&apos;s list.</source>
-        <translation>Aucun réseau dans la liste de %1.</translation>
+        <translation>Aucun réseau connu par %1.</translation>
     </message>
     <message>
         <source>No network imported.</source>
@@ -1741,6 +1757,14 @@
     <message>
         <source>Close</source>
         <translation>Fermer</translation>
+    </message>
+    <message>
+        <source>a command on joining a channel left out</source>
+        <translation>une commande à l&apos;entrée dans un canal écartée</translation>
+    </message>
+    <message>
+        <source>%1 commands on joining a channel left out</source>
+        <translation>%1 commandes à l&apos;entrée dans un canal écartées</translation>
     </message>
 </context>
 <context>

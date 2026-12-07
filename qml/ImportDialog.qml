@@ -13,7 +13,7 @@ import AdIrc
 Dialog {
     id: dialog
 
-    // The client chosen ("hexchat", "mirc", "kvirc") and Client.readClientConfig()
+    // The client chosen ("hexchat", "mirc", "kvirc", "irssi") and Client.readClientConfig()
     property string client: ""
     property var config: ({})
     // The indexes of the networks chosen
@@ -123,6 +123,10 @@ Dialog {
             parts.push(qsTr("a command with identifiers left out"))
         else if (n.scriptedCommandsLeftOut > 1)
             parts.push(qsTr("%1 commands with identifiers left out").arg(n.scriptedCommandsLeftOut))
+        if (n.channelCommandsLeftOut === 1)
+            parts.push(qsTr("a command on joining a channel left out"))
+        else if (n.channelCommandsLeftOut > 1)
+            parts.push(qsTr("%1 commands on joining a channel left out").arg(n.channelCommandsLeftOut))
         if (n.keyedChannelsLeftOut.length > 0)
             parts.push(qsTr("left out, with a key: %1").arg(n.keyedChannelsLeftOut.join(", ")))
         const text = parts.join(" · ")

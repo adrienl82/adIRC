@@ -361,8 +361,15 @@ void TestMircConfig::clients()
     QStringList ids;
     for (const ClientConfig::Client &c : ClientConfig::clients())
         ids << c.id;
-    QCOMPARE(ids, QStringList({QStringLiteral("hexchat"), QStringLiteral("mirc"), QStringLiteral("kvirc")}));
+    QCOMPARE(ids, QStringList({QStringLiteral("hexchat"), QStringLiteral("mirc"), QStringLiteral("kvirc"),
+                                QStringLiteral("irssi")}));
     QCOMPARE(ClientConfig::clientName(QStringLiteral("mirc")), QStringLiteral("mIRC"));
+    // What their own identifiers look like, for the clients whose commands
+    // on connect may be left out for them
+    QCOMPARE(ClientConfig::clientScripts(QStringLiteral("mirc")), QStringLiteral("$nick, %name"));
+    QCOMPARE(ClientConfig::clientScripts(QStringLiteral("kvirc")), QStringLiteral("$chan.name, %name"));
+    QCOMPARE(ClientConfig::clientScripts(QStringLiteral("irssi")), QStringLiteral("$C, $tag, /window"));
+    QVERIFY(ClientConfig::clientScripts(QStringLiteral("nothing")).isEmpty());
     // Read through the list of clients, the same
     const ClientConfig config = ClientConfig::read(QStringLiteral("mirc"), m_dir.path());
     QCOMPARE(config.client, QStringLiteral("mirc"));

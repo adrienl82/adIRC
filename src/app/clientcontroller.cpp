@@ -177,8 +177,9 @@ QString loginName(ClientConfig::Login login)
     return {};
 }
 
-// What is left to the user for a network imported from another client
-QStringList importNotes(const QString &client, const ClientConfig::Network &n)
+// What is left to the user for a network imported from another client,
+// with what the client's own identifiers or commands look like
+QStringList importNotes(const QString &client, const QString &scripts, const ClientConfig::Network &n)
 {
     QStringList notes;
     switch (n.login) {
@@ -223,13 +224,20 @@ QStringList importNotes(const QString &client, const ClientConfig::Network &n)
                                       "again with yours.")
                      .arg(n.commandsLeftOut);
     if (n.scriptedCommandsLeftOut == 1)
-        notes << ClientController::tr("A command on connect was left out, as it uses identifiers or variables of "
-                                      "%1 ($nick, %name): adIRC only knows $me, your nick.")
-                     .arg(client);
+        notes << ClientController::tr("A command on connect was left out, as it uses identifiers, variables or "
+                                      "commands of %1 (%2): adIRC only knows $me, your nick.")
+                     .arg(client, scripts);
     else if (n.scriptedCommandsLeftOut > 1)
-        notes << ClientController::tr("%1 commands on connect were left out, as they use identifiers or variables "
-                                      "of %2 ($nick, %name): adIRC only knows $me, your nick.")
+        notes << ClientController::tr("%1 commands on connect were left out, as they use identifiers, variables or "
+                                      "commands of %2 (%3): adIRC only knows $me, your nick.")
                      .arg(n.scriptedCommandsLeftOut)
+                     .arg(client, scripts);
+    if (n.channelCommandsLeftOut == 1)
+        notes << ClientController::tr("A command %1 sent on joining a channel was left out: adIRC sends none.")
+                     .arg(client);
+    else if (n.channelCommandsLeftOut > 1)
+        notes << ClientController::tr("%1 commands %2 sent on joining a channel were left out: adIRC sends none.")
+                     .arg(n.channelCommandsLeftOut)
                      .arg(client);
     if (!n.keyedChannelsLeftOut.isEmpty())
         notes << ClientController::tr("Not joined, as their key was not imported: %1. Join them with /join "
@@ -500,6 +508,7 @@ QVariantMap ClientController::readClientConfig(const QString &client, const QStr
             {QStringLiteral("commands"), int(n.commands.size())},
             {QStringLiteral("commandsLeftOut"), n.commandsLeftOut},
             {QStringLiteral("scriptedCommandsLeftOut"), n.scriptedCommandsLeftOut},
+            {QStringLiteral("channelCommandsLeftOut"), n.channelCommandsLeftOut},
             {QStringLiteral("autoConnect"), n.autoConnect},
             {QStringLiteral("login"), loginName(n.login)},
             {QStringLiteral("saslUser"), n.saslUser},
@@ -522,6 +531,7 @@ QVariantMap ClientController::readClientConfig(const QString &client, const QStr
         {QStringLiteral("friends"), friends},
         {QStringLiteral("ignores"), config.ignores},
         {QStringLiteral("ignoreExceptionsLeftOut"), config.ignoreExceptionsLeftOut},
+        {QStringLiteral("ignoresLeftOut"), config.ignoresLeftOut},
         {QStringLiteral("highlightWords"), missingLines(m_notifier->highlightWords(), config.highlightWords)},
         {QStringLiteral("highlightExceptions"),
          missingLines(m_notifier->highlightExceptions(), config.highlightExceptions)},
@@ -539,6 +549,7 @@ QVariantMap ClientController::importClientConfig(const QString &client, const QS
     if (!config.found)
         return {};
     const QString name = ClientConfig::clientName(client);
+    const QString scripts = ClientConfig::clientScripts(client);
 
     const QVariantMap fallback = defaults();
     QVariantList networks;
@@ -580,7 +591,7 @@ QVariantMap ClientController::importClientConfig(const QString &client, const QS
         m_secrets->update(server.logKey, secretsOf(server));
         added << s;
         channels += int(server.connection.autojoin.size());
-        const QStringList notes = importNotes(name, n);
+        const QStringList notes = importNotes(name, scripts, n);
         s->serverLine(tr("Imported from %1.").arg(name));
         for (const QString &note : notes)
             s->serverLine(note);
@@ -617,17 +628,35 @@ QVariantMap ClientController::importClientConfig(const QString &client, const QS
         exceptions = int(newExceptions.size());
     }
 
+    // What was left out, unless the user did not want that kind: said too
+    // when there was nothing of it to import
+    const bool ignoreNotes = ignores || config.ignores.isEmpty();
+    const bool highlightNotes =
+        highlights
+        || (missingLines(m_notifier->highlightWords(), config.highlightWords).isEmpty()
+            && missingLines(m_notifier->highlightExceptions(), config.highlightExceptions).isEmpty());
     QStringList leftOut;
-    if (ignores && config.ignoreExceptionsLeftOut == 1)
+    if (ignoreNotes && config.ignoreExceptionsLeftOut == 1)
         leftOut << tr("An exception of the ignore list of %1: adIRC has none.").arg(name);
-    else if (ignores && config.ignoreExceptionsLeftOut > 1)
+    else if (ignoreNotes && config.ignoreExceptionsLeftOut > 1)
         leftOut << tr("%1 exceptions of the ignore list of %2: adIRC has none.")
                        .arg(config.ignoreExceptionsLeftOut)
                        .arg(name);
-    if (highlights && !config.alwaysHighlightLeftOut.isEmpty())
+    if (ignoreNotes && config.ignoresLeftOut == 1)
+        leftOut << tr("An entry of the ignore list of %1 was left out: adIRC ignores people on a whole network, for "
+                      "their messages, notices, CTCP, invitations or DCC, not in some channels only, for a text or "
+                      "for a while.")
+                       .arg(name);
+    else if (ignoreNotes && config.ignoresLeftOut > 1)
+        leftOut << tr("%1 entries of the ignore list of %2 were left out: adIRC ignores people on a whole network, "
+                      "for their messages, notices, CTCP, invitations or DCC, not in some channels only, for a text "
+                      "or for a while.")
+                       .arg(config.ignoresLeftOut)
+                       .arg(name);
+    if (highlightNotes && !config.alwaysHighlightLeftOut.isEmpty())
         leftOut << tr("The nicks whose messages always highlight (%1): adIRC has no such list.")
                        .arg(config.alwaysHighlightLeftOut.join(QStringLiteral(", ")));
-    if (highlights && !config.highlightsLeftOut.isEmpty())
+    if (highlightNotes && !config.highlightsLeftOut.isEmpty())
         leftOut << tr("Highlights written for %1, with a regular expression or an identifier (%2): enter them again "
                       "in Preferences › Notifications, as words (with * and ?) or /regular expressions/.")
                        .arg(name, config.highlightsLeftOut.join(QStringLiteral(", ")));

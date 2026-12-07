@@ -7,7 +7,7 @@
 #include <QStringList>
 
 // Another IRC client's settings, as adIRC can take them over (HexChat,
-// mIRC, KVIrc): its networks with their server, nick, channels and commands on
+// mIRC, KVIrc, irssi): its networks with their server, nick, channels and commands on
 // connect, the friends, the ignore list and the highlighted words.
 //
 // Never a password. Those of the networks are not kept, only whether there
@@ -50,6 +50,9 @@ struct ClientConfig
         // Those left out as they use the client's own identifiers or
         // variables (mIRC's $nick, %name): adIRC knows only $me
         int scriptedCommandsLeftOut = 0;
+        // The commands the client sent on joining a channel (irssi's):
+        // adIRC has none
+        int channelCommandsLeftOut = 0;
         bool autoConnect = false;
         Login login = Login::None;
         // The SASL account (Login::Sasl)
@@ -60,7 +63,7 @@ struct ClientConfig
         bool used = false;
     };
 
-    // The client ("hexchat", "mirc", "kvirc")
+    // The client ("hexchat", "mirc", "kvirc", "irssi")
     QString client;
     // Whether `folder` has the client's settings
     bool found = false;
@@ -76,6 +79,9 @@ struct ClientConfig
     QStringList ignores;
     // Its exceptions: adIRC has none
     int ignoreExceptionsLeftOut = 0;
+    // The entries adIRC cannot hold: for some channels only, for a text,
+    // for a while, for what it does not ignore apart (joins, actions)
+    int ignoresLeftOut = 0;
     QStringList highlightWords;
     // The nicks whose messages never highlight
     QStringList highlightExceptions;
@@ -88,10 +94,14 @@ struct ClientConfig
     {
         QString id;
         QString name;
+        // What its own identifiers, variables or commands look like, for
+        // the notes on the commands left out ("$nick, %name")
+        QString scripts;
     };
     // The clients adIRC takes settings from
     static QList<Client> clients();
     static QString clientName(const QString &id);
+    static QString clientScripts(const QString &id);
     // The client's folder on this system, empty if there is none
     static QString defaultFolder(const QString &client);
     static ClientConfig read(const QString &client, const QString &folder);

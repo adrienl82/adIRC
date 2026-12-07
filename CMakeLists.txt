@@ -41,6 +41,7 @@ add_library(adirc_core STATIC
     src/core/hexchatlog.h        src/core/hexchatlog.cpp
     src/core/clientconfig.h      src/core/clientconfig.cpp
     src/core/hexchatconfig.h     src/core/hexchatconfig.cpp
+    src/core/irssiconfig.h       src/core/irssiconfig.cpp
     src/core/kvircconfig.h       src/core/kvircconfig.cpp
     src/core/mircconfig.h        src/core/mircconfig.cpp
     src/core/ignorelist.h        src/core/ignorelist.cpp

@@ -34,6 +34,10 @@ qt_add_executable(tst_kvircconfig tst_kvircconfig.cpp)
 target_link_libraries(tst_kvircconfig PRIVATE adirc_core Qt6::Test)
 add_test(NAME tst_kvircconfig COMMAND tst_kvircconfig)
 
+qt_add_executable(tst_irssiconfig tst_irssiconfig.cpp)
+target_link_libraries(tst_irssiconfig PRIVATE adirc_core Qt6::Test)
+add_test(NAME tst_irssiconfig COMMAND tst_irssiconfig)
+
 qt_add_executable(tst_ignorelist tst_ignorelist.cpp)
 target_link_libraries(tst_ignorelist PRIVATE adirc_core Qt6::Test)
 add_test(NAME tst_ignorelist COMMAND tst_ignorelist)
