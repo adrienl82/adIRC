@@ -13,7 +13,8 @@ import AdIrc
 Dialog {
     id: dialog
 
-    // The client chosen ("hexchat", "mirc", "kvirc", "irssi", "weechat") and Client.readClientConfig()
+    // The client chosen ("hexchat", "mirc", "kvirc", "irssi", "weechat", "konversation") and
+    // Client.readClientConfig()
     property string client: ""
     property var config: ({})
     // The indexes of the networks chosen
@@ -190,7 +191,9 @@ Dialog {
             ComboBox {
                 id: clientBox
                 objectName: "importClient"
-                Layout.preferredWidth: 130
+                // As wide as the longest name
+                implicitContentWidthPolicy: ComboBox.WidestText
+                Layout.preferredWidth: implicitWidth
                 model: Client.importClients
                 textRole: "name"
                 currentIndex: Math.max(0, dialog.clientIndex)
@@ -310,8 +313,9 @@ Dialog {
                     anchors.verticalCenter: parent.verticalCenter
                     compact: true
                     text: dialog.showAll ? qsTr("Hide the networks you did not use")
-                                         : qsTr("Show the %1 other networks of %2's list").arg(dialog.otherCount)
-                                               .arg(dialog.clientName)
+                          : dialog.otherCount === 1 ? qsTr("Show the other network of %1's list").arg(dialog.clientName)
+                          : qsTr("Show the %1 other networks of %2's list").arg(dialog.otherCount)
+                                .arg(dialog.clientName)
                     onClicked: dialog.showAll = !dialog.showAll
                 }
             }

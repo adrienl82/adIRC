@@ -610,10 +610,6 @@
         <translation>%1 envoyait un mot de passe de serveur : saisissez-le dans Serveurs et canaux (Ctrl+,).</translation>
     </message>
     <message>
-        <source>%1 signed in with a client certificate (SASL EXTERNAL): choose it in Servers and channels (Ctrl+,).</source>
-        <translation>%1 se connectait avec un certificat client (SASL EXTERNAL) : choisissez-le dans Serveurs et canaux (Ctrl+,).</translation>
-    </message>
-    <message>
         <source>%1 signed in with a command (QuakeNet&apos;s Q, or one of yours): add it with your password to the commands on connect, in Servers and channels (Ctrl+,).</source>
         <translation>%1 se connectait avec une commande (le Q de QuakeNet, ou l&apos;une des vôtres) : ajoutez-la avec votre mot de passe aux commandes à la connexion, dans Serveurs et canaux (Ctrl+,).</translation>
     </message>
@@ -632,10 +628,6 @@
     <message>
         <source>%1 exceptions of the ignore list of %2: adIRC has none.</source>
         <translation>%2 avait %1 exceptions à sa liste des ignorés : adIRC n&apos;en a pas.</translation>
-    </message>
-    <message>
-        <source>Highlights written for %1, with a regular expression or an identifier (%2): enter them again in Preferences › Notifications, as words (with * and ?) or /regular expressions/.</source>
-        <translation>Mots à surligner écrits pour %1, avec une expression régulière ou un identifiant (%2) : saisissez-les de nouveau dans Préférences › Notifications, en mots (avec * et ?) ou en /expressions régulières/.</translation>
     </message>
     <message>
         <source>A command %1 sent on joining a channel was left out: adIRC sends none.</source>
@@ -660,6 +652,14 @@
     <message>
         <source>%1 entries of the ignore list of %2 were left out: adIRC imports the people ignored on every network, for their messages, notices, CTCP, invitations or DCC, not on one network or in some channels only, for a text, for a while or with a regular expression.</source>
         <translation>%1 entrées de la liste des ignorés, dans %2, ont été écartées : adIRC importe les personnes ignorées sur tous les réseaux, pour leurs messages, notices, CTCP, invitations ou DCC, et non sur un seul réseau ou dans certains canaux, pour un texte, pour un temps ou avec une expression régulière.</translation>
+    </message>
+    <message>
+        <source>%1 signed in with a client certificate: choose it in Servers and channels (Ctrl+,).</source>
+        <translation>%1 se connectait avec un certificat client : choisissez-le dans Serveurs et canaux (Ctrl+,).</translation>
+    </message>
+    <message>
+        <source>Highlights written for %1 that adIRC cannot take as they are (%2): enter them again in Preferences › Notifications, as words (with * and ?) or /regular expressions/.</source>
+        <translation>Mots à surligner écrits pour %1, qu&apos;adIRC ne peut pas reprendre tels quels (%2) : saisissez-les de nouveau dans Préférences › Notifications, en mots (avec * et ?) ou en /expressions régulières/.</translation>
     </message>
 </context>
 <context>
@@ -1765,6 +1765,10 @@
     <message>
         <source>%1 commands on joining a channel left out</source>
         <translation>%1 commandes à l&apos;entrée dans un canal écartées</translation>
+    </message>
+    <message>
+        <source>Show the other network of %1&apos;s list</source>
+        <translation>Afficher l&apos;autre réseau que connaît %1</translation>
     </message>
 </context>
 <context>

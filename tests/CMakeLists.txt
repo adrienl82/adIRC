@@ -42,6 +42,10 @@ qt_add_executable(tst_weechatconfig tst_weechatconfig.cpp)
 target_link_libraries(tst_weechatconfig PRIVATE adirc_core Qt6::Test)
 add_test(NAME tst_weechatconfig COMMAND tst_weechatconfig)
 
+qt_add_executable(tst_konversationconfig tst_konversationconfig.cpp)
+target_link_libraries(tst_konversationconfig PRIVATE adirc_core Qt6::Test)
+add_test(NAME tst_konversationconfig COMMAND tst_konversationconfig)
+
 qt_add_executable(tst_ignorelist tst_ignorelist.cpp)
 target_link_libraries(tst_ignorelist PRIVATE adirc_core Qt6::Test)
 add_test(NAME tst_ignorelist COMMAND tst_ignorelist)

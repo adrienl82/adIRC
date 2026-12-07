@@ -199,8 +199,8 @@ QStringList importNotes(const QString &client, const QString &scripts, const Cli
                      .arg(client);
         break;
     case ClientConfig::Login::SaslExternal:
-        notes << ClientController::tr("%1 signed in with a client certificate (SASL EXTERNAL): choose it in "
-                                      "Servers and channels (Ctrl+,).")
+        notes << ClientController::tr("%1 signed in with a client certificate: choose it in Servers and channels "
+                                      "(Ctrl+,).")
                      .arg(client);
         break;
     case ClientConfig::Login::Other:
@@ -657,8 +657,8 @@ QVariantMap ClientController::importClientConfig(const QString &client, const QS
         leftOut << tr("The nicks whose messages always highlight (%1): adIRC has no such list.")
                        .arg(config.alwaysHighlightLeftOut.join(QStringLiteral(", ")));
     if (highlightNotes && !config.highlightsLeftOut.isEmpty())
-        leftOut << tr("Highlights written for %1, with a regular expression or an identifier (%2): enter them again "
-                      "in Preferences › Notifications, as words (with * and ?) or /regular expressions/.")
+        leftOut << tr("Highlights written for %1 that adIRC cannot take as they are (%2): enter them again in "
+                      "Preferences › Notifications, as words (with * and ?) or /regular expressions/.")
                        .arg(name, config.highlightsLeftOut.join(QStringLiteral(", ")));
 
     if (!added.isEmpty())

@@ -7,8 +7,9 @@
 #include <QStringList>
 
 // Another IRC client's settings, as adIRC can take them over (HexChat,
-// mIRC, KVIrc, irssi): its networks with their server, nick, channels and commands on
-// connect, the friends, the ignore list and the highlighted words.
+// mIRC, KVIrc, irssi, WeeChat, Konversation): its networks with their
+// server, nick, channels and commands on connect, the friends, the ignore
+// list and the highlighted words.
 //
 // Never a password. Those of the networks are not kept, only whether there
 // is one, to tell the user where to enter theirs. The commands on connect
@@ -21,7 +22,7 @@ struct ClientConfig
     enum class Login {
         None,
         Sasl,           // SASL with the account and its password (PLAIN, SCRAM)
-        SaslExternal,   // SASL with a client certificate
+        SaslExternal,   // a client certificate (SASL EXTERNAL, CertFP)
         ServerPassword, // the server's password (PASS): a bouncer, mostly
         NickServ,       // a message to NickServ
         Other,          // QuakeNet's CHALLENGEAUTH, a command of the user's
@@ -63,7 +64,7 @@ struct ClientConfig
         bool used = false;
     };
 
-    // The client ("hexchat", "mirc", "kvirc", "irssi", "weechat")
+    // The client ("hexchat", "mirc", "kvirc", "irssi", "weechat", "konversation")
     QString client;
     // Whether `folder` has the client's settings
     bool found = false;
