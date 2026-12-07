@@ -5,6 +5,7 @@
 #include "irssiconfig.h"
 #include "kvircconfig.h"
 #include "mircconfig.h"
+#include "weechatconfig.h"
 
 #include <QRegularExpression>
 #include <QStringDecoder>
@@ -16,6 +17,7 @@ QList<ClientConfig::Client> ClientConfig::clients()
         {QStringLiteral("mirc"), QStringLiteral("mIRC"), QStringLiteral("$nick, %name")},
         {QStringLiteral("kvirc"), QStringLiteral("KVIrc"), QStringLiteral("$chan.name, %name")},
         {QStringLiteral("irssi"), QStringLiteral("irssi"), QStringLiteral("$C, $tag, /window")},
+        {QStringLiteral("weechat"), QStringLiteral("WeeChat"), QStringLiteral("$channel, ${…}, /buffer")},
     };
 }
 
@@ -47,6 +49,8 @@ QString ClientConfig::defaultFolder(const QString &client)
         return KvircConfig::defaultFolder();
     if (client == QLatin1String("irssi"))
         return IrssiConfig::defaultFolder();
+    if (client == QLatin1String("weechat"))
+        return WeechatConfig::defaultFolder();
     return {};
 }
 
@@ -61,6 +65,8 @@ ClientConfig ClientConfig::read(const QString &client, const QString &folder)
         config = KvircConfig::read(folder);
     else if (client == QLatin1String("irssi"))
         config = IrssiConfig::read(folder);
+    else if (client == QLatin1String("weechat"))
+        config = WeechatConfig::read(folder);
     config.client = client;
     return config;
 }

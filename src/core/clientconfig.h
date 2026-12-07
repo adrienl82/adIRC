@@ -63,7 +63,7 @@ struct ClientConfig
         bool used = false;
     };
 
-    // The client ("hexchat", "mirc", "kvirc", "irssi")
+    // The client ("hexchat", "mirc", "kvirc", "irssi", "weechat")
     QString client;
     // Whether `folder` has the client's settings
     bool found = false;
@@ -79,8 +79,9 @@ struct ClientConfig
     QStringList ignores;
     // Its exceptions: adIRC has none
     int ignoreExceptionsLeftOut = 0;
-    // The entries adIRC cannot hold: for some channels only, for a text,
-    // for a while, for what it does not ignore apart (joins, actions)
+    // The entries adIRC cannot hold: for one network or some channels
+    // only, for a text, for a while, with a regular expression, for what
+    // it does not ignore apart (joins, actions)
     int ignoresLeftOut = 0;
     QStringList highlightWords;
     // The nicks whose messages never highlight

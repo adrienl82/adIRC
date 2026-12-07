@@ -13,7 +13,7 @@ import AdIrc
 Dialog {
     id: dialog
 
-    // The client chosen ("hexchat", "mirc", "kvirc", "irssi") and Client.readClientConfig()
+    // The client chosen ("hexchat", "mirc", "kvirc", "irssi", "weechat") and Client.readClientConfig()
     property string client: ""
     property var config: ({})
     // The indexes of the networks chosen
