@@ -34,8 +34,9 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 - Deux dispositions, au choix dans le menu *Affichage* :
   - **liste à gauche** : arbre repliable par serveur (chevron ou double-clic) ; les serveurs ont leur propre fond, et un serveur replié affiche le total des non-lus et mentions de ses canaux ;
   - **onglets en bas**, groupés par serveur.
-- Dialogue *Serveurs et canaux* (**Ctrl+,**, ou menu *adIRC*) : nom, adresse, port, TLS, connexion au démarrage, pseudo, canaux, **commandes à la connexion** (ex. `msg NickServ IDENTIFY …`, envoyées avant de rejoindre les canaux, ni affichées ni enregistrées), SASL, mot de passe serveur (gardés dans le trousseau du système, voir [Mots de passe](#mots-de-passe)), certificat client, proxy. Les changements s'appliquent tout de suite : canaux rejoints ou quittés, reconnexion proposée si l'adresse, l'identité ou le proxy change.
+- Dialogue *Serveurs et canaux* (**Ctrl+,**, ou menu *adIRC*) : nom, adresse, port, TLS, connexion au démarrage, pseudo, canaux, **commandes à la connexion** (ex. `msg NickServ IDENTIFY …`, `msg Q@CServe.quakenet.org AUTH …`, envoyées avant de rejoindre les canaux, ni affichées ni enregistrées ; quand l'une d'elles identifie auprès d'un service, les canaux attendent sa réponse, cinq secondes au plus), SASL, mot de passe serveur (gardés dans le trousseau du système, voir [Mots de passe](#mots-de-passe)), certificat client, proxy. Les changements s'appliquent tout de suite : canaux rejoints ou quittés, reconnexion proposée si l'adresse, l'identité ou le proxy change.
 - La liste des canaux se tient à jour : rejoindre ou quitter un canal l'ajoute ou le retire des canaux rejoints à la connexion.
+- **Canaux réservés aux comptes identifiés** (+r, courants sur QuakeNet et Undernet) : un canal qui refuse l'entrée faute d'identification est rejoint dès l'identification faite (`/msg Q@CServe.quakenet.org AUTH …`, `/msg X@channels.undernet.org login …`, `/msg NickServ IDENTIFY …`, ou quand le serveur annonce la connexion au compte). Pour un canal où l'on n'est pas, la liste des membres le dit, avec la raison du refus quand le serveur l'a donnée (identification, canal plein, sur invitation, bannissement, mot de passe…) et un bouton *Rejoindre*. Un message à `pseudo@serveur` s'affiche dans la conversation avec le pseudo, où arrive sa réponse.
 - **Canaux du réseau** (*Serveur › Liste des canaux…*, **Ctrl+L**, `/list` ou clic droit sur un serveur) : tous les canaux, avec leur nombre de membres et leur sujet, triés par membres ou par nom (clic sur le titre de la colonne). On cherche dans les noms et les sujets (tous les mots tapés), avec un minimum de membres ; double-clic ou **Entrée** pour rejoindre, et les canaux où l'on est déjà sont cochés. La liste arrive au fur et à mesure, même avec des dizaines de milliers de canaux, puis reste en mémoire : *Actualiser* la redemande, et si le serveur refuse (trop tôt après la précédente), la liste affichée reste. `/list` accepte les filtres du serveur (`/list >100`, `/list #linux*`).
 - Compteurs de non-lus et mentions, liste des membres triée par rang, séparateurs de jour
 - **Membres** : au survol, ce que le réseau dit de chacun (rangs, ident@hôte, nom réel, compte, message d'absence) ; les absents sont grisés. Clic droit : conversation privée, whois et, pour les opérateurs du canal, donner ou retirer un rang (`+q +a +o +h +v` selon le serveur, ceux qu'on a le droit de donner), kick, ban (`*!*@hôte`), kick et ban.
@@ -245,6 +246,7 @@ src/core/   Protocole IRC, sans dépendance GUI (testable)
   netsplit        Netsplits : les deux serveurs dans la raison d'un QUIT
 src/app/    Modèles exposés au QML
   ircsession      Un réseau : messages → buffers, saisie → commandes, réglages ; les netsplits en une ligne ;
+                  les canaux rejoints après l'identification (Q, X, NickServ), et ceux refusés faute d'elle ;
                   ce qui a été lu, ici ou sur un autre appareil (MARKREAD) ; réponses (+reply) et réactions
                   (TAGMSG +draft/react), ce que le serveur transmet (CLIENTTAGDENY)
   buffer          Console serveur, canal ou conversation privée ; ses non-lus, jusqu'où elle a été lue,
@@ -301,6 +303,7 @@ tests/      Tests unitaires (Qt Test)
 - [x] Proxy SOCKS5 ou HTTP par serveur (Tor), son mot de passe dans le trousseau
 - [x] SASL SCRAM-SHA-256/512 : le mot de passe ne part pas sur le réseau
 - [x] Réponses et réactions (`+reply`, `+draft/react`), gardées dans les logs
+- [x] Canaux réservés aux comptes identifiés (+r) rejoints après l'identification (Q, X, NickServ)
 - [x] Interface en français et en anglais
 
 ## Licence

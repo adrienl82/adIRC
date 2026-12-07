@@ -149,7 +149,8 @@ Rectangle {
             ToolTip.visible: hovered
             ToolTip.text: qsTr("Show or hide the members")
             contentItem: Label {
-                text: root.isChannel ? "👥 " + root.buffer.users.count : ""
+                // No count out of the channel: its members are not known
+                text: !root.isChannel ? "" : root.buffer.active ? "👥 " + root.buffer.users.count : "👥"
                 color: Theme.textSecondary
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter

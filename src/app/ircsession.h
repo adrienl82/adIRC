@@ -356,6 +356,16 @@ private:
     void onStateChanged(IrcConnection::State state);
     void onRegistered();
     void runConnectCommands();
+    // A login sent to a service (Q, X, NickServ...), in the connect commands
+    // or by the user: the channels that need it wait for its answer
+    void noteLoginSent(const QString &target, const QString &text);
+    // The service answered, or the server says we are logged in: the
+    // channels waiting, and those refused for want of a login, are joined
+    void loginAnswered();
+    void onLoginTimeout();
+    // Why a server reply refuses us a channel (ERR_CHANNELISFULL...), ""
+    // when it does not
+    static QString joinRefusal(int code, const QString &channel);
 
     void processLine(Buffer *buffer, const QString &line);
     void processCommand(Buffer *buffer, const QString &command, const QString &args);
@@ -391,6 +401,17 @@ private:
     QRegularExpression m_nickPattern;
     const Highlighter *m_highlighter = nullptr;
     QStringList m_focusOnJoin;
+    // The service whose answer to a login is awaited (lower-case nick, ""
+    // for none), and the channels to join once it answered. After
+    // kLoginWaitMs they are joined anyway. Its answers are heard a while
+    // longer (m_loginLate), for the channels refused meanwhile
+    QString m_loginService;
+    QStringList m_joinAfterLogin;
+    QTimer m_loginTimer;
+    bool m_loginLate = false;
+    // Channels refused for want of a login (477): joined again once
+    // logged in
+    QStringList m_needLogin;
     bool m_firstRegistration = true;
     bool m_focusNextJoin = false;
     // Friends found online once connected (MONITOR, then ISON), told in one line

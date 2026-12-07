@@ -4,6 +4,7 @@
 #include "ircsession.h"
 #include "masklistmodel.h"
 
+#include <QRegularExpression>
 #include <QSignalSpy>
 #include <QTest>
 #include <QTimeZone>
@@ -61,6 +62,41 @@ class TestIrcSession : public QObject
     }
 
     Buffer *channel() const { return session ? session->findBuffer(u"#adirc"_s) : nullptr; }
+
+    // Connected as adrien to the end of the welcome of a server such as
+    // ircu (QuakeNet, Undernet: no CAP), with channels to join and connect
+    // commands
+    void welcome(const QStringList &autojoin, const QStringList &commands = {})
+    {
+        ServerConfig config;
+        config.connection.host = u"127.0.0.1"_s;
+        config.connection.port = server->port();
+        config.connection.tls = false;
+        config.connection.nick = u"adrien"_s;
+        config.connection.user = u"u"_s;
+        config.connection.realName = u"Real Name"_s;
+        config.connection.autoReconnect = false;
+        config.connection.autojoin = autojoin;
+        config.commands = commands;
+        config.logKey = u"test"_s;
+        session = new IrcSession(config, nullptr, this);
+        session->connection()->open();
+        QTRY_VERIFY(server->sent("NICK adrien"));
+        server->send(":srv 001 adrien :Welcome");
+        server->send(":srv 005 adrien WHOX PREFIX=(ov)@+ CHANTYPES=#& CASEMAPPING=rfc1459 "
+                     ":are supported by this server");
+        server->send(":srv 376 adrien :End of /MOTD command.");
+        QTRY_VERIFY(session->isConnected());
+    }
+
+    // What came before was handled: the server's PING answered after it
+    void sync(const QByteArray &token)
+    {
+        server->send(":srv PING :" + token);
+        QTRY_VERIFY(server->sent("PONG " + token));
+    }
+
+    qsizetype joins() const { return server->lines.filter(QRegularExpression(u"^JOIN "_s)).size(); }
 
     // The texts of the lines of a buffer
     static QStringList texts(const Buffer *buffer)
@@ -979,6 +1015,158 @@ private slots:
         server->send(":srv PING :sync");
         QTRY_VERIFY(server->sent("PONG :sync") || server->sent("PONG sync"));
         QCOMPARE(server->lines.filter(u"@"_s), QStringList());
+    }
+
+    // QuakeNet: Q logs us in (the connect commands) before the channels are
+    // joined, as those open to logged-in people only (+r) would refuse us
+    void joinAfterLogin()
+    {
+        welcome({u"#adirc"_s, u"#secret"_s}, {u"/msg Q@CServe.quakenet.org AUTH adrien s3cret"_s});
+        QTRY_VERIFY(server->sent("PRIVMSG Q@CServe.quakenet.org :AUTH adrien s3cret"));
+        // Someone else, or Q to a channel: still waiting
+        server->send(":alice!a@alice.example NOTICE adrien :hello");
+        server->send(":Q!TheQBot@CServe.quakenet.org NOTICE #adirc :welcome");
+        sync("a");
+        QCOMPARE(joins(), 0);
+        server->send(":Q!TheQBot@CServe.quakenet.org NOTICE adrien :You are now logged in as adrien.");
+        QTRY_VERIFY(server->sent("JOIN #adirc,#secret"));
+        server->send(":Q!TheQBot@CServe.quakenet.org NOTICE adrien :Remember: NO-ONE from QuakeNet will ever ask for your password.");
+        sync("b");
+        QCOMPARE(joins(), 1);
+    }
+
+    // NickServ speaks before the login is done ("This nickname is
+    // registered"): the channels it refuses are joined at its next answer
+    void answeredBeforeTheLogin()
+    {
+        welcome({u"#adirc"_s, u"#secret"_s}, {u"/msg NickServ IDENTIFY s3cret"_s});
+        QTRY_VERIFY(server->sent("PRIVMSG NickServ :IDENTIFY s3cret"));
+        server->send(":NickServ!NickServ@services. NOTICE adrien :This nickname is registered. Please choose a different nickname, or identify via /msg NickServ IDENTIFY <password>.");
+        QTRY_VERIFY(server->sent("JOIN #adirc,#secret"));
+        server->send(":adrien!u@adrien.example JOIN #adirc");
+        server->send(":srv 477 adrien #secret :Cannot join channel (+r) - you need to be identified with services");
+        sync("a");
+        server->send(":NickServ!NickServ@services. NOTICE adrien :You are now identified for adrien.");
+        QTRY_VERIFY(server->sent("JOIN #secret"));
+        QCOMPARE(joins(), 2);
+        // Its next words: nothing more to join
+        server->send(":NickServ!NickServ@services. NOTICE adrien :Last login from: adrien!u@adrien.example");
+        sync("b");
+        QCOMPARE(joins(), 2);
+    }
+
+    // Connect commands without a login: the channels are joined at once
+    void joinAtOnceWithoutLogin()
+    {
+        welcome({u"#adirc"_s}, {u"/mode adrien +x"_s, u"/msg NickServ INFO adrien"_s});
+        QTRY_VERIFY(server->sent("MODE adrien +x"));
+        QTRY_VERIFY(server->sent("JOIN #adirc"));
+    }
+
+    // The service does not answer: the channels are joined after a few
+    // seconds all the same. Its answer, late, brings those refused meanwhile.
+    void joinWhenTheServiceIsSilent()
+    {
+        welcome({u"#adirc"_s, u"#secret"_s}, {u"/msg NickServ IDENTIFY s3cret"_s});
+        QTRY_VERIFY(server->sent("PRIVMSG NickServ :IDENTIFY s3cret"));
+        QTest::qWait(1000);
+        QCOMPARE(joins(), 0);
+        QTRY_VERIFY_WITH_TIMEOUT(server->sent("JOIN #adirc,#secret"), 8000);
+        server->send(":adrien!u@adrien.example JOIN #adirc");
+        server->send(":srv 353 adrien = #adirc :adrien @alice");
+        server->send(":srv 366 adrien #adirc :End of /NAMES list.");
+        server->send(":srv 477 adrien #Secret :Cannot join channel (+r) - you need to be identified with services");
+        Buffer *secret = session->findBuffer(u"#secret"_s);
+        QTRY_VERIFY(secret->joinError().contains(u"NickServ, Q, X"_s));
+        QVERIFY(!secret->isActive());
+        QCOMPARE(secret->users()->count(), 0);
+        QCOMPARE(channel()->users()->count(), 2);
+
+        server->send(":NickServ!NickServ@services. NOTICE adrien :You are now identified for adrien.");
+        QTRY_VERIFY(server->sent("JOIN #secret"));
+        server->send(":adrien!u@adrien.example JOIN #secret");
+        server->send(":srv 353 adrien = #secret :adrien @bob carol");
+        server->send(":srv 366 adrien #secret :End of /NAMES list.");
+        QTRY_COMPARE(secret->users()->count(), 3);
+        QVERIFY(secret->isActive());
+        QVERIFY(secret->joinError().isEmpty());
+        QCOMPARE(joins(), 2);
+    }
+
+    // Refused for want of a login (ircu: 477), then logged in by hand (a
+    // message to X): joined again once X answered, and only then
+    void refusedUntilLoggedIn()
+    {
+        welcome({u"#adirc"_s, u"#secret"_s});
+        QTRY_VERIFY(server->sent("JOIN #adirc,#secret"));
+        server->send(":adrien!u@adrien.example JOIN #adirc");
+        server->send(":srv 353 adrien = #adirc :adrien alice");
+        server->send(":srv 366 adrien #adirc :End of /NAMES list.");
+        server->send(":srv 477 adrien #Secret :Cannot join channel (+r)");
+        Buffer *secret = session->findBuffer(u"#secret"_s);
+        QTRY_VERIFY(!secret->joinError().isEmpty());
+        // Shown in the channel and the console, as before
+        QVERIFY(texts(secret).last().contains(u"Cannot join channel (+r)"_s));
+        QVERIFY(texts(session->serverBuffer()).last().contains(u"Cannot join channel (+r)"_s));
+
+        // A login to a channel is none, the answer of another nobody's
+        session->sendInput(channel(), u"login is down"_s);
+        session->sendInput(session->serverBuffer(), u"/msg X@channels.undernet.org login adrien s3cret"_s);
+        QTRY_VERIFY(server->sent("PRIVMSG X@channels.undernet.org :login adrien s3cret"));
+        server->send(":alice!a@alice.example NOTICE adrien :I am not X");
+        sync("a");
+        QCOMPARE(joins(), 1);
+        server->send(":X!cservice@undernet.org NOTICE adrien :AUTHENTICATION SUCCESSFUL as adrien!");
+        QTRY_VERIFY(server->sent("JOIN #secret"));
+        QCOMPARE(joins(), 2);
+        // X@channels.undernet.org: the conversation with X, its answer there
+        const Buffer *x = session->findBuffer(u"X"_s);
+        QVERIFY(x && x->type() == Buffer::Query);
+        QVERIFY(!session->findBuffer(u"X@channels.undernet.org"_s));
+        QCOMPARE(texts(x).filter(u"login adrien"_s).size(), 1);
+        QVERIFY(texts(x).last().contains(u"AUTHENTICATION SUCCESSFUL"_s));
+        // @#channel (its operators): no conversation of its own changed
+        session->sendInput(session->serverBuffer(), u"/msg @#adirc hi ops"_s);
+        QTRY_VERIFY(server->sent("PRIVMSG @#adirc :hi ops"));
+        QVERIFY(!session->findBuffer(QString()));
+    }
+
+    // The server says we are logged in (RPL_LOGGEDIN, or ircu's hidden host
+    // once logged in with +x): the channels refused for want of it are
+    // joined again; not those refused for something else, nor closed
+    void refusedThenLoggedIn()
+    {
+        welcome({u"#secret"_s});
+        QTRY_VERIFY(server->sent("JOIN #secret"));
+        Buffer *secret = session->findBuffer(u"#secret"_s);
+        server->send(":srv 477 adrien #secret :Cannot join channel (+r)");
+        server->send(":srv 396 adrien adrien.users.quakenet.org :is now your hidden host");
+        QTRY_COMPARE(server->count("JOIN #secret"), 2);
+
+        server->send(":srv 477 adrien #secret :Cannot join channel (+r)");
+        server->send(":srv 900 adrien adrien!u@adrien.example adrien :You are now logged in as adrien");
+        QTRY_COMPARE(server->count("JOIN #secret"), 3);
+
+        // Banned: why, not joined again
+        server->send(":srv 474 adrien #secret :Cannot join channel (+b)");
+        QTRY_VERIFY(secret->joinError().contains(u"banned"_s));
+        server->send(":srv 900 adrien adrien!u@adrien.example adrien :You are now logged in as adrien");
+        sync("a");
+        QCOMPARE(server->count("JOIN #secret"), 3);
+        server->send(":srv 471 adrien #secret :Cannot join channel (+l)");
+        QTRY_VERIFY(secret->joinError().contains(u"full"_s));
+
+        // A channel asked with /join, refused: joined once logged in
+        session->sendInput(session->serverBuffer(), u"/join #other"_s);
+        QTRY_VERIFY(server->sent("JOIN #other"));
+        server->send(":srv 477 adrien #other :Cannot join channel (+r)");
+        // A channel closed meanwhile: not
+        server->send(":srv 477 adrien #secret :Cannot join channel (+r)");
+        sync("b");
+        session->closeBuffer(secret);
+        server->send(":srv 396 adrien adrien.users.quakenet.org :is now your hidden host");
+        QTRY_COMPARE(server->count("JOIN #other"), 2);
+        QCOMPARE(server->count("JOIN #secret"), 3);
     }
 };
 

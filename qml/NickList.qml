@@ -40,6 +40,10 @@ Rectangle {
         return lines.join("\n")
     }
 
+    // Out of the channel: its members are not known
+    readonly property bool inChannel: !!buffer && buffer.active
+    readonly property bool connected: !!buffer && !!buffer.session && buffer.session.connected
+
     color: Theme.sidebar
 
     ColumnLayout {
@@ -51,14 +55,54 @@ Rectangle {
             Layout.leftMargin: 16
             Layout.topMargin: 18
             Layout.bottomMargin: 8
-            text: qsTr("MEMBERS — %1").arg(root.buffer && root.buffer.users ? root.buffer.users.count : 0)
+            text: root.inChannel ? qsTr("MEMBERS — %1").arg(root.buffer.users.count) : qsTr("MEMBERS")
             color: Theme.textMuted
             font.pixelSize: Theme.smallFontSize
             font.weight: Font.DemiBold
             font.letterSpacing: 0.6
         }
 
+        // Not in the channel: why, and a way in
+        ColumnLayout {
+            objectName: "notInChannel"
+            visible: !!root.buffer && !root.inChannel
+            Layout.fillWidth: true
+            Layout.leftMargin: 16
+            Layout.rightMargin: 12
+            Layout.topMargin: 4
+            spacing: 8
+
+            Label {
+                Layout.fillWidth: true
+                text: root.connected ? qsTr("Not in the channel") : qsTr("Not connected")
+                color: Theme.textSecondary
+                font.weight: Font.DemiBold
+                wrapMode: Text.Wrap
+            }
+            Label {
+                objectName: "joinError"
+                visible: root.connected && text.length > 0
+                Layout.fillWidth: true
+                text: root.buffer ? root.buffer.joinError : ""
+                color: Theme.textMuted
+                font.pixelSize: Theme.smallFontSize
+                wrapMode: Text.Wrap
+            }
+            AppButton {
+                objectName: "joinButton"
+                visible: root.connected
+                compact: true
+                text: qsTr("Join")
+                onClicked: Client.runCommand(root.buffer, "/join " + root.buffer.name)
+            }
+        }
+        Item {
+            visible: !root.inChannel
+            Layout.fillHeight: true
+        }
+
         ListView {
+            visible: root.inChannel
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true

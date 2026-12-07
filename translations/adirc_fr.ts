@@ -2306,6 +2306,34 @@
         <source>Netsplit (%1 ↔ %2): %3 have quit</source>
         <translation>Netsplit (%1 ↔ %2) : %3 ont quitté le réseau</translation>
     </message>
+    <message>
+        <source>The channel is full (+l).</source>
+        <translation>Le canal est plein (+l).</translation>
+    </message>
+    <message>
+        <source>The channel is invite-only (+i).</source>
+        <translation>Le canal est sur invitation seulement (+i).</translation>
+    </message>
+    <message>
+        <source>You are banned from the channel (+b).</source>
+        <translation>Vous êtes banni du canal (+b).</translation>
+    </message>
+    <message>
+        <source>The channel has a key (+k): /join %1 &lt;key&gt;</source>
+        <translation>Le canal a un mot de passe (+k) : /join %1 &lt;mot de passe&gt;</translation>
+    </message>
+    <message>
+        <source>Only open to people logged in to the network&apos;s services (NickServ, Q, X…): adIRC joins it as soon as you are.</source>
+        <translation>Réservé aux personnes connectées aux services du réseau (NickServ, Q, X…) : adIRC le rejoint dès que vous l&apos;êtes.</translation>
+    </message>
+    <message>
+        <source>The channel only takes secure connections (TLS).</source>
+        <translation>Le canal n&apos;accepte que les connexions sécurisées (TLS).</translation>
+    </message>
+    <message>
+        <source>You are in too many channels.</source>
+        <translation>Vous êtes sur trop de canaux.</translation>
+    </message>
 </context>
 <context>
     <name>LinkPreview</name>
@@ -2768,6 +2796,22 @@
     <message>
         <source>MEMBERS — %1</source>
         <translation>MEMBRES — %1</translation>
+    </message>
+    <message>
+        <source>MEMBERS</source>
+        <translation>MEMBRES</translation>
+    </message>
+    <message>
+        <source>Not in the channel</source>
+        <translation>Pas sur le canal</translation>
+    </message>
+    <message>
+        <source>Not connected</source>
+        <translation>Pas connecté</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>Rejoindre</translation>
     </message>
 </context>
 <context>

@@ -47,6 +47,9 @@ class Buffer : public QObject
     // the settings have it
     Q_PROPERTY(NotifyLevel notifyLevel READ notifyLevel NOTIFY notifyLevelChanged)
     Q_PROPERTY(bool active READ isActive NOTIFY activeChanged)
+    // A channel the server did not let us into: why, as adIRC says it
+    // ("" when not known); forgotten once in
+    Q_PROPERTY(QString joinError READ joinError NOTIFY joinErrorChanged)
     Q_PROPERTY(MessageModel *messages READ messages CONSTANT)
     Q_PROPERTY(UserListModel *users READ users CONSTANT)
     Q_PROPERTY(IrcSession *session READ session CONSTANT)
@@ -119,6 +122,8 @@ public:
     // Joined (channel) / connected (server)
     bool isActive() const { return m_active; }
     void setActive(bool active);
+    QString joinError() const { return m_joinError; }
+    void setJoinError(const QString &reason);
 
     // The buffer currently shown to the user: does not accumulate unread
     // messages. Leaving it puts the "new messages" line before what comes next.
@@ -213,6 +218,7 @@ signals:
     void unreadChanged();
     void notifyLevelChanged();
     void activeChanged();
+    void joinErrorChanged();
     void messageAdded(const MessageLine &line);
     // An error line: what the server refused here (a change of mode...)
     void errorAdded(const QString &text);
@@ -238,6 +244,7 @@ private:
     int m_highlights = 0; // of m_unread, those that mention the user
     NotifyLevel m_notifyLevel = NotifyDefault;
     bool m_active = false;
+    QString m_joinError;
     bool m_current = false;
     QDateTime m_readUpTo;
     QString m_replyMsgid;

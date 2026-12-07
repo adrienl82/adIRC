@@ -32,6 +32,24 @@ bool isSensitive(const QString &text)
     return verbs.contains(text.section(u' ', 0, 0, QString::SectionSkipEmpty), Qt::CaseInsensitive);
 }
 
+// A message that logs in to a service: NickServ IDENTIFY, QuakeNet's Q
+// AUTH, Undernet's X LOGIN...
+bool isLogin(const QString &text)
+{
+    static const QStringList verbs = {
+        QStringLiteral("IDENTIFY"), QStringLiteral("LOGIN"), QStringLiteral("AUTH"), QStringLiteral("CHALLENGEAUTH"),
+    };
+    return verbs.contains(text.section(u' ', 0, 0, QString::SectionSkipEmpty), Qt::CaseInsensitive);
+}
+
+// The conversation of a message to `target`: nick@server
+// (Q@CServe.quakenet.org) is the one with nick, where their answers come
+QString conversationOf(const QString &target)
+{
+    const qsizetype at = target.indexOf(u'@');
+    return at > 0 ? target.left(at) : target;
+}
+
 int utf8Width(QChar c)
 {
     const char16_t u = c.unicode();
@@ -112,6 +130,12 @@ bool isSpoken(int kind)
 constexpr int kSplitWait = 1500;
 constexpr int kSplitMaxWait = 10000;
 constexpr qint64 kSplitMemory = 30 * 60;
+
+// A login sent to a service: the channels wait for its answer kLoginWaitMs
+// at most, then the answer is awaited kLoginLateMs more for the channels
+// refused meanwhile for want of it
+constexpr int kLoginWaitMs = 5000;
+constexpr int kLoginLateMs = 60000;
 // Shown in the line: all of them up to kSplitShown, otherwise the first
 // kSplitShownFirst and how many others
 constexpr qsizetype kSplitShown = 15;
@@ -166,6 +190,8 @@ IrcSession::IrcSession(const ServerConfig &config, MessageLog *log, QObject *par
     });
     m_splitTimer.setSingleShot(true);
     connect(&m_splitTimer, &QTimer::timeout, this, &IrcSession::showSplitLines);
+    m_loginTimer.setSingleShot(true);
+    connect(&m_loginTimer, &QTimer::timeout, this, &IrcSession::onLoginTimeout);
     connect(m_conn, &IrcConnection::certificateRejected, this,
             [this](const QSslCertificate &certificate, const QList<QSslError> &errors) {
                 const IrcConnection::Settings &s = m_conn->settings();
@@ -465,6 +491,10 @@ void IrcSession::closeBuffer(Buffer *buffer)
             m_conn->send(IrcMessage::make(QStringLiteral("PART"), {buffer->name()}));
         removeAutojoin(buffer->name());
         m_channelList->setJoined(buffer->name(), false);
+        // Not joined after a login either
+        const auto same = [buffer](const QString &channel) { return sameName(channel, buffer->name()); };
+        m_joinAfterLogin.removeIf(same);
+        m_needLogin.removeIf(same);
     }
     emit bufferAboutToBeRemoved(buffer);
     m_historyAfter.remove(buffer);
@@ -1352,6 +1382,11 @@ void IrcSession::onStateChanged(IrcConnection::State state)
         m_users.clear();
         m_whoOnJoin.clear();
         m_whoPending.clear();
+        m_loginTimer.stop();
+        m_loginService.clear();
+        m_loginLate = false;
+        m_joinAfterLogin.clear();
+        m_needLogin.clear();
         m_modeRequests.clear();
         m_creationRequest.clear();
         m_listRequests.clear();
@@ -1392,13 +1427,20 @@ void IrcSession::onRegistered()
         m_rejectedCertificate.clear();
         emit rejectedCertificateChanged();
     }
+    m_loginService.clear();
+    m_joinAfterLogin.clear();
     runConnectCommands();
     if (m_firstRegistration) {
         // Show the first channel rather than the server console on startup
         m_focusNextJoin = !m_autojoin.isEmpty();
         m_firstRegistration = false;
     }
-    joinChannels(m_autojoin);
+    // A login among them: the channels wait for its answer, as those open
+    // to logged-in people only would refuse us before it
+    if (!m_loginService.isEmpty())
+        m_joinAfterLogin = m_autojoin;
+    else
+        joinChannels(m_autojoin);
 }
 
 // Identification and the like, before joining: one command per line, with or
@@ -1421,6 +1463,7 @@ void IrcSession::runConnectCommands()
                 continue;
             m_silentEcho.insert(target.toLower() + u' ' + message);
             m_conn->send(IrcMessage::make(QStringLiteral("PRIVMSG"), {target, message}));
+            noteLoginSent(target, message);
         } else {
             processCommand(m_server, command, args);
         }
@@ -1443,6 +1486,67 @@ void IrcSession::joinChannels(const QStringList &channels)
     }
     if (!batch.isEmpty())
         m_conn->send(IrcMessage::make(QStringLiteral("JOIN"), {batch.join(u',')}));
+}
+
+void IrcSession::noteLoginSent(const QString &target, const QString &text)
+{
+    if (target.isEmpty() || isChannel(target) || !isLogin(text))
+        return;
+    // Q@CServe.quakenet.org: Q answers
+    m_loginService = target.section(u'@', 0, 0).toLower();
+    m_loginLate = false;
+    m_loginTimer.start(kLoginWaitMs);
+}
+
+void IrcSession::loginAnswered()
+{
+    // It may answer more than once, the first time before the login is done
+    // (NickServ: "This nickname is registered"): its next answers, a while
+    // longer, bring the channels refused meanwhile
+    if (!m_loginService.isEmpty()) {
+        m_loginLate = true;
+        m_loginTimer.start(kLoginLateMs);
+    }
+    QStringList channels = std::exchange(m_joinAfterLogin, {});
+    for (const QString &channel : std::exchange(m_needLogin, {})) {
+        if (!channels.contains(channel, Qt::CaseInsensitive))
+            channels << channel;
+    }
+    channels.removeIf([this](const QString &channel) {
+        const Buffer *b = findBuffer(channel);
+        return b && b->isActive();
+    });
+    joinChannels(channels);
+}
+
+void IrcSession::onLoginTimeout()
+{
+    if (m_loginLate) {
+        m_loginService.clear(); // no answer: given up
+        m_loginLate = false;
+        return;
+    }
+    // No answer yet: the channels are joined all the same, and those that
+    // refuse us for want of the login joined again when it comes
+    m_loginLate = true;
+    m_loginTimer.start(kLoginLateMs);
+    joinChannels(std::exchange(m_joinAfterLogin, {}));
+}
+
+QString IrcSession::joinRefusal(int code, const QString &channel)
+{
+    switch (code) {
+    case 471: return tr("The channel is full (+l).");
+    case 473: return tr("The channel is invite-only (+i).");
+    case 474: return tr("You are banned from the channel (+b).");
+    case 475: return tr("The channel has a key (+k): /join %1 <key>").arg(channel);
+    case 477:
+        return tr("Only open to people logged in to the network's services (NickServ, Q, X…): "
+                  "adIRC joins it as soon as you are.");
+    case 489: return tr("The channel only takes secure connections (TLS).");
+    case 405: return tr("You are in too many channels.");
+    }
+    return {};
 }
 
 void IrcSession::handleIsupport(const IrcMessage &m)
@@ -1680,6 +1784,15 @@ void IrcSession::handleMessage(const IrcMessage &m)
         QMetaObject::invokeMethod(this, &IrcSession::tagsChanged, Qt::QueuedConnection);
     if (handleBatch(m))
         return;
+    // The answer of the service asked to log us in, or the server saying we
+    // are (ircu with +x: our hidden host): the channels that wait are joined
+    if (!m_loginService.isEmpty() && (cmd == QLatin1String("NOTICE") || cmd == QLatin1String("PRIVMSG"))
+        && sameName(nick, m_loginService) && sameName(m.param(0), m_conn->nick()))
+        loginAnswered();
+    else if (cmd == QLatin1String("900")) // RPL_LOGGEDIN
+        loginAnswered();
+    else if (cmd == QLatin1String("396") && m_loginService.isEmpty() && !m_needLogin.isEmpty()) // RPL_HOSTHIDDEN
+        loginAnswered();
     if (cmd == QLatin1String("001")) {
         m_welcomeTime = time;
     } else if (cmd == QLatin1String("376") || cmd == QLatin1String("422")) {
@@ -1724,6 +1837,7 @@ void IrcSession::handleMessage(const IrcMessage &m)
         const QString channel = m.param(0);
         Buffer *b = ensureBuffer(channel, Buffer::Channel);
         if (self) {
+            m_needLogin.removeIf([&channel](const QString &c) { return sameName(c, channel); });
             b->users()->clear();
             b->setActive(true);
             m_whoOnJoin.insert(channel.toLower());
@@ -2003,6 +2117,18 @@ void IrcSession::handleMessage(const IrcMessage &m)
     if (m.isNumeric()) {
         const int code = cmd.toInt();
         const QString text = m.params.mid(1).join(u' ');
+        // Not let into a channel: why, for its window. Those open to
+        // logged-in people only are joined again once logged in.
+        if (const QString channel = m.param(1); isChannel(channel)) {
+            Buffer *b = findBuffer(channel);
+            const QString why = joinRefusal(code, channel);
+            if (!why.isEmpty() && (!b || (b->type() == Buffer::Channel && !b->isActive()))) {
+                if (b)
+                    b->setJoinError(why);
+                if (code == 477 && !m_needLogin.contains(channel, Qt::CaseInsensitive))
+                    m_needLogin << (b ? b->name() : channel);
+            }
+        }
         int kind = MessageModel::Info;
         if (code >= 400 && code < 600)
             kind = MessageModel::Error;
@@ -2352,11 +2478,11 @@ void IrcSession::handleTextMessage(const IrcMessage &m, bool notice)
         b = ensureBuffer(target, Buffer::Channel);
     } else if (notice) {
         if (!fromServer && isConnected())
-            b = findBuffer(self ? target : nick);
+            b = findBuffer(self ? conversationOf(target) : nick);
         if (!b)
             b = m_server;
     } else {
-        b = ensureBuffer(self ? target : nick, Buffer::Query);
+        b = ensureBuffer(self ? conversationOf(target) : nick, Buffer::Query);
     }
 
     MessageLine l = line(kind, text, nick.isEmpty() ? m.source : nick, m.time());
@@ -2522,6 +2648,8 @@ void IrcSession::processLine(Buffer *buffer, const QString &text)
 
 void IrcSession::sendText(const QString &target, const QString &text, bool action, const QString &replyTo)
 {
+    if (!action)
+        noteLoginSent(target, text);
     // 512 bytes - CRLF - ":nick!user@host " (worst case) - "PRIVMSG target :"
     const int maxBytes = qMax(100, 400 - int(target.toUtf8().size()) - (action ? 9 : 0));
     const bool echo = m_conn->hasCap(QStringLiteral("echo-message"));
@@ -2539,7 +2667,7 @@ void IrcSession::sendText(const QString &target, const QString &text, bool actio
         const QString replied = std::exchange(answered, QString());
         if (echo)
             continue; // the server sends it back to us
-        Buffer *b = isChannel(target) ? findBuffer(target) : ensureBuffer(target, Buffer::Query);
+        Buffer *b = isChannel(target) ? findBuffer(target) : ensureBuffer(conversationOf(target), Buffer::Query);
         if (!b)
             continue;
         MessageLine l = line(action ? MessageModel::Action : MessageModel::Message, chunk, m_conn->nick());

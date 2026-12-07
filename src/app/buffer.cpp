@@ -100,6 +100,8 @@ void Buffer::setActive(bool active)
     if (m_active == active)
         return;
     m_active = active;
+    if (active)
+        setJoinError({});
     // Out of the channel: its modes and lists are no longer followed
     if (!active && m_type == Channel) {
         m_modes.clear();
@@ -110,6 +112,14 @@ void Buffer::setActive(bool active)
             list->reset();
     }
     emit activeChanged();
+}
+
+void Buffer::setJoinError(const QString &reason)
+{
+    if (m_joinError == reason)
+        return;
+    m_joinError = reason;
+    emit joinErrorChanged();
 }
 
 void Buffer::setCurrent(bool current)
