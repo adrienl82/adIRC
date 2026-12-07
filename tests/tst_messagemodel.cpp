@@ -251,6 +251,111 @@ private slots:
         QCOMPARE(textAt(m, m.count() - 1), QStringLiteral("You have joined"));
     }
 
+    // Read on another device (draft/read-marker): the line goes down after
+    // what was read there, never up; with nothing left, it waits for the
+    // next line
+    void markerAfterWhatWasReadElsewhere()
+    {
+        const auto at = [](int h, int m) { return QDateTime(QDate(2026, 12, 5), QTime(h, m)); };
+        MessageModel m;
+        m.append(line(QStringLiteral("seen"), MessageModel::Message, false, at(9, 0)));
+        m.armMarker();
+        m.append(line(QStringLiteral("new 1"), MessageModel::Message, false, at(10, 0)));
+        m.append(line(QStringLiteral("bob has joined"), MessageModel::Join, false, at(10, 5)));
+        m.append(line(QStringLiteral("new 2"), MessageModel::Message, false, at(10, 10)));
+        m.append(line(QStringLiteral("new 3"), MessageModel::Action, false, at(10, 20)));
+        QCOMPARE(m.markerRow(), 2);
+        QCOMPARE(m.newLines(), 3);
+        QCOMPARE(m.count(), 7);
+
+        // Before the line: nothing moves
+        QSignalSpy changed(&m, &MessageModel::markerChanged);
+        m.markReadUpTo(at(9, 30));
+        QCOMPARE(m.markerRow(), 2);
+        QCOMPARE(changed.count(), 0);
+
+        // "new 1" read: before "new 2", the arrival above the line
+        m.markReadUpTo(at(10, 0));
+        QCOMPARE(m.count(), 7);
+        QCOMPARE(textAt(m, 2), QStringLiteral("new 1"));
+        QCOMPARE(textAt(m, 3), QStringLiteral("bob has joined"));
+        QCOMPARE(m.markerRow(), 4);
+        QCOMPARE(kindAt(m, 4), int(MessageModel::Marker));
+        QCOMPARE(textAt(m, 5), QStringLiteral("new 2"));
+        QCOMPARE(m.newLines(), 2);
+        QCOMPARE(changed.count(), 1);
+
+        // Older again: it stays
+        m.markReadUpTo(at(10, 0));
+        m.markReadUpTo(at(9, 0));
+        QCOMPARE(m.markerRow(), 4);
+
+        m.markReadUpTo(at(10, 15));
+        QCOMPARE(m.markerRow(), 5);
+        QCOMPARE(textAt(m, 6), QStringLiteral("new 3"));
+        QCOMPARE(m.newLines(), 1);
+
+        // All read: no line until the next one comes
+        m.markReadUpTo(at(10, 20));
+        QCOMPARE(m.markerRow(), -1);
+        QCOMPARE(m.newLines(), 0);
+        QCOMPARE(m.count(), 6);
+        for (int row = 0; row < m.count(); ++row)
+            QVERIFY(kindAt(m, row) != MessageModel::Marker);
+        m.append(line(QStringLiteral("new 4"), MessageModel::Message, false, at(10, 30)));
+        QCOMPARE(m.markerRow(), 6);
+        QCOMPARE(textAt(m, 7), QStringLiteral("new 4"));
+        QCOMPARE(m.newLines(), 1);
+    }
+
+    void markerAfterWhatWasReadElsewhereTheDayBefore()
+    {
+        MessageModel m;
+        m.append(line(QStringLiteral("seen"), MessageModel::Message, false, QDateTime(QDate(2026, 12, 5), QTime(9, 0))));
+        m.armMarker();
+        m.append(line(QStringLiteral("late"), MessageModel::Message, false, QDateTime(QDate(2026, 12, 5), QTime(23, 0))));
+        m.append(line(QStringLiteral("next day"), MessageModel::Message, false,
+                      QDateTime(QDate(2026, 12, 6), QTime(8, 0))));
+        QCOMPARE(m.markerRow(), 2);
+
+        // Above the day of the first one not read, as when it comes
+        m.markReadUpTo(QDateTime(QDate(2026, 12, 5), QTime(23, 0)));
+        QCOMPARE(textAt(m, 2), QStringLiteral("late"));
+        QCOMPARE(m.markerRow(), 3);
+        QCOMPARE(kindAt(m, 4), int(MessageModel::Separator));
+        QCOMPARE(textAt(m, 5), QStringLiteral("next day"));
+        QCOMPARE(m.newLines(), 1);
+    }
+
+    // The server's history read in part on another device: the line goes
+    // before the first message not read there, or nowhere
+    void insertAfterWhatWasReadElsewhere()
+    {
+        const auto at = [](int h, int m) { return QDateTime(QDate(2026, 12, 5), QTime(h, m)); };
+        const QList<MessageLine> history{
+            line(QStringLiteral("read on the phone"), MessageModel::Message, false, at(10, 0)),
+            line(QStringLiteral("not yet"), MessageModel::Message, false, at(11, 0)),
+            line(QStringLiteral("mine"), MessageModel::Message, true, at(11, 30))};
+        MessageModel m;
+        m.append(line(QStringLiteral("seen"), MessageModel::Message, false, at(9, 0)));
+        QCOMPARE(m.insertLines(history, true, at(10, 0)).size(), 3);
+        QCOMPARE(textAt(m, 2), QStringLiteral("read on the phone"));
+        QCOMPARE(m.markerRow(), 3);
+        QCOMPARE(textAt(m, 4), QStringLiteral("not yet"));
+        QCOMPARE(m.newLines(), 1);
+        // Of others and after a time
+        const auto others = [](const MessageLine &l) { return !l.self; };
+        QCOMPARE(m.countAfter(at(9, 0), others), 2);
+        QCOMPARE(m.countAfter(at(10, 0), others), 1);
+        QCOMPARE(m.countAfter(at(11, 30), others), 0);
+
+        MessageModel all;
+        all.append(line(QStringLiteral("seen"), MessageModel::Message, false, at(9, 0)));
+        all.insertLines(history, true, at(11, 0));
+        QCOMPARE(all.markerRow(), -1);
+        QCOMPARE(all.count(), 5);
+    }
+
     // A conversation opened by the server's history before its logs are read
     void logsAfterTheServer()
     {

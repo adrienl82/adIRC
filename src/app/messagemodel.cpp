@@ -253,7 +253,7 @@ bool MessageModel::hasSame(int row, const MessageLine &line) const
     return false;
 }
 
-QList<MessageLine> MessageModel::insertLines(QList<MessageLine> lines, bool markNew)
+QList<MessageLine> MessageModel::insertLines(QList<MessageLine> lines, bool markNew, const QDateTime &readUpTo)
 {
     std::stable_sort(lines.begin(), lines.end(),
                      [](const MessageLine &a, const MessageLine &b) { return a.time < b.time; });
@@ -275,7 +275,8 @@ QList<MessageLine> MessageModel::insertLines(QList<MessageLine> lines, bool mark
                 before = m_lines.at(r).time.date();
         }
         const bool newDay = before != line.time.date();
-        const bool marker = (m_markerArmed || (markNew && m_markerRow < 0)) && countsAsNew(line) && !line.quiet;
+        const bool marker = (m_markerArmed || (markNew && m_markerRow < 0)) && countsAsNew(line) && !line.quiet
+                            && (!readUpTo.isValid() || line.time > readUpTo);
 
         beginInsertRows({}, row, row + int(marker) + int(newDay));
         int at = row;
@@ -309,6 +310,57 @@ QList<MessageLine> MessageModel::insertLines(QList<MessageLine> lines, bool mark
         emit countChanged();
     }
     return added;
+}
+
+void MessageModel::markReadUpTo(const QDateTime &time)
+{
+    if (m_markerRow < 0 || !time.isValid())
+        return;
+    const int from = m_markerRow;
+    // The first of the others' messages after it, below the line
+    int row = from + 1;
+    while (row < m_lines.size() && !(countsAsNew(m_lines.at(row)) && m_lines.at(row).time > time))
+        ++row;
+    if (row == m_lines.size()) {
+        // All of them read: the line waits for what comes next
+        removeMarker();
+        m_markerArmed = true;
+        return;
+    }
+    // Above the separator of its day, as when it comes
+    int to = row;
+    if (to - 1 > from && m_lines.at(to - 1).kind == Separator)
+        --to;
+    if (to == from + 1)
+        return; // right above it already
+
+    MessageLine marker = m_lines.at(from);
+    beginRemoveRows({}, from, from);
+    m_lines.removeAt(from);
+    endRemoveRows();
+    // One row up, the line out of its place
+    const int at = to - 1;
+    marker.time = m_lines.at(at).time;
+    beginInsertRows({}, at, at);
+    m_lines.insert(at, marker);
+    endInsertRows();
+    m_markerRow = at;
+    m_newLines = 0;
+    for (int r = at + 1; r < m_lines.size(); ++r) {
+        if (countsAsNew(m_lines.at(r)))
+            ++m_newLines;
+    }
+    emit markerChanged();
+}
+
+int MessageModel::countAfter(const QDateTime &time, const std::function<bool(const MessageLine &)> &which) const
+{
+    int count = 0;
+    for (const MessageLine &l : m_lines) {
+        if (l.kind != Separator && l.kind != Marker && l.time > time && which(l))
+            ++count;
+    }
+    return count;
 }
 
 QDateTime MessageModel::lastMessageTime(const QDateTime &before) const

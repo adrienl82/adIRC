@@ -73,6 +73,9 @@ const QSet<QString> kWantedCaps = {
     QStringLiteral("chathistory"),
     QStringLiteral("draft/chathistory"),
     QStringLiteral("chghost"),
+    // How far each conversation was read, shared by the user's clients
+    // (soju, Ergo): read on a phone, no longer unread here (IrcSession)
+    QStringLiteral("draft/read-marker"),
     QStringLiteral("echo-message"),
     QStringLiteral("extended-join"),
     QStringLiteral("invite-notify"),

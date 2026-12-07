@@ -120,6 +120,15 @@ public:
     void setCurrent(bool current);
     bool isCurrent() const { return m_current; }
 
+    // The time of the last message read, here or on another device of the
+    // user (draft/read-marker); invalid when unknown
+    QDateTime readMarker() const { return m_readUpTo; }
+    // Read up to `time`: the messages until then are no longer unread nor
+    // counted when they come from the server's history, and the "new
+    // messages" line of a buffer not shown goes after them. Never back:
+    // false when `time` is not later than the one known.
+    bool markReadUpTo(const QDateTime &time);
+
     MessageModel *messages() const { return m_messages; }
     UserListModel *users() const { return m_users; }
     IrcSession *session() const { return m_session; }
@@ -197,7 +206,8 @@ signals:
 private:
     // Who spoke when (spokeRecently)
     void noteSpeaker(const MessageLine &line);
-    // A message, action or notice of someone else, while the buffer is not shown
+    // A message, action or notice of someone else, while the buffer is not
+    // shown, and not read on another device
     bool countsAsUnread(const MessageLine &line) const;
 
     QString m_name;
@@ -214,6 +224,7 @@ private:
     NotifyLevel m_notifyLevel = NotifyDefault;
     bool m_active = false;
     bool m_current = false;
+    QDateTime m_readUpTo;
     QHash<QString, QDateTime> m_lastSpoke; // by lower-case nick
     MessageModel *m_messages;
     UserListModel *m_users;

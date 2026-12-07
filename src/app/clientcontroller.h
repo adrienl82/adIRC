@@ -226,6 +226,14 @@ private:
     // Counts the mentions again once the events of the moment are handled
     void scheduleMentionCount();
     void updateMentionCount();
+    // The current buffer read to its last message, while the window is in
+    // the foreground: the server and the user's other clients are told
+    // (IrcSession::markRead); `away`: what came before the window went to
+    // the background was seen
+    void markCurrentRead(bool away = false);
+    // Read on another device: what the current buffer shows in the
+    // background is no longer new
+    void readElsewhere(Buffer *buffer, const QDateTime &time);
     void loadSettings();
     void saveSettings() const;
     void scheduleSave();
@@ -245,6 +253,8 @@ private:
     QList<IrcSession *> m_sessions;
     QPointer<Buffer> m_current;
     QTimer m_saveTimer;
+    // What comes in the current buffer is told read at most this often
+    QTimer m_readTimer;
     bool m_shutdown = false;
     bool m_quitting = false;
     int m_mentionCount = 0;

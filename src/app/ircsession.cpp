@@ -417,6 +417,13 @@ Buffer *IrcSession::createBuffer(const QString &name, Buffer::Type type)
         connect(b, &Buffer::activeChanged, this, [this, b] { m_channelList->setJoined(b->name(), b->isActive()); });
     }
     watchBuffer(b);
+    if (type != Buffer::Server) {
+        // Read up to there on another device, as the server said before it
+        // was open: its lines of the past are not new
+        b->markReadUpTo(m_readMarkers.value(name.toLower()));
+        if (type == Buffer::Query)
+            requestReadMarker(name);
+    }
     // Before any line is added: the history then never contains the new lines
     requestHistory(b);
     return b;
@@ -747,6 +754,9 @@ void IrcSession::resetServerHistory()
     m_missedAsked = false;
     m_missedWaiting = false;
     m_seenBeforeKnown = false;
+    // The read markers come again, from the server
+    m_readMarkers.clear();
+    m_readMarkersAsked.clear();
 }
 
 bool IrcSession::handleBatch(const IrcMessage &m)
@@ -835,6 +845,8 @@ void IrcSession::fetchHistory(const QString &target, const QDateTime &after)
 {
     const QString key = target.toLower();
     const int limit = historyLimit(after.isValid() ? HistoryPage : HistoryContext);
+    // How far it was read, known before its lines come
+    requestReadMarker(target);
     m_historyAsked.insert(key);
     m_historyFetches.insert(key, {after, 0, limit});
     m_conn->send(IrcMessage::make(QStringLiteral("CHATHISTORY"),
@@ -989,6 +1001,60 @@ void IrcSession::requestMissed()
                                       {QStringLiteral("*playback"),
                                        QStringLiteral("PLAY * %1").arg(since.toMSecsSinceEpoch() / 1000.0, 0, 'f', 3)}));
     }
+}
+
+// ---------------------------------------------------------------------------
+// The read markers shared by the user's clients
+// ---------------------------------------------------------------------------
+
+bool IrcSession::hasReadMarkers() const
+{
+    return m_conn->hasCap(QStringLiteral("draft/read-marker"));
+}
+
+// MARKREAD <target> timestamp=…: read up to then, here or on another device
+// ("*": nothing read that the server knows of)
+void IrcSession::handleReadMarker(const IrcMessage &m)
+{
+    const QString target = m.param(0);
+    const QString value = m.param(1);
+    if (target.isEmpty() || !value.startsWith(QLatin1String("timestamp=")))
+        return;
+    const QDateTime time = QDateTime::fromString(value.mid(10), Qt::ISODateWithMs);
+    if (!time.isValid())
+        return;
+    // Ours coming back, or older than one known: nothing new
+    QDateTime &known = m_readMarkers[target.toLower()];
+    if (known.isValid() && time <= known)
+        return;
+    known = time;
+    Buffer *b = findBuffer(target);
+    if (b && b->markReadUpTo(time))
+        emit readElsewhere(b, time);
+}
+
+void IrcSession::requestReadMarker(const QString &target)
+{
+    const QString key = target.toLower();
+    if (!hasReadMarkers() || !isConnected() || target.startsWith(u'=') || isChannel(target)
+        || m_readMarkersAsked.contains(key))
+        return;
+    m_readMarkersAsked.insert(key);
+    m_conn->send(IrcMessage::make(QStringLiteral("MARKREAD"), {target}));
+}
+
+void IrcSession::markRead(Buffer *buffer)
+{
+    if (!buffer || buffer->type() == Buffer::Server || buffer->isDirectChat() || !hasReadMarkers() || !isConnected())
+        return;
+    // Its last message, of the server (server-time) or ours as it came back
+    // (echo-message); nothing when it was read up to there already
+    const QDateTime last = buffer->messages()->lastMessageTime();
+    if (!last.isValid() || !buffer->markReadUpTo(last))
+        return;
+    m_readMarkers[buffer->name().toLower()] = last;
+    m_conn->send(IrcMessage::make(QStringLiteral("MARKREAD"),
+                                  {buffer->name(), QStringLiteral("timestamp=") + historyTime(last)}));
 }
 
 // ---------------------------------------------------------------------------
@@ -1499,10 +1565,17 @@ void IrcSession::handleMessage(const IrcMessage &m)
 
     if (handleBatch(m))
         return;
-    if (cmd == QLatin1String("001"))
+    if (cmd == QLatin1String("001")) {
         m_welcomeTime = time;
-    else if (cmd == QLatin1String("376") || cmd == QLatin1String("422"))
-        requestMissed(); // the end of the welcome
+    } else if (cmd == QLatin1String("376") || cmd == QLatin1String("422")) {
+        // The end of the welcome: how far the conversations open here were
+        // read, then what was said in them meanwhile
+        for (const Buffer *b : std::as_const(m_buffers)) {
+            if (b->type() == Buffer::Query)
+                requestReadMarker(b->name());
+        }
+        requestMissed();
+    }
     // The server's history asked by adIRC: not for the user
     if (cmd == QLatin1String("FAIL") && m.param(0).compare(QLatin1String("CHATHISTORY"), Qt::CaseInsensitive) == 0) {
         // FAIL CHATHISTORY <code> <subcommand> <target> ...: the pages that came are shown
@@ -1511,6 +1584,13 @@ void IrcSession::handleMessage(const IrcMessage &m)
             showHistory(target, QStringLiteral("chathistory"), m_historyFetches.take(target.toLower()).lines);
         return;
     }
+    // The read markers, neither: what was read elsewhere is applied here
+    if (cmd == QLatin1String("MARKREAD")) {
+        handleReadMarker(m);
+        return;
+    }
+    if (cmd == QLatin1String("FAIL") && m.param(0).compare(QLatin1String("MARKREAD"), Qt::CaseInsensitive) == 0)
+        return;
 
     if (handleUserInfo(m) || handleWhois(m) || handleChannelReply(m))
         return;

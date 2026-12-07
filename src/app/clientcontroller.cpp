@@ -255,6 +255,10 @@ ClientController::ClientController(QObject *parent)
     m_saveTimer.setSingleShot(true);
     m_saveTimer.setInterval(1500);
     connect(&m_saveTimer, &QTimer::timeout, this, &ClientController::saveSettings);
+    // Not a MARKREAD for each line of a busy channel
+    m_readTimer.setSingleShot(true);
+    m_readTimer.setInterval(2000);
+    connect(&m_readTimer, &QTimer::timeout, this, [this] { markCurrentRead(); });
 
     // Before the sessions: they load their history from it
     if (QSettings(settingsFile(), QSettings::IniFormat).value(QStringLiteral("logging/enabled"), true).toBool()) {
@@ -324,6 +328,7 @@ ClientController::ClientController(QObject *parent)
         }
         if (!m_current)
             return;
+        markCurrentRead(state != Qt::ApplicationActive);
         if (state == Qt::ApplicationActive)
             m_current->messages()->disarmMarker();
         else
@@ -392,13 +397,17 @@ void ClientController::setCurrentBuffer(Buffer *buffer)
 {
     if (m_current == buffer)
         return;
-    if (m_current)
+    if (m_current) {
+        // What came while it was shown
+        markCurrentRead();
         m_current->setCurrent(false);
+    }
     m_current = buffer;
     m_unseenInCurrent = 0;
     scheduleMentionCount();
     if (m_current) {
         m_current->setCurrent(true);
+        markCurrentRead();
         // A buffer of a folded server becomes visible when it is selected
         if (m_current->type() != Buffer::Server)
             m_current->session()->setCollapsed(false);
@@ -716,8 +725,14 @@ IrcSession *ClientController::createSession(const ServerConfig &config, bool con
             && Buffer::wants(b->notifyLevel(), privateConversation, l.highlight, m_notifier->mentions(),
                              m_notifier->privateMessages()))
             ++m_unseenInCurrent;
+        // Seen as it comes: told read soon
+        const bool spoken =
+            l.kind == MessageModel::Message || l.kind == MessageModel::Action || l.kind == MessageModel::Notice;
+        if (b == m_current && active && spoken && !m_readTimer.isActive())
+            m_readTimer.start();
         scheduleMentionCount();
     });
+    connect(s, &IrcSession::readElsewhere, this, &ClientController::readElsewhere);
 
     if (!m_current)
         setCurrentBuffer(s->serverBuffer());
@@ -1075,6 +1090,37 @@ void ClientController::setLanguage(const QString &setting)
     emit languageChanged();
 }
 
+void ClientController::markCurrentRead(bool away)
+{
+    // Gone to the background: only what came before, not told yet
+    if (away && !m_readTimer.isActive())
+        return;
+    m_readTimer.stop();
+    if (!m_current || (!away && QGuiApplication::applicationState() != Qt::ApplicationActive))
+        return;
+    m_current->session()->markRead(m_current);
+}
+
+void ClientController::readElsewhere(Buffer *buffer, const QDateTime &time)
+{
+    scheduleMentionCount();
+    // Shown while the window is in the background (Buffer::markReadUpTo
+    // leaves it): the "new messages" line goes after what was read, and
+    // what was meant for the user there no longer counts
+    if (buffer != m_current || QGuiApplication::applicationState() == Qt::ApplicationActive)
+        return;
+    buffer->messages()->markReadUpTo(time);
+    if (m_unseenInCurrent > 0) {
+        const bool privateConversation = buffer->type() == Buffer::Query;
+        const int unseen = buffer->messages()->countAfter(time, [this, buffer, privateConversation](const MessageLine &l) {
+            return Buffer::isSpokenByOthers(l)
+                   && Buffer::wants(buffer->notifyLevel(), privateConversation, l.highlight, m_notifier->mentions(),
+                                    m_notifier->privateMessages());
+        });
+        m_unseenInCurrent = qMin(m_unseenInCurrent, unseen);
+    }
+}
+
 void ClientController::scheduleMentionCount()
 {
     if (m_mentionCountScheduled)
@@ -1231,6 +1277,8 @@ void ClientController::shutdown()
         loop.exec();
     }
     saveSettings();
+    // What came in sight of the user last, before the connections close
+    markCurrentRead(true);
     for (IrcSession *s : std::as_const(m_sessions))
         s->connection()->close(QStringLiteral("adIRC"));
 }

@@ -126,6 +126,28 @@ void Buffer::setCurrent(bool current)
     }
 }
 
+bool Buffer::markReadUpTo(const QDateTime &time)
+{
+    if (!time.isValid() || (m_readUpTo.isValid() && time <= m_readUpTo))
+        return false;
+    m_readUpTo = time;
+    if (!m_current)
+        m_messages->markReadUpTo(time);
+    if (m_unread > 0) {
+        // Of the unread messages, those after it are left
+        const int unread = qMin(m_unread, m_messages->countAfter(time, &Buffer::isSpokenByOthers));
+        const int highlights = qMin(m_highlights, m_messages->countAfter(time, [](const MessageLine &l) {
+            return isSpokenByOthers(l) && l.highlight;
+        }));
+        if (unread != m_unread || highlights != m_highlights) {
+            m_unread = unread;
+            m_highlights = highlights;
+            emit unreadChanged();
+        }
+    }
+    return true;
+}
+
 int Buffer::mentionCount() const
 {
     // Each line as the conversation wants it, the settings aside
@@ -161,7 +183,7 @@ void Buffer::noteSpeaker(const MessageLine &line)
 
 bool Buffer::countsAsUnread(const MessageLine &line) const
 {
-    return !m_current && isSpokenByOthers(line);
+    return !m_current && isSpokenByOthers(line) && (!m_readUpTo.isValid() || line.time > m_readUpTo);
 }
 
 void Buffer::addMessage(const MessageLine &line)
@@ -182,7 +204,7 @@ void Buffer::addMessage(const MessageLine &line)
 
 QList<MessageLine> Buffer::addHistory(const QList<MessageLine> &lines)
 {
-    const QList<MessageLine> added = m_messages->insertLines(lines, !m_current);
+    const QList<MessageLine> added = m_messages->insertLines(lines, !m_current, m_readUpTo);
     bool unread = false;
     for (const MessageLine &line : added) {
         noteSpeaker(line);

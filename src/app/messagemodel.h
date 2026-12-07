@@ -6,6 +6,8 @@
 #include <QStringList>
 #include <QtQml/qqmlregistration.h>
 
+#include <functional>
+
 struct MessageLine
 {
     QDateTime time;
@@ -87,8 +89,9 @@ public:
     // put in its place by time, with the day's separator it needs. Those
     // already here (the same message, the same second) are left out.
     // markNew: the "new messages" line goes before the first of the others'
-    // messages, when there is none yet. Returns the lines added, oldest first.
-    QList<MessageLine> insertLines(QList<MessageLine> lines, bool markNew = false);
+    // messages, when there is none yet; readUpTo: not before those read
+    // until then (on another device). Returns the lines added, oldest first.
+    QList<MessageLine> insertLines(QList<MessageLine> lines, bool markNew = false, const QDateTime &readUpTo = {});
     // The time of the last message, action or notice before `before` (any
     // time when invalid); invalid when there is none
     QDateTime lastMessageTime(const QDateTime &before = {}) const;
@@ -106,6 +109,12 @@ public:
     void disarmMarker() { m_markerArmed = false; }
     int markerRow() const { return m_markerRow; }
     int newLines() const { return m_newLines; }
+    // Read up to `time` on another device: the "new messages" line, where
+    // there is one, goes down before the first of the others' messages after
+    // it; with none after it, the line waits for the next one, as armed
+    void markReadUpTo(const QDateTime &time);
+    // The lines after `time` that are `which`
+    int countAfter(const QDateTime &time, const std::function<bool(const MessageLine &)> &which) const;
 
 signals:
     void countChanged();

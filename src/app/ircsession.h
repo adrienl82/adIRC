@@ -178,6 +178,11 @@ public:
     // Asks the server who someone is: whoisReceived() with the answer
     Q_INVOKABLE void whois(const QString &nick);
 
+    // The user read a conversation to its last message (shown, the window in
+    // the foreground): the server is told, which tells the user's other
+    // clients (draft/read-marker: soju, Ergo)
+    void markRead(Buffer *buffer);
+
     QVariantMap rejectedCertificate() const { return m_rejectedCertificate; }
     // The user trusts this certificate of the server (by its fingerprint),
     // or none any more
@@ -207,6 +212,9 @@ signals:
     void channelListRequested();
     // A line added to one of the buffers (not the history from the logs)
     void messageAdded(Buffer *buffer, const MessageLine &line);
+    // A conversation read up to `time` on another device of the user
+    // (draft/read-marker)
+    void readElsewhere(Buffer *buffer, const QDateTime &time);
     // DCC: a request (CTCP DCC) or a reply (a CTCP DCC notice) of someone
     void dccRequestReceived(const QString &nick, const QString &arguments);
     void dccReplyReceived(const QString &nick, const QString &arguments);
@@ -290,6 +298,12 @@ private:
     // At most `wanted` messages, within what the server gives at once
     int historyLimit(int wanted) const;
     void resetServerHistory();
+    // The read markers shared by the user's clients (draft/read-marker):
+    // MARKREAD from the server, the one of a private conversation asked for
+    // (those of the channels come when they are joined)
+    bool hasReadMarkers() const;
+    void handleReadMarker(const IrcMessage &m);
+    void requestReadMarker(const QString &target);
     void updateName();
     void addAutojoin(const QString &channel);
     void removeAutojoin(const QString &channel);
@@ -439,4 +453,8 @@ private:
     QDateTime m_welcomeTime;  // 001
     bool m_missedAsked = false;
     bool m_missedWaiting = false; // for the logs to say when the last connection ended
+    // Read up to when, by lower-case target, as the server said or was told
+    // (this connection), for conversations not open yet too
+    QHash<QString, QDateTime> m_readMarkers;
+    QSet<QString> m_readMarkersAsked; // lower-case targets, this connection
 };

@@ -6,6 +6,7 @@
 
 #include <QSignalSpy>
 #include <QTest>
+#include <QTimeZone>
 
 using namespace Qt::StringLiterals;
 
@@ -19,8 +20,8 @@ class TestIrcSession : public QObject
     IrcSession *session = nullptr;
 
     // Connected as adrien to the end of the welcome, then in #adirc: an
-    // operator there, or not
-    void join(bool op = true)
+    // operator there, or not; the server offering these capabilities
+    void join(bool op = true, const QByteArray &caps = {})
     {
         ServerConfig config;
         config.connection.host = u"127.0.0.1"_s;
@@ -34,6 +35,17 @@ class TestIrcSession : public QObject
         session = new IrcSession(config, nullptr, this);
         session->connection()->open();
         QTRY_VERIFY(server->sent("NICK adrien"));
+        if (!caps.isEmpty()) {
+            QTRY_VERIFY(server->sent("CAP LS 302"));
+            server->send(":srv CAP * LS :" + caps);
+            // "CAP REQ :a b", or "CAP REQ a" for one alone
+            QTRY_VERIFY(!server->lineStarting("CAP REQ ").isEmpty());
+            QString asked = server->lineStarting("CAP REQ ").mid(8);
+            if (asked.startsWith(u':'))
+                asked.remove(0, 1);
+            server->send(":srv CAP * ACK :" + asked.toUtf8());
+            QTRY_VERIFY(server->sent("CAP END"));
+        }
         server->send(":srv 001 adrien :Welcome");
         server->send(":srv 005 adrien PREFIX=(qaohv)~&@%+ CHANMODES=beI,k,l,imnpst TOPICLEN=300 "
                      ":are supported by this server");
@@ -561,6 +573,165 @@ private slots:
         config.connection.proxy = {};
         QVERIFY(session->applyConfig(config));
         QVERIFY(!session->connection()->settings().proxy.isUsed());
+    }
+
+    // draft/read-marker: a channel read on another device of the user
+    void readMarkerOfAChannel()
+    {
+        join(true, "draft/read-marker server-time");
+        QVERIFY(server->lineStarting("CAP REQ ").contains(u"draft/read-marker"_s));
+        Buffer *b = channel();
+        b->setCurrent(true);
+        b->setCurrent(false); // left: what comes is new
+        server->send("@time=2026-01-01T10:00:00.000Z :alice!a@alice.example PRIVMSG #adirc :one");
+        server->send("@time=2026-01-01T10:01:00.000Z :alice!a@alice.example PRIVMSG #adirc :adrien: two");
+        server->send("@time=2026-01-01T10:02:00.000Z :alice!a@alice.example PRIVMSG #adirc :three");
+        QTRY_COMPARE(b->unreadCount(), 3);
+        QCOMPARE(b->highlightCount(), 1);
+        const MessageModel *m = b->messages();
+        QCOMPARE(m->newLines(), 3);
+
+        // Read up to the mention on the phone
+        QSignalSpy elsewhere(session, &IrcSession::readElsewhere);
+        server->send(":srv MARKREAD #adirc timestamp=2026-01-01T10:01:00.000Z");
+        QTRY_COMPARE(b->unreadCount(), 1);
+        QCOMPARE(b->highlightCount(), 0);
+        QCOMPARE(b->readMarker(), QDateTime(QDate(2026, 1, 1), QTime(10, 1), QTimeZone::UTC));
+        QCOMPARE(elsewhere.count(), 1);
+        QCOMPARE(elsewhere.at(0).at(0).value<Buffer *>(), b);
+        QCOMPARE(m->data(m->index(m->markerRow() + 1), MessageModel::TextRole).toString(), u"three"_s);
+        QCOMPARE(m->newLines(), 1);
+
+        // Older, the same, or none known: nothing changes
+        server->send(":srv MARKREAD #adirc timestamp=2026-01-01T09:00:00.000Z");
+        server->send(":srv MARKREAD #adirc timestamp=2026-01-01T10:01:00.000Z");
+        server->send(":srv MARKREAD #adirc *");
+        server->send(":srv MARKREAD #adirc timestamp=nonsense");
+        server->send(":srv FAIL MARKREAD INTERNAL_ERROR #adirc :The read timestamp could not be set");
+        // All read: no line until something new comes
+        server->send(":srv MARKREAD #adirc timestamp=2026-01-01T10:02:00.000Z");
+        QTRY_COMPARE(b->unreadCount(), 0);
+        QCOMPARE(m->markerRow(), -1);
+        QCOMPARE(elsewhere.count(), 2);
+        // Neither shown nor logged
+        QVERIFY(!shown(u"MARKREAD"_s));
+        QVERIFY(!shown(u"timestamp"_s));
+
+        server->send("@time=2026-01-01T10:03:00.000Z :alice!a@alice.example PRIVMSG #adirc :four");
+        QTRY_COMPARE(b->unreadCount(), 1);
+        QCOMPARE(m->data(m->index(m->markerRow() + 1), MessageModel::TextRole).toString(), u"four"_s);
+    }
+
+    // The server's history of a channel, read in part on another device:
+    // only the rest is unread
+    void readMarkerAndHistory()
+    {
+        join(true, "draft/read-marker server-time batch draft/chathistory");
+        QTRY_VERIFY(!server->lineStarting("CHATHISTORY LATEST #adirc").isEmpty());
+        Buffer *b = channel();
+        b->setCurrent(true);
+        b->setCurrent(false);
+        // As soju sends it when the channel is joined
+        server->send(":srv MARKREAD #adirc timestamp=2026-01-01T10:01:00.000Z");
+        server->send(":srv BATCH +h chathistory #adirc");
+        server->send("@batch=h;time=2026-01-01T10:00:00.000Z :alice!a@alice.example PRIVMSG #adirc :one");
+        server->send("@batch=h;time=2026-01-01T10:01:00.000Z :alice!a@alice.example PRIVMSG #adirc :adrien: two");
+        server->send("@batch=h;time=2026-01-01T10:02:00.000Z :bob!b@bob.example PRIVMSG #adirc :three");
+        server->send(":srv BATCH -h");
+        QTRY_VERIFY(texts(b).contains(u"three"_s));
+        QCOMPARE(b->unreadCount(), 1);
+        QCOMPARE(b->highlightCount(), 0);
+        const MessageModel *m = b->messages();
+        QCOMPARE(m->data(m->index(m->markerRow() + 1), MessageModel::TextRole).toString(), u"three"_s);
+        QCOMPARE(m->newLines(), 1);
+    }
+
+    // A private conversation: its read marker asked for once, before its
+    // history, as the server sends only those of the channels
+    void readMarkerOfAPrivateConversation()
+    {
+        join(true, "draft/read-marker server-time batch draft/chathistory");
+        QTRY_VERIFY(server->lineStarting("CHATHISTORY TARGETS").startsWith(u"CHATHISTORY TARGETS timestamp="_s));
+
+        // Someone with something new since the last connection
+        server->send(":srv BATCH +t draft/chathistory-targets");
+        server->send("@batch=t :srv CHATHISTORY TARGETS carol 2026-01-01T10:05:00.000Z");
+        server->send(":srv BATCH -t");
+        QTRY_VERIFY(!server->lineStarting("CHATHISTORY LATEST carol").isEmpty());
+        const qsizetype asked = server->lines.indexOf(u"MARKREAD carol"_s);
+        QVERIFY(asked >= 0);
+        QVERIFY(asked < server->lines.indexOf(server->lineStarting("CHATHISTORY LATEST carol")));
+        server->send(":srv MARKREAD carol timestamp=2026-01-01T10:00:00.000Z");
+        server->send(":srv BATCH +h chathistory carol");
+        server->send("@batch=h;time=2026-01-01T10:00:00.000Z :carol!c@carol.example PRIVMSG adrien :read already");
+        server->send("@batch=h;time=2026-01-01T10:05:00.000Z :carol!c@carol.example PRIVMSG adrien :not yet");
+        server->send(":srv BATCH -h");
+        QTRY_VERIFY(session->findBuffer(u"carol"_s));
+        Buffer *carol = session->findBuffer(u"carol"_s);
+        QTRY_VERIFY(texts(carol).contains(u"not yet"_s));
+        QCOMPARE(carol->unreadCount(), 1);
+        QCOMPARE(carol->readMarker(), QDateTime(QDate(2026, 1, 1), QTime(10, 0), QTimeZone::UTC));
+
+        // Opened by a message: asked for when it opens, once
+        server->send("@time=2026-01-01T11:00:00.000Z :dave!d@dave.example PRIVMSG adrien :hi");
+        QTRY_VERIFY(server->sent("MARKREAD dave"));
+        server->send(":srv MARKREAD dave timestamp=2026-01-01T11:00:00.000Z");
+        Buffer *dave = session->findBuffer(u"dave"_s);
+        QVERIFY(dave);
+        QTRY_COMPARE(dave->unreadCount(), 0);
+        QCOMPARE(server->count("MARKREAD carol"), 1);
+        QCOMPARE(server->count("MARKREAD dave"), 1);
+        // Never for a direct chat (DCC), which the server does not know
+        session->markRead(session->findBuffer(u"=dave"_s));
+    }
+
+    // Read here: the server is told, once for each message
+    void markRead()
+    {
+        join(true, "draft/read-marker server-time echo-message");
+        Buffer *b = channel();
+        server->send("@time=2026-01-01T10:00:00.000Z :alice!a@alice.example PRIVMSG #adirc :hello");
+        QTRY_VERIFY(texts(b).contains(u"hello"_s));
+        session->markRead(b);
+        QTRY_VERIFY(server->sent("MARKREAD #adirc timestamp=2026-01-01T10:00:00.000Z"));
+        QCOMPARE(b->readMarker(), QDateTime(QDate(2026, 1, 1), QTime(10, 0), QTimeZone::UTC));
+
+        // Not again, nor for the console; ours coming back is not news
+        QSignalSpy elsewhere(session, &IrcSession::readElsewhere);
+        session->markRead(b);
+        session->markRead(session->serverBuffer());
+        server->send(":srv MARKREAD #adirc timestamp=2026-01-01T10:00:00.000Z");
+        // Ours, as it comes back
+        server->send("@time=2026-01-01T10:05:00.000Z :adrien!u@adrien.example PRIVMSG #adirc :and mine");
+        QTRY_VERIFY(texts(b).contains(u"and mine"_s));
+        session->markRead(b);
+        QTRY_VERIFY(server->sent("MARKREAD #adirc timestamp=2026-01-01T10:05:00.000Z"));
+        QCOMPARE(server->count("MARKREAD #adirc timestamp=2026-01-01T10:00:00.000Z"), 1);
+        QCOMPARE(server->lineStarting("MARKREAD :"), QString());
+        QCOMPARE(elsewhere.count(), 0);
+
+        // Read further elsewhere meanwhile: nothing to tell
+        server->send(":srv MARKREAD #adirc timestamp=2026-01-01T10:10:00.000Z");
+        QTRY_COMPARE(elsewhere.count(), 1);
+        session->markRead(b);
+        server->send(":srv PING :sync");
+        QTRY_VERIFY(server->sent("PONG :sync") || server->sent("PONG sync"));
+        QCOMPARE(server->lines.filter(u"MARKREAD #adirc timestamp="_s).size(), 2);
+    }
+
+    // A server without them: never asked nor told
+    void noReadMarkers()
+    {
+        join(true, "server-time");
+        Buffer *b = channel();
+        server->send("@time=2026-01-01T10:00:00.000Z :alice!a@alice.example PRIVMSG #adirc :hello");
+        server->send("@time=2026-01-01T10:01:00.000Z :carol!c@carol.example PRIVMSG adrien :hi");
+        QTRY_VERIFY(session->findBuffer(u"carol"_s));
+        session->markRead(b);
+        session->markRead(session->findBuffer(u"carol"_s));
+        server->send(":srv PING :sync");
+        QTRY_VERIFY(server->sent("PONG :sync") || server->sent("PONG sync"));
+        QCOMPARE(server->lineStarting("MARKREAD"), QString());
     }
 };
 
