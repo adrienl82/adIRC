@@ -693,7 +693,9 @@ private slots:
         welcome("MONITOR");
         if (QTest::currentTestFailed())
             return;
-        QTRY_COMPARE_WITH_TIMEOUT(sentStarting("MONITOR + ").size(), 3, 1000);
+        // CAP LS, NICK, USER and CAP END sent first: the second and the third
+        // lines wait for their turn, 600 ms each
+        QTRY_COMPARE_WITH_TIMEOUT(sentStarting("MONITOR + ").size(), 3, 5000);
         QStringList all;
         for (const QString &line : sentStarting("MONITOR + ")) {
             QVERIFY(line.toUtf8().size() < 510);
