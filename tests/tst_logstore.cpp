@@ -638,6 +638,96 @@ private slots:
         QCOMPARE(texts(around), (QStringList{QStringLiteral("one"), QStringLiteral("two")}));
     }
 
+    // The conversations logged, and the lines of a period
+    void conversationsAndRanges()
+    {
+        LogStore store;
+        QVERIFY2(store.open(newPath()), qPrintable(store.lastError()));
+        QVERIFY(store.conversations().isEmpty());
+        const QDateTime base(QDate(2026, 3, 1), QTime(9, 0));
+        const QString other = QStringLiteral("irc.other.net");
+        const auto at = [&](int minutes, const QString &network, const QString &buffer, int kind, const QString &text) {
+            LogEntry e = entryOf(buffer, QStringLiteral("alice"), text, kind);
+            e.network = network;
+            e.time = base.addSecs(60 * minutes);
+            return e;
+        };
+        const int day = 60 * 24;
+        QVERIFY(store.append({
+            at(0, kNetwork, QStringLiteral("#chan"), LogKind::Join, QStringLiteral("alice has joined")),
+            at(1, kNetwork, QStringLiteral("#chan"), LogKind::Message, QStringLiteral("one")),
+            at(2, kNetwork, QStringLiteral("*"), LogKind::Notice, QStringLiteral("console")),
+            at(day, kNetwork, QStringLiteral("#Chan"), LogKind::Nick, QStringLiteral("alice is now known as al")),
+            at(day + 1, kNetwork, QStringLiteral("#Chan"), LogKind::Kick, QStringLiteral("bob was kicked")),
+            at(day + 2, kNetwork, QStringLiteral("#Chan"), LogKind::Message, QStringLiteral("two")),
+            at(3, kNetwork, QStringLiteral("bob"), LogKind::Message, QStringLiteral("private")),
+            at(4, other, QStringLiteral("#chan"), LogKind::Quit, QStringLiteral("carol has quit")),
+        }));
+
+        // By network then name, the consoles left out, the names as last
+        // written
+        const QList<LogConversation> all = store.conversations();
+        QCOMPARE(all.size(), 3);
+        QCOMPARE(all.at(0).network, kNetwork);
+        QCOMPARE(all.at(0).buffer, QStringLiteral("#Chan"));
+        QCOMPARE(all.at(0).lines, qint64(5));
+        QCOMPARE(all.at(0).first, base);
+        QCOMPARE(all.at(0).last, base.addSecs(60 * (day + 2)));
+        QCOMPARE(all.at(1).network, kNetwork);
+        QCOMPARE(all.at(1).buffer, QStringLiteral("bob"));
+        QCOMPARE(all.at(1).lines, qint64(1));
+        QCOMPARE(all.at(2).network, other);
+        QCOMPARE(all.at(2).buffer, QStringLiteral("#chan"));
+
+        LogRange range;
+        range.network = kNetwork;
+        range.buffer = QStringLiteral("#CHAN");
+        LogSpan span = store.span(range);
+        QCOMPARE(span.lines, qint64(5));
+        QCOMPARE(span.first, base);
+        QCOMPARE(span.last, base.addSecs(60 * (day + 2)));
+        // From (included) to (excluded)
+        range.from = QDateTime(QDate(2026, 3, 2), QTime(0, 0));
+        span = store.span(range);
+        QCOMPARE(span.lines, qint64(3));
+        QCOMPARE(span.first, base.addSecs(60 * day));
+        range.to = base.addSecs(60 * (day + 2));
+        QCOMPARE(store.span(range).lines, qint64(2));
+        range.from = {};
+        range.to = QDateTime(QDate(2026, 3, 2), QTime(0, 0));
+        QCOMPARE(store.span(range).lines, qint64(2));
+
+        // Without the arrivals, departures and nick changes: the kick kept
+        range.to = {};
+        range.arrivals = false;
+        QCOMPARE(store.span(range).lines, qint64(3));
+        QStringList seen;
+        QVERIFY(store.forEach(range, [&](const LogEntry &e) {
+            seen << e.text;
+            return true;
+        }));
+        QCOMPARE(seen, (QStringList{QStringLiteral("one"), QStringLiteral("bob was kicked"), QStringLiteral("two")}));
+
+        // In the order of the time, until told to stop
+        range.arrivals = true;
+        seen.clear();
+        QVERIFY(store.forEach(range, [&](const LogEntry &e) {
+            seen << e.text;
+            return seen.size() < 2;
+        }));
+        QCOMPARE(seen, (QStringList{QStringLiteral("alice has joined"), QStringLiteral("one")}));
+
+        // Nothing there
+        range.buffer = QStringLiteral("#nothing");
+        span = store.span(range);
+        QCOMPARE(span.lines, qint64(0));
+        QVERIFY(!span.first.isValid());
+        QVERIFY(store.forEach(range, [](const LogEntry &) { return true; }));
+        store.close();
+        QVERIFY(store.conversations().isEmpty());
+        QVERIFY(!store.forEach(range, [](const LogEntry &) { return true; }));
+    }
+
     void reopenKeepsData()
     {
         const QString path = newPath();

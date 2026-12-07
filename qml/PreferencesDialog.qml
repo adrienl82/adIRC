@@ -26,6 +26,7 @@ Dialog {
 
     // Servers and channels, where the ignore lists are
     signal serversRequested()
+    signal exportRequested()
 
     function timeSample(format) {
         return Qt.formatTime(new Date(), format)
@@ -838,6 +839,15 @@ Dialog {
                     text: qsTr("Each channel shows its last 200 lines when adIRC starts, and Ctrl+F and Ctrl+Shift+F "
                                + "search the logs. Not logged: information messages, the server's notices, the commands "
                                + "sent at connection, and identification messages.")
+                }
+                AppButton {
+                    visible: Client.exporter.available
+                    compact: true
+                    text: qsTr("Export a conversation…")
+                    onClicked: {
+                        dialog.close()
+                        dialog.exportRequested()
+                    }
                 }
 
                 Heading { text: qsTr("Profile folder") }

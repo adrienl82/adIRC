@@ -211,6 +211,17 @@ target_include_directories(tst_mentions PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
 target_link_libraries(tst_mentions PRIVATE adirc_core Qt6::Network Qt6::Qml Qt6::Test)
 add_test(NAME tst_mentions COMMAND tst_mentions)
 
+# The conversations written to files: the text and the page made of their
+# lines, and the choices of the dialog over a log
+qt_add_executable(tst_export tst_export.cpp
+    ${CMAKE_SOURCE_DIR}/src/app/conversationexport.h ${CMAKE_SOURCE_DIR}/src/app/conversationexport.cpp
+    ${CMAKE_SOURCE_DIR}/src/app/messagelog.h ${CMAKE_SOURCE_DIR}/src/app/messagelog.cpp
+    ${CMAKE_SOURCE_DIR}/src/app/desktop.h ${CMAKE_SOURCE_DIR}/src/app/desktop.cpp
+    ${CMAKE_SOURCE_DIR}/src/app/language.h ${CMAKE_SOURCE_DIR}/src/app/language.cpp)
+target_include_directories(tst_export PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
+target_link_libraries(tst_export PRIVATE adirc_core Qt6::Gui Qt6::Qml Qt6::Test)
+add_test(NAME tst_export COMMAND tst_export)
+
 # The scripts (QJSEngine) of a session against a scripted server: their API,
 # the events they hear, their commands, timers and what they keep, those
 # that run too long

@@ -29,6 +29,7 @@ AppMenu {
     signal searchRequested(Buffer buffer)
     signal channelListRequested(IrcSession session)
     signal channelSettingsRequested(Buffer buffer)
+    signal exportRequested(Buffer buffer)
 
     function show(target) {
         buffer = target
@@ -155,6 +156,11 @@ AppMenu {
     AppMenuItem {
         text: qsTr("Search the logs…")
         onTriggered: menu.searchRequested(menu.buffer)
+    }
+    AppMenuItem {
+        visible: (menu.isChannel || menu.isQuery) && Client.exporter.available
+        text: qsTr("Export the conversation…")
+        onTriggered: menu.exportRequested(menu.buffer)
     }
     AppMenuItem {
         text: qsTr("Clear the window")

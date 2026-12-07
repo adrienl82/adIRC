@@ -8,6 +8,8 @@
 #include <QString>
 #include <QVariant>
 
+#include <functional>
+
 // The kinds of line that are stored (MessageModel::Kind has the same values)
 namespace LogKind {
 enum : int { Message, Action, Notice, Join, Part, Quit, Nick, Kick, Mode, Topic, Netsplit = 15, Netjoin };
@@ -49,6 +51,36 @@ struct LogHit
 {
     LogEntry entry;
     QString marked;
+};
+
+// Some lines of a conversation: those of a period, and of these kinds
+struct LogRange
+{
+    QString network;
+    QString buffer;
+    QDateTime from; // included; invalid: from the first line
+    QDateTime to;   // excluded; invalid: to the last line
+    // The arrivals, departures and nick changes (Join, Part, Quit, Nick,
+    // Netsplit, Netjoin): the other kinds always
+    bool arrivals = true;
+};
+
+// How many lines a range holds, and the times of the first and the last
+struct LogSpan
+{
+    qint64 lines = 0;
+    QDateTime first;
+    QDateTime last;
+};
+
+// A conversation of the logs: its network, its name, its lines
+struct LogConversation
+{
+    QString network;
+    QString buffer;
+    qint64 lines = 0;
+    QDateTime first;
+    QDateTime last;
 };
 
 struct LogSearchQuery
@@ -107,6 +139,17 @@ public:
     // text `text` (the newest of them), 0 when there is none
     qint64 lineId(const QString &network, const QString &buffer, const QDateTime &time, const QString &sender,
                   const QString &text) const;
+
+    // The conversations logged, the servers' consoles left out, by network
+    // then by name
+    QList<LogConversation> conversations() const;
+
+    // The lines of a range, and when they start and end
+    LogSpan span(const LogRange &range) const;
+
+    // Each line of a range, oldest first, until `each` returns false. False
+    // when the database cannot be read (lastError()).
+    bool forEach(const LogRange &range, const std::function<bool(const LogEntry &)> &each) const;
 
     // Time of the oldest line of a buffer that comes from `origin`, invalid when there is none
     QDateTime firstTime(const QString &network, const QString &buffer, int origin) const;

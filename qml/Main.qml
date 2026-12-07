@@ -178,7 +178,7 @@ ApplicationWindow {
         return connectDialog.visible || serverDialog.visible || switcher.visible || confirmDialog.visible
                || aboutDialog.visible || bufferMenu.visible || channelListDialog.visible || preferencesDialog.visible
                || sendFileDialog.visible || certificateDialog.visible || friendsDialog.visible
-               || whoisDialog.visible || importDialog.visible || channelDialog.visible
+               || whoisDialog.visible || importDialog.visible || channelDialog.visible || exportDialog.visible
     }
 
     menuBar: AppMenuBar {
@@ -197,6 +197,11 @@ ApplicationWindow {
             AppAction {
                 text: qsTr("Import from another client…")
                 onTriggered: importDialog.openFor("")
+            }
+            AppMenuItem {
+                visible: Client.exporter.available
+                text: qsTr("Export a conversation…")
+                onTriggered: exportDialog.openFor(Client.currentBuffer)
             }
             AppAction {
                 text: qsTr("Preferences…")
@@ -667,7 +672,11 @@ ApplicationWindow {
         }
         onChannelListRequested: session => channelListDialog.openFor(session)
         onChannelSettingsRequested: buffer => channelDialog.openFor(buffer, 0)
+        onExportRequested: buffer => exportDialog.openFor(buffer)
     }
+
+    // adIRC › Export a conversation…, in the menu of a conversation
+    ExportDialog { id: exportDialog }
 
     ConnectDialog {
         id: connectDialog
@@ -763,6 +772,7 @@ ApplicationWindow {
         id: preferencesDialog
         trayAvailable: window.trayAvailable
         onServersRequested: serverDialog.openFor(window.currentSession)
+        onExportRequested: exportDialog.openFor(Client.currentBuffer)
     }
     QuickSwitcher { id: switcher }
     ConfirmDialog { id: confirmDialog }

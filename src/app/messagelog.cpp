@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "messagelog.h"
 
+#include <QSaveFile>
 #include <QThread>
 #include <QTimer>
 
@@ -178,6 +179,63 @@ int MessageLog::requestAround(qint64 entryId, int before, int after)
         worker->flush();
         const QList<LogEntry> entries = worker->store.around(entryId, before, after);
         QMetaObject::invokeMethod(this, [this, id, entries] { emit aroundLoaded(id, entries); }, Qt::QueuedConnection);
+    }, Qt::QueuedConnection);
+    return id;
+}
+
+int MessageLog::requestConversations()
+{
+    const int id = ++m_lastRequest;
+    QMetaObject::invokeMethod(m_worker, [this, worker = m_worker, id] {
+        worker->flush();
+        const QList<LogConversation> conversations = worker->store.conversations();
+        QMetaObject::invokeMethod(this, [this, id, conversations] { emit conversationsLoaded(id, conversations); },
+                                  Qt::QueuedConnection);
+    }, Qt::QueuedConnection);
+    return id;
+}
+
+int MessageLog::requestSpan(const LogRange &range)
+{
+    const int id = ++m_lastRequest;
+    QMetaObject::invokeMethod(m_worker, [this, worker = m_worker, id, range] {
+        worker->flush();
+        const LogSpan span = worker->store.span(range);
+        QMetaObject::invokeMethod(this, [this, id, span] { emit spanLoaded(id, span); }, Qt::QueuedConnection);
+    }, Qt::QueuedConnection);
+    return id;
+}
+
+int MessageLog::requestExport(const LogRange &range, const LogExport::Options &options, const QString &path)
+{
+    const int id = ++m_lastRequest;
+    QMetaObject::invokeMethod(m_worker, [this, worker = m_worker, id, range, options, path] {
+        worker->flush();
+        qint64 lines = 0;
+        QString error;
+        // Written beside, then put in the place of the file there
+        QSaveFile file(path);
+        if (!file.open(QIODevice::WriteOnly)) {
+            error = file.errorString();
+        } else {
+            LogExport::Writer writer(&file, options);
+            const LogSpan span = worker->store.span(range);
+            writer.begin(span.first, span.last);
+            const bool read = worker->store.forEach(range, [&writer](const LogEntry &e) {
+                writer.add(e);
+                return true;
+            });
+            const bool written = writer.end();
+            lines = writer.lines();
+            if (!read) {
+                error = worker->store.lastError();
+                file.cancelWriting();
+            } else if (!written || !file.commit()) {
+                error = file.errorString();
+            }
+        }
+        QMetaObject::invokeMethod(this, [this, id, lines, error] { emit exportFinished(id, lines, error); },
+                                  Qt::QueuedConnection);
     }, Qt::QueuedConnection);
     return id;
 }

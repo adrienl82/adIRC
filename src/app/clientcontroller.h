@@ -13,6 +13,7 @@
 #include <QtQml/qqmlregistration.h>
 
 class AutoAway;
+class ConversationExport;
 class DccManager;
 class IrcSession;
 class LinkPreviewer;
@@ -24,6 +25,7 @@ class ScriptManager;
 class SecretStore;
 class ServerSecrets;
 struct ServerConfig;
+Q_MOC_INCLUDE("conversationexport.h")
 Q_MOC_INCLUDE("dccmanager.h")
 Q_MOC_INCLUDE("ircsession.h")
 Q_MOC_INCLUDE("linkpreviewer.h")
@@ -44,6 +46,8 @@ class ClientController : public QObject
     Q_PROPERTY(QList<IrcSession *> sessions READ sessions NOTIFY sessionsChanged)
     Q_PROPERTY(int sessionCount READ sessionCount NOTIFY sessionsChanged)
     Q_PROPERTY(LogSearch *logSearch READ logSearch CONSTANT)
+    // A conversation of the logs written to a file
+    Q_PROPERTY(ConversationExport *exporter READ exporter CONSTANT)
     // The messages meant for the user, on every network
     Q_PROPERTY(MentionList *mentions READ mentions CONSTANT)
     // Alerts for mentions and private messages, and their settings
@@ -102,6 +106,7 @@ public:
     QList<IrcSession *> sessions() const { return m_sessions; }
     int sessionCount() const { return int(m_sessions.size()); }
     LogSearch *logSearch() const { return m_logSearch; }
+    ConversationExport *exporter() const { return m_exporter; }
     MentionList *mentions() const { return m_mentions; }
     Notifier *notifier() const { return m_notifier; }
     AutoAway *away() const { return m_away; }
@@ -275,6 +280,7 @@ private:
     BufferListModel *m_buffers;
     MessageLog *m_log = nullptr;
     LogSearch *m_logSearch = nullptr;
+    ConversationExport *m_exporter = nullptr;
     MentionList *m_mentions = nullptr;
     Notifier *m_notifier = nullptr;
     AutoAway *m_away = nullptr;

@@ -50,6 +50,8 @@ class IrcSession : public QObject
     QML_UNCREATABLE("Sessions are created by the client")
     Q_PROPERTY(QString name READ name NOTIFY nameChanged)
     Q_PROPERTY(QString host READ host NOTIFY configChanged)
+    // The network's key in the logs
+    Q_PROPERTY(QString logKey READ logKey CONSTANT)
     Q_PROPERTY(QString nick READ nick NOTIFY nickChanged)
     Q_PROPERTY(bool connected READ isConnected NOTIFY stateChanged)
     Q_PROPERTY(int state READ state NOTIFY stateChanged)

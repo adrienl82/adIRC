@@ -10,6 +10,7 @@
 #include <QSqlQuery>
 
 #include <algorithm>
+#include <limits>
 
 namespace {
 
@@ -641,6 +642,107 @@ qint64 LogStore::lineId(const QString &network, const QString &buffer, const QDa
         return 0;
     }
     return q.next() ? q.value(0).toLongLong() : 0;
+}
+
+namespace {
+
+// The condition of a range on the lines of `messages m`, and its values
+QString rangeCondition(const LogRange &range, QVariantList &values)
+{
+    values = {range.network, range.buffer.toLower(),
+              range.from.isValid() ? range.from.toMSecsSinceEpoch() : std::numeric_limits<qint64>::min(),
+              range.to.isValid() ? range.to.toMSecsSinceEpoch() : std::numeric_limits<qint64>::max()};
+    QString where = QStringLiteral("m.network = ? AND m.buffer_key = ? AND m.ts >= ? AND m.ts < ?");
+    if (!range.arrivals) {
+        where += QStringLiteral(" AND m.kind NOT IN (%1, %2, %3, %4, %5, %6)")
+                     .arg(LogKind::Join)
+                     .arg(LogKind::Part)
+                     .arg(LogKind::Quit)
+                     .arg(LogKind::Nick)
+                     .arg(LogKind::Netsplit)
+                     .arg(LogKind::Netjoin);
+    }
+    return where;
+}
+
+} // namespace
+
+QList<LogConversation> LogStore::conversations() const
+{
+    QList<LogConversation> out;
+    if (!m_open)
+        return out;
+    QSqlQuery q(QSqlDatabase::database(m_connection));
+    q.setForwardOnly(true);
+    // Counted on the index (network, buffer_key, ts); the name as last written
+    if (!q.exec(QStringLiteral(
+            "SELECT g.network, g.lines, g.first, g.last,"
+            " (SELECT m.buffer FROM messages m WHERE m.network = g.network AND m.buffer_key = g.buffer_key"
+            "  ORDER BY m.ts DESC LIMIT 1)"
+            " FROM (SELECT network, buffer_key, COUNT(*) AS lines, MIN(ts) AS first, MAX(ts) AS last"
+            "  FROM messages GROUP BY network, buffer_key) g"
+            " WHERE g.buffer_key <> '*' ORDER BY g.network, g.buffer_key"))) {
+        m_error = q.lastError().text();
+        return out;
+    }
+    while (q.next()) {
+        LogConversation c;
+        c.network = q.value(0).toString();
+        c.lines = q.value(1).toLongLong();
+        c.first = QDateTime::fromMSecsSinceEpoch(q.value(2).toLongLong());
+        c.last = QDateTime::fromMSecsSinceEpoch(q.value(3).toLongLong());
+        c.buffer = q.value(4).toString();
+        out << c;
+    }
+    return out;
+}
+
+LogSpan LogStore::span(const LogRange &range) const
+{
+    LogSpan out;
+    if (!m_open)
+        return out;
+    QVariantList values;
+    const QString where = rangeCondition(range, values);
+    QSqlQuery q(QSqlDatabase::database(m_connection));
+    q.setForwardOnly(true);
+    q.prepare(QStringLiteral("SELECT COUNT(*), MIN(m.ts), MAX(m.ts) FROM messages m WHERE ") + where);
+    for (int i = 0; i < values.size(); ++i)
+        q.bindValue(i, values.at(i));
+    if (!q.exec() || !q.next()) {
+        m_error = q.lastError().text();
+        return out;
+    }
+    out.lines = q.value(0).toLongLong();
+    if (out.lines > 0) {
+        out.first = QDateTime::fromMSecsSinceEpoch(q.value(1).toLongLong());
+        out.last = QDateTime::fromMSecsSinceEpoch(q.value(2).toLongLong());
+    }
+    return out;
+}
+
+bool LogStore::forEach(const LogRange &range, const std::function<bool(const LogEntry &)> &each) const
+{
+    if (!m_open) {
+        m_error = QStringLiteral("The log database is not open");
+        return false;
+    }
+    QVariantList values;
+    const QString where = rangeCondition(range, values);
+    QSqlQuery q(QSqlDatabase::database(m_connection));
+    q.setForwardOnly(true);
+    q.prepare(QStringLiteral("SELECT %1 FROM messages m WHERE %2 ORDER BY m.ts, m.id").arg(kColumns, where));
+    for (int i = 0; i < values.size(); ++i)
+        q.bindValue(i, values.at(i));
+    if (!q.exec()) {
+        m_error = q.lastError().text();
+        return false;
+    }
+    while (q.next()) {
+        if (!each(readEntry(q)))
+            break;
+    }
+    return true;
 }
 
 QDateTime LogStore::firstTime(const QString &network, const QString &buffer, int origin) const

@@ -26,6 +26,7 @@
         <ol class="toc">
           <li><a href="#logs">Historique</a></li>
           <li><a href="#search">Recherche</a></li>
+          <li><a href="#export">Exporter une conversation</a></li>
           <li><a href="#profile">Le profil</a></li>
           <li><a href="#portable">Un autre profil</a></li>
           <li><a href="#hexchat-logs">Importer les logs du client HexChat</a></li>
@@ -44,7 +45,7 @@ instant, et range tout dans un seul dossier, le profil.</p>
 
 <h2 id="logs">Historique</h2>
 <figure class="shot">
-  <img width="832" height="652" src="../images/fr/prefs_logs.png" alt="Préférences, page Historique : garder l'historique des conversations, et le dossier du profil avec Ouvrir le dossier">
+  <img width="832" height="652" src="../images/fr/prefs_logs.png" alt="Préférences, page Historique : garder l'historique des conversations, exporter une conversation, et le dossier du profil avec Ouvrir le dossier">
   <figcaption><span class="path">Préférences › Historique</span>.</figcaption>
 </figure>
 <ul>
@@ -79,6 +80,29 @@ champ choisissent où : la conversation, son réseau, ou <span class="path">Part
   <img loading="lazy" width="1200" height="780" src="../images/fr/search_context.png" alt="Un résultat ouvert : les lignes qui l'entourent, sur #lounge, le résultat marqué, avec Résultats et Ouvrir">
   <figcaption>Un résultat dans sa conversation.</figcaption>
 </figure>
+
+<h2 id="export">Exporter une conversation</h2>
+<figure class="shot">
+  <img loading="lazy" width="592" height="504" src="../images/fr/export_dialog.png" alt="La fenêtre Exporter une conversation : le canal #adirc, tout l'historique, en texte, avec les arrivées et les départs, et le nombre de lignes">
+  <figcaption><span class="path">Exporter la conversation…</span> dans le menu de #adirc.</figcaption>
+</figure>
+<p><span class="path">Exporter la conversation…</span>, dans le menu d'un canal ou d'une conversation
+privée (clic droit), écrit son historique dans un fichier : en texte, ou en page web à ouvrir dans un
+navigateur, pour le garder ou l'envoyer. <span class="path">adIRC › Exporter une conversation…</span>
+et <span class="path">Préférences › Historique</span> ouvrent la même fenêtre, pour n'importe quelle
+conversation de l'historique.</p>
+<ul>
+  <li><span class="path">Période</span> : tout l'historique, aujourd'hui, les 7 ou 30 derniers jours,
+    ou d'un jour à un autre (dates sous la forme <code>2026-12-07</code> ; une date laissée vide va
+    jusqu'à la première ou à la dernière ligne gardée).</li>
+  <li><span class="path">Arrivées, départs et changements de pseudo</span> : décoché, seul ce qui a été
+    dit est écrit, avec les expulsions et les sujets.</li>
+  <li>La fenêtre compte les lignes avant de les écrire. Le fichier proposé porte le nom de la
+    conversation, de son réseau et de ses jours, dans le dossier du dernier export.</li>
+  <li>Le texte donne l'heure de chaque ligne et un titre pour chaque jour, sans les codes de mise en
+    forme ; la page web garde les couleurs, le gras, les liens et le code, les pseudos dans leur
+    couleur et les mentions surlignées.</li>
+</ul>
 
 <h2 id="profile">Le profil</h2>
 <p>Tout tient dans un dossier, le profil : les réglages (<code>adIRC.ini</code>, un fichier texte),

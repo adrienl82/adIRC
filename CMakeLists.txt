@@ -57,6 +57,7 @@ add_library(adirc_core STATIC
     src/core/scram.h             src/core/scram.cpp
     src/core/typing.h            src/core/typing.cpp
     src/core/away.h              src/core/away.cpp
+    src/core/logexport.h         src/core/logexport.cpp
 )
 target_include_directories(adirc_core PUBLIC src/core)
 target_link_libraries(adirc_core PUBLIC Qt6::Core Qt6::Network PRIVATE Qt6::Sql)
@@ -136,6 +137,7 @@ qt_add_qml_module(adirc
         qml/SendLinesDialog.qml
         qml/MentionsPanel.qml
         qml/AwayRecap.qml
+        qml/ExportDialog.qml
         qml/LogHit.qml
         qml/LogContext.qml
         qml/ConnectDialog.qml
@@ -177,6 +179,7 @@ qt_add_qml_module(adirc
         src/app/channellistfilter.h  src/app/channellistfilter.cpp
         src/app/dcctransfer.h        src/app/dcctransfer.cpp
         src/app/dccmanager.h         src/app/dccmanager.cpp
+        src/app/desktop.h            src/app/desktop.cpp
         src/app/secretstore.h        src/app/secretstore.cpp
         src/app/serversecrets.h      src/app/serversecrets.cpp
         src/app/certificateinfo.h    src/app/certificateinfo.cpp
@@ -189,6 +192,7 @@ qt_add_qml_module(adirc
         src/app/scriptmanager.h      src/app/scriptmanager.cpp
         src/app/idlemonitor.h        src/app/idlemonitor.cpp
         src/app/autoaway.h           src/app/autoaway.cpp
+        src/app/conversationexport.h src/app/conversationexport.cpp
 )
 
 # adIRC's API for the scripts, run before each of them (ScriptManager)

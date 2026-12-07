@@ -4,6 +4,7 @@
 #include "autoaway.h"
 #include "certificateinfo.h"
 #include "clientcertificate.h"
+#include "conversationexport.h"
 
 #include "dccmanager.h"
 #include "clientconfig.h"
@@ -304,6 +305,11 @@ ClientController::ClientController(QObject *parent)
         return s ? s->name() : QString();
     });
     connect(m_logSearch, &LogSearch::openRequested, this, &ClientController::openLogBuffer);
+    m_exporter = new ConversationExport(m_log, settingsFile(), this);
+    m_exporter->setNetworkNamer([this](const QString &key) {
+        const IrcSession *s = sessionForLogKey(key);
+        return s ? s->name() : QString();
+    });
     m_mentions = new MentionList(m_log, this);
     m_mentions->setNetworkNamer([this](const QString &key) {
         const IrcSession *s = sessionForLogKey(key);

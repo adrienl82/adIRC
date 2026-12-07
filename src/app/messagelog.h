@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "logexport.h"
 #include "logstore.h"
 
 #include <QObject>
@@ -40,6 +41,14 @@ public:
     // surrounded by its neighbours (LogStore::around): told by aroundLoaded
     int requestAroundLine(const QString &network, const QString &buffer, const QDateTime &time,
                           const QString &sender, const QString &text, int before, int after);
+    // The conversations logged (LogStore::conversations)
+    int requestConversations();
+    // How many lines a range holds (LogStore::span)
+    int requestSpan(const LogRange &range);
+    // The lines of a range written to the file `path` (LogExport), which
+    // takes the place of the one there once all is written: told by
+    // exportFinished, with the lines written, or why it failed
+    int requestExport(const LogRange &range, const LogExport::Options &options, const QString &path);
 
 signals:
     void readyChanged();
@@ -48,6 +57,9 @@ signals:
     void aroundLoaded(int requestId, const QList<LogEntry> &entries);
     void lastSeenLoaded(int requestId, const QDateTime &time);
     void forUserLoaded(int requestId, const QList<LogEntry> &entries);
+    void conversationsLoaded(int requestId, const QList<LogConversation> &conversations);
+    void spanLoaded(int requestId, const LogSpan &span);
+    void exportFinished(int requestId, qint64 lines, const QString &error);
 
 private:
     QString m_path;

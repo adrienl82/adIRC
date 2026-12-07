@@ -304,7 +304,10 @@ QStringList IrcFormatter::links(const QString &text)
     return out;
 }
 
-QString IrcFormatter::toHtml(const QString &text, const QString &linkColor)
+namespace {
+
+// toHtml in these colors, its links in `linkColor`
+QString html(const QString &text, const IrcFormatter::ThemeColors &colors, const QString &linkColor)
 {
     QString out;
     walk(
@@ -312,10 +315,10 @@ QString IrcFormatter::toHtml(const QString &text, const QString &linkColor)
         [&](const QString &run, const Style &st) {
             if (st.code) { // as written: no links, no colors
                 out += QStringLiteral("<span style=\"%1;background-color:%2;color:%3\">%4</span>")
-                           .arg(kMonoFamilies, theme().codeBackground, theme().code, escape(run));
+                           .arg(kMonoFamilies, colors.codeBackground, colors.code, escape(run));
                 return;
             }
-            const QString body = linkify(run, linkColor);
+            const QString body = IrcFormatter::linkify(run, linkColor);
             if (st.isPlain()) {
                 out += body;
                 return;
@@ -323,8 +326,8 @@ QString IrcFormatter::toHtml(const QString &text, const QString &linkColor)
             QString fg = st.fg;
             QString bg = st.bg;
             if (st.reverse) {
-                fg = st.bg.isEmpty() ? theme().background : st.bg;
-                bg = st.fg.isEmpty() ? theme().text : st.fg;
+                fg = st.bg.isEmpty() ? colors.background : st.bg;
+                bg = st.fg.isEmpty() ? colors.text : st.fg;
             } else if (fg.isEmpty() && !bg.isEmpty()) {
                 fg = textColorOn(bg); // the color of the theme may not show on it
             }
@@ -354,6 +357,18 @@ QString IrcFormatter::toHtml(const QString &text, const QString &linkColor)
     out.replace(QLatin1String("\n "), QLatin1String("<br>&nbsp;"));
     out.replace(u'\n', QLatin1String("<br>"));
     return out;
+}
+
+} // namespace
+
+QString IrcFormatter::toHtml(const QString &text, const QString &linkColor)
+{
+    return html(text, theme(), linkColor.isEmpty() ? theme().link : linkColor);
+}
+
+QString IrcFormatter::toHtml(const QString &text, const ThemeColors &colors)
+{
+    return html(text, colors, colors.link);
 }
 
 QString IrcFormatter::strip(const QString &text)

@@ -168,6 +168,10 @@
         <source>Muted</source>
         <translation>Coupées</translation>
     </message>
+    <message>
+        <source>Export the conversation…</source>
+        <translation>Exporter la conversation…</translation>
+    </message>
 </context>
 <context>
     <name>CertificateDialog</name>
@@ -1170,6 +1174,25 @@
     </message>
 </context>
 <context>
+    <name>ConversationExport</name>
+    <message>
+        <source>This is not a file of this computer.</source>
+        <translation>Ce n&apos;est pas un fichier de cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>From %1 to %2</source>
+        <translation>Du %1 au %2</translation>
+    </message>
+    <message>
+        <source>On %1</source>
+        <translation>Le %1</translation>
+    </message>
+    <message>
+        <source>Exported by adIRC on %1 at %2</source>
+        <translation>Exporté par adIRC le %1 à %2</translation>
+    </message>
+</context>
+<context>
     <name>Dcc</name>
     <message>
         <source>1 byte</source>
@@ -1455,6 +1478,149 @@
     <message>
         <source>No emoji found</source>
         <translation>Aucun émoji trouvé</translation>
+    </message>
+</context>
+<context>
+    <name>ExportDialog</name>
+    <message>
+        <source>Write the days as %1, the first one before the last.</source>
+        <translation>Écrivez les jours sous la forme %1, le premier avant le dernier.</translation>
+    </message>
+    <message>
+        <source>Counting the lines…</source>
+        <translation>Décompte des lignes…</translation>
+    </message>
+    <message>
+        <source>Nothing to export over these days.</source>
+        <translation>Rien à exporter sur cette période.</translation>
+    </message>
+    <message>
+        <source>One line, on %1.</source>
+        <translation>Une ligne, le %1.</translation>
+    </message>
+    <message>
+        <source>%1 lines, on %2.</source>
+        <translation>%1 lignes, le %2.</translation>
+    </message>
+    <message>
+        <source>%1 lines, from %2 to %3.</source>
+        <translation>%1 lignes, du %2 au %3.</translation>
+    </message>
+    <message>
+        <source>Export a conversation</source>
+        <translation>Exporter une conversation</translation>
+    </message>
+    <message>
+        <source>Its logs written to a file: as text, or as a web page to open in a browser.</source>
+        <translation>Son historique écrit dans un fichier : en texte, ou en page web à ouvrir dans un navigateur.</translation>
+    </message>
+    <message>
+        <source>Conversation</source>
+        <translation>Conversation</translation>
+    </message>
+    <message>
+        <source>Reading the logs…</source>
+        <translation>Lecture de l&apos;historique…</translation>
+    </message>
+    <message>
+        <source>No conversation logged yet.</source>
+        <translation>Aucune conversation dans l&apos;historique pour l&apos;instant.</translation>
+    </message>
+    <message>
+        <source>Days</source>
+        <translation>Période</translation>
+    </message>
+    <message>
+        <source>All of them</source>
+        <translation>Tout l&apos;historique</translation>
+    </message>
+    <message>
+        <source>Today</source>
+        <translation>Aujourd&apos;hui</translation>
+    </message>
+    <message>
+        <source>The last 7 days</source>
+        <translation>Les 7 derniers jours</translation>
+    </message>
+    <message>
+        <source>The last 30 days</source>
+        <translation>Les 30 derniers jours</translation>
+    </message>
+    <message>
+        <source>From one day to another</source>
+        <translation>D&apos;un jour à un autre</translation>
+    </message>
+    <message>
+        <source>First day</source>
+        <translation>Premier jour</translation>
+    </message>
+    <message>
+        <source>The first one logged</source>
+        <translation>Le premier de l&apos;historique</translation>
+    </message>
+    <message>
+        <source>Last day</source>
+        <translation>Dernier jour</translation>
+    </message>
+    <message>
+        <source>The last one logged</source>
+        <translation>Le dernier de l&apos;historique</translation>
+    </message>
+    <message>
+        <source>Format</source>
+        <translation>Format</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Texte</translation>
+    </message>
+    <message>
+        <source>Web page (HTML)</source>
+        <translation>Page web (HTML)</translation>
+    </message>
+    <message>
+        <source>Arrivals, departures and nick changes</source>
+        <translation>Arrivées, départs et changements de pseudo</translation>
+    </message>
+    <message>
+        <source>Writing the file…</source>
+        <translation>Écriture du fichier…</translation>
+    </message>
+    <message>
+        <source>The file could not be written: %1</source>
+        <translation>Le fichier n&apos;a pas pu être écrit : %1</translation>
+    </message>
+    <message>
+        <source>One line written to %1.</source>
+        <translation>Une ligne écrite dans %1.</translation>
+    </message>
+    <message>
+        <source>%1 lines written to %2.</source>
+        <translation>%1 lignes écrites dans %2.</translation>
+    </message>
+    <message>
+        <source>Show in folder</source>
+        <translation>Afficher dans le dossier</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fermer</translation>
+    </message>
+    <message>
+        <source>Export…</source>
+        <translation>Exporter…</translation>
+    </message>
+    <message>
+        <source>Export the conversation</source>
+        <translation>Exporter la conversation</translation>
+    </message>
+    <message>
+        <source>Web pages (*.html *.htm)</source>
+        <translation>Pages web (*.html *.htm)</translation>
+    </message>
+    <message>
+        <source>Text files (*.txt)</source>
+        <translation>Fichiers texte (*.txt)</translation>
     </message>
 </context>
 <context>
@@ -2832,6 +2998,10 @@
         <source>Documentation</source>
         <translation>Documentation</translation>
     </message>
+    <message>
+        <source>Export a conversation…</source>
+        <translation>Exporter une conversation…</translation>
+    </message>
 </context>
 <context>
     <name>MemberMenu</name>
@@ -3638,6 +3808,10 @@
     <message>
         <source>After this time without keyboard or mouse, the servers are told that you are away, with this message (the others see it), and that you are back as soon as you use the computer again. An away you set yourself (/away) stays until /back. On Linux, except with GNOME or with KDE on X11, only the time without using adIRC counts.</source>
         <translation>Après ce délai sans clavier ni souris, les serveurs sont informés de votre absence, avec ce message (les autres le voient), puis de votre retour dès que vous utilisez de nouveau l&apos;ordinateur. Une absence que vous signalez vous-même (/away) dure jusqu&apos;à /back. Sous Linux, sauf avec GNOME ou avec KDE sous X11, seul le temps sans utiliser adIRC compte.</translation>
+    </message>
+    <message>
+        <source>Export a conversation…</source>
+        <translation>Exporter une conversation…</translation>
     </message>
 </context>
 <context>

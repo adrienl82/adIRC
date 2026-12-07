@@ -2,13 +2,13 @@
 #include "dccmanager.h"
 
 #include "buffer.h"
+#include "desktop.h"
 #include "ircsession.h"
 
 #include <QDesktopServices>
 #include <QDir>
 #include <QFileInfo>
 #include <QHostInfo>
-#include <QProcess>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QStorageInfo>
@@ -47,21 +47,6 @@ QHostAddress firstPublic(const QList<QHostAddress> &addresses)
             return plain(a);
     }
     return {};
-}
-
-// The file selected in the file manager
-void reveal(const QString &path)
-{
-#if defined(Q_OS_WIN)
-    QProcess explorer;
-    explorer.setProgram(QStringLiteral("explorer.exe"));
-    explorer.setNativeArguments(QStringLiteral("/select,\"%1\"").arg(native(path)));
-    explorer.startDetached();
-#elif defined(Q_OS_MACOS)
-    QProcess::startDetached(QStringLiteral("open"), {QStringLiteral("-R"), path});
-#else
-    QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(path).absolutePath()));
-#endif
 }
 
 MessageLine chatLine(int kind, const QString &text, const QString &sender = {})
@@ -770,7 +755,7 @@ void DccManager::showInFolder(DccTransfer *transfer) const
     if (!QFileInfo::exists(path) && QFileInfo::exists(Dcc::partPath(path)))
         path = Dcc::partPath(path);
     if (QFileInfo::exists(path))
-        reveal(path);
+        Desktop::reveal(path);
     else
         openDownloadFolder();
 }

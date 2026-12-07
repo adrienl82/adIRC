@@ -26,6 +26,7 @@
         <ol class="toc">
           <li><a href="#logs">Logs</a></li>
           <li><a href="#search">Search</a></li>
+          <li><a href="#export">Exporting a conversation</a></li>
           <li><a href="#profile">The profile</a></li>
           <li><a href="#portable">Another profile</a></li>
           <li><a href="#hexchat-logs">Importing HexChat&#x27;s logs</a></li>
@@ -44,7 +45,7 @@ everything in one folder, the profile.</p>
 
 <h2 id="logs">Logs</h2>
 <figure class="shot">
-  <img width="832" height="652" src="../images/en/prefs_logs.png" alt="Preferences, Logs page: keep a log of the conversations, and the profile folder with Open the folder">
+  <img width="832" height="652" src="../images/en/prefs_logs.png" alt="Preferences, Logs page: keep a log of the conversations, export a conversation, and the profile folder with Open the folder">
   <figcaption><span class="path">Preferences › Logs</span>.</figcaption>
 </figure>
 <ul>
@@ -78,6 +79,29 @@ network, or <span class="path">Everywhere</span>.</p>
   <img loading="lazy" width="1200" height="780" src="../images/en/search_context.png" alt="A result opened: the lines around it, in #lounge, the result marked, with Results and Open">
   <figcaption>A result in its conversation.</figcaption>
 </figure>
+
+<h2 id="export">Exporting a conversation</h2>
+<figure class="shot">
+  <img loading="lazy" width="592" height="504" src="../images/en/export_dialog.png" alt="The Export a conversation window: the #adirc channel, all of its days, as text, with the arrivals and departures, and how many lines that makes">
+  <figcaption><span class="path">Export the conversation…</span> in the menu of #adirc.</figcaption>
+</figure>
+<p><span class="path">Export the conversation…</span>, in the menu of a channel or a private
+conversation (right-click), writes its logs to a file: as text, or as a web page to open in a
+browser, to keep or to send. <span class="path">adIRC › Export a conversation…</span> and
+<span class="path">Preferences › Logs</span> open the same window, for any conversation of the
+logs.</p>
+<ul>
+  <li><span class="path">Days</span>: all of them, today, the last 7 or 30 days, or from one day to
+    another (dates as <code>2026-12-07</code>; a date left empty goes to the first or to the last line
+    kept).</li>
+  <li><span class="path">Arrivals, departures and nick changes</span>: unchecked, only what was said
+    is written, with the kicks and the topics.</li>
+  <li>The window counts the lines before writing them. The file proposed is named after the
+    conversation, its network and its days, in the folder of the last export.</li>
+  <li>The text gives the time of each line and a title for each day, without the formatting codes;
+    the web page keeps the colors, bold, links and code, the nicks in their color and the mentions
+    highlighted.</li>
+</ul>
 
 <h2 id="profile">The profile</h2>
 <p>Everything is in one folder, the profile: the settings (<code>adIRC.ini</code>, a text file), the

@@ -47,6 +47,8 @@ const ThemeColors &themeColors();
 // colors of the theme; links in this color when one is given. The lines of
 // a message of several lines go under one another.
 QString toHtml(const QString &text, const QString &linkColor = {});
+// The same in these colors rather than the theme's: from any thread
+QString toHtml(const QString &text, const ThemeColors &colors);
 
 // Plain text with every formatting code removed (the line breaks kept).
 QString strip(const QString &text);
