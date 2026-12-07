@@ -10,7 +10,7 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 - Connexion TLS, multi-serveurs, reconnexion automatique avec backoff, keepalive
 - Certificats TLS : un certificat que l'on ne peut pas vérifier (auto-signé…) est montré, et accepté par son empreinte ; certificat client (CertFP). Voir [Certificats TLS](#certificats-tls)
 - **Proxy SOCKS5 ou HTTP**, par serveur (*Serveurs et canaux › Proxy*, ou dès la fenêtre *Se connecter à un réseau*), avec un compte s'il en demande un ; son mot de passe va dans le trousseau avec les autres. Le proxy trouve le serveur par son nom, sans requête DNS d'adIRC, comme le veut Tor (`127.0.0.1`, port 9050). Sans l'adresse du proxy, adIRC ne se connecte pas, plutôt que de se connecter directement. Le DCC ne passe pas par le proxy : accepter un fichier ou un chat direct se connecte directement à l'autre côté, et pour en proposer un, adIRC ne donne que l'adresse indiquée dans *Préférences › Transferts*, jamais une adresse trouvée seul.
-- IRCv3 : `CAP LS 302`, SASL PLAIN et EXTERNAL, `server-time`, `message-tags`, `multi-prefix`, `echo-message`, `away-notify`, `account-notify`, `extended-join`, `chghost`, `cap-notify`, `batch`, `setname`, `userhost-in-names`
+- IRCv3 : `CAP LS 302`, SASL PLAIN, EXTERNAL et SCRAM-SHA-256/512, `server-time`, `message-tags`, `multi-prefix`, `echo-message`, `away-notify`, `account-notify`, `extended-join`, `chghost`, `cap-notify`, `batch`, `setname`, `userhost-in-names`
 - ISUPPORT (`NETWORK`, `PREFIX`, `CHANTYPES`, `CHANMODES`, `TOPICLEN`, `WHOX`), CTCP (`ACTION`, `VERSION`, `PING`, `TIME`)
 - Ce que le réseau dit des membres (ident@hôte, nom réel, compte, absence) : `WHO`/`WHOX` discret en arrivant sur un canal (jusqu'à 500 membres), puis `userhost-in-names`, `extended-join`, `away-notify`, `account-notify`, `chghost`, `setname` et les réponses de `/whois`
 - Anti-flood (token bucket), découpage automatique des messages longs (UTF-8)
@@ -139,6 +139,8 @@ Les mots de passe des serveurs (serveur, SASL, proxy) et les commandes à la con
 - **Introuvables** (profil copié sur un autre ordinateur, entrée effacée, accès au trousseau refusé) : adIRC ne se connecte pas à ce serveur sans eux, ce qu'un bouncer ou un réseau qui exige SASL refuserait de toute façon, et le dit dans sa console. Le dialogue *Serveurs et canaux* permet de les saisir à nouveau ou de les oublier ; *Se connecter* se connecte sans eux.
 - Retirer un serveur efface aussi son entrée du trousseau.
 
+**Le mot de passe SASL ne part pas sur le réseau** quand celui-ci propose SCRAM-SHA-512 ou SCRAM-SHA-256 : adIRC prouve qu'il le connaît, sans l'envoyer, et le serveur doit à son tour prouver qu'il le connaît aussi. Si le serveur refuse SCRAM pour ce compte, adIRC essaie PLAIN, qui envoie le mot de passe ; si le serveur ne fait pas sa preuve, adIRC abandonne sans essayer PLAIN, et la console le dit.
+
 ### Certificats TLS
 
 **Un certificat que l'on ne peut pas vérifier** (auto-signé, fait pour un autre nom, expiré) : adIRC ne se connecte pas, et ouvre une fenêtre qui montre ce certificat (pour qui et par qui il a été délivré, ses dates, les noms qu'il couvre, son empreinte SHA-256) et pourquoi il n'a pas pu être vérifié. *Approuver et se connecter* l'accepte pour ce serveur : ce certificat précis, et aucun autre, ce qui vaut mieux que d'accepter tous les certificats non vérifiés. Son empreinte est gardée dans `adIRC.ini` (`trustedCertificates`).
@@ -227,6 +229,7 @@ src/core/   Protocole IRC, sans dépendance GUI (testable)
   ircconnection   Socket TLS (directe ou par un proxy SOCKS5/HTTP), certificats acceptés, enregistrement,
                   CAP, SASL, anti-flood, reconnexion, présence des amis et du pseudo à reprendre (MONITOR, ISON)
   clientcertificate  Certificat client (CertFP) : le fichier PEM, sa clé RSA ou EC
+  scram           SASL SCRAM (RFC 5802, 7677) : la preuve du mot de passe et celle du serveur, SASLprep
   ircformatter    Codes mIRC → HTML aux couleurs du thème, détection des liens ; la mise en forme dans la saisie (gras, couleurs…)
   logstore        Base SQLite des logs, recherche FTS5 (repli sur LIKE)
   hexchatlog      Import des logs HexChat
@@ -288,6 +291,7 @@ tests/      Tests unitaires (Qt Test)
 - [x] Réglages d'un canal : sujet, modes, bannissements et exceptions
 - [x] Netsplits regroupés en une ligne, au départ comme au retour
 - [x] Proxy SOCKS5 ou HTTP par serveur (Tor), son mot de passe dans le trousseau
+- [x] SASL SCRAM-SHA-256/512 : le mot de passe ne part pas sur le réseau
 - [x] Interface en français et en anglais
 
 ## Licence

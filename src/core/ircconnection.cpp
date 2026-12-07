@@ -10,8 +10,11 @@
 #include <QSslConfiguration>
 #include <QSslKey>
 #include <QSslSocket>
+#include <QThread>
 
 #include <algorithm>
+#include <memory>
+#include <utility>
 
 namespace {
 
@@ -387,8 +390,7 @@ void IrcConnection::onTransportReady()
     m_enabledCaps.clear();
     m_isupport.clear();
     m_capNegotiating = true;
-    m_saslMechanism.clear();
-    m_saslNext.clear();
+    resetSasl();
     m_pingTimer.start();
 
     enqueue("CAP LS 302\r\n");
@@ -441,8 +443,7 @@ void IrcConnection::handleClosed()
     m_sendQueue.clear();
     m_readBuffer.clear();
     m_capNegotiating = false;
-    m_saslMechanism.clear();
-    m_saslNext.clear();
+    resetSasl();
     m_reclaiming = false;
     m_reclaimAttempt = false;
     m_watchTimer.stop();
@@ -480,17 +481,14 @@ void IrcConnection::handleInternal(const IrcMessage &m)
     } else if (cmd == QLatin1String("CAP")) {
         handleCap(m);
     } else if (cmd == QLatin1String("AUTHENTICATE")) {
-        if (m.param(0) == QLatin1String("+") && m_saslMechanism == QLatin1String("EXTERNAL")) {
+        if (Scram::algorithmOf(m_saslMechanism)) {
+            onScramMessage(m.param(0));
+        } else if (m.param(0) == QLatin1String("+") && m_saslMechanism == QLatin1String("EXTERNAL")) {
             // The certificate says who we are: no authorization identity
             enqueue("AUTHENTICATE +\r\n");
         } else if (m.param(0) == QLatin1String("+") && m_saslMechanism == QLatin1String("PLAIN")) {
             const QString user = m_settings.saslUser;
-            const QByteArray payload =
-                (user + QChar(0) + user + QChar(0) + m_settings.saslPassword).toUtf8().toBase64();
-            for (qsizetype i = 0; i < payload.size(); i += 400)
-                enqueue("AUTHENTICATE " + payload.mid(i, 400) + "\r\n");
-            if (payload.size() % 400 == 0)
-                enqueue("AUTHENTICATE +\r\n");
+            sendSaslResponse((user + QChar(0) + user + QChar(0) + m_settings.saslPassword).toUtf8());
         }
     } else if (cmd == QLatin1String("001")) {
         setNick(m.param(0));
@@ -574,8 +572,15 @@ void IrcConnection::handleInternal(const IrcMessage &m)
                 m_watchTimer.start(kWatchIntervalMs);
         }
     } else if (cmd == QLatin1String("903") || cmd == QLatin1String("907")) {
-        m_saslMechanism.clear();
-        m_saslNext.clear();
+        if (cmd == QLatin1String("903") && Scram::algorithmOf(m_saslMechanism)) {
+            if (m_scramVerified)
+                emit statusMessage(tr("Signed in with %1, without sending the password.").arg(m_saslMechanism), false);
+            else
+                emit statusMessage(tr("Signed in with %1, but the server did not prove that it knows the password.")
+                                       .arg(m_saslMechanism),
+                                   true);
+        }
+        resetSasl();
         endCapNegotiation();
     } else if ((cmd == QLatin1String("904") || cmd == QLatin1String("905")) && !m_saslNext.isEmpty()) {
         // This mechanism failed: the next one
@@ -585,9 +590,10 @@ void IrcConnection::handleInternal(const IrcMessage &m)
         nextSaslMechanism();
     } else if (cmd == QLatin1String("902") || cmd == QLatin1String("904") || cmd == QLatin1String("905")
                || cmd == QLatin1String("906")) {
-        emit statusMessage(tr("SASL authentication failed: %1").arg(m.params.value(m.params.size() - 1)), true);
-        m_saslMechanism.clear();
-        m_saslNext.clear();
+        // Given up by us, who said why: the server only confirms it
+        if (!m_saslAborted)
+            emit statusMessage(tr("SASL authentication failed: %1").arg(m.params.value(m.params.size() - 1)), true);
+        resetSasl();
         endCapNegotiation();
     } else if (cmd == QLatin1String("908")) {
         // RPL_SASLMECHS: those the server has, before it says that ours failed
@@ -973,8 +979,10 @@ bool IrcConnection::wantsCap(const QString &cap) const
 }
 
 // The SASL mechanisms to try, in order: our certificate first (no password
-// sent), then the account and its password, when there is one. A server
-// that lists its own (sasl=PLAIN,EXTERNAL) is not asked for others.
+// sent), then the account and its password, when there is one: with SCRAM,
+// which does not send it either, where the server lists it (the strongest
+// only), then PLAIN. A server that lists its own (sasl=PLAIN,EXTERNAL) is
+// not asked for others; one that does not is not asked for SCRAM.
 QStringList IrcConnection::saslMechanisms() const
 {
     const QStringList offered = m_capValues.value(QStringLiteral("sasl")).toUpper().split(u',', Qt::SkipEmptyParts);
@@ -982,13 +990,26 @@ QStringList IrcConnection::saslMechanisms() const
     QStringList mechanisms;
     if (m_clientCertificateInUse && offers(QStringLiteral("EXTERNAL")))
         mechanisms << QStringLiteral("EXTERNAL");
-    if (!m_settings.saslUser.isEmpty() && !m_settings.saslPassword.isEmpty() && offers(QStringLiteral("PLAIN")))
-        mechanisms << QStringLiteral("PLAIN");
+    if (!m_settings.saslUser.isEmpty() && !m_settings.saslPassword.isEmpty()) {
+        for (const QString &scram : {QStringLiteral("SCRAM-SHA-512"), QStringLiteral("SCRAM-SHA-256")}) {
+            if (offered.contains(scram)) {
+                mechanisms << scram;
+                break;
+            }
+        }
+        if (offers(QStringLiteral("PLAIN")))
+            mechanisms << QStringLiteral("PLAIN");
+    }
     return mechanisms;
 }
 
 void IrcConnection::nextSaslMechanism()
 {
+    // Nothing kept from the one before
+    m_scram.reset();
+    m_scramVerified = false;
+    m_saslReceived.clear();
+    ++m_saslRound;
     if (m_saslNext.isEmpty()) {
         m_saslMechanism.clear();
         endCapNegotiation();
@@ -996,6 +1017,100 @@ void IrcConnection::nextSaslMechanism()
     }
     m_saslMechanism = m_saslNext.takeFirst();
     enqueue("AUTHENTICATE " + m_saslMechanism.toLatin1() + "\r\n");
+}
+
+// No SASL under way, or no longer
+void IrcConnection::resetSasl()
+{
+    m_saslMechanism.clear();
+    m_saslNext.clear();
+    m_scram.reset();
+    m_scramVerified = false;
+    m_saslReceived.clear();
+    m_saslAborted = false;
+    ++m_saslRound;
+}
+
+// In base64, in parts of 400 characters; "+" after a part of exactly 400,
+// or for nothing
+void IrcConnection::sendSaslResponse(const QByteArray &response)
+{
+    const QByteArray payload = response.toBase64();
+    for (qsizetype i = 0; i < payload.size(); i += 400)
+        enqueue("AUTHENTICATE " + payload.mid(i, 400) + "\r\n");
+    if (payload.size() % 400 == 0)
+        enqueue("AUTHENTICATE +\r\n");
+}
+
+// SCRAM, one message at a time: ours first, when the server says "+"; then
+// our proof, from its first message (r=, s=, i=), computed away from the
+// window as it takes time; then its own proof, checked
+void IrcConnection::onScramMessage(const QString &part)
+{
+    if (m_saslAborted)
+        return;
+    // A message of the server comes in parts of 400 characters
+    if (part != QLatin1String("+"))
+        m_saslReceived += part.toLatin1();
+    if (part.size() == 400)
+        return;
+    const QByteArray received = std::exchange(m_saslReceived, {});
+
+    if (!m_scram) {
+        m_scram.emplace(*Scram::algorithmOf(m_saslMechanism), m_settings.saslUser);
+        sendSaslResponse(m_scram->clientFirst());
+        return;
+    }
+    const auto decoded = QByteArray::fromBase64Encoding(received, QByteArray::AbortOnBase64DecodingErrors);
+    if (!decoded) {
+        abortSasl(Scram::notUnderstood());
+        return;
+    }
+    QString error;
+    if (!m_scram->hasServerFirst()) {
+        if (!m_scram->readServerFirst(decoded.decoded, &error)) {
+            abortSasl(error);
+            return;
+        }
+        // The answer of an attempt since gone is dropped
+        const int round = m_saslRound;
+        auto salted = std::make_shared<QByteArray>();
+        QThread *worker = QThread::create([salted, algorithm = m_scram->algorithm(), password = m_settings.saslPassword,
+                                           salt = m_scram->salt(), iterations = m_scram->iterations()] {
+            *salted = Scram::saltedPassword(algorithm, password, salt, iterations);
+        });
+        connect(worker, &QThread::finished, worker, &QObject::deleteLater);
+        connect(worker, &QThread::finished, this, [this, salted, round] {
+            if (round == m_saslRound && m_scram)
+                sendSaslResponse(m_scram->clientFinal(*salted));
+        });
+        worker->start();
+        return;
+    }
+    // Its proof, before ours was sent, is not one
+    if (!m_scram->hasClientFinal()) {
+        abortSasl(Scram::notUnderstood());
+        return;
+    }
+    if (!m_scram->readServerFinal(decoded.decoded, &error)) {
+        abortSasl(error);
+        return;
+    }
+    m_scramVerified = true;
+    enqueue("AUTHENTICATE +\r\n");
+}
+
+// Given up on our side (what the server said of SCRAM is wrong, or
+// refuses): said here, and not tried with another mechanism, which would
+// send the password to this server
+void IrcConnection::abortSasl(const QString &why)
+{
+    emit statusMessage(tr("SASL %1 failed: %2. Not signed in.").arg(m_saslMechanism, why), true);
+    m_saslNext.clear();
+    m_saslAborted = true;
+    m_scram.reset();
+    ++m_saslRound;
+    enqueue("AUTHENTICATE *\r\n");
 }
 
 void IrcConnection::handleCap(const IrcMessage &m)

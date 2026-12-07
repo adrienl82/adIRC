@@ -3,10 +3,13 @@
 #include "ircformatter.h"
 #include "ircmessage.h"
 #include "netsplit.h"
+#include "scram.h"
 #include "whois.h"
 
 #include <QTest>
 #include <QTimeZone>
+
+#include <algorithm>
 
 using namespace Qt::StringLiterals;
 
@@ -388,6 +391,161 @@ private slots:
         QCOMPARE(split.isValid(), !server1.isEmpty());
         QCOMPARE(split.server1, server1);
         QCOMPARE(split.server2, server2);
+    }
+
+    void scramMechanisms()
+    {
+        QCOMPARE(Scram::algorithmOf(u"SCRAM-SHA-256"_s).value(), QCryptographicHash::Sha256);
+        QCOMPARE(Scram::algorithmOf(u"scram-sha-512"_s).value(), QCryptographicHash::Sha512);
+        QCOMPARE(Scram::algorithmOf(u"SCRAM-SHA-1"_s).value(), QCryptographicHash::Sha1);
+        QVERIFY(!Scram::algorithmOf(u"SCRAM-SHA-256-PLUS"_s));
+        QVERIFY(!Scram::algorithmOf(u"PLAIN"_s));
+        QVERIFY(!Scram::algorithmOf(QString()));
+    }
+
+    // The examples of RFC 5802 (SCRAM-SHA-1) and RFC 7677 (SCRAM-SHA-256),
+    // whose password is "pencil"
+    void scramExamples_data()
+    {
+        QTest::addColumn<QString>("mechanism");
+        QTest::addColumn<QByteArray>("nonce");
+        QTest::addColumn<QByteArray>("serverFirst");
+        QTest::addColumn<QByteArray>("clientFinal");
+        QTest::addColumn<QByteArray>("serverFinal");
+
+        QTest::newRow("RFC 5802") << u"SCRAM-SHA-1"_s << QByteArray("fyko+d2lbbFgONRv9qkxdawL")
+                                  << QByteArray("r=fyko+d2lbbFgONRv9qkxdawL3rfcNHYJY1ZVvWVs7j,s=QSXCR+Q6sek8bf92,i=4096")
+                                  << QByteArray("c=biws,r=fyko+d2lbbFgONRv9qkxdawL3rfcNHYJY1ZVvWVs7j,"
+                                                "p=v0X8v3Bz2T0CJGbJQyF0X+HI4Ts=")
+                                  << QByteArray("v=rmF9pqV8S7suAoZWja4dJRkFsKQ=");
+        QTest::newRow("RFC 7677") << u"SCRAM-SHA-256"_s << QByteArray("rOprNGfwEbeRWgbNEkqO")
+                                  << QByteArray("r=rOprNGfwEbeRWgbNEkqO%hvYDpWUa2RaTCAfuxFIlj)hNlF$k0,"
+                                                "s=W22ZaJ0SNY7soEsUEjb6gQ==,i=4096")
+                                  << QByteArray("c=biws,r=rOprNGfwEbeRWgbNEkqO%hvYDpWUa2RaTCAfuxFIlj)hNlF$k0,"
+                                                "p=dHzbZapWIk4jUhN+Ute9ytag9zjfMHgsqmmiz7AndVQ=")
+                                  << QByteArray("v=6rriTRBi23WpRR/wtup+mMhUZUn/dB5nLTJRsjl95G4=");
+    }
+
+    void scramExamples()
+    {
+        QFETCH(QString, mechanism);
+        QFETCH(QByteArray, nonce);
+        QFETCH(QByteArray, serverFirst);
+        QFETCH(QByteArray, clientFinal);
+        QFETCH(QByteArray, serverFinal);
+
+        const QCryptographicHash::Algorithm algorithm = Scram::algorithmOf(mechanism).value();
+        Scram scram(algorithm, u"user"_s, nonce);
+        QCOMPARE(scram.clientFirst(), "n,,n=user,r=" + nonce);
+        QString error;
+        QVERIFY2(scram.readServerFirst(serverFirst, &error), qPrintable(error));
+        QVERIFY(scram.hasServerFirst());
+        QCOMPARE(scram.iterations(), 4096);
+        QVERIFY(!scram.hasClientFinal());
+        const QByteArray salted = Scram::saltedPassword(algorithm, u"pencil"_s, scram.salt(), scram.iterations());
+        QCOMPARE(scram.clientFinal(salted), clientFinal);
+        QVERIFY(scram.hasClientFinal());
+        QVERIFY2(scram.readServerFinal(serverFinal, &error), qPrintable(error));
+
+        // Another signature: a server that does not know the password
+        QVERIFY(!scram.readServerFinal("v=" + QByteArray(32, 'x').toBase64(), &error));
+        QCOMPARE(error, u"the server could not prove that it knows the password"_s);
+        // A wrong password: another proof
+        Scram again(algorithm, u"user"_s, nonce);
+        QVERIFY(again.readServerFirst(serverFirst, &error));
+        QVERIFY(again.clientFinal(Scram::saltedPassword(algorithm, u"pencils"_s, again.salt(), 4096)) != clientFinal);
+        QVERIFY(!again.readServerFinal(serverFinal, &error));
+    }
+
+    // The server's first message, and why it is refused (our nonce: abc)
+    void scramServerFirst_data()
+    {
+        QTest::addColumn<QByteArray>("message");
+        QTest::addColumn<QString>("error");
+
+        const QString notUnderstood = u"the server's message is not understood"_s;
+        const QString otherNonce = u"the server's nonce does not continue adIRC's"_s;
+        QTest::newRow("extensions after") << QByteArray("r=abcdef,s=c2FsdA==,i=4096,x=more") << QString();
+        QTest::newRow("a mandatory extension") << QByteArray("m=ext,r=abcdef,s=c2FsdA==,i=4096")
+                                               << u"the server asks for an extension of SCRAM that adIRC does not know"_s;
+        QTest::newRow("another nonce") << QByteArray("r=zzzdef,s=c2FsdA==,i=4096") << otherNonce;
+        QTest::newRow("ours alone") << QByteArray("r=abc,s=c2FsdA==,i=4096") << otherNonce;
+        QTest::newRow("no salt") << QByteArray("r=abcdef,s=,i=4096") << notUnderstood;
+        QTest::newRow("salt not in base64") << QByteArray("r=abcdef,s=!!!,i=4096") << notUnderstood;
+        QTest::newRow("no count") << QByteArray("r=abcdef,s=c2FsdA==") << notUnderstood;
+        QTest::newRow("no rounds") << QByteArray("r=abcdef,s=c2FsdA==,i=0") << notUnderstood;
+        QTest::newRow("not a count") << QByteArray("r=abcdef,s=c2FsdA==,i=many") << notUnderstood;
+        QTest::newRow("out of order") << QByteArray("s=c2FsdA==,r=abcdef,i=4096") << notUnderstood;
+        QTest::newRow("too many rounds") << QByteArray("r=abcdef,s=c2FsdA==,i=5000001")
+                                         << u"the server asks for 5000001 rounds, more than 5000000"_s;
+        QTest::newRow("empty") << QByteArray() << notUnderstood;
+    }
+
+    void scramServerFirst()
+    {
+        QFETCH(QByteArray, message);
+        QFETCH(QString, error);
+        Scram scram(QCryptographicHash::Sha256, u"user"_s, "abc");
+        QString why;
+        QCOMPARE(scram.readServerFirst(message, &why), error.isEmpty());
+        QCOMPARE(why, error);
+        QCOMPARE(scram.hasServerFirst(), error.isEmpty());
+    }
+
+    void scramServerFinal()
+    {
+        Scram scram(QCryptographicHash::Sha256, u"user"_s, "abc");
+        QString error;
+        QVERIFY(scram.readServerFirst("r=abcdef,s=c2FsdA==,i=1", &error));
+        // Its proof before ours: none can be right
+        QVERIFY(!scram.readServerFinal("v=" + QByteArray(32, 'x').toBase64(), &error));
+        QCOMPARE(error, u"the server could not prove that it knows the password"_s);
+        scram.clientFinal(Scram::saltedPassword(QCryptographicHash::Sha256, u"pencil"_s, scram.salt(), 1));
+        QVERIFY(!scram.readServerFinal("e=invalid-proof", &error));
+        QCOMPARE(error, u"the server refuses it (invalid-proof)"_s);
+        for (const QByteArray &message : {QByteArray("v=!!!"), QByteArray("x=1"), QByteArray()}) {
+            QVERIFY(!scram.readServerFinal(message, &error));
+            QCOMPARE(error, u"the server's message is not understood"_s);
+        }
+    }
+
+    // SASLprep: RFC 4013's examples, and the spaces and joiners it changes
+    void saslPrep_data()
+    {
+        QTest::addColumn<QString>("text");
+        QTest::addColumn<QString>("prepared");
+
+        QTest::newRow("soft hyphen") << u"I­X"_s << u"IX"_s;
+        QTest::newRow("as is") << u"user"_s << u"user"_s;
+        QTest::newRow("case kept") << u"USER"_s << u"USER"_s;
+        QTest::newRow("ordinal indicator") << u"ª"_s << u"a"_s;
+        QTest::newRow("roman numeral") << u"Ⅸ"_s << u"IX"_s;
+        QTest::newRow("no-break space") << u"pass word"_s << u"pass word"_s;
+        QTest::newRow("ideographic space") << u"a　b"_s << u"a b"_s;
+        QTest::newRow("zero width space") << u"a​b"_s << u"ab"_s;
+        QTest::newRow("combining accent") << u"café"_s << u"café"_s;
+        QTest::newRow("emoji") << u"pass😀"_s << u"pass😀"_s;
+    }
+
+    void saslPrep()
+    {
+        QFETCH(QString, text);
+        QFETCH(QString, prepared);
+        QCOMPARE(Scram::saslPrep(text), prepared);
+    }
+
+    void scramUser()
+    {
+        // Prepared, then '=' and ',' escaped
+        QCOMPARE(Scram(QCryptographicHash::Sha256, u"a=b,c­"_s, "n").clientFirst(), QByteArray("n,,n=a=3Db=2Cc,r=n"));
+        // Random nonces: printable, without a comma, each its own
+        const QByteArray a = Scram(QCryptographicHash::Sha256, u"u"_s).clientFirst();
+        const QByteArray b = Scram(QCryptographicHash::Sha256, u"u"_s).clientFirst();
+        QVERIFY(a != b);
+        QVERIFY(a.startsWith("n,,n=u,r="));
+        const QByteArray nonce = a.mid(9);
+        QCOMPARE(nonce.size(), 32);
+        QVERIFY(std::all_of(nonce.cbegin(), nonce.cend(), [](char c) { return c > ' ' && c < 127 && c != ','; }));
     }
 };
 

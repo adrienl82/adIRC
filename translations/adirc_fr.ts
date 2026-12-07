@@ -1814,6 +1814,18 @@
         <source>Connecting to %1:%2%3 through the HTTP proxy %4:%5…</source>
         <translation>Connexion à %1:%2%3 par le proxy HTTP %4:%5…</translation>
     </message>
+    <message>
+        <source>Signed in with %1, without sending the password.</source>
+        <translation>Connecté au compte avec %1, sans envoyer le mot de passe.</translation>
+    </message>
+    <message>
+        <source>Signed in with %1, but the server did not prove that it knows the password.</source>
+        <translation>Connecté au compte avec %1, mais le serveur n&apos;a pas prouvé qu&apos;il connaît le mot de passe.</translation>
+    </message>
+    <message>
+        <source>SASL %1 failed: %2. Not signed in.</source>
+        <translation>SASL %1 a échoué : %2. Pas de connexion au compte.</translation>
+    </message>
 </context>
 <context>
     <name>IrcSession</name>
@@ -3167,6 +3179,33 @@
     <message>
         <source>Jump to a channel or conversation…</source>
         <translation>Aller à un canal ou une conversation…</translation>
+    </message>
+</context>
+<context>
+    <name>Scram</name>
+    <message>
+        <source>the server asks for an extension of SCRAM that adIRC does not know</source>
+        <translation>le serveur demande une extension de SCRAM qu&apos;adIRC ne connaît pas</translation>
+    </message>
+    <message>
+        <source>the server&apos;s nonce does not continue adIRC&apos;s</source>
+        <translation>le nonce du serveur ne prolonge pas celui d&apos;adIRC</translation>
+    </message>
+    <message>
+        <source>the server asks for %1 rounds, more than %2</source>
+        <translation>le serveur demande %1 itérations, au-delà de la limite de %2</translation>
+    </message>
+    <message>
+        <source>the server refuses it (%1)</source>
+        <translation>le serveur refuse l&apos;authentification (%1)</translation>
+    </message>
+    <message>
+        <source>the server could not prove that it knows the password</source>
+        <translation>le serveur n&apos;a pas pu prouver qu&apos;il connaît le mot de passe</translation>
+    </message>
+    <message>
+        <source>the server&apos;s message is not understood</source>
+        <translation>le message du serveur n&apos;est pas compris</translation>
     </message>
 </context>
 <context>

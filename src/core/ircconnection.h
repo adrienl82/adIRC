@@ -2,6 +2,7 @@
 #pragma once
 
 #include "ircmessage.h"
+#include "scram.h"
 
 #include <QHash>
 #include <QHostAddress>
@@ -11,11 +12,14 @@
 #include <QSslError>
 #include <QTimer>
 
+#include <optional>
+
 class QSslSocket;
 
 // One connection to an IRC server: TLS transport, registration,
-// IRCv3 capability negotiation, SASL (EXTERNAL with our certificate, PLAIN
-// with an account and password), keepalive, flood control and automatic
+// IRCv3 capability negotiation, SASL (EXTERNAL with our certificate;
+// SCRAM-SHA-512 or SCRAM-SHA-256 with an account and password, where the
+// server offers it, else PLAIN), keepalive, flood control and automatic
 // reconnection.
 //
 // Certificates: a server whose certificate cannot be verified (self-signed,
@@ -174,6 +178,10 @@ private:
     void endCapNegotiation();
     QStringList saslMechanisms() const;
     void nextSaslMechanism();
+    void resetSasl();
+    void sendSaslResponse(const QByteArray &response);
+    void onScramMessage(const QString &part);
+    void abortSasl(const QString &why);
     void enqueue(const QByteArray &line);
     void flushQueue();
 
@@ -209,6 +217,11 @@ private:
     bool m_capNegotiating = false;
     QString m_saslMechanism;     // being tried
     QStringList m_saslNext;      // to try if it fails
+    std::optional<Scram> m_scram; // SCRAM under way
+    bool m_scramVerified = false; // the server proved that it knows the password
+    QByteArray m_saslReceived;   // the server's message, while it comes in parts
+    int m_saslRound = 0;         // a SCRAM proof computed for an attempt since gone is dropped
+    bool m_saslAborted = false;  // by us, who said why
     bool m_clientCertificateInUse = false;
     bool m_certificateRejected = false; // this attempt: not to be tried again by itself
     bool m_userClosed = false;

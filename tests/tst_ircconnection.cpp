@@ -2,7 +2,10 @@
 #include "clientcertificate.h"
 #include "fakeserver.h"
 #include "ircconnection.h"
+#include "scram.h"
 
+#include <QMessageAuthenticationCode>
+#include <QPasswordDigestor>
 #include <QRegularExpression>
 #include <QSslConfiguration>
 #include <QSslServer>
@@ -217,6 +220,59 @@ private:
     Stage m_stage = Greeting;
 };
 
+// The server's side of SCRAM, written apart from adIRC's: what it keeps of
+// the password (StoredKey, ServerKey), its first message, and the check of
+// the client's proof
+struct ScramServer
+{
+    QCryptographicHash::Algorithm algorithm;
+    QByteArray salt;
+    int iterations = 4096;
+    QByteArray storedKey;
+    QByteArray serverKey;
+    QByteArray clientFirstBare;
+    QByteArray serverFirst;
+    QByteArray nonce;
+
+    ScramServer(QCryptographicHash::Algorithm a, const QByteArray &password, const QByteArray &s = "salt of the test")
+        : algorithm(a)
+        , salt(s)
+    {
+        const QByteArray salted =
+            QPasswordDigestor::deriveKeyPbkdf2(a, password, salt, iterations, QCryptographicHash::hashLength(a));
+        const QByteArray clientKey = QMessageAuthenticationCode::hash("Client Key", salted, a);
+        storedKey = QCryptographicHash::hash(clientKey, a);
+        serverKey = QMessageAuthenticationCode::hash("Server Key", salted, a);
+    }
+
+    // n,,n=user,r=nonce: r=nonce and ours,s=salt,i=4096
+    QByteArray first(const QByteArray &clientFirst)
+    {
+        clientFirstBare = clientFirst.mid(3);
+        nonce = clientFirstBare.mid(clientFirstBare.indexOf(",r=") + 3) + "3rfcNHYJY1ZVvWVs7j";
+        serverFirst = "r=" + nonce + ",s=" + salt.toBase64() + ",i=" + QByteArray::number(iterations);
+        return serverFirst;
+    }
+
+    // c=biws,r=nonce,p=proof: v=signature when the proof is right, else
+    // nothing
+    QByteArray check(const QByteArray &clientFinal) const
+    {
+        const qsizetype p = clientFinal.indexOf(",p=");
+        const QByteArray withoutProof = clientFinal.left(p);
+        const QByteArray authMessage = clientFirstBare + ',' + serverFirst + ',' + withoutProof;
+        const QByteArray signature = QMessageAuthenticationCode::hash(authMessage, storedKey, algorithm);
+        QByteArray clientKey = QByteArray::fromBase64(clientFinal.mid(p + 3));
+        if (p < 0 || clientKey.size() != signature.size() || withoutProof != "c=biws,r=" + nonce)
+            return {};
+        for (qsizetype i = 0; i < clientKey.size(); ++i)
+            clientKey[i] = char(clientKey.at(i) ^ signature.at(i));
+        if (QCryptographicHash::hash(clientKey, algorithm) != storedKey)
+            return {};
+        return "v=" + QMessageAuthenticationCode::hash(authMessage, serverKey, algorithm).toBase64();
+    }
+};
+
 } // namespace
 
 class TestIrcConnection : public QObject
@@ -326,6 +382,59 @@ class TestIrcConnection : public QObject
         s.autoReconnect = false;
         s.proxy = {type, QStringLiteral("127.0.0.1"), proxyPort, user, password};
         return s;
+    }
+
+    // Registered without TLS, by the account "user" and this password, up to
+    // CAP LS, which the server answers so; sasl acknowledged
+    void startSasl(const QByteArray &capLs, const QString &password = QStringLiteral("pencil"))
+    {
+        IrcConnection::Settings s;
+        s.host = QStringLiteral("127.0.0.1");
+        s.port = server->port();
+        s.tls = false;
+        s.nick = QStringLiteral("adrien");
+        s.user = QStringLiteral("u");
+        s.realName = QStringLiteral("Real Name");
+        s.autoReconnect = false;
+        s.saslUser = QStringLiteral("user");
+        s.saslPassword = password;
+        conn->setSettings(s);
+        conn->open();
+        QTRY_VERIFY(server->sent("CAP LS 302"));
+        server->send(":srv CAP * LS :" + capLs);
+        QTRY_VERIFY(server->lineStarting("CAP REQ").contains(QLatin1String("sasl")));
+        server->send(":srv CAP * ACK :sasl");
+    }
+
+    // What the client sent with AUTHENTICATE, in order (the mechanism, then
+    // its messages)
+    QStringList authenticate() const { return sentStarting("AUTHENTICATE "); }
+    QByteArray authenticateDecoded(qsizetype i) const
+    {
+        return QByteArray::fromBase64(authenticate().value(i).mid(13).toLatin1());
+    }
+
+    // SCRAM with the server up to the client's proof, which the server
+    // checks: its signature, or nothing
+    QByteArray scramUntilProof(ScramServer &scram, const char *mechanism)
+    {
+        if (!QTest::qWaitFor([&] { return server->sent(mechanism); }, 5000)) {
+            qWarning("not asked for %s", mechanism);
+            return {};
+        }
+        server->send("AUTHENTICATE +");
+        if (!QTest::qWaitFor([this] { return authenticate().size() == 2; }, 5000))
+            return {};
+        const QByteArray clientFirst = authenticateDecoded(1);
+        if (!clientFirst.startsWith("n,,n=user,r=")) {
+            qWarning("client-first-message: %s", clientFirst.constData());
+            return {};
+        }
+        server->send("AUTHENTICATE " + scram.first(clientFirst).toBase64());
+        // Hi() is computed away from the window: a little later
+        if (!QTest::qWaitFor([this] { return authenticate().size() == 3; }, 5000))
+            return {};
+        return scram.check(authenticateDecoded(2));
     }
 
     bool hasStatus(const char *text) const
@@ -1108,6 +1217,185 @@ private slots:
         QTRY_COMPARE(conn->state(), IrcConnection::Disconnected);
         QCOMPARE(proxy.password, QByteArray("wrong"));
         QVERIFY(server->lines.isEmpty());
+    }
+
+    void scram_data()
+    {
+        QTest::addColumn<QByteArray>("offered");
+        QTest::addColumn<QString>("mechanism");
+
+        QTest::newRow("SCRAM-SHA-256") << QByteArray("sasl=PLAIN,SCRAM-SHA-256") << QStringLiteral("SCRAM-SHA-256");
+        QTest::newRow("SCRAM-SHA-512 rather") << QByteArray("sasl=SCRAM-SHA-256,EXTERNAL,scram-sha-512,PLAIN")
+                                              << QStringLiteral("SCRAM-SHA-512");
+        QTest::newRow("SCRAM alone") << QByteArray("sasl=SCRAM-SHA-256") << QStringLiteral("SCRAM-SHA-256");
+    }
+
+    // SCRAM where the server lists it: the proof that we know the password
+    // goes, not the password; the server's own proof is checked
+    void scram()
+    {
+        QFETCH(QByteArray, offered);
+        QFETCH(QString, mechanism);
+        startSasl(offered);
+        if (QTest::currentTestFailed())
+            return;
+        ScramServer scram(Scram::algorithmOf(mechanism).value(), "pencil");
+        const QByteArray signature = scramUntilProof(scram, qPrintable(QStringLiteral("AUTHENTICATE ") + mechanism));
+        QVERIFY(!signature.isEmpty()); // the proof is right
+        server->send("AUTHENTICATE " + signature.toBase64());
+        QTRY_COMPARE(authenticate().size(), 4);
+        QCOMPARE(authenticate().at(3), QStringLiteral("AUTHENTICATE +"));
+        server->send(":srv 900 adrien adrien!u@host user :You are now logged in as user");
+        server->send(":srv 903 adrien :SASL authentication successful");
+        QTRY_VERIFY(server->sent("CAP END"));
+        QVERIFY(hasStatus(qPrintable(QStringLiteral("Signed in with ") + mechanism + QStringLiteral(", without sending the password."))));
+        QVERIFY(std::none_of(server->lines.cbegin(), server->lines.cend(),
+                             [](const QString &line) { return line.contains(QLatin1String("pencil")); }));
+        QVERIFY(!server->sent("AUTHENTICATE PLAIN"));
+    }
+
+    void scramInParts_data()
+    {
+        QTest::addColumn<int>("saltSize");
+        QTest::addColumn<int>("size"); // of the message in base64
+        QTest::newRow("two parts") << 300 << 616;
+        QTest::newRow("exactly 400, then +") << 177 << 400;
+        QTest::newRow("two of 400, then +") << 400 << 800;
+    }
+
+    // The server's first message in parts of 400 characters (a long salt)
+    void scramInParts()
+    {
+        QFETCH(int, saltSize);
+        QFETCH(int, size);
+        startSasl("sasl=SCRAM-SHA-256,PLAIN");
+        if (QTest::currentTestFailed())
+            return;
+        ScramServer scram(QCryptographicHash::Sha256, "pencil", QByteArray(saltSize, 's'));
+        QTRY_VERIFY(server->sent("AUTHENTICATE SCRAM-SHA-256"));
+        server->send("AUTHENTICATE +");
+        QTRY_COMPARE(authenticate().size(), 2);
+        const QByteArray first = scram.first(authenticateDecoded(1)).toBase64();
+        QCOMPARE(first.size(), size);
+        for (qsizetype i = 0; i < first.size(); i += 400) {
+            server->send("AUTHENTICATE " + first.mid(i, 400));
+            QTest::qWait(50);
+            QCOMPARE(authenticate().size(), 2); // not before the end
+        }
+        if (first.size() % 400 == 0)
+            server->send("AUTHENTICATE +");
+        QTRY_COMPARE_WITH_TIMEOUT(authenticate().size(), 3, 5000);
+        QVERIFY(!scram.check(authenticateDecoded(2)).isEmpty());
+    }
+
+    // The password as SASLprep has it, as the server keeps it
+    void scramPreparedPassword()
+    {
+        startSasl("sasl=SCRAM-SHA-256", QStringLiteral("pass­wörd !"));
+        if (QTest::currentTestFailed())
+            return;
+        ScramServer scram(QCryptographicHash::Sha256, QStringLiteral("passwörd !").toUtf8());
+        QVERIFY(!scramUntilProof(scram, "AUTHENTICATE SCRAM-SHA-256").isEmpty());
+    }
+
+    // The server turns SCRAM down (an account without SCRAM keys, as Ergo
+    // may have): PLAIN then
+    void scramFallsBackToPlain()
+    {
+        startSasl("sasl=PLAIN,SCRAM-SHA-256");
+        if (QTest::currentTestFailed())
+            return;
+        QTRY_VERIFY(server->sent("AUTHENTICATE SCRAM-SHA-256"));
+        server->send("AUTHENTICATE +");
+        QTRY_COMPARE(authenticate().size(), 2);
+        server->send(":srv 904 adrien :SASL authentication failed");
+        QTRY_VERIFY(server->sent("AUTHENTICATE PLAIN"));
+        QVERIFY(hasStatus("SASL SCRAM-SHA-256 failed (SASL authentication failed), trying PLAIN"));
+        server->send("AUTHENTICATE +");
+        const QByteArray plain = QByteArray("user\0user\0pencil", 16).toBase64();
+        QTRY_VERIFY(server->sent(("AUTHENTICATE " + plain).constData()));
+        server->send(":srv 903 adrien :SASL authentication successful");
+        QTRY_VERIFY(server->sent("CAP END"));
+        QVERIFY(!hasStatus("without sending the password"));
+    }
+
+    // A server that does not list its mechanisms is not asked for SCRAM
+    void scramOnlyWhenListed()
+    {
+        startSasl("sasl");
+        if (QTest::currentTestFailed())
+            return;
+        QTRY_VERIFY(server->sent("AUTHENTICATE PLAIN"));
+        QCOMPARE(authenticate().size(), 1);
+    }
+
+    void scramRefused_data()
+    {
+        QTest::addColumn<QString>("how");
+        QTest::addColumn<QString>("why");
+
+        QTest::newRow("another nonce") << QStringLiteral("nonce")
+                                       << QStringLiteral("the server's nonce does not continue adIRC's");
+        QTest::newRow("not in base64") << QStringLiteral("base64")
+                                       << QStringLiteral("the server's message is not understood");
+        QTest::newRow("too many rounds") << QStringLiteral("rounds")
+                                         << QStringLiteral("the server asks for 6000000 rounds, more than 5000000");
+        QTest::newRow("a wrong proof") << QStringLiteral("proof")
+                                       << QStringLiteral("the server could not prove that it knows the password");
+        QTest::newRow("refused") << QStringLiteral("refused") << QStringLiteral("the server refuses it (invalid-proof)");
+    }
+
+    // What the server says of SCRAM is wrong, or a refusal: given up, said,
+    // and not tried with PLAIN, which would send it the password
+    void scramRefused()
+    {
+        QFETCH(QString, how);
+        QFETCH(QString, why);
+        startSasl("sasl=SCRAM-SHA-256,PLAIN");
+        if (QTest::currentTestFailed())
+            return;
+        ScramServer scram(QCryptographicHash::Sha256, "pencil");
+        if (how == QLatin1String("proof") || how == QLatin1String("refused")) {
+            QVERIFY(!scramUntilProof(scram, "AUTHENTICATE SCRAM-SHA-256").isEmpty());
+            const QByteArray last = how == QLatin1String("proof") ? "v=" + QByteArray(32, 'x').toBase64()
+                                                                  : QByteArray("e=invalid-proof");
+            server->send("AUTHENTICATE " + last.toBase64());
+        } else {
+            QTRY_VERIFY(server->sent("AUTHENTICATE SCRAM-SHA-256"));
+            server->send("AUTHENTICATE +");
+            QTRY_COMPARE(authenticate().size(), 2);
+            if (how == QLatin1String("rounds"))
+                scram.iterations = 6'000'000;
+            const QByteArray first = scram.first(authenticateDecoded(1));
+            if (how == QLatin1String("nonce"))
+                server->send("AUTHENTICATE " + ("r=another" + first.mid(first.indexOf(','))).toBase64());
+            else if (how == QLatin1String("base64"))
+                server->send("AUTHENTICATE !!!");
+            else
+                server->send("AUTHENTICATE " + first.toBase64());
+        }
+        QTRY_VERIFY(server->sent("AUTHENTICATE *"));
+        const QString said = QStringLiteral("SASL SCRAM-SHA-256 failed: ") + why + QStringLiteral(". Not signed in.");
+        QVERIFY2(hasStatus(qPrintable(said)), qPrintable(statuses.join(u" | ")));
+        server->send(":srv 906 adrien :SASL authentication aborted");
+        QTRY_VERIFY(server->sent("CAP END"));
+        QVERIFY(!server->sent("AUTHENTICATE PLAIN"));
+        QVERIFY(!hasStatus("SASL authentication failed"));
+        QCOMPARE(authenticate().constLast(), QStringLiteral("AUTHENTICATE *"));
+    }
+
+    // Signed in, without the server proving that it knows the password:
+    // said
+    void scramWithoutServerProof()
+    {
+        startSasl("sasl=SCRAM-SHA-256");
+        if (QTest::currentTestFailed())
+            return;
+        ScramServer scram(QCryptographicHash::Sha256, "pencil");
+        QVERIFY(!scramUntilProof(scram, "AUTHENTICATE SCRAM-SHA-256").isEmpty());
+        server->send(":srv 903 adrien :SASL authentication successful");
+        QTRY_VERIFY(server->sent("CAP END"));
+        QVERIFY(hasStatus("Signed in with SCRAM-SHA-256, but the server did not prove that it knows the password."));
     }
 };
 
