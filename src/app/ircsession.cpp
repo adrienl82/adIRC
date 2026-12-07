@@ -169,13 +169,14 @@ IrcSession::IrcSession(const ServerConfig &config, MessageLog *log, QObject *par
     , m_notifyLevels(config.notifyLevels)
 {
     m_conn->setSettings(config.connection);
+    m_shownNick = nick();
 
     connect(m_conn, &IrcConnection::messageReceived, this, &IrcSession::handleMessage);
     connect(m_conn, &IrcConnection::stateChanged, this, &IrcSession::onStateChanged);
     connect(m_conn, &IrcConnection::registered, this, &IrcSession::onRegistered);
     connect(m_conn, &IrcConnection::nickChanged, this, [this] {
         updateNickPattern();
-        emit nickChanged();
+        notifyNick();
     });
     connect(m_conn, &IrcConnection::statusMessage, this, [this](const QString &text, bool isError) {
         m_server->addMessage(line(isError ? MessageModel::Error : MessageModel::Info, text));
@@ -551,6 +552,7 @@ bool IrcSession::applyConfig(const ServerConfig &config)
     m_conn->setSettings(s);
     if (s.nick != old.nick && m_conn->state() != IrcConnection::Disconnected)
         m_conn->changeNick(s.nick);
+    notifyNick();
 
     m_customName = config.name;
     m_commands = config.commands;
@@ -1243,6 +1245,20 @@ void IrcSession::error(Buffer *buffer, const QString &text)
     buffer->addMessage(line(MessageModel::Error, text));
 }
 
+QString IrcSession::nick() const
+{
+    return m_conn->state() == IrcConnection::Disconnected ? m_conn->wantedNick() : m_conn->nick();
+}
+
+void IrcSession::notifyNick()
+{
+    const QString now = nick();
+    if (now == m_shownNick)
+        return;
+    m_shownNick = now;
+    emit nickChanged();
+}
+
 void IrcSession::updateNickPattern()
 {
     const QString nick = m_conn->nick();
@@ -1367,7 +1383,9 @@ void IrcSession::notifyCommand(Buffer *buffer, const QString &args, bool remove)
 void IrcSession::onStateChanged(IrcConnection::State state)
 {
     m_server->setActive(state == IrcConnection::Connected);
+    notifyNick();
     if (state == IrcConnection::Disconnected) {
+        m_nickAsked.clear();
         // The netsplit lines waiting came before
         showSplitLines();
         m_splitAway.clear();
@@ -1969,10 +1987,12 @@ void IrcSession::handleMessage(const IrcMessage &m)
                 renamedQuery = true;
             }
         }
-        if (self)
+        if (self) {
             m_server->addMessage(l);
-        else
+            m_nickAsked.clear();
+        } else {
             emit userRenamed(nick, newNick);
+        }
         if (renamedQuery)
             emit buffersChanged();
         return;
@@ -2137,8 +2157,18 @@ void IrcSession::handleMessage(const IrcMessage &m)
         m_server->addMessage(line(kind, text, {}, time));
         // Errors about a channel/nick are also shown where the user is looking
         if (kind == MessageModel::Error) {
-            if (Buffer *b = findBuffer(m.param(1)))
-                b->addMessage(line(kind, m.params.mid(2).join(u' '), {}, time));
+            Buffer *about = findBuffer(m.param(1));
+            if (about)
+                about->addMessage(line(kind, m.params.mid(2).join(u' '), {}, time));
+            // The nick asked with /nick (in use, invalid...): told where it was asked
+            if ((code == 432 || code == 433 || code == 437) && !m_nickAsked.isEmpty()
+                && sameName(m.param(1), m_nickAsked)) {
+                if (m_nickAskedIn && m_nickAskedIn != m_server && m_nickAskedIn != about)
+                    m_nickAskedIn->addMessage(line(kind, tr("Nickname %1 refused: %2")
+                                                             .arg(m.param(1), m.params.mid(2).join(u' ')),
+                                                   {}, time));
+                m_nickAsked.clear();
+            }
         }
         return;
     }
@@ -2770,11 +2800,16 @@ void IrcSession::processCommand(Buffer *buffer, const QString &command, const QS
         if (argv.isEmpty())
             return usage(tr("/nick <newnick>"));
         if (m_conn->state() != IrcConnection::Disconnected) {
+            m_nickAsked = argv.at(0);
+            m_nickAskedIn = buffer;
             m_conn->changeNick(argv.at(0));
         } else {
             IrcConnection::Settings s = m_conn->settings();
             s.nick = argv.at(0);
             m_conn->setSettings(s);
+            // Asked even when the settings had it (another one taken since)
+            m_conn->changeNick(argv.at(0));
+            notifyNick();
             info(buffer, tr("Nickname will be %1 on next connection.").arg(argv.at(0)));
         }
     } else if (command == QLatin1String("quit") || command == QLatin1String("disconnect")) {

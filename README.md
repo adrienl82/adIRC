@@ -46,6 +46,7 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
   - *Bannissements*, *Exceptions aux bannissements*, *Exceptions à l'invitation* (`+b`, `+e`, `+I`, selon ce que le réseau connaît) : chaque masque avec qui l'a posé et quand, les plus récents en tête, une recherche dans les longues listes ; ajouter un masque, ou le retirer au survol.
   - Sans être opérateur, on voit tout sans pouvoir le changer, sauf le sujet s'il n'est pas protégé ; une liste refusée (les exceptions sont souvent réservées aux opérateurs) est redemandée quand on le devient. Ce que la fenêtre demande au serveur n'encombre pas la conversation, alors que `/mode #canal +b` tapé à la main affiche la liste.
 - **Suggestions pendant la saisie** : `/` liste les commandes avec leur syntaxe, puis leurs arguments (canaux, membres avec leurs infos, modes avec leur sens, requêtes CTCP) ; `@` propose les membres, `:` et deux lettres les emoji (`:smil`). **↑/↓** pour choisir, **Tab** ou **Entrée** pour compléter, **Échap** pour fermer.
+- **Son pseudo à gauche de la zone de saisie** : un double-clic l'écrit sur place ; **Entrée** le change (`/nick`), **Échap** ou un clic ailleurs y renonce. Hors connexion, c'est celui de la prochaine connexion. Un pseudo refusé (déjà pris, invalide) est signalé là où il a été demandé.
 - **Emoji** : bouton 🙂 dans la barre de saisie, par catégorie, récents ou recherche par nom (en anglais) ; un clic insère l'emoji et laisse la boîte ouverte.
 - **Ligne « Nouveaux messages »** : quand tu quittes un canal ou la fenêtre d'adIRC, ce qui arrive ensuite est précédé d'une ligne rouge, qui reste en place jusqu'à ce que tu repartes. Si elle est plus haut que l'écran, un bouton « ↑ N nouveaux messages » y ramène.
 - **Bouncers (soju, ZNC) et historique du serveur** : ce qui a été dit pendant l'absence apparaît à sa place dans chaque conversation, une seule fois, même après un redémarrage d'adIRC. Avec soju ou un serveur qui garde l'historique (IRCv3 `chathistory`, comme Ergo), adIRC le demande à partir de la dernière ligne enregistrée, jusqu'à 1 000 messages par conversation. Avec ZNC, il demande à son module *playback* ce qui est arrivé depuis ou, sans ce module, écarte de ce que ZNC rejoue ce qui était déjà là. Les messages privés reçus entre-temps ouvrent leur conversation, les notices des services vont dans la console. Ces lignes comptent comme non lues, après la ligne « Nouveaux messages », sans notification ; les requêtes CTCP, les offres DCC, les personnes ignorées et les messages d'identification n'en font pas partie.
@@ -304,6 +305,7 @@ tests/      Tests unitaires (Qt Test)
 - [x] SASL SCRAM-SHA-256/512 : le mot de passe ne part pas sur le réseau
 - [x] Réponses et réactions (`+reply`, `+draft/react`), gardées dans les logs
 - [x] Canaux réservés aux comptes identifiés (+r) rejoints après l'identification (Q, X, NickServ)
+- [x] Pseudo à gauche de la zone de saisie, changé d'un double-clic
 - [x] Interface en français et en anglais
 
 ## Licence

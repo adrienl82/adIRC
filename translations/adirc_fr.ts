@@ -1744,6 +1744,10 @@
         <comment>key</comment>
         <translation>Échap</translation>
     </message>
+    <message>
+        <source>Your nickname: double-click to change it</source>
+        <translation>Votre pseudo : double-cliquez pour le changer</translation>
+    </message>
 </context>
 <context>
     <name>IrcConnection</name>
@@ -2333,6 +2337,10 @@
     <message>
         <source>You are in too many channels.</source>
         <translation>Vous êtes sur trop de canaux.</translation>
+    </message>
+    <message>
+        <source>Nickname %1 refused: %2</source>
+        <translation>Pseudo %1 refusé : %2</translation>
     </message>
 </context>
 <context>

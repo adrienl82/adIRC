@@ -83,7 +83,8 @@ public:
 
     QString name() const;
     QString host() const { return m_conn->settings().host; }
-    QString nick() const { return m_conn->nick(); }
+    // Ours on the server; not connected, the one the next connection asks for
+    QString nick() const;
     bool isConnected() const { return m_conn->state() == IrcConnection::Connected; }
     int state() const { return m_conn->state(); }
     QString logKey() const { return m_logKey; }
@@ -380,6 +381,7 @@ private:
     bool mentionsMe(const QString &text) const;
     bool isHighlight(const QString &address, const QString &text) const;
     void updateNickPattern();
+    void notifyNick();
 
     IrcConnection *m_conn;
     Buffer *m_server;
@@ -399,6 +401,10 @@ private:
     bool m_collapsed = false;
     QHash<QString, Buffer::NotifyLevel> m_notifyLevels;
     QRegularExpression m_nickPattern;
+    QString m_shownNick; // nick(), as last told
+    // The nick asked with /nick, and where: told there if refused
+    QString m_nickAsked;
+    QPointer<Buffer> m_nickAskedIn;
     const Highlighter *m_highlighter = nullptr;
     QStringList m_focusOnJoin;
     // The service whose answer to a login is awaited (lower-case nick, ""

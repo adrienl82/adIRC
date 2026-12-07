@@ -38,6 +38,41 @@ Rectangle {
 
     function focusInput() { field.forceActiveFocus() }
 
+    // Our nick, on the left of the field (not connected: the one the next
+    // connection asks for). A double-click writes another one in its place.
+    readonly property string nick: buffer && buffer.session ? buffer.session.nick : ""
+    property bool editingNick: false
+
+    function editNick() {
+        nickEditor.text = nick
+        editingNick = true
+        nickPopup.open()
+        nickEditor.selectAll()
+        nickEditor.forceActiveFocus()
+    }
+
+    // Enter: the nick written, if it is another one
+    function applyNick() {
+        if (!editingNick)
+            return
+        const wanted = nickEditor.text.trim()
+        editingNick = false
+        nickPopup.close()
+        if (wanted.length > 0 && wanted !== nick)
+            Client.runCommand(buffer, "/nick " + wanted)
+        focusInput()
+    }
+
+    // Escape, or a click elsewhere: unchanged
+    function cancelNick(refocus) {
+        if (!editingNick)
+            return
+        editingNick = false
+        nickPopup.close()
+        if (refocus)
+            focusInput()
+    }
+
     // Sets the text of the field, with the cursor at the end or at `cursor`
     function setText(text, cursor) {
         settingText = true
@@ -211,6 +246,7 @@ Rectangle {
     onBufferChanged: {
         suggestions.close()
         formatBox.close()
+        cancelNick(false)
     }
 
     InputFormatter {
@@ -319,9 +355,91 @@ Rectangle {
         border.width: 1
         border.color: field.activeFocus ? Theme.accent : Theme.border
 
+        // Our nick: a double-click changes it
+        Item {
+            id: nickBox
+            visible: root.nick.length > 0
+            anchors.left: parent.left
+            anchors.leftMargin: 6
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 8
+            // Editing: the field moves aside
+            width: root.editingNick ? nickPopup.width : nickButton.width
+            height: 30
+
+            AbstractButton {
+                id: nickButton
+                objectName: "nickButton"
+                width: Math.min(implicitContentWidth + leftPadding + rightPadding, 180)
+                height: parent.height
+                leftPadding: 10
+                rightPadding: 10
+                focusPolicy: Qt.NoFocus
+                hoverEnabled: true
+                onDoubleClicked: root.editNick()
+
+                ToolTip.visible: hovered && !root.editingNick
+                ToolTip.delay: 600
+                ToolTip.text: qsTr("Your nickname: double-click to change it")
+
+                contentItem: Text {
+                    text: root.nick
+                    color: nickButton.hovered ? Theme.text : Theme.textSecondary
+                    font.pixelSize: Theme.fontSize
+                    font.weight: Font.DemiBold
+                    elide: Text.ElideRight
+                    verticalAlignment: Text.AlignVCenter
+                }
+                background: Rectangle {
+                    radius: 8
+                    color: nickButton.hovered ? Theme.hover : "transparent"
+                }
+            }
+
+            // Written in its place; a click elsewhere puts it back
+            Popup {
+                id: nickPopup
+                width: Math.max(nickButton.width, 90,
+                                Math.min(nickEditor.contentWidth + nickEditor.leftPadding + nickEditor.rightPadding + 4, 220))
+                height: parent.height
+                padding: 0
+                focus: true
+                closePolicy: Popup.CloseOnPressOutside
+                background: null
+                onClosed: root.cancelNick(true)
+
+                contentItem: AppTextField {
+                    id: nickEditor
+                    objectName: "nickEditor"
+                    leftPadding: 10
+                    rightPadding: 10
+                    topPadding: 0
+                    bottomPadding: 0
+                    verticalAlignment: TextInput.AlignVCenter
+                    font.weight: Font.DemiBold
+                    maximumLength: 64
+                    // A nick is one word
+                    validator: RegularExpressionValidator { regularExpression: /\S*/ }
+                    onAccepted: root.applyNick()
+                    Keys.onEscapePressed: root.cancelNick(true)
+                }
+            }
+        }
+
+        Rectangle {
+            id: nickDivider
+            visible: nickBox.visible
+            anchors.left: nickBox.right
+            anchors.leftMargin: 4
+            anchors.verticalCenter: nickBox.verticalCenter
+            width: 1
+            height: 18
+            color: Theme.border
+        }
+
         ScrollView {
             id: scroll
-            anchors.left: parent.left
+            anchors.left: nickBox.visible ? nickDivider.right : parent.left
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             anchors.right: buttons.left
@@ -330,7 +448,7 @@ Rectangle {
             TextArea {
                 id: field
 
-                leftPadding: 16
+                leftPadding: nickBox.visible ? 10 : 16
                 rightPadding: 4
                 topPadding: 14
                 bottomPadding: 14

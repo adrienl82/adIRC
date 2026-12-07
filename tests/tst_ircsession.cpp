@@ -1168,6 +1168,95 @@ private slots:
         QTRY_COMPARE(server->count("JOIN #other"), 2);
         QCOMPARE(server->count("JOIN #secret"), 3);
     }
+
+    // The nick shown (next to the field): the one to connect with, changed
+    // with /nick before connecting; then ours on the server, a fallback one
+    // if it is taken; once disconnected, the one asked again
+    void nickShown()
+    {
+        ServerConfig config;
+        config.connection.host = u"127.0.0.1"_s;
+        config.connection.port = server->port();
+        config.connection.tls = false;
+        config.connection.nick = u"adrien"_s;
+        config.connection.autoReconnect = false;
+        config.logKey = u"test"_s;
+        session = new IrcSession(config, nullptr, this);
+        QCOMPARE(session->nick(), u"adrien"_s);
+
+        QSignalSpy changed(session, &IrcSession::nickChanged);
+        session->sendInput(session->serverBuffer(), u"/nick adrien2"_s);
+        QCOMPARE(session->nick(), u"adrien2"_s);
+        QCOMPARE(changed.count(), 1);
+        QVERIFY(texts(session->serverBuffer()).constLast().contains(u"adrien2"_s));
+
+        session->connection()->open();
+        QTRY_VERIFY(server->sent("NICK adrien2"));
+        QCOMPARE(session->nick(), u"adrien2"_s);
+        server->send(":srv 433 * adrien2 :Nickname is already in use");
+        QTRY_VERIFY(server->sent("NICK adrien2_"));
+        QCOMPARE(session->nick(), u"adrien2_"_s);
+        server->send(":srv 001 adrien2_ :Welcome");
+        server->send(":srv 376 adrien2_ :End of /MOTD command.");
+        QTRY_VERIFY(session->isConnected());
+        QCOMPARE(session->nick(), u"adrien2_"_s);
+
+        changed.clear();
+        session->connection()->close();
+        QTRY_COMPARE(session->state(), int(IrcConnection::Disconnected));
+        QCOMPARE(session->nick(), u"adrien2"_s);
+        QCOMPARE(changed.count(), 1);
+    }
+
+    // A nick asked with /nick and refused: why, where it was asked (and once
+    // in the console); taken, the nick shown
+    void nickRefused()
+    {
+        join();
+        QSignalSpy changed(session, &IrcSession::nickChanged);
+        session->sendInput(channel(), u"/nick bob"_s);
+        QTRY_VERIFY(server->sent("NICK bob"));
+        server->send(":srv 433 adrien bob :Nickname is already in use");
+        QTRY_VERIFY(texts(channel()).constLast().contains(u"bob"_s));
+        QVERIFY(texts(channel()).constLast().contains(u"Nickname is already in use"_s));
+        QCOMPARE(texts(session->serverBuffer()).filter(u"already in use"_s).size(), 1);
+        QCOMPARE(session->nick(), u"adrien"_s);
+        QCOMPARE(changed.count(), 0);
+
+        // Not asked: not told in the channel
+        server->send(":srv 433 adrien carol :Nickname is already in use");
+        sync("a");
+        QCOMPARE(texts(channel()).filter(u"already in use"_s).size(), 1);
+        QCOMPARE(texts(session->serverBuffer()).filter(u"already in use"_s).size(), 2);
+
+        session->sendInput(channel(), u"/nick adrien2"_s);
+        QTRY_VERIFY(server->sent("NICK adrien2"));
+        server->send(":adrien!u@adrien.example NICK adrien2");
+        QTRY_COMPARE(session->nick(), u"adrien2"_s);
+        QCOMPARE(changed.count(), 1);
+        QVERIFY(!channel()->users()->member(u"adrien2"_s).isEmpty());
+    }
+
+    // Another nick taken, then the configured one asked again while not
+    // connected: the one the next connection asks for
+    void nickBackWhileDisconnected()
+    {
+        join();
+        session->sendInput(channel(), u"/nick other"_s);
+        QTRY_VERIFY(server->sent("NICK other"));
+        server->send(":adrien!u@adrien.example NICK other");
+        QTRY_COMPARE(session->nick(), u"other"_s);
+        session->connection()->close();
+        QTRY_COMPARE(session->state(), int(IrcConnection::Disconnected));
+        QCOMPARE(session->nick(), u"other"_s);
+
+        session->sendInput(session->serverBuffer(), u"/nick adrien"_s);
+        QCOMPARE(session->nick(), u"adrien"_s);
+        server->lines.clear();
+        session->connection()->open();
+        QTRY_VERIFY(server->sent("NICK adrien"));
+        QVERIFY(!server->sent("NICK other"));
+    }
 };
 
 QTEST_GUILESS_MAIN(TestIrcSession)
