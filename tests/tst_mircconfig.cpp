@@ -361,7 +361,7 @@ void TestMircConfig::clients()
     QStringList ids;
     for (const ClientConfig::Client &c : ClientConfig::clients())
         ids << c.id;
-    QCOMPARE(ids, QStringList({QStringLiteral("hexchat"), QStringLiteral("mirc")}));
+    QCOMPARE(ids, QStringList({QStringLiteral("hexchat"), QStringLiteral("mirc"), QStringLiteral("kvirc")}));
     QCOMPARE(ClientConfig::clientName(QStringLiteral("mirc")), QStringLiteral("mIRC"));
     // Read through the list of clients, the same
     const ClientConfig config = ClientConfig::read(QStringLiteral("mirc"), m_dir.path());

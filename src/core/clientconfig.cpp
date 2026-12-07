@@ -2,6 +2,7 @@
 #include "clientconfig.h"
 
 #include "hexchatconfig.h"
+#include "kvircconfig.h"
 #include "mircconfig.h"
 
 #include <QRegularExpression>
@@ -12,6 +13,7 @@ QList<ClientConfig::Client> ClientConfig::clients()
     return {
         {QStringLiteral("hexchat"), QStringLiteral("HexChat")},
         {QStringLiteral("mirc"), QStringLiteral("mIRC")},
+        {QStringLiteral("kvirc"), QStringLiteral("KVIrc")},
     };
 }
 
@@ -30,6 +32,8 @@ QString ClientConfig::defaultFolder(const QString &client)
         return HexChatConfig::defaultFolder();
     if (client == QLatin1String("mirc"))
         return MircConfig::defaultFolder();
+    if (client == QLatin1String("kvirc"))
+        return KvircConfig::defaultFolder();
     return {};
 }
 
@@ -40,6 +44,8 @@ ClientConfig ClientConfig::read(const QString &client, const QString &folder)
         config = HexChatConfig::read(folder);
     else if (client == QLatin1String("mirc"))
         config = MircConfig::read(folder);
+    else if (client == QLatin1String("kvirc"))
+        config = KvircConfig::read(folder);
     config.client = client;
     return config;
 }
