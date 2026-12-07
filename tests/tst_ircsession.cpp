@@ -1597,6 +1597,65 @@ private slots:
         QVERIFY(!channel()->users()->member(u"adrien2"_s).isEmpty());
     }
 
+    // IRCv3 standard replies (FAIL, WARN, NOTE): what they mean, in the
+    // console, and also where the command was given, or in the channel they
+    // are about
+    void standardReplies()
+    {
+        join(true, "standard-replies");
+        QVERIFY(session->connection()->hasCap(u"standard-replies"_s));
+        const auto kinds = [](const Buffer *buffer) {
+            QList<int> out;
+            const MessageModel *model = buffer->messages();
+            for (int row = 0; row < model->rowCount(); ++row)
+                out << model->data(model->index(row), MessageModel::KindRole).toInt();
+            return out;
+        };
+        const Buffer *console = session->serverBuffer();
+        const qsizetype inChannel = texts(channel()).size();
+
+        // From no command, or none given here: in the console only
+        server->send(":srv NOTE * OPER_MESSAGE :Registering new accounts is disabled for now");
+        server->send(":srv WARN * INVALID_UTF8 :Your message contained invalid UTF-8");
+        server->send(":srv FAIL REHASH CONFIG_BAD :Could not reload config from disk");
+        QTRY_COMPARE(lastText(console), u"Could not reload config from disk"_s);
+        QCOMPARE(texts(console).mid(texts(console).size() - 3),
+                 QStringList({u"Registering new accounts is disabled for now"_s,
+                              u"Your message contained invalid UTF-8"_s, u"Could not reload config from disk"_s}));
+        QCOMPARE(kinds(console).mid(kinds(console).size() - 3),
+                 QList<int>({MessageModel::Info, MessageModel::Warning, MessageModel::Error}));
+        QCOMPARE(texts(channel()).size(), inChannel);
+
+        // The answer to a command given in the channel: there too
+        session->sendInput(channel(), u"/quote SETNAME :A new name"_s);
+        QTRY_VERIFY(server->sent("SETNAME :A new name"));
+        server->send(":srv FAIL SETNAME INVALID_REALNAME :Realname is not valid");
+        QTRY_COMPARE(lastText(channel()), u"Realname is not valid"_s);
+        QCOMPARE(kinds(channel()).constLast(), int(MessageModel::Error));
+        QCOMPARE(lastText(console), u"Realname is not valid"_s);
+
+        // About a channel open here: told there, wherever it was asked
+        server->send(":srv WARN RENAME SLOW_DOWN #adirc #adirc2 :Renaming takes a while here");
+        QTRY_COMPARE(lastText(channel()), u"Renaming takes a while here"_s);
+        QCOMPARE(kinds(channel()).constLast(), int(MessageModel::Warning));
+
+        // A nick asked with /nick, reserved for another account (Ergo): told
+        // as a refused nick, where it was asked
+        session->sendInput(channel(), u"/nick bob"_s);
+        QTRY_VERIFY(server->sent("NICK bob"));
+        server->send(":srv FAIL NICK NICKNAME_RESERVED bob :Nickname is reserved by a different account");
+        QTRY_VERIFY(lastText(channel()).contains(u"bob"_s));
+        QVERIFY(lastText(channel()).contains(u"Nickname is reserved by a different account"_s));
+        QCOMPARE(lastText(console), u"Nickname is reserved by a different account"_s);
+        QCOMPARE(session->nick(), u"adrien"_s);
+
+        // Without its description: its code; not one of them: as it came
+        server->send(":srv FAIL SETNAME INVALID_REALNAME :");
+        QTRY_COMPARE(lastText(console), u"INVALID_REALNAME"_s);
+        server->send(":srv FAIL ODD");
+        QTRY_COMPARE(lastText(console), u"FAIL ODD"_s);
+    }
+
     // Lines of text as messages of several lines (draft/multiline): a long
     // line in parts joined again (concat), blank lines kept between others,
     // as many messages as the server's limits need

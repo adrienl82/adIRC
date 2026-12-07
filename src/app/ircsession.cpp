@@ -11,6 +11,7 @@
 
 #include <QCoreApplication>
 #include <QRegularExpression>
+#include <QScopeGuard>
 #include <QSysInfo>
 
 #include <algorithm>
@@ -163,6 +164,9 @@ bool writesMessage(const QString &text)
 // this long before at most
 constexpr qint64 kTypingAnswerMs = 30000;
 
+// A standard reply answers a command the user gave this long before at most
+constexpr qint64 kAskedAnswerMs = 30000;
+
 // The server's history: the conversations asked for at once (TARGETS), how
 // far back when no line was ever logged, and the most kept of one batch
 constexpr int kTargetsMax = 50;
@@ -260,6 +264,14 @@ IrcSession::IrcSession(const ServerConfig &config, MessageLog *log, QObject *par
         m_server->addMessage(line(isError ? MessageModel::Error : MessageModel::Info, text));
     });
     connect(m_conn, &IrcConnection::presenceChanged, this, &IrcSession::onPresenceChanged);
+    // What the user's input sends: where, for the standard replies to it
+    connect(m_conn, &IrcConnection::commandSent, this, [this](const QString &command) {
+        if (!m_inputIn || command.isEmpty())
+            return;
+        Asked &asked = m_askedIn[command];
+        asked.buffer = m_inputIn;
+        asked.since.start();
+    });
     m_friendsFoundTimer.setSingleShot(true);
     m_friendsFoundTimer.setInterval(1500);
     connect(&m_friendsFoundTimer, &QTimer::timeout, this, [this] {
@@ -818,6 +830,7 @@ void IrcSession::logLine(const Buffer *buffer, const MessageLine &l)
     switch (l.kind) {
     case MessageModel::Info:
     case MessageModel::Error:
+    case MessageModel::Warning:
     case MessageModel::Motd:
     case MessageModel::Separator:
     case MessageModel::Marker:
@@ -2439,6 +2452,8 @@ void IrcSession::processMessage(const IrcMessage &m)
     }
     if (cmd == QLatin1String("FAIL") && m.param(0).compare(QLatin1String("MARKREAD"), Qt::CaseInsensitive) == 0)
         return;
+    if (handleStandardReply(m, time))
+        return;
 
     if (handleUserInfo(m) || handleWhois(m) || handleChannelReply(m))
         return;
@@ -2860,6 +2875,52 @@ void IrcSession::processMessage(const IrcMessage &m)
     }
 
     info(m_server, cmd + u' ' + m.params.join(u' '));
+}
+
+bool IrcSession::handleStandardReply(const IrcMessage &m, const QDateTime &time)
+{
+    const QString &type = m.command;
+    const bool fail = type == QLatin1String("FAIL");
+    if ((!fail && type != QLatin1String("WARN") && type != QLatin1String("NOTE")) || m.params.size() < 3)
+        return false;
+    // The command it answers ("*": none), a code for programs, details for
+    // developers, and what it means, for the user
+    const QString command = m.param(0).toUpper();
+    QString text = m.params.constLast().trimmed();
+    if (text.isEmpty())
+        text = m.param(1);
+    const int kind = fail ? MessageModel::Error : type == QLatin1String("WARN") ? MessageModel::Warning : MessageModel::Info;
+    m_server->addMessage(line(kind, text, {}, time));
+
+    // A nick asked with /nick (Ergo: reserved for another account): told
+    // where it was asked, as its numerics are
+    if (fail && command == QLatin1String("NICK") && m.params.size() >= 4 && !m_nickAsked.isEmpty()
+        && sameName(m.param(2), m_nickAsked)) {
+        if (m_nickAskedIn && m_nickAskedIn != m_server)
+            m_nickAskedIn->addMessage(line(kind, tr("Nickname %1 refused: %2").arg(m.param(2), text), {}, time));
+        m_nickAsked.clear();
+        return true;
+    }
+    // Also in the channel it is about, open here, or else where the command
+    // was given
+    Buffer *about = nullptr;
+    for (qsizetype i = 2; i < m.params.size() - 1 && !about; ++i) {
+        if (isChannel(m.param(i)))
+            about = findBuffer(m.param(i));
+    }
+    if (!about && command != QLatin1String("*"))
+        about = askedIn(command);
+    if (about && about != m_server)
+        about->addMessage(line(kind, text, {}, time));
+    return true;
+}
+
+Buffer *IrcSession::askedIn(const QString &command) const
+{
+    const auto it = m_askedIn.constFind(command);
+    if (it == m_askedIn.cend() || !it->buffer || it->since.hasExpired(kAskedAnswerMs))
+        return nullptr;
+    return it->buffer;
 }
 
 // ---------------------------------------------------------------------------
@@ -3359,6 +3420,9 @@ void IrcSession::replyCtcp(const QString &nick, const QString &command, const QS
 
 void IrcSession::sendInput(Buffer *buffer, const QString &text)
 {
+    const QPointer<Buffer> outer = m_inputIn;
+    m_inputIn = buffer;
+    const auto restore = qScopeGuard([this, outer] { m_inputIn = outer; });
     // Each command runs; the lines of text between them go as one message
     // where the server takes messages of several lines, otherwise one
     // message each (a long one in several), without the blank ones

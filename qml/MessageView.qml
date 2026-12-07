@@ -371,7 +371,8 @@ Rectangle {
                     case MessageModel.Quit:
                     case MessageModel.Kick:
                     case MessageModel.Netsplit: return "←"
-                    case MessageModel.Error: return "!"
+                    case MessageModel.Error:
+                    case MessageModel.Warning: return "!"
                     }
                     return "•"
                 }
@@ -387,6 +388,7 @@ Rectangle {
                     case MessageModel.Kick:
                     case MessageModel.Netsplit: return Theme.part
                     case MessageModel.Error: return Theme.error
+                    case MessageModel.Warning: return Theme.mention
                     }
                     return Theme.textMuted
                 }
@@ -458,6 +460,7 @@ Rectangle {
                 font.family: line.kind === MessageModel.Motd ? Theme.monoFamily : root.fontFamily
                 font.italic: line.kind === MessageModel.Action
                 color: line.kind === MessageModel.Error ? Theme.error
+                     : line.kind === MessageModel.Warning ? Theme.mention
                      : line.isEvent ? Theme.textMuted
                      : Theme.text
                 text: line.kind === MessageModel.Action

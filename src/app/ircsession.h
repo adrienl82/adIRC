@@ -404,6 +404,13 @@ private:
     // all came (then in the history batch they are in, if they are). True
     // when the message was one of them, or their BATCH.
     bool handleMultiline(const IrcMessage &m);
+    // IRCv3 standard replies (FAIL, WARN, NOTE <command> <code>
+    // [<context>...] <description>): their description, in the console and
+    // where they belong. True when the message was one of them.
+    bool handleStandardReply(const IrcMessage &m, const QDateTime &time);
+    // Where the user gave this command (its name, upper case) a moment ago,
+    // null if they did not
+    Buffer *askedIn(const QString &command) const;
     // Where the server takes messages of several lines: its limits, a line
     // of lineBytes fitting in one. False where it does not.
     bool multilineLimits(int lineBytes, int *maxBytes, int *maxLines) const;
@@ -583,6 +590,15 @@ private:
     // The nick asked with /nick, and where: told there if refused
     QString m_nickAsked;
     QPointer<Buffer> m_nickAskedIn;
+    // The buffer of the input being sent, and where each command was last
+    // given (by its name, upper case), and when: the standard replies to it
+    // are told there
+    struct Asked {
+        QPointer<Buffer> buffer;
+        QElapsedTimer since;
+    };
+    QPointer<Buffer> m_inputIn;
+    QHash<QString, Asked> m_askedIn;
     const Highlighter *m_highlighter = nullptr;
     QStringList m_focusOnJoin;
     // The service whose answer to a login is awaited (lower-case nick, ""

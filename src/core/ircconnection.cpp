@@ -92,6 +92,9 @@ const QSet<QString> kWantedCaps = {
     // are bound to one (BOUNCER BIND)
     QString(Bouncer::Cap),
     QString(Bouncer::NotifyCap),
+    // FAIL, WARN and NOTE of any command, rather than numerics or notices
+    // of the server's own (Ergo, InspIRCd, UnrealIRCd): IrcSession
+    QStringLiteral("standard-replies"),
     QStringLiteral("userhost-in-names"),
     // ZNC's playback module: its buffers are played back when asked, from
     // where we left (IrcSession), not all of them on each connection
@@ -367,6 +370,7 @@ void IrcConnection::send(const IrcMessage &message)
 {
     noteUserCommand(message);
     enqueue(message.serialize());
+    emit commandSent(message.command.toUpper());
 }
 
 bool IrcConnection::sendIfIdle(const IrcMessage &message)
@@ -385,8 +389,10 @@ void IrcConnection::sendRaw(const QString &line)
     clean.remove(u'\n');
     if (clean.isEmpty())
         return;
-    noteUserCommand(IrcMessage::parse(clean.toUtf8()));
+    const IrcMessage message = IrcMessage::parse(clean.toUtf8());
+    noteUserCommand(message);
     enqueue(clean.toUtf8() + "\r\n");
+    emit commandSent(message.command.toUpper());
 }
 
 void IrcConnection::setState(State state)
@@ -414,6 +420,7 @@ void IrcConnection::onTransportReady()
     m_capValues.clear();
     m_enabledCaps.clear();
     m_isupport.clear();
+    m_refusedNick.clear();
     m_capNegotiating = true;
     resetSasl();
     m_pingTimer.start();
@@ -543,6 +550,12 @@ void IrcConnection::handleInternal(const IrcMessage &m)
             checkWatched();
     } else if (cmd == QLatin1String("433") || cmd == QLatin1String("432") || cmd == QLatin1String("437")) {
         handleNickRefused(m);
+    } else if (cmd == QLatin1String("FAIL") && m.param(0).compare(QLatin1String("NICK"), Qt::CaseInsensitive) == 0) {
+        // A standard reply: once registered, Ergo refuses a nick reserved
+        // for another account with it alone (FAIL NICK NICKNAME_RESERVED
+        // <nick>); while registering, the 433 sent with it is the one acted on
+        if (m_state == Connected && m.params.size() >= 4)
+            nickRefused(m.param(2), false);
     } else if (cmd == QLatin1String("NICK")) {
         if (sameNick(m.nick(), m_nick)) {
             setNick(m.param(0));
@@ -638,13 +651,18 @@ void IrcConnection::handleNickRefused(const IrcMessage &m)
         // unless the server will never accept it
         if (m_nickAttempts == 0)
             m_reclaiming = !invalid;
+        m_refusedNick = m.param(1);
         tryNextNick();
         return;
     }
-    if (m_state != Connected)
-        return;
+    if (m_state == Connected)
+        nickRefused(m.param(1), invalid);
+}
 
-    const QString refused = m.param(1);
+// Connected, a nick we asked for was refused: the one to take back, or the
+// user's
+void IrcConnection::nickRefused(const QString &refused, bool invalid)
+{
     if (m_reclaimAttempt && sameNick(refused, fitNick(m_wantedNick))) {
         m_reclaimAttempt = false; // taken again, or held for a while: wait for the next chance
         if (invalid) {
@@ -759,6 +777,14 @@ bool IrcConnection::isOwnQueryReply(const IrcMessage &m) const
         return areMonitored(m.param(2));
     if (cmd == QLatin1String("433") || cmd == QLatin1String("432") || cmd == QLatin1String("437"))
         return m_state == Connected && m_reclaimAttempt && sameNick(m.param(1), fitNick(m_wantedNick));
+    // The same, as a standard reply; while registering, a refusal already
+    // told by its 433 (Ergo sends both)
+    if (cmd == QLatin1String("FAIL") && m.param(0).compare(QLatin1String("NICK"), Qt::CaseInsensitive) == 0
+        && m.params.size() >= 4) {
+        if (m_state == Registering)
+            return !m_refusedNick.isEmpty() && sameNick(m.param(2), m_refusedNick);
+        return m_state == Connected && m_reclaimAttempt && sameNick(m.param(2), fitNick(m_wantedNick));
+    }
     return false;
 }
 

@@ -787,6 +787,46 @@ private slots:
         QVERIFY(conn->nickToReclaim().isEmpty());
     }
 
+    // Ergo refuses a nick reserved for another account with a standard
+    // reply, FAIL NICK NICKNAME_RESERVED <nick>, and a 433 too while
+    // registering: told once there; once registered, it comes alone
+    void reservedNick()
+    {
+        start();
+        if (QTest::currentTestFailed())
+            return;
+        server->send(":srv 433 * adrien :Nickname is reserved by a different account");
+        server->send(":srv FAIL NICK NICKNAME_RESERVED adrien :Nickname is reserved by a different account");
+        QTRY_VERIFY(server->sent("NICK adrien_"));
+        server->send(":srv 001 adrien_ :Welcome");
+        server->send(":srv 005 adrien_ NICKLEN=15 :are supported by this server");
+        QTRY_COMPARE(conn->state(), IrcConnection::Connected);
+        QCOMPARE(server->nickLines(), QStringList({QStringLiteral("NICK adrien"), QStringLiteral("NICK adrien_")}));
+        QCOMPARE(shown.count(QStringLiteral("433")), 1);
+        QVERIFY(!shown.contains(QStringLiteral("FAIL")));
+        QCOMPARE(conn->nickToReclaim(), QStringLiteral("adrien"));
+
+        // An attempt to take it back refused that way: not shown, and the
+        // next chance is taken
+        server->send(":adrien!u@ghost QUIT :Ping timeout");
+        QTRY_COMPARE(server->count("NICK adrien"), 2);
+        server->send(":srv FAIL NICK NICKNAME_RESERVED adrien :Nickname is reserved by a different account");
+        QTest::qWait(200);
+        QVERIFY(!shown.contains(QStringLiteral("FAIL")));
+        QCOMPARE(conn->nickToReclaim(), QStringLiteral("adrien"));
+        server->send(":adrien!u@other QUIT :Quit");
+        QTRY_COMPARE(server->count("NICK adrien"), 3);
+
+        // The user's own choice, refused the same way: shown, and the nick to
+        // take back stays
+        conn->changeNick(QStringLiteral("bob"));
+        QTRY_VERIFY(server->sent("NICK bob"));
+        server->send(":srv FAIL NICK NICKNAME_RESERVED bob :Nickname is reserved by a different account");
+        QTRY_COMPARE(shown.count(QStringLiteral("FAIL")), 1);
+        QCOMPARE(conn->nickToReclaim(), QStringLiteral("adrien"));
+        QCOMPARE(conn->wantedNick(), QStringLiteral("adrien"));
+    }
+
     void fallbackNicksAreBounded()
     {
         start();
@@ -1043,6 +1083,8 @@ private slots:
                               << "znc.in/playback";
         QTest::newRow("ratified") << "batch server-time chathistory" << "chathistory" << "znc.in/playback";
         QTest::newRow("znc") << "batch server-time znc.in/playback" << "znc.in/playback" << "chathistory";
+        // Not history, but asked the same way: any FAIL, WARN or NOTE
+        QTest::newRow("standard replies") << "batch standard-replies" << "standard-replies" << "chathistory";
     }
 
     void historyCaps()

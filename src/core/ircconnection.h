@@ -156,6 +156,8 @@ signals:
     // (the first check after connecting, or after they were added);
     // otherwise they just came, or left.
     void presenceChanged(const QStringList &nicks, bool online, bool initial);
+    // A command given to send() or sendRaw(): its name, upper case
+    void commandSent(const QString &command);
 
 private:
     void setState(State state);
@@ -165,6 +167,7 @@ private:
     void handleClosed();
     void handleInternal(const IrcMessage &m);
     void handleNickRefused(const IrcMessage &m);
+    void nickRefused(const QString &refused, bool invalid);
     void onOwnNickChanged(const QString &nick);
     void tryNextNick();
     void startReclaim();
@@ -201,6 +204,7 @@ private:
     QString m_nick;
     QString m_wantedNick;
     QString m_requestedNick;  // asked with changeNick(), not confirmed yet
+    QString m_refusedNick;    // the last one refused while registering
     int m_nickAttempts = 0;   // fallback nicks tried during registration
     bool m_reclaiming = false;
     bool m_reclaimAttempt = false; // NICK sent to take the nick back
