@@ -24,7 +24,7 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 - Le `code` entre accents graves, comme en Markdown, s'affiche en police à chasse fixe sur un fond à part, sans les accents graves, sans lien ni mise en forme à l'intérieur (``` ``a ` b`` ``` pour un code qui contient un accent grave)
 - Barre de menus (*adIRC*, *Serveur*, *Affichage*, *Aide*) et menu contextuel (clic droit) sur les serveurs et les canaux ; le clic du milieu ferme un canal
 - **Préférences** (*adIRC › Préférences…*, **Ctrl+P**) : tous les réglages de l'interface au même endroit, appliqués tout de suite.
-  - *Fenêtre* : langue, thème, zone de notification, canaux en liste à gauche ou en onglets, liste des membres.
+  - *Fenêtre* : langue, thème, zone de notification, canaux en liste à gauche ou en onglets, liste des membres et son ordre.
   - *Messages* : taille du texte, police à chasse fixe, heure sur 24 heures (avec ou sans secondes), sur 12 heures ou cachée, pseudos colorés ou non, aperçu des liens, arrivées et départs, avec un aperçu.
   - *Notifications* : quand et comment alerter, le nombre sur l'icône d'adIRC, et l'essai ; les mots à surligner et les pseudos qui ne surlignent jamais.
   - *Transferts* : dossier des fichiers reçus, adresse et ports pour le DCC, DCC passif.
@@ -38,7 +38,8 @@ L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIR
 - La liste des canaux se tient à jour : rejoindre ou quitter un canal l'ajoute ou le retire des canaux rejoints à la connexion.
 - **Canaux réservés aux comptes identifiés** (+r, courants sur QuakeNet et Undernet) : un canal qui refuse l'entrée faute d'identification est rejoint dès l'identification faite (`/msg Q@CServe.quakenet.org AUTH …`, `/msg X@channels.undernet.org login …`, `/msg NickServ IDENTIFY …`, ou quand le serveur annonce la connexion au compte). Pour un canal où l'on n'est pas, la liste des membres le dit, avec la raison du refus quand le serveur l'a donnée (identification, canal plein, sur invitation, bannissement, mot de passe…) et un bouton *Rejoindre*. Un message à `pseudo@serveur` s'affiche dans la conversation avec le pseudo, où arrive sa réponse.
 - **Canaux du réseau** (*Serveur › Liste des canaux…*, **Ctrl+L**, `/list` ou clic droit sur un serveur) : tous les canaux, avec leur nombre de membres et leur sujet, triés par membres ou par nom (clic sur le titre de la colonne). On cherche dans les noms et les sujets (tous les mots tapés), avec un minimum de membres ; double-clic ou **Entrée** pour rejoindre, et les canaux où l'on est déjà sont cochés. La liste arrive au fur et à mesure, même avec des dizaines de milliers de canaux, puis reste en mémoire : *Actualiser* la redemande, et si le serveur refuse (trop tôt après la précédente), la liste affichée reste. `/list` accepte les filtres du serveur (`/list >100`, `/list #linux*`).
-- Compteurs de non-lus et mentions, liste des membres triée par rang, séparateurs de jour
+- Compteurs de non-lus et mentions, séparateurs de jour
+- **Ordre des membres** (le bouton au-dessus de la liste, *Affichage › Trier les membres* ou *Préférences › Fenêtre*) : par statut (opérateurs, voix, puis les autres, par nom dans chaque groupe), par statut en sections (*Opérateurs — 3*, *Voix — 2*, *Membres — 40*, et propriétaires, administrateurs, demi-opérateurs selon le réseau), par nom, ou les présents d'abord (les absents à la fin). Un rang donné ou retiré, une absence ou un retour déplacent aussitôt la personne ; la complétion des pseudos garde l'ordre par statut.
 - **Membres** : au survol, ce que le réseau dit de chacun (rangs, ident@hôte, nom réel, compte, message d'absence) ; les absents sont grisés. Clic droit : conversation privée, whois et, pour les opérateurs du canal, donner ou retirer un rang (`+q +a +o +h +v` selon le serveur, ceux qu'on a le droit de donner), kick, ban (`*!*@hôte`), kick et ban.
 - **Réglages du canal** (`/channel`, clic sur le nom ou le sujet du canal en haut de la conversation, *Serveur › Réglages du canal…* ou clic droit sur le canal) : chaque changement part tout de suite au serveur et s'affiche une fois fait, comme ceux des autres opérateurs ; ce que le serveur refuse s'affiche en bas de la fenêtre.
   - *Sujet* : le modifier avec sa mise en forme (**Ctrl+B**, **Ctrl+I**, **Ctrl+U**…), **Entrée** pour l'appliquer ; qui l'a défini et quand, et le nombre d'octets que le serveur garde (`TOPICLEN`).
@@ -256,6 +257,7 @@ src/app/    Modèles exposés au QML
   *model          Scrollback (avec le message auquel chaque réponse répond, les réactions), liste des membres,
                   liste des buffers
   messagefilter   Le scrollback affiché, sans les arrivées et départs masqués
+  membersortmodel La liste des membres dans l'ordre choisi : statut, sections (rang de chacun), nom, présents d'abord
   messagelog      logstore dans un thread dédié, écritures groupées
   logsearch       Recherche dans les logs et contexte d'un résultat
   notifier        Notifications : quand alerter, son du système ; mots à surligner
@@ -307,6 +309,7 @@ tests/      Tests unitaires (Qt Test)
 - [x] Réponses et réactions (`+reply`, `+draft/react`), gardées dans les logs
 - [x] Canaux réservés aux comptes identifiés (+r) rejoints après l'identification (Q, X, NickServ)
 - [x] Pseudo à gauche de la zone de saisie, changé d'un double-clic
+- [x] Membres triés par statut, en sections, par nom ou présents d'abord
 - [x] Interface en français et en anglais
 
 ## Licence

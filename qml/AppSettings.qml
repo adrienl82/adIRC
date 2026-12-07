@@ -21,6 +21,10 @@ QtObject {
         property string bufferList: "sidebar" // "sidebar" or "tabs"
         property bool showNickList: true
         property int nickColumnWidth: 150
+        // The members of a channel: "status" (by rank, then name),
+        // "sections" (the same, under the title of each rank), "name", or
+        // "present" (the away ones at the end)
+        property string memberSort: "status"
         // Arrivals and departures shown: "all", "active" (of people who
         // spoke lately) or "none"
         property string events: "all"

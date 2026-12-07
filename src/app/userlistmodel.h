@@ -39,6 +39,7 @@ public:
         RealNameRole,
         AwayRole,
         AwayMessageRole,
+        RankRole,     // the mode of the highest prefix ("o", "v"...), "-" for none
     };
 
     explicit UserListModel(QObject *parent = nullptr);

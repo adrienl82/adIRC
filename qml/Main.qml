@@ -331,6 +331,33 @@ ApplicationWindow {
                 }
             }
             AppMenu {
+                title: qsTr("Sort the members")
+                SettingAction {
+                    text: qsTr("By status")
+                    target: viewSettings
+                    setting: "memberSort"
+                    value: "status"
+                }
+                SettingAction {
+                    text: qsTr("By status, in sections")
+                    target: viewSettings
+                    setting: "memberSort"
+                    value: "sections"
+                }
+                SettingAction {
+                    text: qsTr("By name")
+                    target: viewSettings
+                    setting: "memberSort"
+                    value: "name"
+                }
+                SettingAction {
+                    text: qsTr("Present first")
+                    target: viewSettings
+                    setting: "memberSort"
+                    value: "present"
+                }
+            }
+            AppMenu {
                 title: qsTr("Joins and departures")
                 SettingAction {
                     text: qsTr("All of them")

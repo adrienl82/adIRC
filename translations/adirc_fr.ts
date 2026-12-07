@@ -2635,6 +2635,26 @@
         <source>Channel settings…</source>
         <translation>Réglages du canal…</translation>
     </message>
+    <message>
+        <source>Sort the members</source>
+        <translation>Trier les membres</translation>
+    </message>
+    <message>
+        <source>By status</source>
+        <translation>Par statut</translation>
+    </message>
+    <message>
+        <source>By status, in sections</source>
+        <translation>Par statut, en sections</translation>
+    </message>
+    <message>
+        <source>By name</source>
+        <translation>Par nom</translation>
+    </message>
+    <message>
+        <source>Present first</source>
+        <translation>Présents d&apos;abord</translation>
+    </message>
 </context>
 <context>
     <name>MemberMenu</name>
@@ -2820,6 +2840,50 @@
     <message>
         <source>Join</source>
         <translation>Rejoindre</translation>
+    </message>
+    <message>
+        <source>Owners</source>
+        <translation>Propriétaires</translation>
+    </message>
+    <message>
+        <source>Admins</source>
+        <translation>Administrateurs</translation>
+    </message>
+    <message>
+        <source>Operators</source>
+        <translation>Opérateurs</translation>
+    </message>
+    <message>
+        <source>Half-operators</source>
+        <translation>Demi-opérateurs</translation>
+    </message>
+    <message>
+        <source>Voiced</source>
+        <translation>Voix</translation>
+    </message>
+    <message>
+        <source>Members</source>
+        <translation>Membres</translation>
+    </message>
+    <message>
+        <source>Sort the members</source>
+        <translation>Trier les membres</translation>
+    </message>
+    <message>
+        <source>By status</source>
+        <translation>Par statut</translation>
+    </message>
+    <message>
+        <source>By status, in sections</source>
+        <translation>Par statut, en sections</translation>
+    </message>
+    <message>
+        <source>By name</source>
+        <translation>Par nom</translation>
+    </message>
+    <message>
+        <source>Present first</source>
+        <translation>Présents d&apos;abord</translation>
     </message>
 </context>
 <context>
@@ -3230,6 +3294,30 @@
     <message>
         <source>A channel or a private conversation can have its own: all its messages, its mentions only, or nothing at all. Right-click it, then Notifications.</source>
         <translation>Un canal ou une conversation privée peut avoir ses propres réglages : tous ses messages, seulement ses mentions, ou rien du tout. Clic droit dessus, puis Notifications.</translation>
+    </message>
+    <message>
+        <source>Order of the members</source>
+        <translation>Ordre des membres</translation>
+    </message>
+    <message>
+        <source>By status</source>
+        <translation>Par statut</translation>
+    </message>
+    <message>
+        <source>By status, in sections</source>
+        <translation>Par statut, en sections</translation>
+    </message>
+    <message>
+        <source>By name</source>
+        <translation>Par nom</translation>
+    </message>
+    <message>
+        <source>Present first</source>
+        <translation>Présents d&apos;abord</translation>
+    </message>
+    <message>
+        <source>By status: operators, voiced, then the others. In sections: each under its title. Present first: those who are away at the end.</source>
+        <translation>Par statut : les opérateurs, les voix, puis les autres. En sections : chacun sous son titre. Présents d&apos;abord : les absents à la fin.</translation>
     </message>
 </context>
 <context>

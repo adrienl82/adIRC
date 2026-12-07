@@ -26,6 +26,10 @@ QVariant UserListModel::data(const QModelIndex &index, int role) const
     case NickColorRole: return nickColor(u.nick);
     case PrefixesRole:  return u.prefixes;
     case ModesRole:     return modesOf(u.prefixes);
+    case RankRole: {
+        const int r = rank(u);
+        return r < m_prefixModes.size() ? QString(m_prefixModes.at(r)) : QStringLiteral("-");
+    }
     }
     const UserInfo info = m_info ? m_info->value(u.nick.toLower()) : UserInfo();
     switch (role) {
@@ -44,7 +48,7 @@ QHash<int, QByteArray> UserListModel::roleNames() const
     return {{NickRole, "nick"},          {PrefixRole, "prefix"},       {NickColorRole, "nickColor"},
             {PrefixesRole, "prefixes"},  {ModesRole, "modes"},         {IdentRole, "ident"},
             {HostRole, "host"},          {AccountRole, "account"},     {RealNameRole, "realName"},
-            {AwayRole, "away"},          {AwayMessageRole, "awayMessage"}};
+            {AwayRole, "away"},          {AwayMessageRole, "awayMessage"}, {RankRole, "rank"}};
 }
 
 void UserListModel::setPrefixOrder(const QString &symbols, const QString &modes)

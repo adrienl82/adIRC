@@ -150,6 +150,7 @@ qt_add_qml_module(adirc
         src/app/messagemodel.h       src/app/messagemodel.cpp
         src/app/messagefilter.h      src/app/messagefilter.cpp
         src/app/userlistmodel.h      src/app/userlistmodel.cpp
+        src/app/membersortmodel.h    src/app/membersortmodel.cpp
         src/app/buffer.h             src/app/buffer.cpp
         src/app/ircsession.h         src/app/ircsession.cpp
         src/app/bufferlistmodel.h    src/app/bufferlistmodel.cpp

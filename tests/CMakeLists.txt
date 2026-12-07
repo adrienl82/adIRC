@@ -54,6 +54,14 @@ target_include_directories(tst_channellist PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
 target_link_libraries(tst_channellist PRIVATE adirc_core Qt6::Qml Qt6::Test)
 add_test(NAME tst_channellist COMMAND tst_channellist)
 
+# The members of a channel, and the orders of their list
+qt_add_executable(tst_memberlist tst_memberlist.cpp
+    ${CMAKE_SOURCE_DIR}/src/app/userlistmodel.h ${CMAKE_SOURCE_DIR}/src/app/userlistmodel.cpp
+    ${CMAKE_SOURCE_DIR}/src/app/membersortmodel.h ${CMAKE_SOURCE_DIR}/src/app/membersortmodel.cpp)
+target_include_directories(tst_memberlist PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
+target_link_libraries(tst_memberlist PRIVATE adirc_core Qt6::Qml Qt6::Test)
+add_test(NAME tst_memberlist COMMAND tst_memberlist)
+
 # DCC: the protocol, file names, and transfers and chats between two ends
 qt_add_executable(tst_dcc tst_dcc.cpp
     ${CMAKE_SOURCE_DIR}/src/app/dcctransfer.h ${CMAKE_SOURCE_DIR}/src/app/dcctransfer.cpp)

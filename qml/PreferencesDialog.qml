@@ -295,6 +295,36 @@ Dialog {
                     target: dialog.view
                     setting: "showNickList"
                 }
+
+                Heading { text: qsTr("Order of the members") }
+                SettingChoice {
+                    text: qsTr("By status")
+                    target: dialog.view
+                    setting: "memberSort"
+                    value: "status"
+                }
+                SettingChoice {
+                    text: qsTr("By status, in sections")
+                    target: dialog.view
+                    setting: "memberSort"
+                    value: "sections"
+                }
+                SettingChoice {
+                    text: qsTr("By name")
+                    target: dialog.view
+                    setting: "memberSort"
+                    value: "name"
+                }
+                SettingChoice {
+                    text: qsTr("Present first")
+                    target: dialog.view
+                    setting: "memberSort"
+                    value: "present"
+                }
+                Hint {
+                    text: qsTr("By status: operators, voiced, then the others. In sections: each under its title. "
+                               + "Present first: those who are away at the end.")
+                }
             }
 
             // Messages
