@@ -890,6 +890,10 @@ IrcSession *ClientController::createSession(const ServerConfig &config, bool con
     connect(s, &IrcSession::notifyLevelsChanged, this, &ClientController::scheduleSave);
     connect(s, &IrcSession::notifyLevelsChanged, this, &ClientController::scheduleMentionCount);
     // Mentions and private messages where the user is not looking
+    // A message deleted: no longer among them
+    connect(s, &IrcSession::messageRedacted, this, [this, s](const QString &conversation, const QString &msgid) {
+        m_mentions->remove(s->logKey(), conversation, msgid);
+    });
     connect(s, &IrcSession::messageAdded, this, [this, s](Buffer *b, const MessageLine &l) {
         m_mentions->add(s->logKey(), b, l);
         // What the others say, for the recap if the user is away

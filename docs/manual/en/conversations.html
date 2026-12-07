@@ -24,6 +24,7 @@
           <li><a href="#reading">Reading</a></li>
           <li><a href="#previews">Link previews</a></li>
           <li><a href="#replies">Replies and reactions</a></li>
+          <li><a href="#deleting">Deleting a message</a></li>
           <li><a href="#writing">Writing</a></li>
           <li><a href="#lines">Several lines at once</a></li>
           <li><a href="#spelling">Spelling</a></li>
@@ -102,6 +103,25 @@ link. adIRC sends neither cookie nor the page you came from, reads only the begi
 <p class="note">Replies and reactions need a server that passes the tags of the clients and gives each
 message an identifier (IRCv3 <code>message-tags</code> and <code>msgid</code>: soju, Ergo…); the buttons
 only show there.</p>
+
+<h2 id="deleting">Deleting a message</h2>
+<figure class="shot">
+  <img loading="lazy" width="752" height="146" src="../images/en/deleted_messages.png" alt="Messages of #adirc: three replaced by Message deleted, one with its reason, one deleted by carol, and Reply, React and Delete on the message of the user hovered">
+  <figcaption>Messages deleted, by their author or by an operator; <span class="path">Delete</span> on a message hovered.</figcaption>
+</figure>
+<ul>
+  <li><span class="path">Delete</span>, on one of your messages, takes it back once you confirm and the
+    server agrees: it makes way for <span class="path">Message deleted</span>, for you and for those whose
+    client can delete messages. An operator of the channel also finds it on the messages of others.</li>
+  <li>The server decides: a message it does not let you delete stays, and its answer shows in the
+    conversation.</li>
+  <li>A deleted message says who deleted it when it was not its author, and the reason given. adIRC
+    also removes its text from the history it keeps, from the search and from the mentions; an export
+    says it was deleted.</li>
+</ul>
+<p class="note">Deleting needs a server that offers it (IRCv3 <code>draft/message-redaction</code>:
+Ergo…); the button only shows there. Those who already read the message have seen it; those whose client
+cannot delete messages keep it.</p>
 
 <h2 id="writing">Writing</h2>
 <figure class="shot">

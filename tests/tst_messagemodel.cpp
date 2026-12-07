@@ -704,6 +704,68 @@ private slots:
         many += u']';
         QCOMPARE(MessageModel::decodeReactions(many).size(), MessageModel::MaxReactionKinds);
     }
+
+    // A message deleted (draft/message-redaction): what it said, its links
+    // and its reactions gone, a line saying who deleted it and why; the
+    // answers to it no longer quote it
+    void redact()
+    {
+        MessageModel m;
+        MessageLine message = line(QStringLiteral("see https://example.org"));
+        message.msgid = QStringLiteral("m1");
+        message.reactions = {{QStringLiteral("👍"), {QStringLiteral("bob")}, QString()}};
+        message.previewOpen = true;
+        MessageLine answer = line(QStringLiteral("nice"));
+        answer.sender = QStringLiteral("bob");
+        answer.msgid = QStringLiteral("m2");
+        answer.replyTo = QStringLiteral("m1");
+        MessageLine joined = line(QStringLiteral("carol joined"), MessageModel::Join);
+        joined.msgid = QStringLiteral("m3");
+        m.append(message);
+        m.append(answer);
+        m.append(joined);
+        const int row = m.rowOf(QStringLiteral("m1"));
+        const int answerRow = m.rowOf(QStringLiteral("m2"));
+        const auto at = [&m](int r, int role) { return m.data(m.index(r), role); };
+        QCOMPARE(at(answerRow, MessageModel::ReplyTextRole).toString(), QStringLiteral("see https://example.org"));
+        QCOMPARE(at(row, MessageModel::LinksRole).toStringList().size(), 1);
+        QVERIFY(!at(row, MessageModel::RedactedRole).toBool());
+
+        QSignalSpy changed(&m, &MessageModel::dataChanged);
+        const MessageLine *deleted = m.redact(QStringLiteral("m1"), QStringLiteral("Alice"), QStringLiteral("\x02typo\x02"));
+        QVERIFY(deleted);
+        QVERIFY(deleted->redacted);
+        QVERIFY(at(row, MessageModel::RedactedRole).toBool());
+        QVERIFY(at(row, MessageModel::TextRole).toString().isEmpty());
+        QVERIFY(at(row, MessageModel::LinksRole).toStringList().isEmpty());
+        QVERIFY(at(row, MessageModel::ReactionsRole).toList().isEmpty());
+        QVERIFY(!at(row, MessageModel::PreviewOpenRole).toBool());
+        // By its author, whatever the case of the nick
+        QCOMPARE(at(row, MessageModel::HtmlRole).toString(), QStringLiteral("Message deleted: typo"));
+        QCOMPARE(at(answerRow, MessageModel::ReplyTextRole).toString(), QStringLiteral("Message deleted: typo"));
+        QCOMPARE(changed.size(), 2); // the message, and its answer
+
+        // Not again, not one that is not here, not an event
+        QVERIFY(!m.redact(QStringLiteral("m1"), QStringLiteral("bob"), QString()));
+        QVERIFY(!m.redact(QStringLiteral("nope"), QStringLiteral("bob"), QString()));
+        QVERIFY(!m.redact(QStringLiteral("m3"), QStringLiteral("bob"), QString()));
+        QCOMPARE(changed.size(), 2);
+
+        // By someone else, with or without a reason; by someone unknown
+        QVERIFY(m.redact(QStringLiteral("m2"), QStringLiteral("carol"), QStringLiteral("spam")));
+        QCOMPARE(at(answerRow, MessageModel::HtmlRole).toString(), QStringLiteral("Message deleted by carol: spam"));
+        MessageLine l = line(QString());
+        l.redacted = true;
+        l.redactedBy = QStringLiteral("dave <op>");
+        QCOMPARE(MessageModel::redactedText(l), QStringLiteral("Message deleted by dave <op>"));
+        l.redactedBy.clear();
+        QCOMPARE(MessageModel::redactedText(l), QStringLiteral("Message deleted"));
+        // Shown as written: not as HTML
+        l.redactedBy = QStringLiteral("dave <op>");
+        m.append(l);
+        QCOMPARE(at(m.count() - 1, MessageModel::HtmlRole).toString(),
+                 QStringLiteral("Message deleted by dave &lt;op&gt;"));
+    }
 };
 
 QTEST_GUILESS_MAIN(TestMessageModel)

@@ -1286,6 +1286,14 @@
         <source>Exported by adIRC on %1 at %2</source>
         <translation>Exporté par adIRC le %1 à %2</translation>
     </message>
+    <message>
+        <source>Message deleted</source>
+        <translation>Message supprimé</translation>
+    </message>
+    <message>
+        <source>Message deleted by %1</source>
+        <translation>Message supprimé par %1</translation>
+    </message>
 </context>
 <context>
     <name>Dcc</name>
@@ -3169,6 +3177,22 @@
         <source>Remove this network…</source>
         <translation>Supprimer ce réseau…</translation>
     </message>
+    <message>
+        <source>Delete this message?</source>
+        <translation>Supprimer ce message ?</translation>
+    </message>
+    <message>
+        <source>Delete the message of %1?</source>
+        <translation>Supprimer le message de %1 ?</translation>
+    </message>
+    <message>
+        <source>It disappears for those who see it, if their client can delete messages; the server or others may have kept a copy.</source>
+        <translation>Il disparaît pour ceux qui le voient, si leur client sait supprimer les messages ; le serveur ou d&apos;autres en ont peut-être gardé une copie.</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Supprimer</translation>
+    </message>
 </context>
 <context>
     <name>MemberMenu</name>
@@ -3289,6 +3313,25 @@
     </message>
 </context>
 <context>
+    <name>MessageModel</name>
+    <message>
+        <source>Message deleted by %1</source>
+        <translation>Message supprimé par %1</translation>
+    </message>
+    <message>
+        <source>Message deleted by %1: %2</source>
+        <translation>Message supprimé par %1 : %2</translation>
+    </message>
+    <message>
+        <source>Message deleted</source>
+        <translation>Message supprimé</translation>
+    </message>
+    <message>
+        <source>Message deleted: %1</source>
+        <translation>Message supprimé : %1</translation>
+    </message>
+</context>
+<context>
     <name>MessageView</name>
     <message>
         <source>New messages</source>
@@ -3346,6 +3389,10 @@
     <message>
         <source>More emoji</source>
         <translation>Autres emoji</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Supprimer</translation>
     </message>
 </context>
 <context>

@@ -57,6 +57,8 @@ public:
     void insert(int row, const Row &r);
     // Only the first `count` rows stay
     void truncate(int count);
+    // The row `row` taken away
+    void remove(int row);
     // The colors of the theme changed
     void refreshHtml();
 

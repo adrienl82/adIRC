@@ -66,6 +66,9 @@ public:
     // A line added to a conversation of a network (its log key): listed when
     // it is meant for the user
     void add(const QString &network, const Buffer *buffer, const MessageLine &line);
+    // The message `msgid` of a conversation of a network (its log key)
+    // deleted: no longer listed
+    void remove(const QString &network, const QString &conversation, const QString &msgid);
 
     // Shows a mention: in its conversation when it is there (lineRequested),
     // otherwise here, among the lines around it (the context)

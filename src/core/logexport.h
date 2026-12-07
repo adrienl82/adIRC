@@ -32,6 +32,9 @@ struct Options
     QString fromTo = QStringLiteral("From %1 to %2");
     QString onDay = QStringLiteral("On %1");
     QString footer;
+    // A message deleted, by its author or by someone else (%1)
+    QString deleted = QStringLiteral("Message deleted");
+    QString deletedBy = QStringLiteral("Message deleted by %1");
 };
 
 // The arrivals, departures and nick changes

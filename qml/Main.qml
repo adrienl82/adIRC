@@ -174,6 +174,17 @@ ApplicationWindow {
                           () => bouncer.removeBouncerNetwork(id))
     }
 
+    // A message deleted once the user said so: for those whose client can
+    function confirmRedact(buffer, msgid, sender, own) {
+        if (!buffer || !buffer.session)
+            return
+        const session = buffer.session
+        confirmDialog.ask(own ? qsTr("Delete this message?") : qsTr("Delete the message of %1?").arg(sender),
+                          qsTr("It disappears for those who see it, if their client can delete messages; the server or others may have kept a copy."),
+                          qsTr("Delete"),
+                          () => session.redact(buffer, msgid))
+    }
+
     function confirmRemove(session) {
         if (!session)
             return
@@ -633,6 +644,7 @@ ApplicationWindow {
                     onAddServerRequested: connectDialog.open()
                     onNickColumnResized: columnWidth => viewSettings.nickColumnWidth = columnWidth
                     onReplyRequested: inputBar.focusInput()
+                    onRedactRequested: (buffer, msgid, sender, own) => window.confirmRedact(buffer, msgid, sender, own)
                 }
 
                 InputBar {

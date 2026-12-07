@@ -186,6 +186,41 @@ private slots:
         QVERIFY(out.contains(u"[10:03] --- alice changed the topic"_s));
     }
 
+    // Messages deleted: said so, by whom when not by their author; an action
+    // as a message; their text, were it still there, never written
+    void deleted()
+    {
+        LogEntry own = line(kSunday, u"09:05"_s, LogKind::Message, u"alice"_s, u"a secret"_s);
+        own.redacted = true;
+        own.redactedBy = u"Alice"_s;
+        LogEntry byOp = line(kSunday, u"09:06"_s, LogKind::Action, u"bob"_s, QString());
+        byOp.redacted = true;
+        byOp.redactedBy = u"carol <op>"_s;
+        LogEntry unknown = line(kSunday, u"09:07"_s, LogKind::Notice, u"dave"_s, QString());
+        unknown.redacted = true;
+        const QList<LogEntry> entries = {own, byOp, unknown,
+                                         line(kSunday, u"09:08"_s, LogKind::Message, u"erin"_s, u"still here"_s)};
+        LogExport::Options o = options(LogExport::Text);
+        o.footer.clear();
+        o.deletedBy = u"Deleted by %1"_s;
+        QCOMPARE(written(o, entries), u"#chan · Example\n"
+                                      "On March 1, 2026\n"
+                                      "\n"
+                                      "--- Sunday, March 1, 2026 ---\n"
+                                      "[09:05] <alice> Message deleted\n"
+                                      "[09:06] <bob> Deleted by carol <op>\n"
+                                      "[09:07] -dave- Message deleted\n"
+                                      "[09:08] <erin> still here\n"_s);
+
+        o.format = LogExport::Html;
+        const QString page = written(o, entries);
+        QVERIFY(!page.contains(u"a secret"_s));
+        QVERIFY(page.contains(u">alice</td><td class=\"m\"><em>Message deleted</em></td></tr>\n"_s));
+        QVERIFY(page.contains(u">bob</td><td class=\"m\"><em>Deleted by carol &lt;op&gt;</em></td></tr>\n"_s));
+        QVERIFY(!page.contains(u"class=\"act\""_s));
+        QVERIFY(page.contains(u">-dave-</td><td class=\"m\"><em>Message deleted</em></td></tr>\n"_s));
+    }
+
     void html()
     {
         LogExport::Options o = options(LogExport::Html);

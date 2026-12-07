@@ -51,6 +51,12 @@ struct MessageLine
     QString replyTo;
     // The reactions to it, in the order they came
     QList<MessageReaction> reactions;
+    // Deleted (IRCv3 draft/message-redaction): its text is gone, a line says
+    // so (MessageModel::redactedText). Who deleted it (empty when unknown)
+    // and why (empty: no reason given).
+    bool redacted = false;
+    QString redactedBy;
+    QString redactReason;
     // The message it answers, once found among the lines (MessageModel):
     // who said it, and its text without formatting
     mutable bool replyFound = false;
@@ -107,6 +113,8 @@ public:
         ReplyTextRole,
         // Its reactions: {emoji, count, nicks (who, "bob, carol"), mine}
         ReactionsRole,
+        // Deleted: what it said is gone (MessageLine::redacted)
+        RedactedRole,
     };
 
     // The reactions kept for a message: the kinds, and the length of one
@@ -170,6 +178,15 @@ public:
     const MessageLine *react(const QString &msgid, const QString &emoji, const QString &nick, bool add, bool self);
     // Whether the user reacted to the message with `emoji`
     bool hasOwnReaction(const QString &msgid, const QString &emoji) const;
+    // The message `msgid` deleted by `by` (its author, someone else, or ""
+    // when unknown), for `reason`: its text, its reactions and its previews
+    // are gone, the answers to it no longer quote it. Returns the message:
+    // not for one that is not here, already deleted, or not a message,
+    // action or notice.
+    const MessageLine *redact(const QString &msgid, const QString &by, const QString &reason);
+    // What a deleted message shows instead: who deleted it, when not its
+    // author, and why
+    static QString redactedText(const MessageLine &line);
     // The reactions as the logs keep them (LogEntry::reactions), and back
     static QString encodeReactions(const QList<MessageReaction> &reactions);
     static QList<MessageReaction> decodeReactions(const QString &text);

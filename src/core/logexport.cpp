@@ -164,10 +164,17 @@ bool Writer::add(const LogEntry &e)
     }
     const QString time = e.time.toString(m_options.timeFormat);
     ++m_lines;
+    // Deleted: said so, by whom when not by its author
+    const bool byOther = !e.redactedBy.isEmpty() && e.redactedBy.compare(e.sender, Qt::CaseInsensitive) != 0;
+    const QString deleted = !e.redacted ? QString()
+                            : byOther   ? m_options.deletedBy.arg(e.redactedBy)
+                                        : m_options.deleted;
+    // A deleted action as a deleted message: who said it, and that
+    const int kind = e.redacted && e.kind == LogKind::Action ? int(LogKind::Message) : e.kind;
 
     if (m_options.format == Text) {
         QString prefix;
-        switch (e.kind) {
+        switch (kind) {
         case LogKind::Message:
             prefix = u'<' + e.sender + u'>';
             break;
@@ -178,13 +185,13 @@ bool Writer::add(const LogEntry &e)
             prefix = u'-' + e.sender + u'-';
             break;
         default:
-            prefix = isArrivalIn(e.kind) ? QStringLiteral("-->")
-                     : isDeparture(e.kind) ? QStringLiteral("<--")
-                                           : QStringLiteral("---");
+            prefix = isArrivalIn(kind) ? QStringLiteral("-->")
+                     : isDeparture(kind) ? QStringLiteral("<--")
+                                         : QStringLiteral("---");
             break;
         }
         const QString lead = u'[' + time + QStringLiteral("] ") + prefix + u' ';
-        QString text = IrcFormatter::strip(e.text);
+        QString text = e.redacted ? deleted : IrcFormatter::strip(e.text);
         // The lines of a message of several lines, under its first
         text.replace(u'\n', u'\n' + QString(lead.size(), u' '));
         m_out << lead << text << '\n';
@@ -196,8 +203,9 @@ bool Writer::add(const LogEntry &e)
     const QString color = nickColor(e.sender);
     QString row;
     QString nick;
-    QString body = IrcFormatter::toHtml(e.text, colors);
-    switch (e.kind) {
+    QString body = e.redacted ? QStringLiteral("<em>%1</em>").arg(deleted.toHtmlEscaped())
+                              : IrcFormatter::toHtml(e.text, colors);
+    switch (kind) {
     case LogKind::Message:
         nick = QStringLiteral("<td class=\"n\" style=\"color:%1\">%2</td>").arg(color, sender);
         break;
@@ -212,9 +220,9 @@ bool Writer::add(const LogEntry &e)
         break;
     default:
         row = QStringLiteral("ev");
-        nick = isArrivalIn(e.kind) ? QStringLiteral("<td class=\"n in\">→</td>")
-               : isDeparture(e.kind) ? QStringLiteral("<td class=\"n out\">←</td>")
-                                     : QStringLiteral("<td class=\"n\">•</td>");
+        nick = isArrivalIn(kind) ? QStringLiteral("<td class=\"n in\">→</td>")
+               : isDeparture(kind) ? QStringLiteral("<td class=\"n out\">←</td>")
+                                   : QStringLiteral("<td class=\"n\">•</td>");
         break;
     }
     if (e.highlight && isSaid(e.kind))

@@ -799,6 +799,9 @@ void IrcSession::onHistoryLoaded(int requestId, const QList<LogEntry> &entries)
         l.msgid = e.msgid;
         l.replyTo = e.replyTo;
         l.reactions = MessageModel::decodeReactions(e.reactions);
+        l.redacted = e.redacted;
+        l.redactedBy = e.redactedBy;
+        l.redactReason = e.redactReason;
         switch (l.kind) {
         case MessageModel::Message:
         case MessageModel::Action:
@@ -856,6 +859,11 @@ void IrcSession::logLine(const Buffer *buffer, const MessageLine &l)
     e.msgid = l.msgid;
     e.replyTo = l.replyTo;
     e.reactions = MessageModel::encodeReactions(l.reactions);
+    e.redacted = l.redacted;
+    e.redactedBy = l.redactedBy;
+    e.redactReason = l.redactReason;
+    if (l.redacted)
+        e.searchable = false;
     m_log->append(e);
 }
 
@@ -1284,8 +1292,15 @@ void IrcSession::addServerHistory(const QString &target, const QString &batchTyp
     // the last line logged on this network: the lines before it were seen.
     const QDateTime after = asked ? m_historyFetches.value(key).after : m_seenBefore;
     QList<MessageLine> lines;
+    QList<IrcMessage> redactions;
     QDateTime oldest;
     for (const IrcMessage &m : messages) {
+        // Messages deleted since (draft/message-redaction): applied once
+        // their lines are known
+        if (m.command == QLatin1String("REDACT")) {
+            redactions << m;
+            continue;
+        }
         const QDateTime time = m.time();
         if (!oldest.isValid() || time < oldest)
             oldest = time;
@@ -1294,7 +1309,11 @@ void IrcSession::addServerHistory(const QString &target, const QString &batchTyp
             lines << l;
     }
     if (!asked) {
-        showHistory(target, batchType, lines);
+        redactLines(lines, redactions);
+        Buffer *b = showHistory(target, batchType, lines);
+        // Those of lines that were already here
+        for (const IrcMessage &m : std::as_const(redactions))
+            applyRedaction(b ? b : redactedIn(m), m);
         return;
     }
 
@@ -1303,6 +1322,7 @@ void IrcSession::addServerHistory(const QString &target, const QString &batchTyp
     HistoryFetch &fetch = m_historyFetches[key];
     fetch.received += int(messages.size());
     fetch.lines += lines;
+    fetch.redactions += redactions;
     const bool more = messages.size() >= fetch.limit && after.isValid() && oldest.isValid() && oldest > after;
     if (more && fetch.received < HistoryMax) {
         fetch.limit = historyLimit(qMin(HistoryPage, HistoryMax - fetch.received));
@@ -1311,8 +1331,12 @@ void IrcSession::addServerHistory(const QString &target, const QString &batchTyp
                                        QString::number(fetch.limit)}));
         return;
     }
-    const HistoryFetch done = m_historyFetches.take(key);
+    HistoryFetch done = m_historyFetches.take(key);
+    redactLines(done.lines, done.redactions);
     Buffer *b = showHistory(target, batchType, done.lines);
+    // Those of lines that were already here
+    for (const IrcMessage &m : std::as_const(done.redactions))
+        applyRedaction(b ? b : redactedIn(m), m);
     if (more && b) {
         // Where the messages left on the server would be
         b->addHistory({line(MessageModel::Info,
@@ -1520,6 +1544,90 @@ void IrcSession::toggleReaction(Buffer *buffer, const QString &msgid, const QStr
     // The server sends it back (echo-message); otherwise it is done
     if (!m_conn->hasCap(QStringLiteral("echo-message")))
         applyReaction(buffer, msgid, emoji, m_conn->nick(), add, true);
+}
+
+bool IrcSession::canRedact() const
+{
+    return m_conn->hasCap(QStringLiteral("draft/message-redaction")) && m_conn->hasCap(QStringLiteral("message-tags"));
+}
+
+bool IrcSession::redact(Buffer *buffer, const QString &msgid)
+{
+    if (!buffer || !m_buffers.contains(buffer) || buffer->type() == Buffer::Server || buffer->isDirectChat()
+        || (buffer->type() == Buffer::Channel && !buffer->isActive()) || msgid.isEmpty() || !canRedact())
+        return false;
+    const MessageLine *l = buffer->messages()->message(msgid);
+    if (!l || l->redacted)
+        return false;
+    // Given there: the server's refusal (FAIL REDACT) is told there too
+    const QPointer<Buffer> outer = m_inputIn;
+    m_inputIn = buffer;
+    m_conn->send(IrcMessage::make(QStringLiteral("REDACT"), {buffer->name(), msgid}));
+    m_inputIn = outer;
+    return true;
+}
+
+QString IrcSession::redactedConversation(const IrcMessage &m) const
+{
+    const QString target = m.param(0);
+    if (target.isEmpty() || m.param(1).isEmpty())
+        return {};
+    // To us: the conversation with whoever deleted it
+    return !isChannel(target) && sameName(target, m_conn->nick()) ? m.nick() : target;
+}
+
+Buffer *IrcSession::redactedIn(const IrcMessage &m) const
+{
+    const QString name = redactedConversation(m);
+    return name.isEmpty() ? nullptr : findBuffer(name);
+}
+
+void IrcSession::applyRedaction(Buffer *buffer, const IrcMessage &m)
+{
+    const QString msgid = m.param(1);
+    const QString reason = m.param(2);
+    if (!buffer) { // a conversation not open: in its logs
+        forgetRedacted(redactedConversation(m), msgid, m.nick(), reason);
+        return;
+    }
+    if (msgid.isEmpty() || buffer->type() == Buffer::Server)
+        return;
+    // Ours, deleted under another nick since: by its author
+    QString who = m.nick();
+    if (const MessageLine *l = buffer->messages()->message(msgid);
+        l && l->self && sameName(who, m_conn->nick()))
+        who = l->sender;
+    buffer->messages()->redact(msgid, who, reason);
+    forgetRedacted(logName(buffer), msgid, who, reason);
+}
+
+void IrcSession::forgetRedacted(const QString &conversation, const QString &msgid, const QString &by,
+                                const QString &reason)
+{
+    if (conversation.isEmpty() || msgid.isEmpty())
+        return;
+    if (m_log)
+        m_log->redact(m_logKey, conversation, msgid, by, IrcFormatter::strip(reason).simplified());
+    emit messageRedacted(conversation, msgid);
+}
+
+void IrcSession::redactLines(QList<MessageLine> &lines, const QList<IrcMessage> &redactions) const
+{
+    for (const IrcMessage &m : redactions) {
+        for (MessageLine &l : lines) {
+            if (l.redacted || l.msgid.isEmpty() || l.msgid != m.param(1))
+                continue;
+            const bool spoken = l.kind == MessageModel::Message || l.kind == MessageModel::Action
+                                || l.kind == MessageModel::Notice;
+            if (!spoken)
+                continue;
+            l.redacted = true;
+            l.redactedBy = l.self && sameName(m.nick(), m_conn->nick()) ? l.sender : m.nick();
+            l.redactReason = IrcFormatter::strip(m.param(2)).simplified();
+            l.text.clear();
+            l.reactions.clear();
+        }
+    }
 }
 
 // TAGMSG <target> with +typing=<state>; with +draft/react=<emoji> (or
@@ -2460,6 +2568,11 @@ void IrcSession::processMessage(const IrcMessage &m)
 
     if (cmd == QLatin1String("PRIVMSG") || cmd == QLatin1String("NOTICE")) {
         handleTextMessage(m, cmd == QLatin1String("NOTICE"));
+        return;
+    }
+    // A message deleted (draft/message-redaction): said in its place
+    if (cmd == QLatin1String("REDACT")) {
+        applyRedaction(redactedIn(m), m);
         return;
     }
     // Never shown: what the tags carry (reactions) is

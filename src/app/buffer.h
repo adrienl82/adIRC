@@ -185,7 +185,7 @@ public:
     // someone else that mentions them, or any of a private conversation
     static bool isForUser(const MessageLine &line, bool privateConversation)
     {
-        return isSpokenByOthers(line) && (line.highlight || privateConversation);
+        return isSpokenByOthers(line) && !line.redacted && (line.highlight || privateConversation);
     }
 
     // Whether a line spoken by someone else is for the user: as chosen for

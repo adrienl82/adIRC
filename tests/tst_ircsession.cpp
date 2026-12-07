@@ -1656,6 +1656,149 @@ private slots:
         QTRY_COMPARE(lastText(console), u"FAIL ODD"_s);
     }
 
+    // Messages deleted (draft/message-redaction): by their author, by an
+    // operator, ours once the server sends it back, in private; those not
+    // here ignored; the server's refusal told where it was asked
+    void redaction()
+    {
+        join(true, "message-tags echo-message server-time standard-replies draft/message-redaction");
+        QTRY_VERIFY(session->canRedact());
+        Buffer *b = channel();
+        const MessageModel *m = b->messages();
+        QSignalSpy redacted(session, &IrcSession::messageRedacted);
+        server->send("@msgid=a1 :alice!a@alice.example PRIVMSG #adirc :a typo");
+        server->send("@msgid=b1 :bob!b@bob.example PRIVMSG #adirc :spam spam");
+        server->send("@msgid=s1 :adrien!u@adrien.example PRIVMSG #adirc :mine");
+        QTRY_VERIFY(m->message(u"s1"_s));
+        const auto html = [m](const QString &msgid) {
+            return m->data(m->index(m->rowOf(msgid)), MessageModel::HtmlRole).toString();
+        };
+        const auto gone = [](const Buffer *buffer, const QString &msgid) {
+            const MessageModel *model = buffer->messages();
+            return model->data(model->index(model->rowOf(msgid)), MessageModel::RedactedRole).toBool();
+        };
+
+        // By its author, with a reason; by an operator
+        server->send(":alice!a@alice.example REDACT #adirc a1 :\x02oops\x02");
+        QTRY_VERIFY(gone(b, u"a1"_s));
+        QCOMPARE(html(u"a1"_s), u"Message deleted: oops"_s);
+        server->send(":carol!c@carol.example REDACT #adirc b1 :spam");
+        QTRY_VERIFY(gone(b, u"b1"_s));
+        QCOMPARE(html(u"b1"_s), u"Message deleted by carol: spam"_s);
+        QCOMPARE(redacted.count(), 2);
+        QCOMPARE(redacted.at(0), (QVariantList{u"#adirc"_s, u"a1"_s}));
+
+        // Ours: asked, deleted once the server sends it back, under the nick
+        // of now
+        QVERIFY(session->redact(b, u"s1"_s));
+        QTRY_VERIFY(server->sent("REDACT #adirc s1"));
+        server->send(":srv PING :sync1");
+        QTRY_VERIFY(server->sent("PONG :sync1") || server->sent("PONG sync1"));
+        QVERIFY(!gone(b, u"s1"_s));
+        server->send(":adrien!u@adrien.example NICK adrien_");
+        QTRY_COMPARE(session->nick(), u"adrien_"_s);
+        server->send(":adrien_!u@adrien.example REDACT #adirc s1");
+        QTRY_VERIFY(gone(b, u"s1"_s));
+        QCOMPARE(html(u"s1"_s), u"Message deleted"_s);
+        // Not again, nor one not here, nor where none can be
+        QVERIFY(!session->redact(b, u"s1"_s));
+        QVERIFY(!session->redact(b, u"zz"_s));
+        QVERIFY(!session->redact(b, QString()));
+        QVERIFY(!session->redact(session->serverBuffer(), u"s1"_s));
+        QVERIFY(!session->redact(nullptr, u"s1"_s));
+
+        // One not here, one that is not a message: nothing changes
+        const int lines = m->count();
+        server->send(":alice!a@alice.example REDACT #adirc zz :what?");
+        server->send(":alice!a@alice.example REDACT #adirc");
+        server->send(":alice!a@alice.example REDACT #nowhere a1");
+        server->send(":srv PING :sync2");
+        QTRY_VERIFY(server->sent("PONG :sync2") || server->sent("PONG sync2"));
+        QCOMPARE(m->count(), lines);
+        QVERIFY(!texts(b).contains(u"what?"_s));
+
+        // Refused: told in the channel
+        server->send("@msgid=a2 :alice!a@alice.example PRIVMSG #adirc :keep it");
+        QTRY_VERIFY(m->message(u"a2"_s));
+        QVERIFY(session->redact(b, u"a2"_s));
+        QTRY_VERIFY(server->sent("REDACT #adirc a2"));
+        server->send(":srv FAIL REDACT REDACT_FORBIDDEN #adirc a2 :You are not authorised to delete this message");
+        QTRY_COMPARE(lastText(b), u"You are not authorised to delete this message"_s);
+        QVERIFY(!gone(b, u"a2"_s));
+        QCOMPARE(html(u"a2"_s), u"keep it"_s);
+
+        // In private: alice's to us, in her conversation; ours to her
+        server->send("@msgid=p1 :alice!a@alice.example PRIVMSG adrien_ :psst");
+        QTRY_VERIFY(session->findBuffer(u"alice"_s));
+        Buffer *q = session->findBuffer(u"alice"_s);
+        QTRY_VERIFY(q->messages()->message(u"p1"_s));
+        server->send(":alice!a@alice.example REDACT adrien_ p1");
+        QTRY_VERIFY(gone(q, u"p1"_s));
+        QCOMPARE(redacted.constLast(), (QVariantList{u"alice"_s, u"p1"_s}));
+        server->send("@msgid=p2 :adrien_!u@adrien.example PRIVMSG alice :hm");
+        QTRY_VERIFY(q->messages()->message(u"p2"_s));
+        QVERIFY(session->redact(q, u"p2"_s));
+        QTRY_VERIFY(server->sent("REDACT alice p2"));
+        server->send(":adrien_!u@adrien.example REDACT alice p2");
+        QTRY_VERIFY(gone(q, u"p2"_s));
+        // Refused there: told there
+        server->send("@msgid=p3 :alice!a@alice.example PRIVMSG adrien_ :mine, not yours");
+        QTRY_VERIFY(q->messages()->message(u"p3"_s));
+        QVERIFY(session->redact(q, u"p3"_s));
+        QTRY_VERIFY(server->sent("REDACT alice p3"));
+        server->send(":srv FAIL REDACT REDACT_FORBIDDEN alice p3 :You may only delete your own messages");
+        QTRY_COMPARE(lastText(q), u"You may only delete your own messages"_s);
+        QVERIFY(!gone(q, u"p3"_s));
+
+        // Its conversation closed: told all the same (its logs)
+        session->closeBuffer(q);
+        QVERIFY(!session->findBuffer(u"alice"_s));
+        server->send(":alice!a@alice.example REDACT adrien_ p3");
+        QTRY_COMPARE(redacted.constLast(), (QVariantList{u"alice"_s, u"p3"_s}));
+        QVERIFY(!session->findBuffer(u"alice"_s));
+        QCOMPARE(session->buffers().size(), 1);
+
+        // A channel left: no longer
+        server->send(":adrien_!u@adrien.example PART #adirc");
+        QTRY_VERIFY(!b->isActive());
+        QVERIFY(!session->redact(b, u"a2"_s));
+    }
+
+    // In the server's history: the lines a REDACT of the batch deletes are
+    // shown deleted, those already here deleted
+    void redactionInHistory()
+    {
+        join(true, "message-tags server-time batch draft/chathistory draft/message-redaction");
+        QTRY_VERIFY(!server->lineStarting("CHATHISTORY LATEST #adirc").isEmpty());
+        Buffer *b = channel();
+        server->send(":srv BATCH +h chathistory #adirc");
+        server->send("@batch=h;msgid=o1;time=2026-01-01T10:00:00.000Z :alice!a@alice.example PRIVMSG #adirc :oops");
+        server->send("@batch=h;msgid=o2;time=2026-01-01T10:01:00.000Z :bob!b@bob.example PRIVMSG #adirc :still here");
+        server->send("@batch=h;msgid=o3;time=2026-01-01T10:02:00.000Z :carol!c@carol.example REDACT #adirc o1 :typo");
+        server->send("@batch=h;msgid=o4;time=2026-01-01T10:03:00.000Z :adrien!u@adrien.example PRIVMSG #adirc :mine");
+        server->send("@batch=h;msgid=o5;time=2026-01-01T10:04:00.000Z :adrien!u@adrien.example REDACT #adirc o4");
+        server->send(":srv BATCH -h");
+        QTRY_VERIFY(texts(b).contains(u"still here"_s));
+        const MessageModel *m = b->messages();
+        const auto role = [m](const QString &msgid, int role) { return m->data(m->index(m->rowOf(msgid)), role); };
+        QVERIFY(role(u"o1"_s, MessageModel::RedactedRole).toBool());
+        QCOMPARE(role(u"o1"_s, MessageModel::HtmlRole).toString(), u"Message deleted by carol: typo"_s);
+        QVERIFY(role(u"o4"_s, MessageModel::RedactedRole).toBool());
+        QCOMPARE(role(u"o4"_s, MessageModel::HtmlRole).toString(), u"Message deleted"_s);
+        QVERIFY(!role(u"o2"_s, MessageModel::RedactedRole).toBool());
+        QVERIFY(!texts(b).contains(u"oops"_s));
+        QVERIFY(!texts(b).contains(u"mine"_s));
+        QCOMPARE(m->rowOf(u"o3"_s), -1);
+        QCOMPARE(m->rowOf(u"o5"_s), -1);
+
+        // A later page deleting a line already here
+        server->send(":srv BATCH +p chathistory #adirc");
+        server->send("@batch=p;msgid=o6;time=2026-01-01T10:05:00.000Z :bob!b@bob.example REDACT #adirc o2");
+        server->send(":srv BATCH -p");
+        QTRY_VERIFY(role(u"o2"_s, MessageModel::RedactedRole).toBool());
+        QCOMPARE(role(u"o2"_s, MessageModel::HtmlRole).toString(), u"Message deleted"_s);
+    }
+
     // Lines of text as messages of several lines (draft/multiline): a long
     // line in parts joined again (concat), blank lines kept between others,
     // as many messages as the server's limits need

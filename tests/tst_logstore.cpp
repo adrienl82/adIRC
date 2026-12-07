@@ -470,8 +470,89 @@ private slots:
         QVERIFY(!store.setReactions(kNetwork, QStringLiteral("#chan"), message.time, QStringLiteral("m1"), two));
     }
 
-    // A database of version 2 gets the columns of version 3 and the index of
-    // version 4, its lines kept
+    // A message deleted (draft/message-redaction): its text and its
+    // reactions forgotten, no longer found nor listed for the user; who
+    // deleted it and why kept. With the full-text index, and without.
+    void redact_data()
+    {
+        QTest::addColumn<bool>("fullText");
+        QTest::newRow("full text") << true;
+        QTest::newRow("like") << false;
+    }
+
+    void redact()
+    {
+        QFETCH(bool, fullText);
+        LogStore store;
+        QVERIFY2(store.open(newPath(), fullText), qPrintable(store.lastError()));
+        QCOMPARE(store.hasFullTextSearch(), fullText);
+        LogEntry message = entry(QStringLiteral("#Chan"), QStringLiteral("alice"), QStringLiteral("my \x02secret\x02 plan"));
+        message.msgid = QStringLiteral("m1");
+        message.reactions = QStringLiteral(R"([{"emoji":"👍","nicks":["bob"]}])");
+        LogEntry other = entry(QStringLiteral("#chan"), QStringLiteral("bob"), QStringLiteral("another secret"));
+        other.msgid = QStringLiteral("m2");
+        LogEntry elsewhere = entry(QStringLiteral("#other"), QStringLiteral("alice"), QStringLiteral("secret elsewhere"));
+        elsewhere.msgid = QStringLiteral("m1"); // another conversation, the same id
+        LogEntry privately = entry(QStringLiteral("alice"), QStringLiteral("alice"), QStringLiteral("a private secret"));
+        privately.msgid = QStringLiteral("p1");
+        QVERIFY(store.append({message, other, elsewhere, privately}));
+        const auto found = [&store] {
+            QStringList out;
+            for (const LogHit &hit : store.search(query(QStringLiteral("secret"))))
+                out << hit.entry.text;
+            return out;
+        };
+        QCOMPARE(found().size(), 4);
+
+        QVERIFY2(store.redact(kNetwork, QStringLiteral("#CHAN"), QStringLiteral("m1"), QStringLiteral("alice"),
+                              QStringLiteral("oops")),
+                 qPrintable(store.lastError()));
+        QList<LogEntry> lines = store.recent(kNetwork, QStringLiteral("#chan"), 10);
+        QCOMPARE(lines.size(), 2);
+        QVERIFY(lines.first().redacted);
+        QVERIFY(lines.first().text.isEmpty());
+        QVERIFY(lines.first().reactions.isEmpty());
+        QCOMPARE(lines.first().redactedBy, QStringLiteral("alice"));
+        QCOMPARE(lines.first().redactReason, QStringLiteral("oops"));
+        QCOMPARE(lines.first().msgid, QStringLiteral("m1"));
+        QVERIFY(!lines.last().redacted);
+        QVERIFY(lines.last().redactedBy.isEmpty());
+        QCOMPARE(found(), (QStringList{QStringLiteral("a private secret"), QStringLiteral("secret elsewhere"),
+                                       QStringLiteral("another secret")}));
+
+        // Not again: who deleted it first stays; one that is not there
+        QVERIFY(store.redact(kNetwork, QStringLiteral("#chan"), QStringLiteral("m1"), QStringLiteral("bob"), QString()));
+        QCOMPARE(store.recent(kNetwork, QStringLiteral("#chan"), 10).first().redactedBy, QStringLiteral("alice"));
+        QVERIFY(store.redact(kNetwork, QStringLiteral("#chan"), QStringLiteral("nope"), QStringLiteral("bob"), QString()));
+        QVERIFY(!store.redact(kNetwork, QStringLiteral("#chan"), QString(), QStringLiteral("bob"), QString()));
+
+        // A private message: no longer listed for the user; by someone
+        // unknown, without a reason
+        QCOMPARE(texts(store.forUser(10)), QStringList{QStringLiteral("a private secret")});
+        QVERIFY(store.redact(kNetwork, QStringLiteral("alice"), QStringLiteral("p1"), QString(), QString()));
+        QVERIFY(store.forUser(10).isEmpty());
+        lines = store.recent(kNetwork, QStringLiteral("alice"), 10);
+        QVERIFY(lines.first().redacted);
+        QVERIFY(lines.first().redactedBy.isEmpty());
+        QVERIFY(lines.first().redactReason.isEmpty());
+
+        // Logged deleted: read back so, never found
+        LogEntry gone = entry(QStringLiteral("#chan"), QStringLiteral("carol"), QString());
+        gone.msgid = QStringLiteral("m3");
+        gone.redacted = true;
+        gone.redactedBy = QStringLiteral("dave");
+        gone.redactReason = QStringLiteral("spam");
+        QVERIFY(store.append({gone}));
+        lines = store.recent(kNetwork, QStringLiteral("#chan"), 10);
+        QCOMPARE(lines.size(), 3);
+        QVERIFY(lines.last().redacted);
+        QCOMPARE(lines.last().redactedBy, QStringLiteral("dave"));
+        QCOMPARE(lines.last().redactReason, QStringLiteral("spam"));
+        QCOMPARE(found().size(), 2);
+    }
+
+    // A database of version 2 gets the columns of version 3, the index of
+    // version 4 and the columns of version 5, its lines kept
     void fromVersion2()
     {
         const QString path = newPath();
@@ -506,6 +587,8 @@ private slots:
         const QList<LogEntry> lines = store.recent(kNetwork, QStringLiteral("#chan"), 10);
         QCOMPARE(texts(lines), (QStringList{QStringLiteral("old line"), QStringLiteral("new line")}));
         QVERIFY(lines.first().msgid.isEmpty());
+        QVERIFY(!lines.first().redacted);
+        QVERIFY(lines.first().redactedBy.isEmpty());
         QCOMPARE(lines.last().msgid, QStringLiteral("x"));
         QCOMPARE(lines.last().replyTo, QStringLiteral("y"));
         // The lines meant for the user, with their index
@@ -519,7 +602,7 @@ private slots:
         {
             QSqlQuery q(db);
             QVERIFY(q.exec(QStringLiteral("PRAGMA user_version")) && q.next());
-            QCOMPARE(q.value(0).toInt(), 4);
+            QCOMPARE(q.value(0).toInt(), 5);
         }
         db.close();
         db = QSqlDatabase();

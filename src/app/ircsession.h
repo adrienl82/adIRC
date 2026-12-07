@@ -74,6 +74,9 @@ class IrcSession : public QObject
     // CLIENTTAGDENY does not refuse them)
     Q_PROPERTY(bool canReply READ canReply NOTIFY tagsChanged)
     Q_PROPERTY(bool canReact READ canReact NOTIFY tagsChanged)
+    // A message with an id can be deleted (IRCv3 draft/message-redaction):
+    // the server says who may
+    Q_PROPERTY(bool canRedact READ canRedact NOTIFY tagsChanged)
     // Marked away by the server (RPL_NOWAWAY), and with what
     Q_PROPERTY(bool away READ isAway NOTIFY awayChanged)
     Q_PROPERTY(QString awayMessage READ awayMessage NOTIFY awayChanged)
@@ -266,6 +269,11 @@ public:
     // The user reacts to the message `msgid` of a conversation with `emoji`,
     // or takes back their reaction with it (+draft/react, +draft/unreact)
     Q_INVOKABLE void toggleReaction(Buffer *buffer, const QString &msgid, const QString &emoji);
+    bool canRedact() const;
+    // Asks the server to delete the message `msgid` of a conversation
+    // (REDACT): it says so to everyone there, us included, or why not.
+    // False when it cannot be asked.
+    Q_INVOKABLE bool redact(Buffer *buffer, const QString &msgid);
 
     // The text being written in `buffer` changed (typed, or put there): the
     // conversation is told that the user is writing, has paused, or no
@@ -340,6 +348,9 @@ signals:
     void channelListRequested();
     // A line added to one of the buffers (not the history from the logs)
     void messageAdded(Buffer *buffer, const MessageLine &line);
+    // The message `msgid` of a conversation (its name in the logs) deleted
+    // (draft/message-redaction), open or not
+    void messageRedacted(const QString &conversation, const QString &msgid);
     // A conversation read up to `time` on another device of the user
     // (draft/read-marker)
     void readElsewhere(Buffer *buffer, const QDateTime &time);
@@ -452,6 +463,21 @@ private:
     // not (the ignored, CTCP requests and DCC offers of the past, our own
     // identification)
     bool historyLine(const IrcMessage &m, MessageLine *line) const;
+    // REDACT <target> <msgid> [<reason>]: the conversation it is about
+    // (the person for a private message to us), empty when it says none
+    QString redactedConversation(const IrcMessage &m) const;
+    // Its buffer, null when none is open
+    Buffer *redactedIn(const IrcMessage &m) const;
+    // The message a REDACT deletes: in the lines of `buffer`, and in the
+    // logs even when its lines no longer have it or none is open (null)
+    void applyRedaction(Buffer *buffer, const IrcMessage &m);
+    // ... out of the logs of a conversation (open or not) and of the
+    // messages for the user
+    void forgetRedacted(const QString &conversation, const QString &msgid, const QString &by,
+                        const QString &reason);
+    // The REDACTs of a batch of history: the lines of the batch they delete
+    // are deleted before they are shown
+    void redactLines(QList<MessageLine> &lines, const QList<IrcMessage> &redactions) const;
     // At the end of the welcome: the conversations with something new since
     // the last connection (CHATHISTORY TARGETS, ZNC's *playback)
     void requestMissed();
@@ -711,6 +737,7 @@ private:
         int received = 0;
         int limit = 0; // asked of the last request: when fewer came, no more are left
         QList<MessageLine> lines; // shown once all have come
+        QList<IrcMessage> redactions; // their REDACTs, applied then
     };
     QHash<QString, HistoryFetch> m_historyFetches;
     QSet<QString> m_historyAsked; // lower-case targets, this connection

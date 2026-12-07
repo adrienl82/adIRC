@@ -120,6 +120,16 @@ void SearchResultModel::insert(int row, const Row &r)
     emit countChanged();
 }
 
+void SearchResultModel::remove(int row)
+{
+    if (row < 0 || row >= m_rows.size())
+        return;
+    beginRemoveRows({}, row, row);
+    m_rows.removeAt(row);
+    endRemoveRows();
+    emit countChanged();
+}
+
 void SearchResultModel::truncate(int count)
 {
     if (count < 0 || count >= m_rows.size())
@@ -299,6 +309,9 @@ MessageLine LogSearch::contextLine(const LogEntry &entry)
     l.self = entry.self;
     l.highlight = entry.highlight;
     l.persist = false;
+    l.redacted = entry.redacted;
+    l.redactedBy = entry.redactedBy;
+    l.redactReason = entry.redactReason;
     return l;
 }
 

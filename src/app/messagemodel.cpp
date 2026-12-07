@@ -42,7 +42,9 @@ QVariant MessageModel::data(const QModelIndex &index, int role) const
     case SenderColorRole: return nickColor(l.sender);
     case TextRole:        return l.text;
     case HtmlRole:
-        if (l.html.isEmpty() && l.kind != Separator && !l.text.isEmpty())
+        if (l.html.isEmpty() && l.redacted)
+            l.html = redactedText(l).toHtmlEscaped();
+        else if (l.html.isEmpty() && l.kind != Separator && !l.text.isEmpty())
             l.html = IrcFormatter::toHtml(l.text);
         return l.html;
     case HighlightRole:   return l.highlight;
@@ -78,6 +80,7 @@ QVariant MessageModel::data(const QModelIndex &index, int role) const
         }
         return reactions;
     }
+    case RedactedRole:    return l.redacted;
     }
     return {};
 }
@@ -115,6 +118,7 @@ QHash<int, QByteArray> MessageModel::roleNames() const
         {ReplySenderColorRole, "replySenderColor"},
         {ReplyTextRole, "replyText"},
         {ReactionsRole, "reactions"},
+        {RedactedRole, "redacted"},
     };
 }
 
@@ -458,7 +462,8 @@ void MessageModel::findReply(int row) const
             return false;
         l.replyFound = true;
         l.replySender = message.sender;
-        l.replyText = IrcFormatter::strip(message.text).simplified().left(300);
+        l.replyText = message.redacted ? redactedText(message)
+                                       : IrcFormatter::strip(message.text).simplified().left(300);
         return true;
     };
     for (int r = row - 1; r >= 0; --r) {
@@ -536,6 +541,45 @@ const MessageLine *MessageModel::react(const QString &msgid, const QString &emoj
     }
     emit dataChanged(index(row), index(row), {ReactionsRole});
     return &l;
+}
+
+const MessageLine *MessageModel::redact(const QString &msgid, const QString &by, const QString &reason)
+{
+    const int row = rowOf(msgid);
+    if (row < 0)
+        return nullptr;
+    MessageLine &l = m_lines[row];
+    if (l.redacted || (l.kind != Message && l.kind != Action && l.kind != Notice))
+        return nullptr;
+    l.redacted = true;
+    l.redactedBy = by;
+    l.redactReason = IrcFormatter::strip(reason).simplified();
+    l.text.clear();
+    l.html.clear();
+    l.links.clear();
+    l.linksFound = true;
+    l.previewOpen = false;
+    l.reactions.clear();
+    emit dataChanged(index(row), index(row));
+    // The answers to it no longer quote what it said
+    for (int r = 0; r < m_lines.size(); ++r) {
+        const MessageLine &answer = m_lines.at(r);
+        if (answer.replyFound && answer.replyTo == msgid) {
+            answer.replyFound = false;
+            emit dataChanged(index(r), index(r), {ReplySenderRole, ReplySenderColorRole, ReplyTextRole});
+        }
+    }
+    return &l;
+}
+
+QString MessageModel::redactedText(const MessageLine &line)
+{
+    const bool byOther = !line.redactedBy.isEmpty() && line.redactedBy.compare(line.sender, Qt::CaseInsensitive) != 0;
+    if (byOther) {
+        return line.redactReason.isEmpty() ? tr("Message deleted by %1").arg(line.redactedBy)
+                                           : tr("Message deleted by %1: %2").arg(line.redactedBy, line.redactReason);
+    }
+    return line.redactReason.isEmpty() ? tr("Message deleted") : tr("Message deleted: %1").arg(line.redactReason);
 }
 
 bool MessageModel::hasOwnReaction(const QString &msgid, const QString &emoji) const

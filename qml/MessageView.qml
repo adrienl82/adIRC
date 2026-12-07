@@ -29,11 +29,38 @@ Rectangle {
     readonly property bool canReply: session !== null && session.canReply && !buffer.directChat
                                      && buffer.type !== Buffer.Server && buffer.active
     readonly property bool canReact: canReply && session.canReact
+    // They can be deleted (IRCv3 draft/message-redaction): the user's own,
+    // and those of others by a moderator of the channel; the server decides
+    readonly property bool canRedact: session !== null && session.canRedact && !buffer.directChat
+                                      && buffer.type !== Buffer.Server && buffer.active
+    // The user's modes in the channel shown ("o", "h"...)
+    property string ownModes: ""
+    readonly property bool moderator: /[qaoh]/.test(ownModes)
+
+    function readOwnModes() {
+        ownModes = buffer && session && buffer.type === Buffer.Channel
+                ? (buffer.users.member(session.nick).modes || "") : ""
+    }
+    onSessionChanged: readOwnModes()
+
+    Connections {
+        target: root.buffer ? root.buffer.users : null
+        function onRowsInserted() { root.readOwnModes() }
+        function onRowsRemoved() { root.readOwnModes() }
+        function onModelReset() { root.readOwnModes() }
+        function onDataChanged() { root.readOwnModes() }
+    }
+    Connections {
+        target: root.session
+        function onNickChanged() { root.readOwnModes() }
+    }
     // The usual reactions, offered first
     readonly property var quickReactions: ["👍", "❤️", "😂", "😮", "😢", "🎉"]
 
     // The user answers a message: what they write next goes with it
     signal replyRequested()
+    // The user would delete the message `msgid` of `sender` (theirs: own)
+    signal redactRequested(var buffer, string msgid, string sender, bool own)
 
     // Shows the message with this id, if it is here, for a moment
     function showMessage(msgid) {
@@ -130,6 +157,7 @@ Rectangle {
     onBufferChanged: {
         reactBox.close()
         reactPicker.close()
+        readOwnModes()
         Qt.callLater(list.scrollToEnd)
     }
 
@@ -215,6 +243,7 @@ Rectangle {
             required property string replySenderColor
             required property string replyText
             required property var reactions
+            required property bool redacted
             // To write previewOpen
             required property var model
 
@@ -226,15 +255,17 @@ Rectangle {
                                             && kind !== MessageModel.Notice
             readonly property int nickColumn: root.nickColumn
             // The links that can be previewed, three at most
-            readonly property var previewLinks: root.previewsOffered && isLine && links
+            readonly property var previewLinks: root.previewsOffered && isLine && !redacted && links
                                                 ? Array.prototype.slice.call(links, 0, 3) : []
             readonly property bool previewsShown: previewOpen && previewLinks.length > 0
             // An answer: the message it answers above it
             readonly property bool isReply: isLine && !isEvent && replyTo !== ""
             readonly property int quoteHeight: isReply ? quote.height + 2 : 0
             readonly property bool hasReactions: isLine && reactions !== undefined && reactions.length > 0
-            readonly property bool canReply: root.canReply && isLine && !isEvent && msgid !== ""
+            readonly property bool canReply: root.canReply && isLine && !isEvent && msgid !== "" && !redacted
             readonly property bool canReact: root.canReact && canReply
+            readonly property bool canDelete: root.canRedact && isLine && !isEvent && msgid !== "" && !redacted
+                                              && (self || root.moderator)
             readonly property bool flashed: list.flashed !== ""
                                             && (list.flashed === msgid
                                                 || list.flashed === root.lineKey(line.time, line.sender, line.text))
@@ -363,7 +394,7 @@ Rectangle {
                 text: {
                     switch (line.kind) {
                     case MessageModel.Message: return line.sender
-                    case MessageModel.Action: return "•"
+                    case MessageModel.Action: return line.redacted ? line.sender : "•"
                     case MessageModel.Notice: return "-" + line.sender + "-"
                     case MessageModel.Join:
                     case MessageModel.Netjoin: return "→"
@@ -458,12 +489,12 @@ Rectangle {
                 selectedTextColor: Theme.accentText
                 font.pixelSize: line.isEvent ? root.fontSize - 1 : root.fontSize
                 font.family: line.kind === MessageModel.Motd ? Theme.monoFamily : root.fontFamily
-                font.italic: line.kind === MessageModel.Action
+                font.italic: line.kind === MessageModel.Action || line.redacted
                 color: line.kind === MessageModel.Error ? Theme.error
                      : line.kind === MessageModel.Warning ? Theme.mention
-                     : line.isEvent ? Theme.textMuted
+                     : line.isEvent || line.redacted ? Theme.textMuted
                      : Theme.text
-                text: line.kind === MessageModel.Action
+                text: line.kind === MessageModel.Action && !line.redacted
                       ? "<span style=\"color:" + AppSettings.nickColor(line.senderColor) + "; font-weight:600\">"
                         + line.sender + "</span> " + line.html
                       : line.html
@@ -574,6 +605,12 @@ Rectangle {
                     visible: line.canReact
                     text: qsTr("React")
                     onClicked: root.openReactions(line.msgid, reactButton)
+                }
+                LineButton {
+                    objectName: "deleteButton"
+                    visible: line.canDelete
+                    text: qsTr("Delete")
+                    onClicked: root.redactRequested(root.buffer, line.msgid, line.sender, line.self)
                 }
                 LineButton {
                     objectName: "previewButton"

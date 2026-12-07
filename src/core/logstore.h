@@ -43,6 +43,11 @@ struct LogEntry
     QString msgid;
     QString replyTo;
     QString reactions;
+    // Deleted (IRCv3 draft/message-redaction): its text is gone. Who
+    // deleted it (empty when unknown) and why (empty: no reason given).
+    bool redacted = false;
+    QString redactedBy;
+    QString redactReason;
 };
 
 // A search result: the entry plus its plain text with the matches
@@ -120,6 +125,11 @@ public:
     // id and its time; empty: none
     bool setReactions(const QString &network, const QString &buffer, const QDateTime &time, const QString &msgid,
                       const QString &reactions);
+    // A message of a conversation deleted (IRCv3 draft/message-redaction),
+    // found by its id: its text and its reactions are forgotten, it is no
+    // longer found by a search; who deleted it and why are kept
+    bool redact(const QString &network, const QString &buffer, const QString &msgid, const QString &by,
+                const QString &reason);
 
     // Last `limit` entries of a buffer, oldest first
     QList<LogEntry> recent(const QString &network, const QString &buffer, int limit) const;

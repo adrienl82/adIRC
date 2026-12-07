@@ -29,6 +29,9 @@ public:
     // lines appended before
     void setReactions(const QString &network, const QString &buffer, const QDateTime &time, const QString &msgid,
                       const QString &reactions);
+    // A message deleted (LogStore::redact), after the lines appended before
+    void redact(const QString &network, const QString &buffer, const QString &msgid, const QString &by,
+                const QString &reason);
 
     int requestRecent(const QString &network, const QString &buffer, int limit);
     int requestSearch(const LogSearchQuery &query);

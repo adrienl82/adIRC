@@ -14,7 +14,7 @@
 
 namespace {
 
-constexpr int kSchemaVersion = 4;
+constexpr int kSchemaVersion = 5;
 
 QAtomicInt s_connectionId;
 
@@ -26,9 +26,9 @@ QString seenKey(const QString &network)
 
 const QString kColumns = QStringLiteral(
     "m.id, m.network, m.buffer, m.ts, m.kind, m.sender, COALESCE(m.raw, m.text), m.self, m.highlight, m.searchable,"
-    " m.msgid, m.reply_to, m.reactions");
+    " m.msgid, m.reply_to, m.reactions, m.redacted_by, m.redact_reason");
 // The columns readEntry() reads: those a query adds come after them
-constexpr int kColumnCount = 13;
+constexpr int kColumnCount = 15;
 
 // The lines meant for the user (LogStore::forUser): the messages, actions
 // and notices of others, logged by adIRC, that mention the user or come
@@ -57,6 +57,9 @@ LogEntry readEntry(const QSqlQuery &q)
     e.msgid = q.value(10).toString();
     e.replyTo = q.value(11).toString();
     e.reactions = q.value(12).toString();
+    e.redacted = !q.value(13).isNull();
+    e.redactedBy = q.value(13).toString();
+    e.redactReason = q.value(14).toString();
     return e;
 }
 
@@ -215,7 +218,9 @@ bool LogStore::open(const QString &path, bool allowFullText)
                                " origin INTEGER NOT NULL DEFAULT 0,"
                                " msgid TEXT,"      // IRCv3 msgid
                                " reply_to TEXT,"   // the msgid of the message it answers
-                               " reactions TEXT)"))
+                               " reactions TEXT,"
+                               " redacted_by TEXT,"   // deleted (not NULL), by whom ("": unknown)
+                               " redact_reason TEXT)"))
         && migrate();
     if (!schemaOk) {
         const QString error = m_error;
@@ -245,6 +250,7 @@ bool LogStore::open(const QString &path, bool allowFullText)
 // Version 2: the origin of the lines (imports), lines ordered by time.
 // Version 3: the ids of the messages, those they answer, their reactions.
 // Version 4: the index of the lines meant for the user.
+// Version 5: the messages deleted, by whom and why.
 bool LogStore::migrate()
 {
     QSet<QString> columns;
@@ -262,6 +268,8 @@ bool LogStore::migrate()
         {QLatin1StringView("msgid"), QLatin1StringView("msgid TEXT")},
         {QLatin1StringView("reply_to"), QLatin1StringView("reply_to TEXT")},
         {QLatin1StringView("reactions"), QLatin1StringView("reactions TEXT")},
+        {QLatin1StringView("redacted_by"), QLatin1StringView("redacted_by TEXT")},
+        {QLatin1StringView("redact_reason"), QLatin1StringView("redact_reason TEXT")},
     };
     for (const auto &[name, definition] : added) {
         if (!columns.contains(name) && !exec(QStringLiteral("ALTER TABLE messages ADD COLUMN ") + definition))
@@ -324,7 +332,8 @@ bool LogStore::append(const QList<LogEntry> &entries, const QHash<QString, QStri
     QSqlQuery insert(db);
     insert.prepare(QStringLiteral(
         "INSERT INTO messages(network, buffer, buffer_key, ts, kind, sender, text, raw, self, highlight, searchable,"
-        " origin, msgid, reply_to, reactions) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"));
+        " origin, msgid, reply_to, reactions, redacted_by, redact_reason)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"));
     QSqlQuery index(db);
     if (m_fts)
         index.prepare(QStringLiteral("INSERT INTO messages_fts(rowid, text) VALUES (?, ?)"));
@@ -358,12 +367,14 @@ bool LogStore::append(const QList<LogEntry> &entries, const QHash<QString, QStri
         insert.bindValue(12, orNull(e.msgid));
         insert.bindValue(13, orNull(e.replyTo));
         insert.bindValue(14, orNull(e.reactions));
+        insert.bindValue(15, e.redacted ? QVariant(notNull(e.redactedBy)) : QVariant(QMetaType::fromType<QString>()));
+        insert.bindValue(16, e.redacted ? orNull(e.redactReason) : QVariant(QMetaType::fromType<QString>()));
         if (!insert.exec()) {
             m_error = insert.lastError().text();
             ok = false;
             break;
         }
-        if (m_fts && e.searchable && !plain.isEmpty()) {
+        if (m_fts && e.searchable && !e.redacted && !plain.isEmpty()) {
             index.bindValue(0, insert.lastInsertId());
             index.bindValue(1, plain);
             if (!index.exec()) {
@@ -405,6 +416,73 @@ bool LogStore::setReactions(const QString &network, const QString &buffer, const
                                " AND msgid = ?"),
                 {reactions.isEmpty() ? QVariant(QMetaType::fromType<QString>()) : QVariant(reactions), network,
                  buffer.toLower(), time.toMSecsSinceEpoch(), msgid});
+}
+
+bool LogStore::redact(const QString &network, const QString &buffer, const QString &msgid, const QString &by,
+                      const QString &reason)
+{
+    if (!m_open || msgid.isEmpty())
+        return false;
+    QSqlDatabase db = QSqlDatabase::database(m_connection);
+    if (!db.transaction()) {
+        m_error = db.lastError().text();
+        return false;
+    }
+    // The lines of the conversation by the index, then those with this id
+    QSqlQuery find(db);
+    find.prepare(QStringLiteral("SELECT id, text, searchable FROM messages WHERE network = ? AND buffer_key = ?"
+                                " AND msgid = ? AND redacted_by IS NULL"));
+    find.bindValue(0, network);
+    find.bindValue(1, buffer.toLower());
+    find.bindValue(2, msgid);
+    bool ok = find.exec();
+    QList<std::pair<qint64, QString>> indexed;
+    QList<qint64> ids;
+    while (ok && find.next()) {
+        ids << find.value(0).toLongLong();
+        if (find.value(2).toBool() && !find.value(1).toString().isEmpty())
+            indexed.append({find.value(0).toLongLong(), find.value(1).toString()});
+    }
+    if (!ok)
+        m_error = find.lastError().text();
+    // Out of the full-text index first: it is told the text it had
+    if (ok && m_fts) {
+        QSqlQuery unindex(db);
+        unindex.prepare(QStringLiteral("INSERT INTO messages_fts(messages_fts, rowid, text) VALUES ('delete', ?, ?)"));
+        for (const auto &[id, text] : std::as_const(indexed)) {
+            unindex.bindValue(0, id);
+            unindex.bindValue(1, text);
+            if (!unindex.exec()) {
+                m_error = unindex.lastError().text();
+                ok = false;
+                break;
+            }
+        }
+    }
+    if (ok && !ids.isEmpty()) {
+        QSqlQuery update(db);
+        update.prepare(QStringLiteral("UPDATE messages SET text = '', raw = NULL, searchable = 0, reactions = NULL,"
+                                      " redacted_by = ?, redact_reason = ? WHERE id = ?"));
+        for (const qint64 id : std::as_const(ids)) {
+            update.bindValue(0, by.isNull() ? QStringLiteral("") : by);
+            update.bindValue(1, reason.isEmpty() ? QVariant(QMetaType::fromType<QString>()) : QVariant(reason));
+            update.bindValue(2, id);
+            if (!update.exec()) {
+                m_error = update.lastError().text();
+                ok = false;
+                break;
+            }
+        }
+    }
+    if (!ok) {
+        db.rollback();
+        return false;
+    }
+    if (!db.commit()) {
+        m_error = db.lastError().text();
+        return false;
+    }
+    return true;
 }
 
 QList<LogEntry> LogStore::recent(const QString &network, const QString &buffer, int limit) const
@@ -611,7 +689,9 @@ QList<LogEntry> LogStore::forUser(int limit) const
         return out;
     QSqlQuery q(QSqlDatabase::database(m_connection));
     q.setForwardOnly(true);
-    q.prepare(QStringLiteral("SELECT %1 FROM messages m WHERE %2 ORDER BY m.ts DESC, m.id DESC LIMIT ?")
+    // Not those deleted since
+    q.prepare(QStringLiteral("SELECT %1 FROM messages m WHERE %2 AND m.redacted_by IS NULL"
+                             " ORDER BY m.ts DESC, m.id DESC LIMIT ?")
                   .arg(kColumns, kForUser));
     q.bindValue(0, limit);
     if (!q.exec()) {

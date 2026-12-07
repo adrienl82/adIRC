@@ -46,6 +46,15 @@ public:
             qWarning("adIRC: cannot write to the log database: %s", qPrintable(store.lastError()));
     }
 
+    // The message is written first, if it waits
+    void redact(const QString &network, const QString &buffer, const QString &msgid, const QString &by,
+                const QString &reason)
+    {
+        flush();
+        if (store.isOpen() && !store.redact(network, buffer, msgid, by, reason))
+            qWarning("adIRC: cannot write to the log database: %s", qPrintable(store.lastError()));
+    }
+
     // Queries see everything appended before them
     void flush()
     {
@@ -111,6 +120,14 @@ void MessageLog::setReactions(const QString &network, const QString &buffer, con
 {
     QMetaObject::invokeMethod(m_worker, [worker = m_worker, network, buffer, time, msgid, reactions] {
         worker->setReactions(network, buffer, time, msgid, reactions);
+    }, Qt::QueuedConnection);
+}
+
+void MessageLog::redact(const QString &network, const QString &buffer, const QString &msgid, const QString &by,
+                        const QString &reason)
+{
+    QMetaObject::invokeMethod(m_worker, [worker = m_worker, network, buffer, msgid, by, reason] {
+        worker->redact(network, buffer, msgid, by, reason);
     }, Qt::QueuedConnection);
 }
 

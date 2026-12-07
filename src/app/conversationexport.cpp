@@ -324,6 +324,8 @@ void ConversationExport::exportTo(const QUrl &file, const QString &timeFormat)
     o.network = networkName(c.network);
     o.fromTo = tr("From %1 to %2");
     o.onDay = tr("On %1");
+    o.deleted = tr("Message deleted");
+    o.deletedBy = tr("Message deleted by %1");
     const QDateTime now = QDateTime::currentDateTime();
     o.footer = tr("Exported by adIRC on %1 at %2").arg(LogExport::date(now.date(), o.locale),
                                                          now.time().toString(o.timeFormat));

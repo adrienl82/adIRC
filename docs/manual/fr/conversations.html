@@ -24,6 +24,7 @@
           <li><a href="#reading">Lire</a></li>
           <li><a href="#previews">Aperçu des liens</a></li>
           <li><a href="#replies">Réponses et réactions</a></li>
+          <li><a href="#deleting">Supprimer un message</a></li>
           <li><a href="#writing">Écrire</a></li>
           <li><a href="#lines">Plusieurs lignes d&#x27;un coup</a></li>
           <li><a href="#spelling">Orthographe</a></li>
@@ -105,6 +106,26 @@ Proposer un aperçu des liens</span> retire le bouton.</p>
 <p class="note">Les réponses et les réactions demandent un serveur qui transmet les tags des clients et
 donne un identifiant à chaque message (IRCv3 <code>message-tags</code> et <code>msgid</code> : soju,
 Ergo…) ; les boutons n'apparaissent que là.</p>
+
+<h2 id="deleting">Supprimer un message</h2>
+<figure class="shot">
+  <img loading="lazy" width="752" height="146" src="../images/fr/deleted_messages.png" alt="Des messages de #adirc : trois remplacés par Message supprimé, l'un avec sa raison, l'un supprimé par carol, et Répondre, Réagir et Supprimer sur le message de l'utilisateur survolé">
+  <figcaption>Des messages supprimés, par leur auteur ou par un opérateur ; <span class="path">Supprimer</span> sur un message survolé.</figcaption>
+</figure>
+<ul>
+  <li><span class="path">Supprimer</span>, sur l'un de vos messages, le retire une fois que vous
+    confirmez et que le serveur l'accepte : il laisse place à <span class="path">Message supprimé</span>,
+    pour vous et pour ceux dont le client sait supprimer les messages. Un opérateur du canal le trouve
+    aussi sur les messages des autres.</li>
+  <li>Le serveur décide : un message qu'il ne vous laisse pas supprimer reste, et sa réponse s'affiche
+    dans la conversation.</li>
+  <li>Un message supprimé indique qui l'a supprimé quand ce n'est pas son auteur, et la raison donnée.
+    adIRC retire aussi son texte de l'historique qu'il garde, de la recherche et des mentions ; un export
+    indique qu'il a été supprimé.</li>
+</ul>
+<p class="note">La suppression demande un serveur qui la propose (IRCv3
+<code>draft/message-redaction</code> : Ergo…) ; le bouton ne s'affiche que là. Ceux qui ont déjà lu le
+message l'ont vu ; ceux dont le client ne sait pas supprimer les messages le gardent.</p>
 
 <h2 id="writing">Écrire</h2>
 <figure class="shot">

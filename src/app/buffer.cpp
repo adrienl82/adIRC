@@ -223,7 +223,8 @@ void Buffer::noteSpeaker(const MessageLine &line)
 
 bool Buffer::countsAsUnread(const MessageLine &line) const
 {
-    return !m_current && isSpokenByOthers(line) && (!m_readUpTo.isValid() || line.time > m_readUpTo);
+    return !m_current && isSpokenByOthers(line) && !line.redacted
+           && (!m_readUpTo.isValid() || line.time > m_readUpTo);
 }
 
 void Buffer::noteTyping(const QString &nick, Typing::State state)

@@ -242,6 +242,48 @@ private slots:
         QCOMPARE(again->results()->index(3).data(SearchResultModel::BufferRole).toString(), u"#adirc"_s);
     }
 
+    // A message deleted (draft/message-redaction): no longer listed, its
+    // conversation open or not, nor read again from the logs
+    void redacted()
+    {
+        start();
+        connect(session, &IrcSession::messageRedacted, this, [this](const QString &conversation, const QString &msgid) {
+            mentions->remove(session->logKey(), conversation, msgid);
+        });
+        server->send("@msgid=m1 :alice!a@alice.example PRIVMSG #adirc :adrien: a secret");
+        server->send("@msgid=p1 :alice!a@alice.example PRIVMSG adrien :hello");
+        server->send("@msgid=p2 :alice!a@alice.example PRIVMSG adrien :a private secret");
+        sync("received");
+        QCOMPARE(rows(mentions), (QStringList{u"alice|alice|a private secret"_s, u"alice|alice|hello"_s,
+                                              u"#adirc|alice|adrien: a secret"_s}));
+        server->send(":alice!a@alice.example REDACT #adirc m1");
+        sync("channel");
+        QCOMPARE(rows(mentions), (QStringList{u"alice|alice|a private secret"_s, u"alice|alice|hello"_s}));
+        // Read again from the logs: deleted
+        session->closeBuffer(channel());
+        QVERIFY(!channel());
+        server->send(":adrien!u@adrien.example JOIN #adirc");
+        QTRY_VERIFY(channel());
+        const MessageModel *model = channel()->messages();
+        QTRY_VERIFY(model->rowOf(u"m1"_s) >= 0);
+        const QModelIndex deleted = model->index(model->rowOf(u"m1"_s));
+        QVERIFY(deleted.data(MessageModel::RedactedRole).toBool());
+        QCOMPARE(deleted.data(MessageModel::HtmlRole).toString(), u"Message deleted"_s);
+        QVERIFY(deleted.data(MessageModel::TextRole).toString().isEmpty());
+        QCOMPARE(deleted.data(MessageModel::SenderRole).toString(), u"alice"_s);
+
+        // Its conversation closed: the logs too
+        session->closeBuffer(session->findBuffer(u"alice"_s));
+        QVERIFY(!session->findBuffer(u"alice"_s));
+        server->send(":alice!a@alice.example REDACT adrien p2 :oops");
+        sync("private");
+        QCOMPARE(rows(mentions), QStringList{u"alice|alice|hello"_s});
+        std::unique_ptr<MentionList> again(makeList(log));
+        again->load();
+        QTRY_VERIFY(!again->isLoading());
+        QCOMPARE(rows(again.get()), QStringList{u"alice|alice|hello"_s});
+    }
+
     // Shown in its conversation when it is there
     void shownInItsConversation()
     {

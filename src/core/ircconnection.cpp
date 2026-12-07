@@ -80,6 +80,8 @@ const QSet<QString> kWantedCaps = {
     // A message of several lines (a paste) as one, sent and received in a
     // batch (Ergo): IrcSession
     QStringLiteral("draft/multiline"),
+    // Messages deleted by their author, or a moderator (Ergo, soju): IrcSession
+    QStringLiteral("draft/message-redaction"),
     QStringLiteral("echo-message"),
     QStringLiteral("extended-join"),
     QStringLiteral("invite-notify"),

@@ -102,6 +102,20 @@ void MentionList::add(const QString &network, const Buffer *buffer, const Messag
     m_results->truncate(Kept);
 }
 
+void MentionList::remove(const QString &network, const QString &conversation, const QString &msgid)
+{
+    if (conversation.isEmpty() || msgid.isEmpty())
+        return;
+    const QString name = conversation.toLower();
+    for (int r = m_results->count() - 1; r >= 0; --r) {
+        const LogEntry &e = m_results->rowAt(r)->entry;
+        if (e.msgid == msgid && e.network == network && e.buffer.toLower() == name) {
+            m_keys.remove(keyOf(e));
+            m_results->remove(r);
+        }
+    }
+}
+
 void MentionList::show(int row)
 {
     const SearchResultModel::Row *r = m_results->rowAt(row);
