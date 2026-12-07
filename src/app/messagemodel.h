@@ -129,6 +129,8 @@ public:
     QHash<int, QByteArray> roleNames() const override;
 
     int count() const { return int(m_lines.size()); }
+    // The line of `row`, nullptr past the lines
+    const MessageLine *lineAt(int row) const { return row >= 0 && row < m_lines.size() ? &m_lines.at(row) : nullptr; }
     void append(MessageLine line);
 
     // Older lines (oldest first) loaded from the logs, inserted at the top

@@ -3,6 +3,7 @@
 
 #include "ircformatter.h"
 #include "ircsession.h"
+#include "language.h"
 #include "messagelog.h"
 #include "nickcolor.h"
 
@@ -13,7 +14,8 @@ namespace {
 QString shortTime(const QDateTime &time)
 {
     const QDate today = QDate::currentDate();
-    const QLocale locale;
+    // In the language of the interface, not the system's
+    const QLocale locale(Language::current());
     if (time.date() == today)
         return time.toString(QStringLiteral("HH:mm"));
     if (time.date().year() == today.year())
@@ -85,6 +87,7 @@ QVariant SearchResultModel::data(const QModelIndex &index, int role) const
     case SenderColorRole: return nickColor(r.entry.sender);
     case HtmlRole:        return markedToHtml(r.marked);
     case SelfRole:        return r.entry.self;
+    case LinkRole:        return r.link;
     }
     return {};
 }
@@ -95,6 +98,7 @@ QHash<int, QByteArray> SearchResultModel::roleNames() const
         {TimeRole, "time"},     {TimeTextRole, "timeText"}, {NetworkRole, "network"},
         {BufferRole, "buffer"}, {KindRole, "kind"},         {SenderRole, "sender"},
         {SenderColorRole, "senderColor"}, {HtmlRole, "html"}, {SelfRole, "self"},
+        {LinkRole, "link"},
     };
 }
 

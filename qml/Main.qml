@@ -58,8 +58,10 @@ ApplicationWindow {
     property bool transfersOpen: false
     // The mentions and private messages, in place of the members
     property bool mentionsOpen: false
+    // The links posted in the conversation, in place of the members
+    property bool linksOpen: false
     // A panel in place of the members
-    readonly property bool panelOpen: searchOpen || transfersOpen || mentionsOpen
+    readonly property bool panelOpen: searchOpen || transfersOpen || mentionsOpen || linksOpen
     // The conversation of the last desktop notification: a click on it opens it
     property Buffer notifiedBuffer: null
     // How to show the window again once minimized
@@ -107,6 +109,7 @@ ApplicationWindow {
         Client.logSearch.scope = scope
         transfersOpen = false
         mentionsOpen = false
+        linksOpen = false
         searchOpen = true
         searchPanel.focusSearch()
     }
@@ -114,6 +117,7 @@ ApplicationWindow {
     function openTransfers() {
         searchOpen = false
         mentionsOpen = false
+        linksOpen = false
         transfersOpen = true
     }
 
@@ -125,9 +129,23 @@ ApplicationWindow {
         }
         searchOpen = false
         transfersOpen = false
+        linksOpen = false
         mentionsOpen = true
         Client.mentions.load()
         mentionsPanel.focusList()
+    }
+
+    function toggleLinks() {
+        if (linksOpen) {
+            linksOpen = false
+            inputBar.focusInput()
+            return
+        }
+        searchOpen = false
+        transfersOpen = false
+        mentionsOpen = false
+        linksOpen = true
+        linksPanel.focusFilter()
     }
 
     function toggleTransfers() {
@@ -495,6 +513,17 @@ ApplicationWindow {
                 }
             }
             AppAction {
+                text: qsTr("Links")
+                hint: "Ctrl+Shift+L"
+                checkable: true
+                enabled: window.current !== null
+                checked: window.linksOpen
+                onTriggered: {
+                    window.toggleLinks()
+                    checked = Qt.binding(() => window.linksOpen)
+                }
+            }
+            AppAction {
                 text: qsTr("Friends")
                 onTriggered: friendsDialog.open()
             }
@@ -545,6 +574,14 @@ ApplicationWindow {
             messageView.showLine(time, sender, text)
         }
     }
+    // A link shown where it was said (the links panel)
+    Connections {
+        target: Client.links
+        function onLineRequested(buffer, time, sender, text) {
+            Client.currentBuffer = buffer
+            messageView.showLine(time, sender, text)
+        }
+    }
 
     Shortcut { sequence: "Ctrl+K"; onActivated: switcher.open() }
     Shortcut { sequences: ["Alt+Down", "Ctrl+Tab"]; onActivated: Client.selectRelative(1, !window.tabsLayout) }
@@ -568,6 +605,7 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+Shift+F"; onActivated: window.openSearch(LogSearch.AllNetworks) }
     Shortcut { sequence: "Ctrl+T"; onActivated: window.toggleTransfers() }
     Shortcut { sequence: "Ctrl+Shift+M"; onActivated: window.toggleMentions() }
+    Shortcut { sequence: "Ctrl+Shift+L"; enabled: window.current !== null; onActivated: window.toggleLinks() }
     Shortcut { sequence: "Ctrl+Q"; onActivated: Qt.quit() }
     Shortcut { sequence: "F1"; enabled: Client.hasManual; onActivated: Client.openManual() }
     Shortcut {
@@ -616,12 +654,14 @@ ApplicationWindow {
                     searchShown: window.searchOpen
                     transfersShown: window.transfersOpen
                     mentionsShown: window.mentionsOpen
+                    linksShown: window.linksOpen
                     onToggleNickList: {
                         if (window.panelOpen) {
                             if (window.searchOpen)
                                 window.closeSearch()
                             window.transfersOpen = false
                             window.mentionsOpen = false
+                            window.linksOpen = false
                             viewSettings.showNickList = true
                         } else {
                             viewSettings.showNickList = !viewSettings.showNickList
@@ -629,6 +669,7 @@ ApplicationWindow {
                     }
                     onTransfersRequested: window.toggleTransfers()
                     onMentionsRequested: window.toggleMentions()
+                    onLinksRequested: window.toggleLinks()
                     onChannelSettingsRequested: channelDialog.openFor(Client.currentBuffer, 0)
                     onSearchRequested: window.searchOpen ? window.closeSearch()
                                                          : window.openSearch(LogSearch.ThisBuffer)
@@ -680,6 +721,15 @@ ApplicationWindow {
                 SplitView.minimumWidth: 280
                 SplitView.maximumWidth: 680
                 onCloseRequested: window.toggleMentions()
+            }
+
+            LinksPanel {
+                id: linksPanel
+                visible: window.linksOpen
+                SplitView.preferredWidth: 380
+                SplitView.minimumWidth: 280
+                SplitView.maximumWidth: 680
+                onCloseRequested: window.toggleLinks()
             }
 
             TransfersPanel {

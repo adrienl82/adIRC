@@ -551,6 +551,42 @@ private slots:
         QCOMPARE(found().size(), 2);
     }
 
+    // The lines of a conversation that may hold a link: its messages,
+    // actions and notices with "://" or "www.", not deleted; newest first
+    void withLinks()
+    {
+        LogStore store;
+        QVERIFY2(store.open(newPath()), qPrintable(store.lastError()));
+        LogEntry gone = entryOf(QStringLiteral("#chan"), QStringLiteral("bob"), QStringLiteral("https://gone.example"),
+                                LogKind::Message);
+        gone.msgid = QStringLiteral("g1");
+        QVERIFY(store.append({
+            entryOf(QStringLiteral("#chan"), QStringLiteral("alice"), QStringLiteral("see https://a.example"),
+                    LogKind::Message),
+            entryOf(QStringLiteral("#chan"), QStringLiteral("bob"), QStringLiteral("no link"), LogKind::Message),
+            entryOf(QStringLiteral("#chan"), QStringLiteral("carol"), QStringLiteral("reads WWW.B.example"),
+                    LogKind::Action),
+            entryOf(QStringLiteral("#chan"), QStringLiteral("dave"), QStringLiteral("ftp://c.example"), LogKind::Notice),
+            entryOf(QStringLiteral("#chan"), QStringLiteral("alice"), QStringLiteral("topic with https://t.example"),
+                    LogKind::Topic),
+            entryOf(QStringLiteral("#other"), QStringLiteral("erin"), QStringLiteral("https://elsewhere.example"),
+                    LogKind::Message),
+            gone,
+            entryOf(QStringLiteral("#Chan"), QStringLiteral("frank"), QStringLiteral("irc://d.example/#x"),
+                    LogKind::Message),
+        }));
+        QVERIFY(store.redact(kNetwork, QStringLiteral("#chan"), QStringLiteral("g1"), QStringLiteral("bob"), QString()));
+
+        QCOMPARE(texts(store.withLinks(kNetwork, QStringLiteral("#CHAN"), 10)),
+                 (QStringList{QStringLiteral("irc://d.example/#x"), QStringLiteral("ftp://c.example"),
+                              QStringLiteral("reads WWW.B.example"), QStringLiteral("see https://a.example")}));
+        QCOMPARE(texts(store.withLinks(kNetwork, QStringLiteral("#chan"), 2)),
+                 (QStringList{QStringLiteral("irc://d.example/#x"), QStringLiteral("ftp://c.example")}));
+        QVERIFY(store.withLinks(QStringLiteral("elsewhere"), QStringLiteral("#chan"), 10).isEmpty());
+        store.close();
+        QVERIFY(store.withLinks(kNetwork, QStringLiteral("#chan"), 10).isEmpty());
+    }
+
     // A database of version 2 gets the columns of version 3, the index of
     // version 4 and the columns of version 5, its lines kept
     void fromVersion2()

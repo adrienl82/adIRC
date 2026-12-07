@@ -12,10 +12,12 @@ Rectangle {
     property bool searchShown: false
     property bool transfersShown: false
     property bool mentionsShown: false
+    property bool linksShown: false
     signal toggleNickList()
     signal searchRequested()
     signal transfersRequested()
     signal mentionsRequested()
+    signal linksRequested()
     // A click on the name or the topic of a channel
     signal channelSettingsRequested()
 
@@ -146,6 +148,27 @@ Rectangle {
             background: Rectangle {
                 radius: 8
                 color: root.mentionsShown ? Theme.selection : parent.hovered ? Theme.hover : "transparent"
+            }
+        }
+
+        // The links posted in the conversation
+        ToolButton {
+            objectName: "linksButton"
+            visible: root.buffer !== null
+            implicitWidth: 36
+            implicitHeight: 30
+            onClicked: root.linksRequested()
+            ToolTip.visible: hovered
+            ToolTip.text: qsTr("Links posted here (%1)").arg(Theme.shortcutText("Ctrl+Shift+L"))
+            contentItem: Label {
+                text: "🔗"
+                color: Theme.textSecondary
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+            }
+            background: Rectangle {
+                radius: 8
+                color: root.linksShown ? Theme.selection : parent.hovered ? Theme.hover : "transparent"
             }
         }
 

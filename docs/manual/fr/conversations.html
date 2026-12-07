@@ -23,6 +23,7 @@
         <ol class="toc">
           <li><a href="#reading">Lire</a></li>
           <li><a href="#previews">Aperçu des liens</a></li>
+          <li><a href="#links">Les liens d&#x27;une conversation</a></li>
           <li><a href="#replies">Réponses et réactions</a></li>
           <li><a href="#deleting">Supprimer un message</a></li>
           <li><a href="#writing">Écrire</a></li>
@@ -83,6 +84,25 @@ lien. adIRC n'envoie ni cookie ni la page d'où vous venez, ne lit que le début
 plus) et les images de 10 Mo au plus, et ne suit pas une redirection de <code>https</code> vers
 <code>http</code>, ni d'un site vers le réseau local. <span class="path">Préférences › Messages ›
 Proposer un aperçu des liens</span> retire le bouton.</p>
+
+<h2 id="links">Les liens d'une conversation</h2>
+<figure class="shot">
+  <img loading="lazy" width="955" height="598" src="../images/fr/links_panel.png" alt="Le panneau des liens à côté de #adirc : un champ de filtre, puis les liens publiés, du plus récent au plus ancien, chacun avec qui l'a publié et quand ; Afficher et Copier sur le lien survolé">
+  <figcaption>Les liens publiés dans #adirc, à côté de la conversation.</figcaption>
+</figure>
+<p>Le bouton 🔗 au-dessus de la conversation, <span class="path">Affichage › Liens</span> ou
+<kbd>Ctrl+Maj+L</kbd> liste, à la place des membres, les liens publiés dans la conversation affichée,
+du plus récent au plus ancien : ceux du web, les <code>ftp://</code> et les <code>irc://</code>, chacun
+avec qui l'a publié et quand. La liste suit la conversation où vous allez.</p>
+<ul>
+  <li>Un clic sur un lien l'ouvre dans le navigateur ; <span class="path">Afficher</span> retrouve son
+    message dans la conversation, ou dans l'historique qui l'entoure quand la conversation ne
+    l'affiche plus ; <span class="path">Copier</span> met le lien dans le presse-papiers.</li>
+  <li>Le filtre garde les liens dont l'adresse, l'auteur ou le message contient ce que vous tapez ;
+    <kbd>Échap</kbd> le vide, puis ferme le panneau.</li>
+  <li>adIRC lit les 500 derniers messages avec un lien dans l'historique qu'il garde ; sans historique,
+    seuls ceux des lignes affichées sont listés. Un message supprimé emporte ses liens.</li>
+</ul>
 
 <h2 id="replies">Réponses et réactions</h2>
 <figure class="shot">

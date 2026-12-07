@@ -2,6 +2,7 @@
 #include "buffer.h"
 #include "fakeserver.h"
 #include "ircsession.h"
+#include "linklist.h"
 #include "mentionlist.h"
 #include "messagelog.h"
 
@@ -15,7 +16,8 @@ using namespace Qt::StringLiterals;
 
 // The messages meant for the user (MentionList) as a session against a
 // scripted server gets them: which ones, in what order, read again from the
-// logs, and shown in their conversation or among the lines around them
+// logs, and shown in their conversation or among the lines around them. The
+// links of a conversation (LinkList) the same way.
 class TestMentions : public QObject
 {
     Q_OBJECT
@@ -28,9 +30,10 @@ class TestMentions : public QObject
 
     // A list that names the network and finds the conversations of the
     // session, as ClientController's does
-    MentionList *makeList(MessageLog *from)
+    template<typename List = MentionList>
+    List *makeList(MessageLog *from)
     {
-        auto *list = new MentionList(from, this);
+        auto *list = new List(from, this);
         list->setNetworkNamer([](const QString &key) { return key == u"test"_s ? u"Test network"_s : QString(); });
         list->setBufferFinder([this](const QString &network, const QString &name) -> Buffer * {
             if (!session || network != session->logKey())
@@ -120,7 +123,20 @@ class TestMentions : public QObject
         return out;
     }
 
-    static QString contextLine(const MentionList *list)
+    // "sender|link" as the links panel shows them, newest first
+    static QStringList linkRows(const LinkList *list)
+    {
+        QStringList out;
+        const SearchResultModel *model = list->results();
+        for (int r = 0; r < model->count(); ++r) {
+            const QModelIndex i = model->index(r);
+            out << i.data(SearchResultModel::SenderRole).toString() + u'|'
+                       + i.data(SearchResultModel::LinkRole).toString();
+        }
+        return out;
+    }
+
+    static QString contextLine(const LogLineList *list)
     {
         const MessageModel *context = list->context();
         return context->data(context->index(list->contextRow()), MessageModel::TextRole).toString();
@@ -405,6 +421,111 @@ private slots:
         QCOMPARE(opened.count(), 1);
         QCOMPARE(opened.at(0).at(1).toString(), u"alice"_s);
         QVERIFY(!mentions->isContextOpen());
+    }
+
+    // The links posted in a conversation: those of its lines here and of its
+    // logs, each line once, every link of a line; those that come; the
+    // filter; a message deleted; shown where it was said; another
+    // conversation, one closed
+    void links()
+    {
+        start();
+        // Said two days ago: in the logs only
+        LogEntry old;
+        old.network = u"test"_s;
+        old.buffer = u"#adirc"_s;
+        old.time = QDateTime::currentDateTime().addDays(-2);
+        old.kind = LogKind::Message;
+        old.sender = u"dave"_s;
+        old.text = u"an old one: www.old.example"_s;
+        log->append(old);
+        server->send("@msgid=l1 :alice!a@alice.example PRIVMSG #adirc :see https://a.example and ftp://b.example");
+        server->send(":bob!b@bob.example PRIVMSG #adirc :no link here");
+        server->send(":carol!c@carol.example PRIVMSG adrien :https://private.example");
+        sync("said");
+
+        std::unique_ptr<LinkList> links(makeList<LinkList>(log));
+        connect(session, &IrcSession::messageAdded, links.get(),
+                [&links](Buffer *b, const MessageLine &l) { links->add(b, l); });
+        connect(session, &IrcSession::messageRedacted, links.get(),
+                [this, &links](const QString &conversation, const QString &msgid) {
+                    links->remove(session->logKey(), conversation, msgid);
+                });
+        QSignalSpy loading(links.get(), &LogLineList::loadingChanged);
+        links->setBuffer(channel());
+        QCOMPARE(links->buffer(), channel());
+        // Those here at once, then those of the logs
+        QCOMPARE(linkRows(links.get()), (QStringList{u"alice|https://a.example"_s, u"alice|ftp://b.example"_s}));
+        QVERIFY(links->isLoading());
+        QTRY_VERIFY(!links->isLoading());
+        QCOMPARE(loading.count(), 2);
+        const QStringList all = {u"alice|https://a.example"_s, u"alice|ftp://b.example"_s,
+                                 u"dave|https://www.old.example"_s};
+        QCOMPARE(linkRows(links.get()), all);
+        QCOMPARE(links->total(), 3);
+        QCOMPARE(links->results()->index(0).data(SearchResultModel::BufferRole).toString(), u"#adirc"_s);
+        QCOMPARE(links->results()->index(0).data(SearchResultModel::NetworkRole).toString(), u"Test network"_s);
+
+        // As they come, an action's too; not those of elsewhere
+        server->send("@msgid=l2 :bob!b@bob.example PRIVMSG #adirc :\x01" "ACTION shares irc://c.example/#x\x01");
+        server->send(":carol!c@carol.example PRIVMSG adrien :https://private2.example");
+        sync("more");
+        QCOMPARE(linkRows(links.get()).first(), u"bob|irc://c.example/#x"_s);
+        QCOMPARE(links->total(), 4);
+
+        // Filtered: by link, sender or message; those that come too
+        links->setFilter(u"FTP"_s);
+        QCOMPARE(linkRows(links.get()), QStringList{u"alice|ftp://b.example"_s});
+        links->setFilter(u"dave"_s);
+        QCOMPARE(linkRows(links.get()), QStringList{u"dave|https://www.old.example"_s});
+        links->setFilter(u"shares"_s);
+        QCOMPARE(linkRows(links.get()), QStringList{u"bob|irc://c.example/#x"_s});
+        server->send(":dave!d@dave.example PRIVMSG #adirc :https://new.example");
+        server->send(":erin!e@erin.example PRIVMSG #adirc :she shares http://shared.example");
+        sync("filtered");
+        QCOMPARE(linkRows(links.get()), (QStringList{u"erin|http://shared.example"_s, u"bob|irc://c.example/#x"_s}));
+        QCOMPARE(links->total(), 6);
+        links->setFilter(QString());
+        QCOMPARE(links->results()->count(), 6);
+
+        // Shown where it was said: here, or among the lines of the logs
+        QSignalSpy requested(links.get(), &LogLineList::lineRequested);
+        links->show(2); // bob's
+        QCOMPARE(requested.count(), 1);
+        QCOMPARE(requested.at(0).at(2).toString(), u"bob"_s);
+        QVERIFY(!links->isContextOpen());
+        links->show(5); // dave's, of the logs only
+        QVERIFY(links->isContextOpen());
+        QTRY_VERIFY(links->contextRow() >= 0);
+        QCOMPARE(contextLine(links.get()), u"an old one: www.old.example"_s);
+        links->setFilter(u"x"_s);
+        QVERIFY(!links->isContextOpen());
+        links->setFilter(QString());
+
+        // A message deleted: its links gone
+        server->send(":alice!a@alice.example REDACT #adirc l1");
+        sync("deleted");
+        QCOMPARE(links->total(), 4);
+        QVERIFY(!linkRows(links.get()).join(u' ').contains(u"alice|"_s));
+
+        // Another conversation; one closed
+        links->setBuffer(session->findBuffer(u"carol"_s));
+        QCOMPARE(linkRows(links.get()), (QStringList{u"carol|https://private2.example"_s,
+                                                     u"carol|https://private.example"_s}));
+        QTRY_VERIFY(!links->isLoading());
+        QCOMPARE(links->total(), 2);
+        session->closeBuffer(session->findBuffer(u"carol"_s));
+        QTRY_VERIFY(!links->buffer());
+        QCOMPARE(links->results()->count(), 0);
+        QCOMPARE(links->total(), 0);
+
+        // Without logs: those here only
+        std::unique_ptr<LinkList> unlogged(makeList<LinkList>(nullptr));
+        unlogged->setBuffer(channel());
+        QVERIFY(!unlogged->isLogged());
+        QVERIFY(!unlogged->isLoading());
+        QCOMPARE(linkRows(unlogged.get()), (QStringList{u"erin|http://shared.example"_s, u"dave|https://new.example"_s,
+                                                       u"bob|irc://c.example/#x"_s}));
     }
 };
 

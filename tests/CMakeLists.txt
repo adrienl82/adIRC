@@ -206,7 +206,10 @@ add_test(NAME tst_ircsession COMMAND tst_ircsession)
 # read again from the logs, and shown where they were said
 qt_add_executable(tst_mentions tst_mentions.cpp fakeserver.h ${session_sources}
     ${CMAKE_SOURCE_DIR}/src/app/logsearch.h ${CMAKE_SOURCE_DIR}/src/app/logsearch.cpp
-    ${CMAKE_SOURCE_DIR}/src/app/mentionlist.h ${CMAKE_SOURCE_DIR}/src/app/mentionlist.cpp)
+    ${CMAKE_SOURCE_DIR}/src/app/language.h ${CMAKE_SOURCE_DIR}/src/app/language.cpp
+    ${CMAKE_SOURCE_DIR}/src/app/loglinelist.h ${CMAKE_SOURCE_DIR}/src/app/loglinelist.cpp
+    ${CMAKE_SOURCE_DIR}/src/app/mentionlist.h ${CMAKE_SOURCE_DIR}/src/app/mentionlist.cpp
+    ${CMAKE_SOURCE_DIR}/src/app/linklist.h ${CMAKE_SOURCE_DIR}/src/app/linklist.cpp)
 target_include_directories(tst_mentions PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
 target_link_libraries(tst_mentions PRIVATE adirc_core Qt6::Network Qt6::Qml Qt6::Test)
 add_test(NAME tst_mentions COMMAND tst_mentions)

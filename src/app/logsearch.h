@@ -33,6 +33,7 @@ public:
         SenderColorRole,
         HtmlRole,
         SelfRole,
+        LinkRole,
     };
 
     struct Row
@@ -41,6 +42,7 @@ public:
         QString networkLabel;
         QString bufferLabel;
         QString marked; // the text, LogStore's markers around the matches
+        QString link;   // the address the row is for (LinkList)
     };
 
     explicit SearchResultModel(QObject *parent = nullptr);

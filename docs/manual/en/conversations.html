@@ -23,6 +23,7 @@
         <ol class="toc">
           <li><a href="#reading">Reading</a></li>
           <li><a href="#previews">Link previews</a></li>
+          <li><a href="#links">The links of a conversation</a></li>
           <li><a href="#replies">Replies and reactions</a></li>
           <li><a href="#deleting">Deleting a message</a></li>
           <li><a href="#writing">Writing</a></li>
@@ -81,6 +82,25 @@ link. adIRC sends neither cookie nor the page you came from, reads only the begi
 (1 MB at most) and pictures of 10 MB at most, and does not follow a redirection from
 <code>https</code> to <code>http</code>, nor from a site to the local network.
 <span class="path">Preferences › Messages › Offer a preview of links</span> turns the button off.</p>
+
+<h2 id="links">The links of a conversation</h2>
+<figure class="shot">
+  <img loading="lazy" width="955" height="598" src="../images/en/links_panel.png" alt="The links panel next to #adirc: a filter field, then the links posted, newest first, each with who posted it and when; Show and Copy on the link hovered">
+  <figcaption>The links posted in #adirc, next to the conversation.</figcaption>
+</figure>
+<p>The 🔗 button above the conversation, <span class="path">View › Links</span> or
+<kbd>Ctrl+Shift+L</kbd> lists, in place of the members, the links posted in the conversation shown,
+newest first: those of the web, <code>ftp://</code> and <code>irc://</code> ones, each with who posted it
+and when. The list follows the conversation you go to.</p>
+<ul>
+  <li>A click on a link opens it in the browser; <span class="path">Show</span> finds its message in
+    the conversation, or in the history around it when the conversation no longer shows it;
+    <span class="path">Copy</span> puts the link on the clipboard.</li>
+  <li>The filter keeps the links whose address, sender or message holds what you type;
+    <kbd>Esc</kbd> clears it, then closes the panel.</li>
+  <li>adIRC reads the last 500 messages with a link from the history it keeps; without history, only
+    those of the lines shown are listed. A deleted message takes its links with it.</li>
+</ul>
 
 <h2 id="replies">Replies and reactions</h2>
 <figure class="shot">

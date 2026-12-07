@@ -16,6 +16,7 @@ class AutoAway;
 class ConversationExport;
 class DccManager;
 class IrcSession;
+class LinkList;
 class LinkPreviewer;
 class LogSearch;
 class MentionList;
@@ -29,6 +30,7 @@ struct ServerConfig;
 Q_MOC_INCLUDE("conversationexport.h")
 Q_MOC_INCLUDE("dccmanager.h")
 Q_MOC_INCLUDE("ircsession.h")
+Q_MOC_INCLUDE("linklist.h")
 Q_MOC_INCLUDE("linkpreviewer.h")
 Q_MOC_INCLUDE("logsearch.h")
 Q_MOC_INCLUDE("mentionlist.h")
@@ -55,6 +57,8 @@ class ClientController : public QObject
     Q_PROPERTY(ConversationExport *exporter READ exporter CONSTANT)
     // The messages meant for the user, on every network
     Q_PROPERTY(MentionList *mentions READ mentions CONSTANT)
+    // The links posted in a conversation (the links panel)
+    Q_PROPERTY(LinkList *links READ links CONSTANT)
     // Alerts for mentions and private messages, and their settings
     Q_PROPERTY(Notifier *notifier READ notifier CONSTANT)
     // Away from the computer: the servers told, the recap on the return
@@ -116,6 +120,7 @@ public:
     LogSearch *logSearch() const { return m_logSearch; }
     ConversationExport *exporter() const { return m_exporter; }
     MentionList *mentions() const { return m_mentions; }
+    LinkList *links() const { return m_links; }
     Notifier *notifier() const { return m_notifier; }
     AutoAway *away() const { return m_away; }
     DccManager *dcc() const { return m_dcc; }
@@ -133,6 +138,8 @@ public:
     bool hasManual() const;
     // Opens the manual in the browser, in the language of the interface
     Q_INVOKABLE void openManual() const;
+    // Puts a text on the clipboard (a link copied)
+    Q_INVOKABLE void copyText(const QString &text) const;
     QString version() const;
     QString qtVersion() const;
     QVariantList languages() const;
@@ -307,6 +314,7 @@ private:
     LogSearch *m_logSearch = nullptr;
     ConversationExport *m_exporter = nullptr;
     MentionList *m_mentions = nullptr;
+    LinkList *m_links = nullptr;
     Notifier *m_notifier = nullptr;
     AutoAway *m_away = nullptr;
     DccManager *m_dcc = nullptr;

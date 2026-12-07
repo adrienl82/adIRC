@@ -175,6 +175,18 @@ int MessageLog::requestForUser(int limit)
     return id;
 }
 
+int MessageLog::requestWithLinks(const QString &network, const QString &buffer, int limit)
+{
+    const int id = ++m_lastRequest;
+    QMetaObject::invokeMethod(m_worker, [this, worker = m_worker, id, network, buffer, limit] {
+        worker->flush();
+        const QList<LogEntry> entries = worker->store.withLinks(network, buffer, limit);
+        QMetaObject::invokeMethod(this, [this, id, entries] { emit withLinksLoaded(id, entries); },
+                                  Qt::QueuedConnection);
+    }, Qt::QueuedConnection);
+    return id;
+}
+
 int MessageLog::requestAroundLine(const QString &network, const QString &buffer, const QDateTime &time,
                                   const QString &sender, const QString &text, int before, int after)
 {

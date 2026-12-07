@@ -2806,10 +2806,6 @@
         <translation>Commandes des scripts : %1</translation>
     </message>
     <message>
-        <source>Shortcuts: Ctrl+K quick switcher · Alt+↑/↓ previous/next buffer · Alt+A next unread · Ctrl+F search this buffer · Ctrl+Shift+F search all logs · Ctrl+J join a channel · Ctrl+L channel list · Ctrl+T transfers · Ctrl+Shift+M mentions · Ctrl+, servers and channels · Ctrl+P preferences · Ctrl+N new server · Ctrl+W close buffer · Tab nick completion</source>
-        <translation>Raccourcis : Ctrl+K aller à… · Alt+↑/↓ fenêtre précédente/suivante · Alt+A prochaine non lue · Ctrl+F chercher dans cette fenêtre · Ctrl+Maj+F chercher dans tout l&apos;historique · Ctrl+J rejoindre un canal · Ctrl+L liste des canaux · Ctrl+T transferts · Ctrl+Maj+M mentions · Ctrl+, serveurs et canaux · Ctrl+P préférences · Ctrl+N nouveau serveur · Ctrl+W fermer la fenêtre · Tab compléter un pseudo</translation>
-    </message>
-    <message>
         <source>Away</source>
         <translation>Absent</translation>
     </message>
@@ -2824,6 +2820,10 @@
     <message>
         <source>The bouncer refused: %1</source>
         <translation>Le bouncer a refusé : %1</translation>
+    </message>
+    <message>
+        <source>Shortcuts: Ctrl+K quick switcher · Alt+↑/↓ previous/next buffer · Alt+A next unread · Ctrl+F search this buffer · Ctrl+Shift+F search all logs · Ctrl+J join a channel · Ctrl+L channel list · Ctrl+T transfers · Ctrl+Shift+M mentions · Ctrl+Shift+L links · Ctrl+, servers and channels · Ctrl+P preferences · Ctrl+N new server · Ctrl+W close buffer · Tab nick completion</source>
+        <translation>Raccourcis : Ctrl+K aller à… · Alt+↑/↓ fenêtre précédente/suivante · Alt+A prochaine non lue · Ctrl+F chercher dans cette fenêtre · Ctrl+Maj+F chercher dans tout l&apos;historique · Ctrl+J rejoindre un canal · Ctrl+L liste des canaux · Ctrl+T transferts · Ctrl+Maj+M mentions · Ctrl+Maj+L liens · Ctrl+, serveurs et canaux · Ctrl+P préférences · Ctrl+N nouveau serveur · Ctrl+W fermer la fenêtre · Tab compléter un pseudo</translation>
     </message>
 </context>
 <context>
@@ -2874,6 +2874,53 @@
     <message>
         <source>The server could not be reached</source>
         <translation>Le serveur est injoignable</translation>
+    </message>
+</context>
+<context>
+    <name>LinksPanel</name>
+    <message>
+        <source>LINKS</source>
+        <translation>LIENS</translation>
+    </message>
+    <message>
+        <source>Close (Esc)</source>
+        <translation>Fermer (Échap)</translation>
+    </message>
+    <message>
+        <source>Loading…</source>
+        <translation>Chargement…</translation>
+    </message>
+    <message>
+        <source>No link posted in %1 yet.</source>
+        <translation>Aucun lien publié dans %1 pour l&apos;instant.</translation>
+    </message>
+    <message>
+        <source>The links posted in %1, newest first. Click one to open it.</source>
+        <translation>Les liens publiés dans %1, du plus récent au plus ancien. Cliquez sur l&apos;un d&apos;eux pour l&apos;ouvrir.</translation>
+    </message>
+    <message>
+        <source>Logs are disabled: only those of the lines here.</source>
+        <translation>L&apos;historique est désactivé : seulement ceux des lignes présentes ici.</translation>
+    </message>
+    <message>
+        <source>Filter: a site, a nick, a word</source>
+        <translation>Filtrer : un site, un pseudo, un mot</translation>
+    </message>
+    <message>
+        <source>No link matches %1.</source>
+        <translation>Aucun lien ne correspond à %1.</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Afficher</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copier</translation>
+    </message>
+    <message>
+        <source>‹ Links</source>
+        <translation>‹ Liens</translation>
     </message>
 </context>
 <context>
@@ -3192,6 +3239,10 @@
     <message>
         <source>Delete</source>
         <translation>Supprimer</translation>
+    </message>
+    <message>
+        <source>Links</source>
+        <translation>Liens</translation>
     </message>
 </context>
 <context>
@@ -4701,6 +4752,10 @@ Clic droit sur la conversation, puis Notifications, pour changer cela.</translat
     <message>
         <source>Mentions and private messages (%1)</source>
         <translation>Mentions et messages privés (%1)</translation>
+    </message>
+    <message>
+        <source>Links posted here (%1)</source>
+        <translation>Liens publiés ici (%1)</translation>
     </message>
 </context>
 <context>

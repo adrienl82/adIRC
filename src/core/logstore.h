@@ -133,6 +133,10 @@ public:
 
     // Last `limit` entries of a buffer, oldest first
     QList<LogEntry> recent(const QString &network, const QString &buffer, int limit) const;
+    // The newest `limit` messages, actions and notices of a buffer that may
+    // hold a link (an address with "://" or "www."), not deleted. Newest
+    // first.
+    QList<LogEntry> withLinks(const QString &network, const QString &buffer, int limit) const;
 
     // The entry `id` surrounded by its neighbours in the same buffer, oldest first
     QList<LogEntry> around(qint64 id, int before, int after) const;

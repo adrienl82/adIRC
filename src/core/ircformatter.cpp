@@ -285,7 +285,11 @@ QString IrcFormatter::linkify(const QString &plain, const QString &linkColor)
     return out;
 }
 
-QStringList IrcFormatter::links(const QString &text)
+namespace {
+
+// The addresses of the text that toHtml links, each once, in order; those
+// of the web only when `webOnly`
+QStringList linksOf(const QString &text, bool webOnly)
 {
     QStringList out;
     walk(
@@ -296,12 +300,24 @@ QStringList IrcFormatter::links(const QString &text)
             for (const UrlMatch &url : findUrls(run)) {
                 const bool web = url.href.startsWith(QLatin1String("http://"), Qt::CaseInsensitive)
                                  || url.href.startsWith(QLatin1String("https://"), Qt::CaseInsensitive);
-                if (web && !out.contains(url.href))
+                if ((web || !webOnly) && !out.contains(url.href))
                     out << url.href;
             }
         },
         true);
     return out;
+}
+
+} // namespace
+
+QStringList IrcFormatter::links(const QString &text)
+{
+    return linksOf(text, true);
+}
+
+QStringList IrcFormatter::allLinks(const QString &text)
+{
+    return linksOf(text, false);
 }
 
 namespace {

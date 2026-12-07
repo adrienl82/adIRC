@@ -11,6 +11,7 @@
 #include "ircformatter.h"
 #include "ircsession.h"
 #include "language.h"
+#include "linklist.h"
 #include "linkpreviewer.h"
 #include "logsearch.h"
 #include "manual.h"
@@ -24,6 +25,7 @@
 #include "spellbackend.h"
 #include "spellchecker.h"
 
+#include <QClipboard>
 #include <QColor>
 #include <QCoreApplication>
 #include <QDesktopServices>
@@ -315,17 +317,20 @@ ClientController::ClientController(QObject *parent)
         return s ? s->name() : QString();
     });
     m_mentions = new MentionList(m_log, this);
-    m_mentions->setNetworkNamer([this](const QString &key) {
-        const IrcSession *s = sessionForLogKey(key);
-        return s ? s->name() : QString();
-    });
-    m_mentions->setBufferFinder([this](const QString &network, const QString &name) -> Buffer * {
-        const IrcSession *s = sessionForLogKey(network);
-        if (!s)
-            return nullptr;
-        return name == IrcSession::serverLogName() ? s->serverBuffer() : s->findBuffer(name);
-    });
-    connect(m_mentions, &MentionList::openRequested, this, &ClientController::openLogBuffer);
+    m_links = new LinkList(m_log, this);
+    for (LogLineList *list : {static_cast<LogLineList *>(m_mentions), static_cast<LogLineList *>(m_links)}) {
+        list->setNetworkNamer([this](const QString &key) {
+            const IrcSession *s = sessionForLogKey(key);
+            return s ? s->name() : QString();
+        });
+        list->setBufferFinder([this](const QString &network, const QString &name) -> Buffer * {
+            const IrcSession *s = sessionForLogKey(network);
+            if (!s)
+                return nullptr;
+            return name == IrcSession::serverLogName() ? s->serverBuffer() : s->findBuffer(name);
+        });
+        connect(list, &LogLineList::openRequested, this, &ClientController::openLogBuffer);
+    }
     m_notifier = new Notifier(settingsFile(), this);
     connect(m_notifier, &Notifier::settingsChanged, this, &ClientController::scheduleMentionCount);
     m_away = new AutoAway(settingsFile(), this);
@@ -495,6 +500,12 @@ void ClientController::openManual() const
 {
     if (hasManual())
         QDesktopServices::openUrl(Manual::page(manualFolder(), Language::current()));
+}
+
+void ClientController::copyText(const QString &text) const
+{
+    if (QClipboard *clipboard = QGuiApplication::clipboard())
+        clipboard->setText(text);
 }
 
 QString ClientController::version() const
@@ -893,9 +904,11 @@ IrcSession *ClientController::createSession(const ServerConfig &config, bool con
     // A message deleted: no longer among them
     connect(s, &IrcSession::messageRedacted, this, [this, s](const QString &conversation, const QString &msgid) {
         m_mentions->remove(s->logKey(), conversation, msgid);
+        m_links->remove(s->logKey(), conversation, msgid);
     });
     connect(s, &IrcSession::messageAdded, this, [this, s](Buffer *b, const MessageLine &l) {
         m_mentions->add(s->logKey(), b, l);
+        m_links->add(b, l);
         // What the others say, for the recap if the user is away
         if (Buffer::isSpokenByOthers(l) && b->type() != Buffer::Server && !b->isMuted())
             m_away->noteMessage(s->logKey(), s->name(), b->name(), b->type() == Buffer::Query, l);
@@ -1188,6 +1201,8 @@ void ClientController::setTheme(const QString &scheme, const QVariantMap &colors
         m_logSearch->context()->refreshHtml();
         m_mentions->results()->refreshHtml();
         m_mentions->context()->refreshHtml();
+        m_links->results()->refreshHtml();
+        m_links->context()->refreshHtml();
     }
 
 #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)

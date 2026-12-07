@@ -143,6 +143,7 @@ qt_add_qml_module(adirc
         qml/SearchPanel.qml
         qml/SendLinesDialog.qml
         qml/MentionsPanel.qml
+        qml/LinksPanel.qml
         qml/AwayRecap.qml
         qml/ExportDialog.qml
         qml/LogHit.qml
@@ -180,7 +181,9 @@ qt_add_qml_module(adirc
         src/app/bufferlistmodel.h    src/app/bufferlistmodel.cpp
         src/app/messagelog.h         src/app/messagelog.cpp
         src/app/logsearch.h          src/app/logsearch.cpp
+        src/app/loglinelist.h        src/app/loglinelist.cpp
         src/app/mentionlist.h        src/app/mentionlist.cpp
+        src/app/linklist.h           src/app/linklist.cpp
         src/app/clientcontroller.h   src/app/clientcontroller.cpp
         src/app/notifier.h           src/app/notifier.cpp
         src/app/channellistmodel.h   src/app/channellistmodel.cpp

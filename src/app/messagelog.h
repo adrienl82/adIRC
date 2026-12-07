@@ -40,6 +40,9 @@ public:
     int requestLastSeen(const QString &network);
     // The newest lines meant for the user (LogStore::forUser)
     int requestForUser(int limit);
+    // The newest lines of a conversation that may hold a link
+    // (LogStore::withLinks)
+    int requestWithLinks(const QString &network, const QString &buffer, int limit);
     // The line `sender` said at `time` in a conversation (LogStore::lineId),
     // surrounded by its neighbours (LogStore::around): told by aroundLoaded
     int requestAroundLine(const QString &network, const QString &buffer, const QDateTime &time,
@@ -60,6 +63,7 @@ signals:
     void aroundLoaded(int requestId, const QList<LogEntry> &entries);
     void lastSeenLoaded(int requestId, const QDateTime &time);
     void forUserLoaded(int requestId, const QList<LogEntry> &entries);
+    void withLinksLoaded(int requestId, const QList<LogEntry> &entries);
     void conversationsLoaded(int requestId, const QList<LogConversation> &conversations);
     void spanLoaded(int requestId, const LogSpan &span);
     void exportFinished(int requestId, qint64 lines, const QString &error);

@@ -507,6 +507,34 @@ QList<LogEntry> LogStore::recent(const QString &network, const QString &buffer, 
     return out;
 }
 
+QList<LogEntry> LogStore::withLinks(const QString &network, const QString &buffer, int limit) const
+{
+    QList<LogEntry> out;
+    if (!m_open)
+        return out;
+    QSqlQuery q(QSqlDatabase::database(m_connection));
+    q.setForwardOnly(true);
+    q.prepare(QStringLiteral("SELECT %1 FROM messages m WHERE m.network = ? AND m.buffer_key = ?"
+                             " AND m.kind IN (%2, %3, %4) AND m.redacted_by IS NULL"
+                             " AND (m.text LIKE ? OR m.text LIKE ?) ORDER BY m.ts DESC, m.id DESC LIMIT ?")
+                  .arg(kColumns)
+                  .arg(int(LogKind::Message))
+                  .arg(int(LogKind::Action))
+                  .arg(int(LogKind::Notice)));
+    q.bindValue(0, network);
+    q.bindValue(1, buffer.toLower());
+    q.bindValue(2, QStringLiteral("%://%"));
+    q.bindValue(3, QStringLiteral("%www.%"));
+    q.bindValue(4, limit);
+    if (!q.exec()) {
+        m_error = q.lastError().text();
+        return out;
+    }
+    while (q.next())
+        out.append(readEntry(q));
+    return out;
+}
+
 QList<LogEntry> LogStore::around(qint64 id, int before, int after) const
 {
     QList<LogEntry> out;

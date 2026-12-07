@@ -60,6 +60,9 @@ QString linkify(const QString &plain, const QString &linkColor = {});
 // https (www.example.com as https://www.example.com), each once, in order:
 // those a preview can be made of. None in `code`.
 QStringList links(const QString &text);
+// Every address of the text toHtml makes a link of: those of the web, ftp,
+// irc and ircs; each once, in order, none in `code`
+QStringList allLinks(const QString &text);
 
 // Color 0 to 15 of the mIRC palette, "#rrggbb"; empty for the others (99 is
 // the default color).

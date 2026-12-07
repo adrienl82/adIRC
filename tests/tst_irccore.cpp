@@ -201,6 +201,33 @@ private slots:
         QCOMPARE(IrcFormatter::links(text), links);
     }
 
+    // Every address toHtml links (the links panel): the web's, ftp, irc and
+    // ircs; each once, in order, none in `code`
+    void formatterAllLinks_data()
+    {
+        QTest::addColumn<QString>("text");
+        QTest::addColumn<QStringList>("links");
+
+        QTest::newRow("none") << u"no link here, nor a.b"_s << QStringList();
+        QTest::newRow("every kind") << u"ftp://example.org/f irc://irc.libera.chat/#adirc ircs://x.org "
+                                       "www.example.org https://example.org/a?b=1."_s
+                                    << QStringList{u"ftp://example.org/f"_s, u"irc://irc.libera.chat/#adirc"_s,
+                                                   u"ircs://x.org"_s, u"https://www.example.org"_s,
+                                                   u"https://example.org/a?b=1"_s};
+        QTest::newRow("once") << u"irc://a.example irc://a.example http://b.example"_s
+                              << QStringList{u"irc://a.example"_s, u"http://b.example"_s};
+        QTest::newRow("code") << u"`ftp://example.org/code` and ftp://example.org/text"_s
+                              << QStringList{u"ftp://example.org/text"_s};
+        QTest::newRow("not linked") << u"mailto:a@example.org file:///etc/passwd gopher://x.org"_s << QStringList();
+    }
+
+    void formatterAllLinks()
+    {
+        QFETCH(QString, text);
+        QFETCH(QStringList, links);
+        QCOMPARE(IrcFormatter::allLinks(text), links);
+    }
+
     // The changes of a MODE, as the network tells what its modes take
     void modeChanges_data()
     {
