@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ircsession.h"
 
+#include "bouncer.h"
 #include "certificateinfo.h"
 #include "channellistmodel.h"
 #include "highlighter.h"
@@ -245,6 +246,7 @@ IrcSession::IrcSession(const ServerConfig &config, MessageLog *log, QObject *par
     , m_notifyLevels(config.notifyLevels)
 {
     m_conn->setSettings(config.connection);
+    m_bouncerKey = config.bouncer;
     m_shownNick = nick();
 
     connect(m_conn, &IrcConnection::messageReceived, this, &IrcSession::handleMessage);
@@ -613,6 +615,7 @@ ServerConfig IrcSession::config() const
     c.commands = m_commands;
     c.ignores = m_ignores.toLines();
     c.logKey = m_logKey;
+    c.bouncer = m_bouncerKey;
     c.autoConnect = m_autoConnect;
     c.collapsed = m_collapsed;
     c.notifyLevels = m_notifyLevels;
@@ -903,6 +906,174 @@ void IrcSession::resetServerHistory()
     // The read markers come again, from the server
     m_readMarkers.clear();
     m_readMarkersAsked.clear();
+}
+
+bool IrcSession::isBouncerConnection() const
+{
+    return m_conn->hasCap(Bouncer::Cap) && bouncerNetwork().isEmpty()
+           && m_conn->isupport(Bouncer::NetIdToken).isEmpty();
+}
+
+bool IrcSession::isBouncer() const
+{
+    return isConnected() && m_bouncerListed && isBouncerConnection();
+}
+
+QVariantList IrcSession::bouncerNetworkList() const
+{
+    QStringList ids = m_bouncerNetworks.keys();
+    // soju's ids are numbers: in the order the networks were added
+    std::sort(ids.begin(), ids.end(), [](const QString &a, const QString &b) {
+        bool numberA = false;
+        bool numberB = false;
+        const qlonglong x = a.toLongLong(&numberA);
+        const qlonglong y = b.toLongLong(&numberB);
+        if (numberA && numberB)
+            return x < y;
+        if (numberA != numberB)
+            return numberA;
+        return a < b;
+    });
+    QVariantList out;
+    for (const QString &id : std::as_const(ids)) {
+        const QHash<QString, QString> network = m_bouncerNetworks.value(id);
+        QVariantMap map;
+        for (auto it = network.cbegin(); it != network.cend(); ++it)
+            map.insert(it.key(), it.value());
+        map.insert(QStringLiteral("id"), id);
+        map.insert(QStringLiteral("label"), Bouncer::nameOf(network));
+        out << map;
+    }
+    return out;
+}
+
+namespace {
+
+// The attributes of a network as the bouncer takes them: tls as 1 or 0
+QList<std::pair<QString, QString>> bouncerAttributes(const QVariantMap &map)
+{
+    QList<std::pair<QString, QString>> out;
+    for (auto it = map.cbegin(); it != map.cend(); ++it) {
+        const QVariant &value = it.value();
+        if (value.typeId() == QMetaType::Bool)
+            out.append({it.key(), value.toBool() ? QStringLiteral("1") : QStringLiteral("0")});
+        else
+            out.append({it.key(), value.toString()});
+    }
+    return out;
+}
+
+} // namespace
+
+void IrcSession::addBouncerNetwork(const QVariantMap &attributes)
+{
+    m_conn->send(IrcMessage::make(QStringLiteral("BOUNCER"),
+                                  {QStringLiteral("ADDNETWORK"),
+                                   Bouncer::formatAttributes(bouncerAttributes(attributes))}));
+}
+
+void IrcSession::changeBouncerNetwork(const QString &id, const QVariantMap &attributes)
+{
+    // At least one attribute: otherwise nothing changes
+    if (id.isEmpty() || attributes.isEmpty())
+        return;
+    m_conn->send(IrcMessage::make(QStringLiteral("BOUNCER"),
+                                  {QStringLiteral("CHANGENETWORK"), id,
+                                   Bouncer::formatAttributes(bouncerAttributes(attributes))}));
+}
+
+void IrcSession::removeBouncerNetwork(const QString &id)
+{
+    if (!id.isEmpty())
+        m_conn->send(IrcMessage::make(QStringLiteral("BOUNCER"), {QStringLiteral("DELNETWORK"), id}));
+}
+
+void IrcSession::setBouncerState(const QString &state, const QString &error)
+{
+    if (state == m_bouncerState && error == m_bouncerError)
+        return;
+    m_bouncerState = state;
+    m_bouncerError = error;
+    emit bouncerStateChanged();
+}
+
+bool IrcSession::handleBouncer(const IrcMessage &m)
+{
+    const QString &cmd = m.command;
+    if (cmd == QLatin1String("BATCH")) {
+        const QString reference = m.param(0);
+        if (reference.size() > 1 && reference.startsWith(u'+') && m.param(1) == Bouncer::ListBatch) {
+            m_bouncerBatch = reference.mid(1);
+            m_bouncerBatchIds.clear();
+            return true;
+        }
+        if (m_bouncerBatch.isEmpty() || reference != u'-' + m_bouncerBatch)
+            return false;
+        m_bouncerBatch.clear();
+        if (isBouncerConnection()) {
+            // The whole list: those not in it are gone
+            for (auto it = m_bouncerNetworks.begin(); it != m_bouncerNetworks.end();) {
+                if (m_bouncerBatchIds.contains(it.key()))
+                    ++it;
+                else
+                    it = m_bouncerNetworks.erase(it);
+            }
+            m_bouncerListed = true;
+            emit bouncerChanged();
+        }
+        return true;
+    }
+
+    if (cmd == QLatin1String("BOUNCER")) {
+        const QString command = m.param(0).toUpper();
+        const QString id = m.param(1);
+        if (command == QLatin1String("NETWORK")) {
+            // The bouncer's own connection keeps them: a network's hears
+            // them too (soju tells every connection)
+            if (id.isEmpty() || !isBouncerConnection())
+                return true;
+            const bool inList = !m_bouncerBatch.isEmpty() && m.tags.value(QStringLiteral("batch")) == m_bouncerBatch;
+            if (m.param(2) == QLatin1String("*")) {
+                m_bouncerNetworks.remove(id);
+                m_bouncerBatchIds.remove(id);
+            } else {
+                Bouncer::apply(m_bouncerNetworks[id], Bouncer::parseAttributes(m.param(2)));
+                if (inList)
+                    m_bouncerBatchIds.insert(id);
+            }
+            if (!inList && m_bouncerListed)
+                emit bouncerChanged();
+        } else if (command == QLatin1String("ADDNETWORK") || command == QLatin1String("CHANGENETWORK")
+                   || command == QLatin1String("DELNETWORK")) {
+            emit bouncerReplied(command, id);
+        }
+        return true;
+    }
+
+    if (cmd == QLatin1String("FAIL") && m.param(0).compare(QLatin1String("BOUNCER"), Qt::CaseInsensitive) == 0) {
+        const QString code = m.param(1).toUpper();
+        const QString text = m.params.size() >= 3 ? m.params.constLast() : QString();
+        // A network of the bouncer it cannot be bound to: not tried again
+        // (soju: unknown, or not signed in)
+        if (!bouncerNetwork().isEmpty()
+            && (code == QLatin1String("INVALID_NETID") || code == QLatin1String("ACCOUNT_REQUIRED"))) {
+            error(m_server, code == QLatin1String("ACCOUNT_REQUIRED")
+                                ? tr("The bouncer shows its networks one by one only to an account signed in with "
+                                     "SASL (a password, or a certificate).")
+                                : tr("This network is no longer on the bouncer."));
+            m_conn->close();
+            return true;
+        }
+        // FAIL BOUNCER <code> <command> [<id>] [<attribute>] <text>
+        const QString command = m.params.size() > 3 ? m.param(2).toUpper() : QString();
+        const QString attribute =
+            code.endsWith(QLatin1String("_ATTRIBUTE")) && m.params.size() >= 5 ? m.params.at(m.params.size() - 2)
+                                                                                : QString();
+        error(m_server, tr("The bouncer refused: %1").arg(text));
+        emit bouncerFailed(command, code, attribute, text);
+        return true;
+    }
+    return false;
 }
 
 bool IrcSession::handleMultiline(const IrcMessage &m)
@@ -1753,6 +1924,12 @@ void IrcSession::onStateChanged(IrcConnection::State state)
     notifyNick();
     if (state == IrcConnection::Disconnected) {
         m_nickAsked.clear();
+        // The bouncer's networks are listed again on the next connection
+        m_bouncerBatch.clear();
+        if (m_bouncerListed) {
+            m_bouncerListed = false;
+            emit bouncerChanged();
+        }
         // The netsplit lines waiting came before
         showSplitLines();
         m_splitAway.clear();
@@ -1845,10 +2022,14 @@ void IrcSession::onRegistered()
     }
     // A login among them: the channels wait for its answer, as those open
     // to logged-in people only would refuse us before it
-    if (!m_loginService.isEmpty())
+    if (!bouncerNetwork().isEmpty()) {
+        // A network of a bouncer: it joins its channels itself, those the
+        // user left elsewhere meanwhile not
+    } else if (!m_loginService.isEmpty()) {
         m_joinAfterLogin = m_autojoin;
-    else
+    } else {
         joinChannels(m_autojoin);
+    }
     if (scriptsHear(QStringLiteral("connect")))
         emit scriptEvent(QStringLiteral("connect"), {});
 }
@@ -2218,7 +2399,7 @@ void IrcSession::processMessage(const IrcMessage &m)
     // What the server passes on may change: known once the connection read it
     if (cmd == QLatin1String("005") || cmd == QLatin1String("CAP"))
         QMetaObject::invokeMethod(this, &IrcSession::tagsChanged, Qt::QueuedConnection);
-    if (handleMultiline(m) || handleBatch(m))
+    if (handleBouncer(m) || handleMultiline(m) || handleBatch(m))
         return;
     // The answer of the service asked to log us in, or the server saying we
     // are (ircu with +x: our hidden host): the channels that wait are joined
@@ -2239,6 +2420,9 @@ void IrcSession::processMessage(const IrcMessage &m)
                 requestReadMarker(b->name());
         }
         requestMissed();
+        // A bouncer that does not tell its networks by itself: asked for them
+        if (isBouncerConnection() && !m_conn->hasCap(Bouncer::NotifyCap))
+            m_conn->send(IrcMessage::make(QStringLiteral("BOUNCER"), {QStringLiteral("LISTNETWORKS")}));
     }
     // The server's history asked by adIRC: not for the user
     if (cmd == QLatin1String("FAIL") && m.param(0).compare(QLatin1String("CHATHISTORY"), Qt::CaseInsensitive) == 0) {

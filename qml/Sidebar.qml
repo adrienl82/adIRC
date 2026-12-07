@@ -88,7 +88,12 @@ Rectangle {
                 // A folded server shows the activity of its channels
                 readonly property int shownUnread: isServer && folded ? session.unreadCount : unread
                 readonly property bool shownMention: isServer && folded ? session.mention : mention
-                readonly property int gap: isServer && index > 0 ? 10 : 0
+                // A network of a bouncer: under it, closer
+                readonly property bool nested: session !== null && session.bouncerNetwork.length > 0
+                readonly property int indent: nested ? 14 : 0
+                readonly property int gap: isServer && index > 0 ? (nested ? 4 : 10) : 0
+                // Connected, but the bouncer is not on the network
+                readonly property string bouncerNote: isServer && nested ? Theme.bouncerNote(session) : ""
 
                 width: ListView.view.width
                 height: hiddenRow ? 0 : (isServer ? 34 : 29) + gap
@@ -96,13 +101,17 @@ Rectangle {
                 topInset: gap
                 topPadding: gap
                 bottomPadding: 0
-                leftInset: 6
+                leftInset: 6 + indent
                 rightInset: 6
-                leftPadding: isServer ? 10 : 36
+                leftPadding: (isServer ? 10 : 36) + indent
                 rightPadding: 10
 
                 onClicked: Client.currentBuffer = buffer
                 onDoubleClicked: if (isServer) session.collapsed = !session.collapsed
+
+                ToolTip.visible: hovered && bouncerNote.length > 0 && !rowButton.hovered
+                ToolTip.text: bouncerNote
+                ToolTip.delay: 600
 
                 TapHandler {
                     acceptedButtons: Qt.RightButton
@@ -161,7 +170,7 @@ Rectangle {
                         Layout.preferredWidth: 8
                         Layout.preferredHeight: 8
                         radius: 4
-                        color: row.active ? Theme.online : Theme.offline
+                        color: Theme.serverDot(row.session, row.active)
                     }
 
                     Label {

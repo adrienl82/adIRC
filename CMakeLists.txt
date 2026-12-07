@@ -64,6 +64,7 @@ add_library(adirc_core STATIC
     src/core/away.h              src/core/away.cpp
     src/core/logexport.h         src/core/logexport.cpp
     src/core/spelltext.h         src/core/spelltext.cpp
+    src/core/bouncer.h           src/core/bouncer.cpp
 )
 target_include_directories(adirc_core PUBLIC src/core)
 target_link_libraries(adirc_core PUBLIC Qt6::Core Qt6::Network PRIVATE Qt6::Sql)
@@ -148,6 +149,7 @@ qt_add_qml_module(adirc
         qml/LogContext.qml
         qml/ConnectDialog.qml
         qml/ServerDialog.qml
+        qml/BouncerNetworkDialog.qml
         qml/ConfirmDialog.qml
         qml/AboutDialog.qml
         qml/QuickSwitcher.qml

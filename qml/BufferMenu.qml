@@ -16,6 +16,10 @@ AppMenu {
     readonly property bool isChannel: buffer !== null && buffer.type === Buffer.Channel
     readonly property bool isQuery: buffer !== null && buffer.type === Buffer.Query
     readonly property bool online: session !== null && session.connected
+    // The connection to a bouncer (soju), which has networks and no channels;
+    // one of those networks, set on the bouncer
+    readonly property bool isBouncer: session !== null && session.bouncer
+    readonly property bool isNetwork: session !== null && session.bouncerNetwork.length > 0
     // What the Preferences give the conversation (Buffer::effectiveLevel),
     // and what it notifies in effect
     readonly property int defaultLevel: isQuery && Client.notifier.privateMessages ? Buffer.NotifyAll
@@ -25,6 +29,11 @@ AppMenu {
 
     signal editServerRequested(IrcSession session)
     signal removeServerRequested(IrcSession session)
+    // A network of a bouncer: `session` the bouncer when added, the
+    // network otherwise
+    signal addNetworkRequested(IrcSession bouncer)
+    signal editNetworkRequested(IrcSession network)
+    signal removeNetworkRequested(IrcSession network)
     signal joinRequested(Buffer buffer)
     signal searchRequested(Buffer buffer)
     signal channelListRequested(IrcSession session)
@@ -71,20 +80,31 @@ AppMenu {
         onTriggered: Client.reconnectServer(menu.session)
     }
     AppMenuItem {
-        visible: menu.isServer
+        visible: menu.isServer && !menu.isBouncer
         enabled: menu.online
         text: qsTr("Join a channel…")
         onTriggered: menu.joinRequested(menu.buffer)
     }
     AppMenuItem {
-        visible: menu.isServer
+        visible: menu.isServer && !menu.isBouncer
         text: qsTr("Channel list…")
         onTriggered: menu.channelListRequested(menu.session)
     }
     AppMenuItem {
-        visible: menu.isServer
+        visible: menu.isServer && menu.isBouncer
+        text: qsTr("Add a network…")
+        onTriggered: menu.addNetworkRequested(menu.session)
+    }
+    AppMenuItem {
+        visible: menu.isServer && !menu.isNetwork
         text: qsTr("Edit server…")
         onTriggered: menu.editServerRequested(menu.session)
+    }
+    AppMenuItem {
+        visible: menu.isServer && menu.isNetwork
+        enabled: menu.isNetwork && Client.bouncerOf(menu.session) !== null && Client.bouncerOf(menu.session).bouncer
+        text: qsTr("Edit the network…")
+        onTriggered: menu.editNetworkRequested(menu.session)
     }
     AppMenuItem {
         visible: menu.isServer && menu.foldable
@@ -170,10 +190,17 @@ AppMenu {
     AppMenuSeparator {}
 
     AppMenuItem {
-        visible: menu.isServer
+        visible: menu.isServer && !menu.isNetwork
         danger: true
         text: qsTr("Remove server…")
         onTriggered: menu.removeServerRequested(menu.session)
+    }
+    AppMenuItem {
+        visible: menu.isServer && menu.isNetwork
+        enabled: menu.isNetwork && Client.bouncerOf(menu.session) !== null && Client.bouncerOf(menu.session).bouncer
+        danger: true
+        text: qsTr("Remove the network…")
+        onTriggered: menu.removeNetworkRequested(menu.session)
     }
     AppMenuItem {
         visible: !menu.isServer

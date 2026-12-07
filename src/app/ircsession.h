@@ -34,6 +34,10 @@ struct ServerConfig
     QStringList commands;               // run after registration, before joining channels
     QStringList ignores;                // IgnoreList lines: "mask [type...]"
     QString logKey;                     // identifies the network in the log database
+    // A network of a bouncer (soju), shown on its own: the logKey of the
+    // bouncer's server, whose connection settings it takes
+    // (connection.bouncerNetwork: its id there)
+    QString bouncer;
     bool autoConnect = true;
     bool collapsed = false;             // folded in the sidebar
     // What the conversations set apart notify (Buffer::notifyLevel), by
@@ -73,6 +77,17 @@ class IrcSession : public QObject
     // Marked away by the server (RPL_NOWAWAY), and with what
     Q_PROPERTY(bool away READ isAway NOTIFY awayChanged)
     Q_PROPERTY(QString awayMessage READ awayMessage NOTIFY awayChanged)
+    // A bouncer (soju) with networks of its own, connected and all of them
+    // listed: [{id, label (the name, or the host), name, host, port, tls,
+    // nickname, username, realname, state, error}], in the order of their ids
+    Q_PROPERTY(bool bouncer READ isBouncer NOTIFY bouncerChanged)
+    Q_PROPERTY(QVariantList bouncerNetworks READ bouncerNetworkList NOTIFY bouncerChanged)
+    // One of those networks, shown on its own: its id ("" for a server),
+    // whether the bouncer is connected to it ("connected", "connecting",
+    // "disconnected", "" when not known) and why not
+    Q_PROPERTY(QString bouncerNetwork READ bouncerNetwork CONSTANT)
+    Q_PROPERTY(QString bouncerState READ bouncerState NOTIFY bouncerStateChanged)
+    Q_PROPERTY(QString bouncerError READ bouncerError NOTIFY bouncerStateChanged)
 
 public:
     // Lines of history shown when a buffer is opened
@@ -280,6 +295,26 @@ public:
     void trustCertificate(const QString &fingerprint);
     void forgetCertificates();
 
+    // The networks of a bouncer (soju.im/bouncer-networks), when this is the
+    // connection to the bouncer itself: soju lists them after the welcome,
+    // then tells what changes. isBouncer() once all came.
+    bool isBouncer() const;
+    QMap<QString, QHash<QString, QString>> bouncerNetworks() const { return m_bouncerNetworks; }
+    QVariantList bouncerNetworkList() const;
+    // Asks the bouncer to add a network, to change one (only the attributes
+    // given: name, host, port, tls, nickname, username, realname, pass), to
+    // remove one: bouncerReplied() or bouncerFailed() tells how it went
+    Q_INVOKABLE void addBouncerNetwork(const QVariantMap &attributes);
+    Q_INVOKABLE void changeBouncerNetwork(const QString &id, const QVariantMap &attributes);
+    Q_INVOKABLE void removeBouncerNetwork(const QString &id);
+    // When this is one of its networks: the bouncer's server (its logKey),
+    // the network's id, and what the bouncer says of it
+    QString bouncerKey() const { return m_bouncerKey; }
+    QString bouncerNetwork() const { return m_conn->settings().bouncerNetwork; }
+    QString bouncerState() const { return m_bouncerState; }
+    QString bouncerError() const { return m_bouncerError; }
+    void setBouncerState(const QString &state, const QString &error);
+
     // Name of a buffer in the log database
     static QString logName(const Buffer *buffer);
     static QString serverLogName() { return QStringLiteral("*"); }
@@ -335,6 +370,15 @@ signals:
     // The answer to whois(): WhoisReply::toMap(), with channels as {name,
     // prefix, joined (we are there too)}, color (of the nick), and self
     void whoisReceived(const QVariantMap &whois);
+    // The networks of the bouncer, or what is known of one, changed
+    void bouncerChanged();
+    void bouncerStateChanged();
+    // The bouncer did what was asked of it: ADDNETWORK (`id`: the new
+    // network), CHANGENETWORK or DELNETWORK
+    void bouncerReplied(const QString &command, const QString &id);
+    // It refused (FAIL BOUNCER): the command, why (INVALID_ATTRIBUTE...),
+    // the attribute at fault when there is one, and its text
+    void bouncerFailed(const QString &command, const QString &code, const QString &attribute, const QString &text);
     // Something happened on the network, of a type that the scripts listen
     // to (setScriptEvents): what they are told of it (ScriptManager). Not
     // the past (the server's history), nor what the ignored say; never a
@@ -446,6 +490,13 @@ private:
     void updateName();
     void addAutojoin(const QString &channel);
     void removeAutojoin(const QString &channel);
+
+    // soju's networks: their list (a batch), what changes, the answers to
+    // what was asked. True when the message was one of these.
+    bool handleBouncer(const IrcMessage &m);
+    // The connection to the bouncer itself: it has their capability, and is
+    // bound to none of them
+    bool isBouncerConnection() const;
 
     void handleMessage(const IrcMessage &m);
     // A message received, or joined from the lines of a batch
@@ -663,4 +714,16 @@ private:
     // (this connection), for conversations not open yet too
     QHash<QString, QDateTime> m_readMarkers;
     QSet<QString> m_readMarkersAsked; // lower-case targets, this connection
+
+    // The bouncer's networks, by id; the reference of the batch of their
+    // list being received, and the ids in it; whether all of them came
+    // since connected
+    QMap<QString, QHash<QString, QString>> m_bouncerNetworks;
+    QString m_bouncerBatch;
+    QSet<QString> m_bouncerBatchIds;
+    bool m_bouncerListed = false;
+    // One of them: the bouncer's server, and what it says of this network
+    QString m_bouncerKey;
+    QString m_bouncerState;
+    QString m_bouncerError;
 };

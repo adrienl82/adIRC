@@ -75,6 +75,85 @@
     </message>
 </context>
 <context>
+    <name>BouncerNetworkDialog</name>
+    <message>
+        <source>Name</source>
+        <translation>Nom</translation>
+    </message>
+    <message>
+        <source>Server</source>
+        <translation>Serveur</translation>
+    </message>
+    <message>
+        <source>Port</source>
+        <translation>Port</translation>
+    </message>
+    <message>
+        <source>Secure connection (TLS)</source>
+        <translation>Connexion sécurisée (TLS)</translation>
+    </message>
+    <message>
+        <source>Nickname</source>
+        <translation>Pseudo</translation>
+    </message>
+    <message>
+        <source>Real name</source>
+        <translation>Nom réel</translation>
+    </message>
+    <message>
+        <source>Server password</source>
+        <translation>Mot de passe du serveur</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1 : %2</translation>
+    </message>
+    <message>
+        <source>The connection to the bouncer was lost.</source>
+        <translation>La connexion au bouncer a été perdue.</translation>
+    </message>
+    <message>
+        <source>Add a network to %1</source>
+        <translation>Ajouter un réseau à %1</translation>
+    </message>
+    <message>
+        <source>Edit %1</source>
+        <translation>Modifier %1</translation>
+    </message>
+    <message>
+        <source>%1 connects to it and stays there, even while adIRC is closed. It shows here on its own, like a server.</source>
+        <translation>%1 s&apos;y connecte et y reste, même quand adIRC est fermé. Il apparaît ici à part, comme un serveur.</translation>
+    </message>
+    <message>
+        <source>%1 cannot connect to it: %2</source>
+        <translation>%1 ne peut pas s&apos;y connecter : %2</translation>
+    </message>
+    <message>
+        <source>Network</source>
+        <translation>Réseau</translation>
+    </message>
+    <message>
+        <source>Unchanged</source>
+        <translation>Inchangé</translation>
+    </message>
+    <message>
+        <source>Waiting for the bouncer…</source>
+        <translation>En attente du bouncer…</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Ajouter</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Enregistrer</translation>
+    </message>
+</context>
+<context>
     <name>BufferMenu</name>
     <message>
         <source>Disconnect</source>
@@ -171,6 +250,18 @@
     <message>
         <source>Export the conversation…</source>
         <translation>Exporter la conversation…</translation>
+    </message>
+    <message>
+        <source>Add a network…</source>
+        <translation>Ajouter un réseau…</translation>
+    </message>
+    <message>
+        <source>Edit the network…</source>
+        <translation>Modifier le réseau…</translation>
+    </message>
+    <message>
+        <source>Remove the network…</source>
+        <translation>Supprimer le réseau…</translation>
     </message>
 </context>
 <context>
@@ -710,6 +801,10 @@
     <message>
         <source>Highlights written for %1 that adIRC cannot take as they are (%2): enter them again in Preferences › Notifications, as words (with * and ?) or /regular expressions/.</source>
         <translation>Mots à surligner écrits pour %1, qu&apos;adIRC ne peut pas reprendre tels quels (%2) : saisissez-les de nouveau dans Préférences › Notifications, en mots (avec * et ?) ou en /expressions régulières/.</translation>
+    </message>
+    <message>
+        <source>This bouncer can show each of its networks on its own once adIRC signs in to it with SASL: its account and password in Edit this server…, rather than the server password.</source>
+        <translation>Ce bouncer peut afficher chacun de ses réseaux à part une fois qu&apos;adIRC s&apos;y identifie avec SASL : son compte et son mot de passe dans Modifier ce serveur…, plutôt que le mot de passe du serveur.</translation>
     </message>
 </context>
 <context>
@@ -2199,6 +2294,10 @@
         <source>SASL %1 failed: %2. Not signed in.</source>
         <translation>SASL %1 a échoué : %2. Pas de connexion au compte.</translation>
     </message>
+    <message>
+        <source>The bouncer no longer offers its networks one by one: this one cannot be reached.</source>
+        <translation>Le bouncer ne propose plus ses réseaux un par un : celui-ci ne peut pas être atteint.</translation>
+    </message>
 </context>
 <context>
     <name>IrcSession</name>
@@ -2706,6 +2805,18 @@
         <source>Away</source>
         <translation>Absent</translation>
     </message>
+    <message>
+        <source>The bouncer shows its networks one by one only to an account signed in with SASL (a password, or a certificate).</source>
+        <translation>Le bouncer ne montre ses réseaux un par un qu&apos;à un compte identifié avec SASL (un mot de passe, ou un certificat).</translation>
+    </message>
+    <message>
+        <source>This network is no longer on the bouncer.</source>
+        <translation>Ce réseau n&apos;est plus sur le bouncer.</translation>
+    </message>
+    <message>
+        <source>The bouncer refused: %1</source>
+        <translation>Le bouncer a refusé : %1</translation>
+    </message>
 </context>
 <context>
     <name>LinkPreview</name>
@@ -3037,6 +3148,26 @@
     <message>
         <source>Export a conversation…</source>
         <translation>Exporter une conversation…</translation>
+    </message>
+    <message>
+        <source>Remove %1 from the bouncer?</source>
+        <translation>Supprimer %1 du bouncer ?</translation>
+    </message>
+    <message>
+        <source>%1 will leave this network and forget it, for all its clients. Its logs are kept.</source>
+        <translation>%1 quittera ce réseau et l&apos;oubliera, pour tous ses clients. Son historique est conservé.</translation>
+    </message>
+    <message>
+        <source>Edit this network…</source>
+        <translation>Modifier ce réseau…</translation>
+    </message>
+    <message>
+        <source>Add a network to the bouncer…</source>
+        <translation>Ajouter un réseau au bouncer…</translation>
+    </message>
+    <message>
+        <source>Remove this network…</source>
+        <translation>Supprimer ce réseau…</translation>
     </message>
 </context>
 <context>
@@ -4405,6 +4536,14 @@
         <source>One per line, run before joining the channels, e.g. to identify; $me stands for your nick. Messages sent here are neither shown nor logged.</source>
         <translation>Une par ligne, lancées avant de rejoindre les canaux, par exemple pour s&apos;identifier ; $me désigne votre pseudo. Les messages envoyés ici ne sont ni affichés ni gardés dans l&apos;historique.</translation>
     </message>
+    <message>
+        <source>A bouncer: each of its networks shows on its own in the list of channels, and connects with the settings of this server.</source>
+        <translation>Un bouncer : chacun de ses réseaux apparaît à part dans la liste des canaux, et se connecte avec les réglages de ce serveur.</translation>
+    </message>
+    <message>
+        <source>Add a network…</source>
+        <translation>Ajouter un réseau…</translation>
+    </message>
 </context>
 <context>
     <name>ServerSecrets</name>
@@ -4450,6 +4589,18 @@
         <source>Shift</source>
         <comment>key</comment>
         <translation>Maj</translation>
+    </message>
+    <message>
+        <source>The bouncer is connecting to this network.</source>
+        <translation>Le bouncer se connecte à ce réseau.</translation>
+    </message>
+    <message>
+        <source>The bouncer is not connected to this network: %1</source>
+        <translation>Le bouncer n&apos;est pas connecté à ce réseau : %1</translation>
+    </message>
+    <message>
+        <source>The bouncer is not connected to this network.</source>
+        <translation>Le bouncer n&apos;est pas connecté à ce réseau.</translation>
     </message>
 </context>
 <context>

@@ -1067,6 +1067,88 @@ private slots:
         QVERIFY2(!asked.contains(unwanted), qPrintable(asked.join(u' ')));
     }
 
+    // A network of a soju bouncer: chosen once signed in, before the end of
+    // the registration; what changes on the bouncer is for the bouncer's
+    // own connection
+    void bouncerBind()
+    {
+        IrcConnection::Settings s;
+        s.host = QStringLiteral("127.0.0.1");
+        s.port = server->port();
+        s.tls = false;
+        s.nick = QStringLiteral("adrien");
+        s.user = QStringLiteral("u");
+        s.realName = QStringLiteral("Real Name");
+        s.autoReconnect = false;
+        s.saslUser = QStringLiteral("user");
+        s.saslPassword = QStringLiteral("pencil");
+        s.bouncerNetwork = QStringLiteral("42");
+        conn->setSettings(s);
+        conn->open();
+        QTRY_VERIFY(server->sent("CAP LS 302"));
+        server->send(":srv CAP * LS :sasl=PLAIN soju.im/bouncer-networks soju.im/bouncer-networks-notify "
+                     "server-time");
+        QTRY_VERIFY(!server->lineStarting("CAP REQ").isEmpty());
+        const QStringList asked = server->lineStarting("CAP REQ").section(u':', 1).split(u' ', Qt::SkipEmptyParts);
+        QVERIFY2(asked.contains(QStringLiteral("soju.im/bouncer-networks")), qPrintable(asked.join(u' ')));
+        QVERIFY2(!asked.contains(QStringLiteral("soju.im/bouncer-networks-notify")), qPrintable(asked.join(u' ')));
+        server->send(":srv CAP * ACK :sasl soju.im/bouncer-networks server-time");
+        QTRY_VERIFY(server->sent("AUTHENTICATE PLAIN"));
+        server->send("AUTHENTICATE +");
+        QTRY_COMPARE(authenticate().size(), 2);
+        QVERIFY(!server->sent("BOUNCER BIND 42"));
+        server->send(":srv 900 adrien adrien!u@host user :You are now logged in as user");
+        server->send(":srv 903 adrien :SASL authentication successful");
+        QTRY_VERIFY(server->sent("CAP END"));
+        const qsizetype bind = server->lines.indexOf(QStringLiteral("BOUNCER BIND 42"));
+        QVERIFY(bind >= 0);
+        QVERIFY(bind < server->lines.indexOf(QStringLiteral("CAP END")));
+    }
+
+    // The bouncer's own connection: told what changes
+    void bouncerNotify()
+    {
+        IrcConnection::Settings s;
+        s.host = QStringLiteral("127.0.0.1");
+        s.port = server->port();
+        s.tls = false;
+        s.nick = QStringLiteral("adrien");
+        s.autoReconnect = false;
+        conn->setSettings(s);
+        conn->open();
+        QTRY_VERIFY(server->sent("CAP LS 302"));
+        server->send(":srv CAP * LS :soju.im/bouncer-networks soju.im/bouncer-networks-notify");
+        QTRY_VERIFY(!server->lineStarting("CAP REQ").isEmpty());
+        const QStringList asked = server->lineStarting("CAP REQ").section(u':', 1).split(u' ', Qt::SkipEmptyParts);
+        QVERIFY2(asked.contains(QStringLiteral("soju.im/bouncer-networks")), qPrintable(asked.join(u' ')));
+        QVERIFY2(asked.contains(QStringLiteral("soju.im/bouncer-networks-notify")), qPrintable(asked.join(u' ')));
+        server->send(":srv CAP * ACK :soju.im/bouncer-networks soju.im/bouncer-networks-notify");
+        QTRY_VERIFY(server->sent("CAP END"));
+        QVERIFY(sentStarting("BOUNCER").isEmpty());
+    }
+
+    // A network of a bouncer which no longer has them: not reached, said so
+    void bouncerGone()
+    {
+        IrcConnection::Settings s;
+        s.host = QStringLiteral("127.0.0.1");
+        s.port = server->port();
+        s.tls = false;
+        s.nick = QStringLiteral("adrien");
+        s.autoReconnect = false;
+        s.bouncerNetwork = QStringLiteral("42");
+        conn->setSettings(s);
+        conn->open();
+        QTRY_VERIFY(server->sent("CAP LS 302"));
+        server->send(":srv CAP * LS :server-time");
+        QTRY_VERIFY(server->lineStarting("CAP REQ").contains(QLatin1String("server-time")));
+        server->send(":srv CAP * ACK :server-time");
+        QTRY_COMPARE(conn->state(), IrcConnection::Disconnected);
+        QVERIFY(hasStatus("no longer offers its networks"));
+        QVERIFY(!server->sent("CAP END"));
+        QVERIFY(sentStarting("BOUNCER").isEmpty());
+    }
+
     void unusableClientCertificate()
     {
         // Not without it: the network would not know us

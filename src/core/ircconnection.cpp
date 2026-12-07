@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ircconnection.h"
 
+#include "bouncer.h"
 #include "clientcertificate.h"
 
 #include <QCryptographicHash>
@@ -86,6 +87,11 @@ const QSet<QString> kWantedCaps = {
     QStringLiteral("multi-prefix"),
     QStringLiteral("server-time"),
     QStringLiteral("setname"),
+    // The networks of a bouncer (soju), each shown on its own: IrcSession
+    // lists them on the connection to the bouncer itself, and the others
+    // are bound to one (BOUNCER BIND)
+    QString(Bouncer::Cap),
+    QString(Bouncer::NotifyCap),
     QStringLiteral("userhost-in-names"),
     // ZNC's playback module: its buffers are played back when asked, from
     // where we left (IrcSession), not all of them on each connection
@@ -989,6 +995,9 @@ bool IrcConnection::wantsCap(const QString &cap) const
 {
     if (cap == QLatin1String("sasl"))
         return m_capNegotiating && !saslMechanisms().isEmpty();
+    // What changes on the bouncer: its own connection hears it
+    if (cap == Bouncer::NotifyCap)
+        return m_settings.bouncerNetwork.isEmpty();
     // Not both ways of getting the history: chathistory, when there is
     if (cap == QLatin1String("znc.in/playback")
         && (m_availableCaps.contains(QStringLiteral("draft/chathistory"))
@@ -1198,6 +1207,18 @@ void IrcConnection::endCapNegotiation()
     if (!m_capNegotiating)
         return;
     m_capNegotiating = false;
+    // A network of the bouncer: chosen before the end of the registration,
+    // once signed in (soju binds only an account)
+    if (!m_settings.bouncerNetwork.isEmpty()) {
+        if (!m_enabledCaps.contains(Bouncer::Cap)) {
+            emit statusMessage(tr("The bouncer no longer offers its networks one by one: this one cannot be "
+                                  "reached."),
+                               true);
+            QMetaObject::invokeMethod(this, [this] { close(); }, Qt::QueuedConnection);
+            return;
+        }
+        send(IrcMessage::make(QStringLiteral("BOUNCER"), {QStringLiteral("BIND"), m_settings.bouncerNetwork}));
+    }
     enqueue("CAP END\r\n");
 }
 

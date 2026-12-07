@@ -29,6 +29,7 @@
           <li><a href="#nickname">Votre pseudo</a></li>
           <li><a href="#reconnecting">Déconnexions</a></li>
           <li><a href="#bouncers">Bouncers et historique</a></li>
+          <li><a href="#soju">Les réseaux d&#x27;un bouncer soju</a></li>
           <li><a href="#import">Importer depuis un autre client</a></li>
         </ol>
     </li>
@@ -198,6 +199,51 @@ non lus, sans notification. Avec ZNC, adIRC se sert de son module <em>playback</
 <p>Avec soju ou Ergo (IRCv3 <code>draft/read-marker</code>), ce que vous avez lu sur un autre client du
 même compte (Goguma sur un téléphone, gamja…) n'est plus compté comme non lu dans adIRC, et
 inversement.</p>
+
+<h2 id="soju">Les réseaux d'un bouncer soju</h2>
+<figure class="shot">
+  <img loading="lazy" width="750" height="268" src="../images/fr/bouncer_networks.png" alt="La liste des canaux : le bouncer soju et, sous lui, ses réseaux ExampleNet, avec #adirc et #help, et DemoNet, son point rouge">
+  <figcaption>Un bouncer soju et ses deux réseaux.</figcaption>
+</figure>
+<p>Un bouncer soju connecté à plusieurs réseaux affiche chacun d'eux à part, sous le bouncer dans la
+liste des canaux, avec ses canaux, ses membres et son historique, comme si adIRC y était connecté
+directement. adIRC les liste dès qu'il est connecté au bouncer, et suit ce qui y change, depuis un autre
+client aussi.</p>
+<ul>
+  <li>soju ne montre ainsi ses réseaux qu'à un compte identifié avec SASL : son compte et son mot de
+    passe (ou un certificat client) dans <span class="path">Serveur › Modifier ce serveur…</span>,
+    plutôt que le <span class="path">Mot de passe du serveur</span>. Sans eux, la console du bouncer le
+    signale.</li>
+  <li>Chaque réseau se connecte avec les réglages du bouncer (son adresse, son compte, son proxy) : il
+    n'y a rien à régler pour lui dans <span class="path">Serveurs et canaux</span>, qui affiche le
+    bouncer à la place.</li>
+  <li>Son point indique où en est le bouncer : vert quand il est sur le réseau, orange pendant qu'il s'y
+    connecte, rouge quand il ne le peut pas (la raison dans l'info-bulle du réseau), gris quand il n'y
+    est pas connecté.</li>
+  <li>Déconnecter, connecter ou reconnecter le bouncer fait de même avec ses réseaux.</li>
+</ul>
+<figure class="shot">
+  <img loading="lazy" width="480" height="358" src="../images/fr/bouncer_menu.png" alt="Le menu du bouncer soju : Se déconnecter, Se reconnecter, Ajouter un réseau…, Modifier le serveur…, Replier">
+  <figcaption>Le menu du bouncer (clic droit sur lui dans la liste).</figcaption>
+</figure>
+<p>Les réseaux eux-mêmes se gèrent depuis adIRC, et le bouncer les garde pour tous ses clients :</p>
+<ul>
+  <li><span class="path">Ajouter un réseau…</span> dans le menu du bouncer (ou
+    <span class="path">Serveur › Ajouter un réseau au bouncer…</span>) : un réseau connu ou un autre
+    serveur, avec le pseudo et le nom réel à y utiliser. Le bouncer s'y connecte et y reste, même quand
+    adIRC est fermé ; le réseau apparaît alors dans la liste, ouvert.</li>
+  <li><span class="path">Modifier le réseau…</span> dans le menu d'un réseau (ou
+    <span class="path">Serveur › Modifier ce réseau…</span>) : son nom, son serveur, son pseudo… Un mot
+    de passe laissé vide reste inchangé.</li>
+  <li><span class="path">Supprimer le réseau…</span> : le bouncer le quitte et l'oublie, pour tous ses
+    clients. Son historique est conservé dans adIRC.</li>
+</ul>
+<figure class="shot">
+  <img loading="lazy" width="512" height="648" src="../images/fr/bouncer_network_dialog.png" alt="La fenêtre Ajouter un réseau à soju : Serveur personnalisé, le nom TestNet, le serveur irc.testnet.example, le port 6697, TLS activé">
+  <figcaption>Un réseau ajouté au bouncer.</figcaption>
+</figure>
+<p>Ce que le bouncer refuse (un nom de serveur dont il ne peut rien faire, par exemple) s'affiche dans
+la fenêtre, avec sa raison.</p>
 
 <h2 id="import">Importer depuis un autre client</h2>
 <figure class="shot">

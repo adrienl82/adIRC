@@ -34,7 +34,8 @@ public:
     QVariant data(const QModelIndex &index, int role) const override;
     QHash<int, QByteArray> roleNames() const override;
 
-    void addSession(IrcSession *session);
+    // At `position` among the sessions, the end when -1
+    void addSession(IrcSession *session, int position = -1);
     void removeSession(IrcSession *session);
 
     Q_INVOKABLE Buffer *bufferAt(int row) const;

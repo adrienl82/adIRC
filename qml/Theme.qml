@@ -90,6 +90,32 @@ QtObject {
         return textMuted
     }
 
+    // The dot of a server: connected or not; a network of a bouncer, once
+    // connected, as the bouncer is on it (on its way, or kept from it by an error)
+    function serverDot(session, connected) {
+        if (!connected || !session)
+            return offline
+        switch (session.bouncerState) {
+        case "connecting": return mention
+        case "disconnected": return session.bouncerError.length > 0 ? error : offline
+        }
+        return online
+    }
+
+    // What the bouncer says of its network, when not on it ("" otherwise)
+    function bouncerNote(session) {
+        if (!session || !session.connected)
+            return ""
+        switch (session.bouncerState) {
+        case "connecting": return qsTr("The bouncer is connecting to this network.")
+        case "disconnected":
+            return session.bouncerError.length > 0
+                    ? qsTr("The bouncer is not connected to this network: %1").arg(session.bouncerError)
+                    : qsTr("The bouncer is not connected to this network.")
+        }
+        return ""
+    }
+
     // "Ctrl+K" as the platform writes it
     function shortcutText(sequence) {
         if (!sequence)

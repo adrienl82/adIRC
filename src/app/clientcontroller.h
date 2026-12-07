@@ -46,6 +46,9 @@ class ClientController : public QObject
     Q_PROPERTY(BufferListModel *buffers READ buffers CONSTANT)
     Q_PROPERTY(Buffer *currentBuffer READ currentBuffer WRITE setCurrentBuffer NOTIFY currentBufferChanged)
     Q_PROPERTY(QList<IrcSession *> sessions READ sessions NOTIFY sessionsChanged)
+    // The servers the user set: the sessions without the networks of the
+    // bouncers (soju), shown on their own but set on the bouncer
+    Q_PROPERTY(QList<IrcSession *> servers READ servers NOTIFY sessionsChanged)
     Q_PROPERTY(int sessionCount READ sessionCount NOTIFY sessionsChanged)
     Q_PROPERTY(LogSearch *logSearch READ logSearch CONSTANT)
     // A conversation of the logs written to a file
@@ -108,6 +111,7 @@ public:
     Buffer *currentBuffer() const { return m_current; }
     void setCurrentBuffer(Buffer *buffer);
     QList<IrcSession *> sessions() const { return m_sessions; }
+    QList<IrcSession *> servers() const;
     int sessionCount() const { return int(m_sessions.size()); }
     LogSearch *logSearch() const { return m_logSearch; }
     ConversationExport *exporter() const { return m_exporter; }
@@ -177,7 +181,10 @@ public:
     Q_INVOKABLE QVariantMap serverConfig(IrcSession *session) const;
     // Returns true when a reconnection is needed to apply the changes
     Q_INVOKABLE bool updateServer(IrcSession *session, const QVariantMap &config);
+    // A bouncer goes with its networks (their logs stay)
     Q_INVOKABLE void removeServer(IrcSession *session);
+    // The bouncer's server of one of its networks, null for a server
+    Q_INVOKABLE IrcSession *bouncerOf(IrcSession *session) const;
     // Gives up the passwords and commands that could not be read
     Q_INVOKABLE void forgetSecrets(IrcSession *session);
     // Trusts this certificate of the server (IrcSession::rejectedCertificate),
@@ -255,8 +262,21 @@ protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
-    // connectNow: as the configuration says (autoConnect), or not yet
-    IrcSession *createSession(const ServerConfig &config, bool connectNow = true);
+    // connectNow: as the configuration says (autoConnect), or not yet;
+    // position: among the sessions, the end when -1
+    IrcSession *createSession(const ServerConfig &config, bool connectNow = true, int position = -1);
+    // Without saving: the bouncer's networks stay (removeServer takes them)
+    void dropSession(IrcSession *session);
+    // The networks of a bouncer (soju), each a session of its own after the
+    // bouncer's: those it lists are added, those it no longer has removed,
+    // those waiting for it connected
+    QList<IrcSession *> networksOf(const IrcSession *bouncer) const;
+    void syncBouncer(IrcSession *bouncer);
+    // A network of a bouncer, with the bouncer's connection settings as
+    // they are now (its passwords read), bound to its network
+    ServerConfig networkConfig(const IrcSession *bouncer, ServerConfig network) const;
+    // The network `id` of a bouncer, just added from here: shown once there
+    void showNetwork(IrcSession *bouncer, const QString &id);
     // The passwords of the server are still being read: it connects once
     // they are. False when they are not.
     bool connectWhenRead(IrcSession *session);
@@ -297,6 +317,12 @@ private:
     ServerSecrets *m_secrets = nullptr;
     // Servers to connect once their secrets are read from the keychain
     QSet<QString> m_connectWhenLoaded;
+    // Networks of bouncers to connect once their bouncer lists them, and
+    // the one to show once there (logKeys)
+    QSet<QString> m_awaitingBouncer;
+    QString m_networkToShow;
+    // Bouncers told that their networks need SASL, this connection
+    QSet<QString> m_bouncersWithoutSasl;
     QStringList m_friends;
     QList<IrcSession *> m_sessions;
     QPointer<Buffer> m_current;

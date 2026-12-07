@@ -94,6 +94,8 @@ ServerConfig configFromMap(const QVariantMap &c)
         s.port = s.tls ? 6697 : 6667;
 
     config.name = c.value(QStringLiteral("name")).toString().trimmed();
+    config.bouncer = c.value(QStringLiteral("bouncer")).toString().trimmed();
+    s.bouncerNetwork = c.value(QStringLiteral("bouncerNetwork")).toString().trimmed();
     config.commands = toStringList(c.value(QStringLiteral("commands")), lineSeparator);
     config.ignores = toStringList(c.value(QStringLiteral("ignores")), lineSeparator);
     config.logKey = c.value(QStringLiteral("logKey")).toString().trimmed();
@@ -816,19 +818,34 @@ bool ClientController::updateServer(IrcSession *session, const QVariantMap &map)
 
     const bool reconnectNeeded = session->applyConfig(config);
     m_secrets->update(config.logKey, secretsOf(config));
+    // Its networks, if it is a bouncer, connect as it does
+    for (IrcSession *network : networksOf(session))
+        network->applyConfig(networkConfig(session, network->config()));
     updateSearchTarget();
     saveSettings();
     return reconnectNeeded;
 }
 
-IrcSession *ClientController::createSession(const ServerConfig &config, bool connectNow)
+IrcSession *ClientController::createSession(const ServerConfig &config, bool connectNow, int position)
 {
     if (config.connection.host.isEmpty() || config.connection.nick.isEmpty())
         return nullptr;
 
     auto *s = new IrcSession(config, m_log, this);
-    m_sessions.append(s);
-    m_buffers->addSession(s);
+    if (position < 0 || position > m_sessions.size())
+        position = int(m_sessions.size());
+    m_sessions.insert(position, s);
+    m_buffers->addSession(s, position);
+    // A bouncer: its networks on their own
+    connect(s, &IrcSession::bouncerChanged, this, [this, s] { syncBouncer(s); });
+    connect(s, &IrcSession::bouncerReplied, this, [this, s](const QString &command, const QString &id) {
+        if (command == QLatin1String("ADDNETWORK"))
+            showNetwork(s, id);
+    });
+    connect(s, &IrcSession::stateChanged, this, [this, s] {
+        if (s->state() == IrcConnection::Disconnected)
+            m_bouncersWithoutSasl.remove(s->logKey());
+    });
 
     connect(s, &IrcSession::bufferActivated, this, &ClientController::setCurrentBuffer);
     connect(s, &IrcSession::startupChannelJoined, this, [this, s](Buffer *b) {
@@ -920,20 +937,158 @@ void ClientController::removeServer(IrcSession *session)
 {
     if (!session || !m_sessions.contains(session))
         return;
+    for (IrcSession *network : networksOf(session))
+        dropSession(network);
+    dropSession(session);
+    saveSettings();
+}
+
+void ClientController::dropSession(IrcSession *session)
+{
     const bool wasCurrent = m_current && m_current->session() == session;
+    IrcSession *bouncer = bouncerOf(session);
     session->connection()->close();
-    m_secrets->remove(session->logKey());
+    // A bouncer's network has no secrets of its own
+    if (!bouncer)
+        m_secrets->remove(session->logKey());
     m_connectWhenLoaded.remove(session->logKey());
+    m_awaitingBouncer.remove(session->logKey());
     m_dcc->removeSession(session);
     m_scripts->removeSession(session);
     m_buffers->removeSession(session);
     m_sessions.removeAll(session);
     if (wasCurrent)
-        setCurrentBuffer(m_buffers->bufferAt(0));
+        setCurrentBuffer(bouncer ? bouncer->serverBuffer() : m_buffers->bufferAt(0));
     scheduleMentionCount();
     session->deleteLater();
     emit sessionsChanged();
-    saveSettings();
+}
+
+QList<IrcSession *> ClientController::servers() const
+{
+    QList<IrcSession *> out;
+    for (IrcSession *s : m_sessions) {
+        if (s->bouncerKey().isEmpty())
+            out << s;
+    }
+    return out;
+}
+
+IrcSession *ClientController::bouncerOf(IrcSession *session) const
+{
+    if (!session || session->bouncerKey().isEmpty())
+        return nullptr;
+    return sessionForLogKey(session->bouncerKey());
+}
+
+QList<IrcSession *> ClientController::networksOf(const IrcSession *bouncer) const
+{
+    QList<IrcSession *> out;
+    if (!bouncer || !bouncer->bouncerKey().isEmpty())
+        return out;
+    for (IrcSession *s : m_sessions) {
+        if (s->bouncerKey() == bouncer->logKey())
+            out << s;
+    }
+    return out;
+}
+
+ServerConfig ClientController::networkConfig(const IrcSession *bouncer, ServerConfig network) const
+{
+    const QString id = network.connection.bouncerNetwork;
+    const QStringList channels = network.connection.autojoin;
+    const bool reconnect = network.connection.autoReconnect;
+    network.connection = bouncer->config().connection;
+    network.connection.bouncerNetwork = id;
+    network.connection.autojoin = channels;
+    network.connection.autoReconnect = reconnect;
+    network.bouncer = bouncer->logKey();
+    // Those of the bouncer are for the bouncer
+    network.commands.clear();
+    return network;
+}
+
+void ClientController::syncBouncer(IrcSession *bouncer)
+{
+    if (!m_sessions.contains(bouncer) || !bouncer->isBouncer() || !bouncer->bouncerKey().isEmpty())
+        return;
+    const IrcConnection::Settings settings = bouncer->config().connection;
+    // soju binds a connection to a network only once signed in to an account
+    if (settings.saslUser.isEmpty() && settings.clientCertificate.isEmpty()) {
+        if (!m_bouncersWithoutSasl.contains(bouncer->logKey())) {
+            m_bouncersWithoutSasl.insert(bouncer->logKey());
+            bouncer->serverLine(tr("This bouncer can show each of its networks on its own once adIRC signs in to it "
+                                   "with SASL: its account and password in Edit this server…, rather than the "
+                                   "server password."));
+        }
+        return;
+    }
+
+    const QVariantList networks = bouncer->bouncerNetworkList();
+    QSet<QString> ids;
+    for (const QVariant &network : networks)
+        ids.insert(network.toMap().value(QStringLiteral("id")).toString());
+    // Those it no longer has: their logs stay
+    for (IrcSession *s : networksOf(bouncer)) {
+        if (!ids.contains(s->bouncerNetwork()))
+            dropSession(s);
+    }
+
+    // The others after the bouncer, in the order of their ids
+    int position = int(m_sessions.indexOf(bouncer));
+    const QList<IrcSession *> known = networksOf(bouncer);
+    for (const QVariant &item : networks) {
+        const QVariantMap network = item.toMap();
+        const QString id = network.value(QStringLiteral("id")).toString();
+        const QString name = network.value(QStringLiteral("label")).toString();
+        const auto found = std::find_if(known.cbegin(), known.cend(),
+                                        [&id](const IrcSession *s) { return s->bouncerNetwork() == id; });
+        IrcSession *s = found != known.cend() ? *found : nullptr;
+        if (!s) {
+            ServerConfig config;
+            config.name = name;
+            config.connection.bouncerNetwork = id;
+            config.logKey = bouncer->logKey() + u'/' + id;
+            const QString key = config.logKey;
+            for (int n = 2; sessionForLogKey(config.logKey); ++n)
+                config.logKey = key + u'#' + QString::number(n);
+            s = createSession(networkConfig(bouncer, config), false, position + 1);
+            if (!s)
+                continue;
+            m_awaitingBouncer.insert(s->logKey());
+        } else if (s->config().name != name) {
+            ServerConfig config = s->config();
+            config.name = name;
+            s->applyConfig(config);
+        }
+        position = int(m_sessions.indexOf(s));
+        s->setBouncerState(network.value(QStringLiteral("state")).toString(),
+                           network.value(QStringLiteral("error")).toString());
+        // Listed at last: connected with the bouncer's settings as they are now
+        if (m_awaitingBouncer.remove(s->logKey()) && s->state() == IrcConnection::Disconnected) {
+            s->applyConfig(networkConfig(bouncer, s->config()));
+            s->connection()->open();
+        }
+    }
+    if (!m_networkToShow.isEmpty()) {
+        if (IrcSession *s = sessionForLogKey(m_networkToShow)) {
+            m_networkToShow.clear();
+            setCurrentBuffer(s->serverBuffer());
+        }
+    }
+    scheduleSave();
+}
+
+void ClientController::showNetwork(IrcSession *bouncer, const QString &id)
+{
+    for (IrcSession *s : networksOf(bouncer)) {
+        if (s->bouncerNetwork() == id) {
+            setCurrentBuffer(s->serverBuffer());
+            return;
+        }
+    }
+    // Not listed yet
+    m_networkToShow = bouncer->logKey() + u'/' + id;
 }
 
 bool ClientController::connectWhenRead(IrcSession *session)
@@ -946,20 +1101,55 @@ bool ClientController::connectWhenRead(IrcSession *session)
 
 void ClientController::connectServer(IrcSession *session)
 {
-    if (session && !connectWhenRead(session))
+    if (!session)
+        return;
+    // A network of a bouncer: with the bouncer's settings as they are now
+    if (IrcSession *bouncer = bouncerOf(session)) {
+        session->applyConfig(networkConfig(bouncer, session->config()));
         session->connection()->open();
+        return;
+    }
+    // A bouncer: its networks too, once it lists them
+    for (IrcSession *network : networksOf(session)) {
+        if (network->state() == IrcConnection::Disconnected)
+            m_awaitingBouncer.insert(network->logKey());
+    }
+    if (!connectWhenRead(session))
+        session->connection()->open();
+    syncBouncer(session);
 }
 
 void ClientController::disconnectServer(IrcSession *session)
 {
-    if (session)
-        session->connection()->close();
+    if (!session)
+        return;
+    // A bouncer: its networks too
+    for (IrcSession *network : networksOf(session)) {
+        m_awaitingBouncer.remove(network->logKey());
+        network->connection()->close();
+    }
+    session->connection()->close();
 }
 
 void ClientController::reconnectServer(IrcSession *session)
 {
-    if (session && !connectWhenRead(session))
+    if (!session)
+        return;
+    if (IrcSession *bouncer = bouncerOf(session)) {
+        session->applyConfig(networkConfig(bouncer, session->config()));
         session->connection()->reconnect();
+        return;
+    }
+    if (connectWhenRead(session))
+        return;
+    session->connection()->reconnect();
+    // A bouncer: its networks connected again too, with its settings
+    for (IrcSession *network : networksOf(session)) {
+        if (network->state() != IrcConnection::Disconnected) {
+            network->applyConfig(networkConfig(session, network->config()));
+            network->connection()->reconnect();
+        }
+    }
 }
 
 void ClientController::setAllCollapsed(bool collapsed)
@@ -1233,6 +1423,16 @@ void ClientController::loadSettings()
 
     for (const QVariantMap &c : configs) {
         const ServerConfig config = configFromMap(c);
+        // A network of a bouncer, after it: its settings, and connected once
+        // the bouncer lists its networks
+        if (!config.bouncer.isEmpty()) {
+            const IrcSession *bouncer = sessionForLogKey(config.bouncer);
+            if (!bouncer || !bouncer->bouncerKey().isEmpty() || config.connection.bouncerNetwork.isEmpty())
+                continue;
+            if (createSession(networkConfig(bouncer, config), false) && config.autoConnect)
+                m_awaitingBouncer.insert(config.logKey);
+            continue;
+        }
         // Secrets in the keychain: the server connects once they are read,
         // and not without them
         const bool ready = m_secrets->load(config.logKey, secretsOf(config), c.value(QStringLiteral("keychain")).toBool());
@@ -1362,6 +1562,9 @@ void ClientController::trustCertificate(IrcSession *session, const QString &fing
 {
     if (!session || !m_sessions.contains(session) || fingerprint.isEmpty())
         return;
+    // A network of a bouncer has the bouncer's certificate
+    if (IrcSession *bouncer = bouncerOf(session))
+        session = bouncer;
     session->trustCertificate(fingerprint);
     saveSettings();
     connectServer(session);
@@ -1406,6 +1609,20 @@ void ClientController::saveSettings() const
         const IrcConnection::Settings &c = config.connection;
         settings.setArrayIndex(i);
         settings.setValue(QStringLiteral("name"), config.name);
+        // A network of a bouncer: what is its own, the rest is the bouncer's
+        if (!config.bouncer.isEmpty()) {
+            settings.setValue(QStringLiteral("bouncer"), config.bouncer);
+            settings.setValue(QStringLiteral("bouncerNetwork"), c.bouncerNetwork);
+            settings.setValue(QStringLiteral("channels"), c.autojoin.join(u','));
+            settings.setValue(QStringLiteral("ignores"), config.ignores.join(u'\n'));
+            settings.setValue(QStringLiteral("logKey"), config.logKey);
+            settings.setValue(QStringLiteral("autoConnect"), config.autoConnect);
+            settings.setValue(QStringLiteral("collapsed"), config.collapsed);
+            const QStringList levels = IrcSession::formatNotifyLevels(config.notifyLevels);
+            if (!levels.isEmpty())
+                settings.setValue(QStringLiteral("notifications"), levels.join(u','));
+            continue;
+        }
         settings.setValue(QStringLiteral("host"), c.host);
         settings.setValue(QStringLiteral("port"), c.port);
         settings.setValue(QStringLiteral("tls"), c.tls);

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "bouncer.h"
 #include "channelmodes.h"
 #include "ircformatter.h"
 #include "ircmessage.h"
@@ -550,6 +551,44 @@ private slots:
         QFETCH(QString, text);
         QFETCH(QString, prepared);
         QCOMPARE(Scram::saslPrep(text), prepared);
+    }
+
+    // The attributes of soju's networks: escaped as message tags, a key
+    // without a value removed
+    void bouncerAttributes()
+    {
+        const QList<Bouncer::Change> changes = Bouncer::parseAttributes(
+            u"name=Libera\\sChat;host=irc.libera.chat;port=6697;tls=1;error=a\\:b\\\\c;realname;nickname=;;=x"_s);
+        QCOMPARE(changes.size(), 7);
+        const auto valueOf = [&changes](qsizetype i) { return changes.at(i).second.value_or(u"<none>"_s); };
+        QCOMPARE(changes.at(0).first, u"name"_s);
+        QCOMPARE(valueOf(0), u"Libera Chat"_s);
+        QCOMPARE(valueOf(3), u"1"_s);
+        QCOMPARE(valueOf(4), u"a;b\\c"_s);
+        QCOMPARE(changes.at(5).first, u"realname"_s);
+        QVERIFY(!changes.at(5).second);
+        // An empty value is no value
+        QCOMPARE(changes.at(6).first, u"nickname"_s);
+        QVERIFY(!changes.at(6).second);
+
+        QHash<QString, QString> network{{u"realname"_s, u"Maya"_s}, {u"nickname"_s, u"maya"_s}};
+        Bouncer::apply(network, changes);
+        QCOMPARE(network.value(u"name"_s), u"Libera Chat"_s);
+        QCOMPARE(network.value(u"error"_s), u"a;b\\c"_s);
+        QVERIFY(!network.contains(u"realname"_s));
+        QVERIFY(!network.contains(u"nickname"_s));
+        // Shown by its name, else its host
+        QCOMPARE(Bouncer::nameOf(network), u"Libera Chat"_s);
+        network.insert(u"name"_s, u" "_s);
+        QCOMPARE(Bouncer::nameOf(network), u"irc.libera.chat"_s);
+
+        // Written so: an empty value as the key alone, to remove it
+        QCOMPARE(Bouncer::formatAttributes({{u"name"_s, u"My net;1"_s},
+                                            {u"host"_s, u"irc.example.org"_s},
+                                            {u"realname"_s, QString()}}),
+                 u"name=My\\snet\\:1;host=irc.example.org;realname"_s);
+        const QString written = Bouncer::formatAttributes({{u"pass"_s, u"a b;c\\d="_s}});
+        QCOMPARE(Bouncer::parseAttributes(written).value(0).second.value_or(QString()), u"a b;c\\d="_s);
     }
 
     void scramUser()

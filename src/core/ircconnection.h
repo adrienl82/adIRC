@@ -67,6 +67,9 @@ public:
         // shown to the server with TLS, and used to sign in (SASL EXTERNAL).
         // Read at each connection; not connecting when it cannot be used.
         QString clientCertificate;
+        // On a bouncer (soju): the id of its network this connection is
+        // bound to (BOUNCER BIND), empty for the bouncer itself
+        QString bouncerNetwork;
 
         // A proxy between adIRC and the server: SOCKS5, or HTTP (CONNECT).
         // The proxy finds the server by its name: adIRC asks no DNS server

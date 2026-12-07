@@ -148,6 +148,57 @@ class TestIrcSession : public QObject
         return from < 0 || to < 0 ? QStringList() : server->lines.mid(from, to - from + 1);
     }
 
+    // Connected as adrien to a soju bouncer offering these capabilities: to
+    // the bouncer itself, or to one of its networks (with channels to join,
+    // which the bouncer joins itself); to the end of the welcome, or of the
+    // capabilities
+    void soju(const QByteArray &caps, const QString &network = {}, bool welcome = true)
+    {
+        ServerConfig config;
+        config.connection.host = u"127.0.0.1"_s;
+        config.connection.port = server->port();
+        config.connection.tls = false;
+        config.connection.nick = u"adrien"_s;
+        config.connection.user = u"u"_s;
+        config.connection.realName = u"Real Name"_s;
+        config.connection.autoReconnect = false;
+        config.connection.bouncerNetwork = network;
+        if (!network.isEmpty())
+            config.connection.autojoin = {u"#adirc"_s};
+        config.logKey = network.isEmpty() ? u"soju"_s : u"soju/"_s + network;
+        session = new IrcSession(config, nullptr, this);
+        session->connection()->open();
+        QTRY_VERIFY(server->sent("CAP LS 302"));
+        server->send(":srv CAP * LS :" + caps);
+        QTRY_VERIFY(!server->lineStarting("CAP REQ ").isEmpty());
+        QString asked = server->lineStarting("CAP REQ ").mid(8);
+        if (asked.startsWith(u':'))
+            asked.remove(0, 1);
+        server->send(":srv CAP * ACK :" + asked.toUtf8());
+        if (!network.isEmpty())
+            QTRY_VERIFY(server->lines.contains(u"BOUNCER BIND "_s + network));
+        QTRY_VERIFY(server->sent("CAP END"));
+        if (!welcome)
+            return;
+        server->send(":srv 001 adrien :Welcome");
+        server->send(network.isEmpty() ? QByteArray(":srv 005 adrien CHANTYPES=# :are supported by this server")
+                                       : ":srv 005 adrien CHANTYPES=# BOUNCER_NETID=" + network.toUtf8()
+                                             + " :are supported by this server");
+        server->send(":srv 376 adrien :End of /MOTD command.");
+        QTRY_VERIFY(session->isConnected());
+    }
+
+    // The networks of the bouncer, as QML has them: "id label" each
+    QStringList bouncerList() const
+    {
+        QStringList out;
+        for (const QVariant &item : session->bouncerNetworkList()) {
+            const QVariantMap network = item.toMap();
+            out << network.value(u"id"_s).toString() + u' ' + network.value(u"label"_s).toString();
+        }
+        return out;
+    }
+
 private slots:
     void init()
     {
@@ -1808,6 +1859,127 @@ private slots:
         session->connection()->open();
         QTRY_VERIFY(server->sent("NICK adrien"));
         QVERIFY(!server->sent("NICK other"));
+    }
+
+    // soju's networks: listed after the welcome, then told as they change;
+    // added, changed and removed from here
+    void bouncerNetworks()
+    {
+        soju("batch soju.im/bouncer-networks soju.im/bouncer-networks-notify");
+        QVERIFY(!session->isBouncer());
+        QSignalSpy changed(session, &IrcSession::bouncerChanged);
+        server->send(":srv BATCH +n soju.im/bouncer-networks");
+        server->send("@batch=n :srv BOUNCER NETWORK 10 host=irc.libera.chat;port=6697;tls=1;state=disconnected;"
+                     "error=Connection\\srefused");
+        server->send("@batch=n :srv BOUNCER NETWORK 2 name=OFTC;host=irc.oftc.net;state=connected");
+        QVERIFY(changed.isEmpty());
+        server->send(":srv BATCH -n");
+        QTRY_VERIFY(session->isBouncer());
+        QCOMPARE(changed.size(), 1);
+        // In the order of their ids; by the name, else the host
+        QCOMPARE(bouncerList(), (QStringList{u"2 OFTC"_s, u"10 irc.libera.chat"_s}));
+        QCOMPARE(session->bouncerNetworkList().at(1).toMap().value(u"error"_s).toString(), u"Connection refused"_s);
+        // soju tells it all: nothing asked
+        QVERIFY(!server->sent("BOUNCER LISTNETWORKS"));
+
+        // What changes
+        server->send(":srv BOUNCER NETWORK 10 name=Libera;state=connected;error");
+        QTRY_COMPARE(changed.size(), 2);
+        QCOMPARE(bouncerList(), (QStringList{u"2 OFTC"_s, u"10 Libera"_s}));
+        QVERIFY(!session->bouncerNetworkList().at(1).toMap().contains(u"error"_s));
+        QCOMPARE(session->bouncerNetworkList().at(1).toMap().value(u"state"_s).toString(), u"connected"_s);
+        server->send(":srv BOUNCER NETWORK 2 *");
+        QTRY_COMPARE(changed.size(), 3);
+        QCOMPARE(bouncerList(), QStringList{u"10 Libera"_s});
+
+        // Asked for: the attributes escaped, a value emptied as the key alone
+        QSignalSpy replied(session, &IrcSession::bouncerReplied);
+        QSignalSpy failed(session, &IrcSession::bouncerFailed);
+        session->addBouncerNetwork({{u"name"_s, u"My net"_s}, {u"host"_s, u"irc.example.org"_s}, {u"tls"_s, true}});
+        QTRY_VERIFY(server->sent("BOUNCER ADDNETWORK host=irc.example.org;name=My\\snet;tls=1"));
+        server->send(":srv BOUNCER ADDNETWORK 11");
+        QTRY_COMPARE(replied.size(), 1);
+        QCOMPARE(replied.at(0), (QVariantList{u"ADDNETWORK"_s, u"11"_s}));
+        session->changeBouncerNetwork(u"10"_s, {{u"nickname"_s, u"maya"_s}, {u"realname"_s, QString()}});
+        QTRY_VERIFY(server->sent("BOUNCER CHANGENETWORK 10 nickname=maya;realname"));
+        // Nothing to change: nothing asked
+        session->changeBouncerNetwork(u"10"_s, {});
+        session->removeBouncerNetwork(u"10"_s);
+        QTRY_VERIFY(server->sent("BOUNCER DELNETWORK 10"));
+        QCOMPARE(server->lines.filter(QRegularExpression(u"^BOUNCER CHANGENETWORK"_s)).size(), 1);
+
+        // Refused: why, and the attribute at fault when there is one
+        server->send(":srv FAIL BOUNCER INVALID_ATTRIBUTE CHANGENETWORK 10 port :Invalid port");
+        QTRY_COMPARE(failed.size(), 1);
+        QCOMPARE(failed.at(0), (QVariantList{u"CHANGENETWORK"_s, u"INVALID_ATTRIBUTE"_s, u"port"_s, u"Invalid port"_s}));
+        QVERIFY(lastText(session->serverBuffer()).contains(u"Invalid port"_s));
+        server->send(":srv FAIL BOUNCER UNKNOWN_ERROR DELNETWORK 10 :Something broke");
+        QTRY_COMPARE(failed.size(), 2);
+        QCOMPARE(failed.at(1), (QVariantList{u"DELNETWORK"_s, u"UNKNOWN_ERROR"_s, QString(), u"Something broke"_s}));
+        QVERIFY(session->isConnected());
+
+        // Disconnected: listed again on the next connection
+        session->connection()->close();
+        QTRY_VERIFY(!session->isBouncer());
+        QTRY_VERIFY(changed.size() >= 4);
+    }
+
+    // A bouncer that tells nothing by itself: asked for the list
+    void bouncerNetworksAsked()
+    {
+        soju("batch soju.im/bouncer-networks");
+        QTRY_VERIFY(server->sent("BOUNCER LISTNETWORKS"));
+        server->send(":srv BATCH +l soju.im/bouncer-networks");
+        server->send("@batch=l :srv BOUNCER NETWORK 1 name=Libera;host=irc.libera.chat");
+        server->send(":srv BATCH -l");
+        QTRY_VERIFY(session->isBouncer());
+        QCOMPARE(bouncerList(), QStringList{u"1 Libera"_s});
+    }
+
+    // One of its networks, on its own: soju joins its channels, and tells
+    // nothing of the others
+    void bouncerNetworkBound()
+    {
+        soju("batch soju.im/bouncer-networks soju.im/bouncer-networks-notify", u"1"_s);
+        QVERIFY(!server->lineStarting("CAP REQ ").contains(u"bouncer-networks-notify"_s));
+        QCOMPARE(session->bouncerNetwork(), u"1"_s);
+        server->send(":srv BOUNCER NETWORK 2 name=OFTC;host=irc.oftc.net");
+        sync("bound");
+        QVERIFY(session->bouncerNetworkList().isEmpty());
+        QVERIFY(!session->isBouncer());
+        QCOMPARE(joins(), 0);
+        QVERIFY(!server->sent("BOUNCER LISTNETWORKS"));
+
+        // What the bouncer says of the network
+        QSignalSpy state(session, &IrcSession::bouncerStateChanged);
+        session->setBouncerState(u"disconnected"_s, u"Connection refused"_s);
+        QCOMPARE(state.size(), 1);
+        session->setBouncerState(u"disconnected"_s, u"Connection refused"_s);
+        QCOMPARE(state.size(), 1);
+        QCOMPARE(session->bouncerError(), u"Connection refused"_s);
+    }
+
+    // The network is gone from the bouncer, or the bouncer wants an account:
+    // not tried again, and said why
+    void bouncerNetworkRefused_data()
+    {
+        QTest::addColumn<QByteArray>("fail");
+        QTest::addColumn<QString>("shown");
+        QTest::newRow("gone") << QByteArray(":srv FAIL BOUNCER INVALID_NETID 7 :Unknown network ID")
+                              << u"no longer on the bouncer"_s;
+        QTest::newRow("no account") << QByteArray(":srv FAIL BOUNCER ACCOUNT_REQUIRED BIND :Authentication required")
+                                    << u"signed in with SASL"_s;
+    }
+
+    void bouncerNetworkRefused()
+    {
+        QFETCH(QByteArray, fail);
+        QFETCH(QString, shown);
+        soju("soju.im/bouncer-networks", u"7"_s, false);
+        server->send(fail);
+        QTRY_COMPARE(session->state(), int(IrcConnection::Disconnected));
+        const QString console = texts(session->serverBuffer()).join(u'\n');
+        QVERIFY2(console.contains(shown), qPrintable(console));
     }
 };
 

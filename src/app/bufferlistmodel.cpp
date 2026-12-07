@@ -42,9 +42,11 @@ QHash<int, QByteArray> BufferListModel::roleNames() const
     };
 }
 
-void BufferListModel::addSession(IrcSession *session)
+void BufferListModel::addSession(IrcSession *session, int position)
 {
-    m_sessions.append(session);
+    if (position < 0 || position > m_sessions.size())
+        position = int(m_sessions.size());
+    m_sessions.insert(position, session);
     connect(session, &IrcSession::buffersChanged, this, &BufferListModel::rebuild);
     rebuild();
 }

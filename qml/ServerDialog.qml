@@ -28,11 +28,14 @@ Dialog {
 
     signal addServerRequested()
     signal removeServerRequested(IrcSession session)
+    signal addNetworkRequested(IrcSession bouncer)
 
+    // A network of a bouncer opens the bouncer, whose settings it takes
     function openFor(target) {
         open()
-        const list = Client.sessions
-        select(target ? target : (list.length > 0 ? list[0] : null))
+        const list = Client.servers
+        const bouncer = target ? Client.bouncerOf(target) : null
+        select(bouncer ? bouncer : target ? target : (list.length > 0 ? list[0] : null))
     }
 
     function select(target) {
@@ -138,7 +141,7 @@ Dialog {
     Connections {
         target: Client
         function onSessionsChanged() {
-            const list = Client.sessions
+            const list = Client.servers
             for (let i = 0; i < list.length; ++i) {
                 if (list[i] === dialog.session)
                     return
@@ -203,7 +206,7 @@ Dialog {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
-                model: Client.sessions
+                model: Client.servers
                 spacing: 2
                 boundsBehavior: Flickable.StopAtBounds
                 ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
@@ -327,6 +330,38 @@ Dialog {
                     }
                 }
 
+                // A bouncer (soju): its networks on their own, with its settings
+                Rectangle {
+                    visible: dialog.session !== null && dialog.session.bouncer
+                    Layout.fillWidth: true
+                    implicitHeight: bouncerNotice.implicitHeight + 20
+                    radius: 8
+                    color: Theme.surface
+                    border.color: Theme.border
+
+                    RowLayout {
+                        id: bouncerNotice
+
+                        anchors.fill: parent
+                        anchors.margins: 10
+                        spacing: 10
+
+                        Label {
+                            Layout.fillWidth: true
+                            wrapMode: Text.Wrap
+                            textFormat: Text.PlainText
+                            color: Theme.textSecondary
+                            text: qsTr("A bouncer: each of its networks shows on its own in the list of channels, "
+                                       + "and connects with the settings of this server.")
+                        }
+                        AppButton {
+                            compact: true
+                            text: qsTr("Add a network…")
+                            onClicked: dialog.addNetworkRequested(dialog.session)
+                        }
+                    }
+                }
+
                 GridLayout {
                     Layout.fillWidth: true
                     columns: 2
@@ -411,7 +446,9 @@ Dialog {
                     Layout.fillWidth: true
                     spacing: 10
 
+                    // A bouncer has none: its networks have
                     ColumnLayout {
+                        visible: !(dialog.session !== null && dialog.session.bouncer) || channelsArea.text.length > 0
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         Layout.alignment: Qt.AlignTop

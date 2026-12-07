@@ -155,9 +155,32 @@ ApplicationWindow {
         inputBar.prefill("/join #")
     }
 
+    // A network of a bouncer: changed or removed there
+    function editNetwork(network) {
+        const bouncer = Client.bouncerOf(network)
+        if (bouncer && bouncer.bouncer)
+            bouncerNetworkDialog.openFor(bouncer, network.bouncerNetwork)
+    }
+
+    function confirmRemoveNetwork(network) {
+        const bouncer = Client.bouncerOf(network)
+        if (!bouncer || !bouncer.bouncer)
+            return
+        const id = network.bouncerNetwork
+        confirmDialog.ask(qsTr("Remove %1 from the bouncer?").arg(network.name),
+                          qsTr("%1 will leave this network and forget it, for all its clients. Its logs are kept.")
+                              .arg(bouncer.name),
+                          qsTr("Remove"),
+                          () => bouncer.removeBouncerNetwork(id))
+    }
+
     function confirmRemove(session) {
         if (!session)
             return
+        if (session.bouncerNetwork.length > 0) {
+            window.confirmRemoveNetwork(session)
+            return
+        }
         confirmDialog.ask(qsTr("Remove %1?").arg(session.name),
                           qsTr("You will be disconnected from %1 and its settings will be deleted. Its logs are kept.")
                               .arg(session.name),
@@ -176,6 +199,7 @@ ApplicationWindow {
 
     function popupOpen() {
         return connectDialog.visible || serverDialog.visible || switcher.visible || confirmDialog.visible
+               || bouncerNetworkDialog.visible
                || aboutDialog.visible || bufferMenu.visible || channelListDialog.visible || preferencesDialog.visible
                || sendFileDialog.visible || certificateDialog.visible || friendsDialog.visible
                || whoisDialog.visible || importDialog.visible || channelDialog.visible || exportDialog.visible
@@ -284,12 +308,13 @@ ApplicationWindow {
             AppMenuSeparator {}
             AppAction {
                 enabled: window.currentSession !== null && window.currentSession.connected
+                         && !window.currentSession.bouncer
                 text: qsTr("Join a channel…")
                 hint: "Ctrl+J"
                 onTriggered: window.joinChannel()
             }
             AppAction {
-                enabled: window.currentSession !== null
+                enabled: window.currentSession !== null && !window.currentSession.bouncer
                 text: qsTr("Channel list…")
                 hint: "Ctrl+L"
                 onTriggered: channelListDialog.openFor(window.currentSession)
@@ -299,16 +324,31 @@ ApplicationWindow {
                 text: qsTr("Channel settings…")
                 onTriggered: channelDialog.openFor(window.current, 0)
             }
+            // A network of a bouncer is set there
             AppAction {
+                readonly property bool network: window.currentSession !== null
+                                                && window.currentSession.bouncerNetwork.length > 0
                 enabled: window.currentSession !== null
-                text: qsTr("Edit this server…")
-                onTriggered: serverDialog.openFor(window.currentSession)
+                         && (!network || (Client.bouncerOf(window.currentSession) !== null
+                                          && Client.bouncerOf(window.currentSession).bouncer))
+                text: network ? qsTr("Edit this network…") : qsTr("Edit this server…")
+                onTriggered: network ? window.editNetwork(window.currentSession)
+                                     : serverDialog.openFor(window.currentSession)
+            }
+            AppAction {
+                enabled: window.currentSession !== null && window.currentSession.bouncer
+                text: qsTr("Add a network to the bouncer…")
+                onTriggered: bouncerNetworkDialog.openToAdd(window.currentSession)
             }
             AppMenuSeparator {}
             AppAction {
+                readonly property bool network: window.currentSession !== null
+                                                && window.currentSession.bouncerNetwork.length > 0
                 enabled: window.currentSession !== null
+                         && (!network || (Client.bouncerOf(window.currentSession) !== null
+                                          && Client.bouncerOf(window.currentSession).bouncer))
                 danger: true
-                text: qsTr("Remove this server…")
+                text: network ? qsTr("Remove this network…") : qsTr("Remove this server…")
                 onTriggered: window.confirmRemove(window.currentSession)
             }
         }
@@ -502,10 +542,15 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+N"; onActivated: connectDialog.open() }
     Shortcut { sequence: "Ctrl+,"; onActivated: serverDialog.openFor(window.currentSession) }
     Shortcut { sequence: "Ctrl+P"; onActivated: preferencesDialog.open() }
-    Shortcut { sequence: "Ctrl+J"; enabled: window.currentSession !== null; onActivated: window.joinChannel() }
+    // A bouncer has no channels: its networks have
+    Shortcut {
+        sequence: "Ctrl+J"
+        enabled: window.currentSession !== null && !window.currentSession.bouncer
+        onActivated: window.joinChannel()
+    }
     Shortcut {
         sequence: "Ctrl+L"
-        enabled: window.currentSession !== null
+        enabled: window.currentSession !== null && !window.currentSession.bouncer
         onActivated: channelListDialog.openFor(window.currentSession)
     }
     Shortcut { sequence: "Ctrl+F"; onActivated: window.openSearch(LogSearch.ThisBuffer) }
@@ -662,6 +707,9 @@ ApplicationWindow {
         foldable: !window.tabsLayout
         onEditServerRequested: session => serverDialog.openFor(session)
         onRemoveServerRequested: session => window.confirmRemove(session)
+        onAddNetworkRequested: bouncer => bouncerNetworkDialog.openToAdd(bouncer)
+        onEditNetworkRequested: network => window.editNetwork(network)
+        onRemoveNetworkRequested: network => window.confirmRemoveNetwork(network)
         onJoinRequested: buffer => {
             Client.currentBuffer = buffer
             window.joinChannel()
@@ -697,6 +745,14 @@ ApplicationWindow {
         id: serverDialog
         onAddServerRequested: connectDialog.open()
         onRemoveServerRequested: session => window.confirmRemove(session)
+        onAddNetworkRequested: bouncer => bouncerNetworkDialog.openToAdd(bouncer)
+    }
+
+    // A network of a soju bouncer: Add a network… in the menu of the
+    // bouncer, Edit the network… in the menu of one
+    BouncerNetworkDialog {
+        id: bouncerNetworkDialog
+        presets: connectDialog.networks
     }
 
     ChannelListDialog { id: channelListDialog }

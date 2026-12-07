@@ -64,8 +64,14 @@ Rectangle {
 
             readonly property bool isServer: type === Buffer.Server
             readonly property bool isCurrent: Client.currentBuffer === buffer
-            // Room between the tabs of two servers
-            readonly property int gap: isServer && index > 0 ? 10 : 0
+            readonly property IrcSession session: buffer ? buffer.session : null
+            // Room between the tabs of two servers: less after a bouncer,
+            // for its networks
+            readonly property int gap: isServer && index > 0
+                                       ? (session && session.bouncerNetwork.length > 0 ? 4 : 10) : 0
+            // Connected, but the bouncer is not on the network
+            readonly property string bouncerNote: isServer && session && session.bouncerNetwork.length > 0
+                                                  ? Theme.bouncerNote(session) : ""
 
             height: ListView.view.height
             width: Math.min(implicitWidth, 250 + gap)
@@ -86,8 +92,8 @@ Rectangle {
                 onTapped: if (!tab.isServer) Client.closeBuffer(tab.buffer)
             }
 
-            ToolTip.visible: hovered && label.truncated
-            ToolTip.text: name
+            ToolTip.visible: hovered && (label.truncated || bouncerNote.length > 0)
+            ToolTip.text: bouncerNote.length > 0 ? name + "\n" + bouncerNote : name
             ToolTip.delay: 600
 
             background: Rectangle {
@@ -115,7 +121,7 @@ Rectangle {
                     Layout.preferredWidth: 7
                     Layout.preferredHeight: 7
                     radius: 3.5
-                    color: tab.active ? Theme.online : Theme.offline
+                    color: Theme.serverDot(tab.session, tab.active)
                 }
 
                 Label {
