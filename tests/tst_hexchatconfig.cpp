@@ -18,9 +18,9 @@ void write(const QString &path, const QByteArray &text)
     file.write(text);
 }
 
-const HexChatConfig::Network *network(const HexChatConfig &config, const QString &name)
+const ClientConfig::Network *network(const ClientConfig &config, const QString &name)
 {
-    for (const HexChatConfig::Network &n : config.networks) {
+    for (const ClientConfig::Network &n : config.networks) {
         if (n.name == name)
             return &n;
     }
@@ -28,11 +28,11 @@ const HexChatConfig::Network *network(const HexChatConfig &config, const QString
 }
 
 // Everything read, in one text: no password may be in it
-QString everything(const HexChatConfig &c)
+QString everything(const ClientConfig &c)
 {
     QStringList out{c.folder, c.nick, c.user, c.realName};
     out << c.friends << c.ignores << c.highlightWords << c.highlightExceptions << c.alwaysHighlightLeftOut;
-    for (const HexChatConfig::Network &n : c.networks) {
+    for (const ClientConfig::Network &n : c.networks) {
         out << n.name << n.host << n.nick << n.user << n.realName << n.saslUser;
         out << n.hosts << n.channels << n.keyedChannelsLeftOut << n.commands;
     }
@@ -59,7 +59,7 @@ private slots:
 
 private:
     QTemporaryDir m_dir;
-    HexChatConfig m_config;
+    ClientConfig m_config;
 };
 
 void TestHexChatConfig::initTestCase()
@@ -110,7 +110,7 @@ void TestHexChatConfig::networks()
 {
     // Broken has no server
     QCOMPARE(m_config.networks.size(), 9);
-    const HexChatConfig::Network *libera = network(m_config, QStringLiteral("Libera.Chat"));
+    const ClientConfig::Network *libera = network(m_config, QStringLiteral("Libera.Chat"));
     QVERIFY(libera);
     // D=1: the second server, TLS from its "+", with its port
     QCOMPARE(libera->host, QStringLiteral("irc.libera.chat"));
@@ -128,21 +128,21 @@ void TestHexChatConfig::networks()
     QCOMPARE(libera->commandsLeftOut, 2);
 
     // TLS for all the servers of the network (F=4), on its default port
-    const HexChatConfig::Network *oftc = network(m_config, QStringLiteral("OFTC"));
+    const ClientConfig::Network *oftc = network(m_config, QStringLiteral("OFTC"));
     QVERIFY(oftc);
     QCOMPARE(oftc->host, QStringLiteral("irc.oftc.net"));
     QVERIFY(oftc->tls);
     QCOMPARE(oftc->port, quint16(6697));
     QVERIFY(!oftc->autoConnect);
 
-    const HexChatConfig::Network *efnet = network(m_config, QStringLiteral("EFnet"));
+    const ClientConfig::Network *efnet = network(m_config, QStringLiteral("EFnet"));
     QVERIFY(efnet);
     QVERIFY(!efnet->tls);
     QCOMPARE(efnet->port, quint16(6667));
     QCOMPARE(efnet->hosts.size(), 2);
 
     // "host/7000": that port, without TLS unless the network says so
-    const HexChatConfig::Network *bouncer = network(m_config, QStringLiteral("Bouncer"));
+    const ClientConfig::Network *bouncer = network(m_config, QStringLiteral("Bouncer"));
     QVERIFY(bouncer);
     QCOMPARE(bouncer->port, quint16(7000));
     QVERIFY(bouncer->tls);
@@ -150,8 +150,8 @@ void TestHexChatConfig::networks()
 
 void TestHexChatConfig::login()
 {
-    using Login = HexChatConfig::Login;
-    const HexChatConfig::Network *libera = network(m_config, QStringLiteral("Libera.Chat"));
+    using Login = ClientConfig::Login;
+    const ClientConfig::Network *libera = network(m_config, QStringLiteral("Libera.Chat"));
     QCOMPARE(libera->login, Login::Sasl);
     // The account is the user name, as HexChat signs in with it
     QCOMPARE(libera->saslUser, QStringLiteral("adrien_account"));
@@ -170,7 +170,7 @@ void TestHexChatConfig::login()
 void TestHexChatConfig::used()
 {
     QStringList used;
-    for (const HexChatConfig::Network &n : m_config.networks) {
+    for (const ClientConfig::Network &n : m_config.networks) {
         if (n.used)
             used << n.name;
     }
@@ -187,18 +187,18 @@ void TestHexChatConfig::global()
     QCOMPARE(m_config.user, QStringLiteral("globaluser"));
     QCOMPARE(m_config.realName, QStringLiteral("Global Name"));
     // F=2: the global ones
-    const HexChatConfig::Network *rizon = network(m_config, QStringLiteral("Rizon"));
+    const ClientConfig::Network *rizon = network(m_config, QStringLiteral("Rizon"));
     QCOMPARE(rizon->nick, QStringLiteral("globalnick"));
     QCOMPARE(rizon->user, QStringLiteral("globaluser"));
     QCOMPARE(rizon->realName, QStringLiteral("Global Name"));
     // Its own, and the global ones where it has none
-    const HexChatConfig::Network *efnet = network(m_config, QStringLiteral("EFnet"));
+    const ClientConfig::Network *efnet = network(m_config, QStringLiteral("EFnet"));
     QCOMPARE(efnet->nick, QStringLiteral("globalnick"));
 
     // HexChat's default real name is not one
     QTemporaryDir dir;
     write(dir.filePath(QStringLiteral("hexchat.conf")), "irc_nick1 = someone\nirc_real_name = realname\n");
-    const HexChatConfig config = HexChatConfig::read(dir.path());
+    const ClientConfig config = HexChatConfig::read(dir.path());
     QVERIFY(config.found);
     QCOMPARE(config.nick, QStringLiteral("someone"));
     QVERIFY(config.realName.isEmpty());
@@ -262,13 +262,13 @@ void TestHexChatConfig::commands()
 {
     QFETCH(QString, command);
     QFETCH(bool, holdsPassword);
-    QCOMPARE(HexChatConfig::holdsPassword(command), holdsPassword);
+    QCOMPARE(ClientConfig::holdsPassword(command), holdsPassword);
 }
 
 void TestHexChatConfig::missing()
 {
     QTemporaryDir empty;
-    HexChatConfig config = HexChatConfig::read(empty.path());
+    ClientConfig config = HexChatConfig::read(empty.path());
     QVERIFY(!config.found);
     QVERIFY(config.networks.isEmpty());
     config = HexChatConfig::read(QString());

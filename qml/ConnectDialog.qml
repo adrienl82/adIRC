@@ -21,7 +21,7 @@ Dialog {
                                   && proxyFields.valid
 
     signal serverAdded(IrcSession session)
-    // Import from HexChat… instead
+    // Import from another client… instead
     signal importRequested()
 
     parent: Overlay.overlay
@@ -260,10 +260,11 @@ Dialog {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 10
 
-            // HexChat is there: its networks, rather than one by one
+            // Another client is there (HexChat, mIRC): its networks, rather
+            // than one by one. Those found come first.
             AppButton {
-                visible: Client.hexChatFolder.length > 0
-                text: qsTr("Import from HexChat…")
+                visible: Client.importClients.length > 0 && Client.importClients[0].folder.length > 0
+                text: qsTr("Import from another client…")
                 onClicked: {
                     dialog.close()
                     dialog.importRequested()

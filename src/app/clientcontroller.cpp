@@ -5,7 +5,7 @@
 #include "clientcertificate.h"
 
 #include "dccmanager.h"
-#include "hexchatconfig.h"
+#include "clientconfig.h"
 #include "ircformatter.h"
 #include "ircsession.h"
 #include "language.h"
@@ -145,9 +145,9 @@ void reportUnreadSecrets(IrcSession *session, const QString &error, bool notConn
     session->serverLine(text.arg(SecretStore::keychainName(), error), true);
 }
 
-// The server of adIRC that is this network of HexChat: one of its hosts, or
-// its name
-IrcSession *sessionForHexChat(const QList<IrcSession *> &sessions, const HexChatConfig::Network &network)
+// The server of adIRC that is this network of another client: one of its
+// hosts, or its name
+IrcSession *sessionForNetwork(const QList<IrcSession *> &sessions, const ClientConfig::Network &network)
 {
     for (IrcSession *s : sessions) {
         if (network.hosts.contains(s->host().toLower()) || s->name().compare(network.name, Qt::CaseInsensitive) == 0)
@@ -156,52 +156,63 @@ IrcSession *sessionForHexChat(const QList<IrcSession *> &sessions, const HexChat
     return nullptr;
 }
 
-QString loginName(HexChatConfig::Login login)
+QString loginName(ClientConfig::Login login)
 {
     switch (login) {
-    case HexChatConfig::Login::Sasl:
+    case ClientConfig::Login::Sasl:
         return QStringLiteral("sasl");
-    case HexChatConfig::Login::SaslExternal:
+    case ClientConfig::Login::SaslExternal:
         return QStringLiteral("external");
-    case HexChatConfig::Login::ServerPassword:
+    case ClientConfig::Login::ServerPassword:
         return QStringLiteral("password");
-    case HexChatConfig::Login::NickServ:
+    case ClientConfig::Login::NickServ:
         return QStringLiteral("nickserv");
-    case HexChatConfig::Login::Other:
+    case ClientConfig::Login::Other:
         return QStringLiteral("other");
-    case HexChatConfig::Login::None:
+    case ClientConfig::Login::Password:
+        return QStringLiteral("unknown");
+    case ClientConfig::Login::None:
         break;
     }
     return {};
 }
 
-// What is left to the user for a network imported from HexChat
-QStringList hexChatNotes(const HexChatConfig::Network &n)
+// What is left to the user for a network imported from another client
+QStringList importNotes(const QString &client, const ClientConfig::Network &n)
 {
     QStringList notes;
     switch (n.login) {
-    case HexChatConfig::Login::Sasl:
-        notes << ClientController::tr("HexChat signed in to the account %1 with SASL: enter its password in Servers "
-                                      "and channels (Ctrl+,).")
-                     .arg(n.saslUser);
+    case ClientConfig::Login::Sasl:
+        notes << ClientController::tr("%1 signed in to the account %2 with SASL: enter its password in Servers and "
+                                      "channels (Ctrl+,).")
+                     .arg(client, n.saslUser);
         break;
-    case HexChatConfig::Login::NickServ:
-        notes << ClientController::tr("HexChat identified you with NickServ: in Servers and channels (Ctrl+,), enter "
+    case ClientConfig::Login::NickServ:
+        notes << ClientController::tr("%1 identified you with NickServ: in Servers and channels (Ctrl+,), enter "
                                       "your account and its password as SASL or, if the network has no SASL, add "
-                                      "/msg NickServ IDENTIFY followed by your password to the commands on connect.");
+                                      "/msg NickServ IDENTIFY followed by your password to the commands on connect.")
+                     .arg(client);
         break;
-    case HexChatConfig::Login::ServerPassword:
-        notes << ClientController::tr("HexChat sent a server password: enter it in Servers and channels (Ctrl+,).");
+    case ClientConfig::Login::ServerPassword:
+        notes << ClientController::tr("%1 sent a server password: enter it in Servers and channels (Ctrl+,).")
+                     .arg(client);
         break;
-    case HexChatConfig::Login::SaslExternal:
-        notes << ClientController::tr("HexChat signed in with a client certificate (SASL EXTERNAL): choose it in "
-                                      "Servers and channels (Ctrl+,).");
+    case ClientConfig::Login::SaslExternal:
+        notes << ClientController::tr("%1 signed in with a client certificate (SASL EXTERNAL): choose it in "
+                                      "Servers and channels (Ctrl+,).")
+                     .arg(client);
         break;
-    case HexChatConfig::Login::Other:
-        notes << ClientController::tr("HexChat signed in with a command (QuakeNet's Q, or one of yours): add it with "
-                                      "your password to the commands on connect, in Servers and channels (Ctrl+,).");
+    case ClientConfig::Login::Other:
+        notes << ClientController::tr("%1 signed in with a command (QuakeNet's Q, or one of yours): add it with "
+                                      "your password to the commands on connect, in Servers and channels (Ctrl+,).")
+                     .arg(client);
         break;
-    case HexChatConfig::Login::None:
+    case ClientConfig::Login::Password:
+        notes << ClientController::tr("%1 had a password for this network: the server's, or to sign in with SASL "
+                                      "or NickServ. Enter yours in Servers and channels (Ctrl+,).")
+                     .arg(client);
+        break;
+    case ClientConfig::Login::None:
         break;
     }
     if (n.commandsLeftOut == 1)
@@ -211,6 +222,15 @@ QStringList hexChatNotes(const HexChatConfig::Network &n)
         notes << ClientController::tr("%1 commands on connect were left out, as they hold a password: add them "
                                       "again with yours.")
                      .arg(n.commandsLeftOut);
+    if (n.scriptedCommandsLeftOut == 1)
+        notes << ClientController::tr("A command on connect was left out, as it uses identifiers or variables of "
+                                      "%1 ($nick, %name): adIRC only knows $me, your nick.")
+                     .arg(client);
+    else if (n.scriptedCommandsLeftOut > 1)
+        notes << ClientController::tr("%1 commands on connect were left out, as they use identifiers or variables "
+                                      "of %2 ($nick, %name): adIRC only knows $me, your nick.")
+                     .arg(n.scriptedCommandsLeftOut)
+                     .arg(client);
     if (!n.keyedChannelsLeftOut.isEmpty())
         notes << ClientController::tr("Not joined, as their key was not imported: %1. Join them with /join "
                                       "#channel key.")
@@ -274,7 +294,16 @@ ClientController::ClientController(QObject *parent)
     connect(m_logSearch, &LogSearch::openRequested, this, &ClientController::openLogBuffer);
     m_notifier = new Notifier(settingsFile(), this);
     connect(m_notifier, &Notifier::settingsChanged, this, &ClientController::scheduleMentionCount);
-    m_hexChatFolder = QDir::toNativeSeparators(HexChatConfig::defaultFolder());
+    // The other clients whose settings can be imported, those found on this
+    // system first
+    QVariantList absent;
+    for (const ClientConfig::Client &c : ClientConfig::clients()) {
+        const QString folder = QDir::toNativeSeparators(ClientConfig::defaultFolder(c.id));
+        (folder.isEmpty() ? absent : m_importClients)
+            << QVariantMap{{QStringLiteral("id"), c.id}, {QStringLiteral("name"), c.name},
+                           {QStringLiteral("folder"), folder}};
+    }
+    m_importClients << absent;
     m_dcc = new DccManager(settingsFile(), this);
     connect(m_dcc, &DccManager::bufferRequested, this, &ClientController::setCurrentBuffer);
     m_previews = new LinkPreviewer(this);
@@ -443,12 +472,22 @@ IrcSession *ClientController::addServer(const QVariantMap &map)
     return s;
 }
 
-QVariantMap ClientController::readHexChat(const QString &folder) const
+QString ClientController::importFolder(const QString &client) const
 {
-    const HexChatConfig config = HexChatConfig::read(folder.trimmed().isEmpty() ? m_hexChatFolder : folder);
+    for (const QVariant &v : m_importClients) {
+        const QVariantMap c = v.toMap();
+        if (c.value(QStringLiteral("id")).toString() == client)
+            return c.value(QStringLiteral("folder")).toString();
+    }
+    return {};
+}
+
+QVariantMap ClientController::readClientConfig(const QString &client, const QString &folder) const
+{
+    const ClientConfig config = ClientConfig::read(client, folder.trimmed().isEmpty() ? importFolder(client) : folder);
     QVariantList networks;
     for (qsizetype i = 0; i < config.networks.size(); ++i) {
-        const HexChatConfig::Network &n = config.networks.at(i);
+        const ClientConfig::Network &n = config.networks.at(i);
         networks << QVariantMap{
             {QStringLiteral("index"), int(i)},
             {QStringLiteral("name"), n.name},
@@ -460,11 +499,12 @@ QVariantMap ClientController::readHexChat(const QString &folder) const
             {QStringLiteral("keyedChannelsLeftOut"), n.keyedChannelsLeftOut},
             {QStringLiteral("commands"), int(n.commands.size())},
             {QStringLiteral("commandsLeftOut"), n.commandsLeftOut},
+            {QStringLiteral("scriptedCommandsLeftOut"), n.scriptedCommandsLeftOut},
             {QStringLiteral("autoConnect"), n.autoConnect},
             {QStringLiteral("login"), loginName(n.login)},
             {QStringLiteral("saslUser"), n.saslUser},
             {QStringLiteral("used"), n.used},
-            {QStringLiteral("existing"), sessionForHexChat(m_sessions, n) != nullptr},
+            {QStringLiteral("existing"), sessionForNetwork(m_sessions, n) != nullptr},
         };
     }
     // The friends and highlights adIRC has already are not offered again
@@ -474,6 +514,8 @@ QVariantMap ClientController::readHexChat(const QString &folder) const
             friends << nick;
     }
     return {
+        {QStringLiteral("client"), client},
+        {QStringLiteral("clientName"), ClientConfig::clientName(client)},
         {QStringLiteral("found"), config.found},
         {QStringLiteral("folder"), QDir::toNativeSeparators(config.folder)},
         {QStringLiteral("networks"), networks},
@@ -484,16 +526,19 @@ QVariantMap ClientController::readHexChat(const QString &folder) const
         {QStringLiteral("highlightExceptions"),
          missingLines(m_notifier->highlightExceptions(), config.highlightExceptions)},
         {QStringLiteral("alwaysHighlightLeftOut"), config.alwaysHighlightLeftOut},
+        {QStringLiteral("highlightsLeftOut"), config.highlightsLeftOut},
     };
 }
 
-QVariantMap ClientController::importHexChat(const QString &folder, const QVariantList &chosen, bool friends,
-                                            bool ignores, bool highlights)
+QVariantMap ClientController::importClientConfig(const QString &client, const QString &folder,
+                                                 const QVariantList &chosen, bool friends, bool ignores,
+                                                 bool highlights)
 {
     // Read again: what was shown, never a password
-    const HexChatConfig config = HexChatConfig::read(folder.trimmed().isEmpty() ? m_hexChatFolder : folder);
+    const ClientConfig config = ClientConfig::read(client, folder.trimmed().isEmpty() ? importFolder(client) : folder);
     if (!config.found)
         return {};
+    const QString name = ClientConfig::clientName(client);
 
     const QVariantMap fallback = defaults();
     QVariantList networks;
@@ -505,9 +550,9 @@ QVariantMap ClientController::importHexChat(const QString &folder, const QVarian
         if (index < 0 || index >= config.networks.size() || done.contains(index))
             continue;
         done.insert(index);
-        const HexChatConfig::Network &n = config.networks.at(index);
+        const ClientConfig::Network &n = config.networks.at(index);
         // Never twice
-        if (sessionForHexChat(m_sessions, n))
+        if (sessionForNetwork(m_sessions, n))
             continue;
         ServerConfig server = configFromMap({
             {QStringLiteral("name"), n.name},
@@ -527,16 +572,16 @@ QVariantMap ClientController::importHexChat(const QString &folder, const QVarian
         const QString key = server.logKey;
         for (int k = 2; sessionForLogKey(server.logKey); ++k)
             server.logKey = key + u'#' + QString::number(k);
-        // Not connected yet: the passwords are to be entered, and HexChat may
-        // be connected with the same nick
+        // Not connected yet: the passwords are to be entered, and the other
+        // client may be connected with the same nick
         IrcSession *s = createSession(server, false);
         if (!s)
             continue;
         m_secrets->update(server.logKey, secretsOf(server));
         added << s;
         channels += int(server.connection.autojoin.size());
-        const QStringList notes = hexChatNotes(n);
-        s->serverLine(tr("Imported from HexChat."));
+        const QStringList notes = importNotes(name, n);
+        s->serverLine(tr("Imported from %1.").arg(name));
         for (const QString &note : notes)
             s->serverLine(note);
         networks << QVariantMap{
@@ -547,7 +592,7 @@ QVariantMap ClientController::importHexChat(const QString &folder, const QVarian
         };
     }
 
-    // HexChat's ignore list is for every network
+    // The ignore list is for every network
     int ignoreNetworks = 0;
     if (ignores && !config.ignores.isEmpty()) {
         for (IrcSession *s : std::as_const(m_sessions)) {
@@ -574,12 +619,18 @@ QVariantMap ClientController::importHexChat(const QString &folder, const QVarian
 
     QStringList leftOut;
     if (ignores && config.ignoreExceptionsLeftOut == 1)
-        leftOut << tr("An exception of HexChat's ignore list: adIRC has none.");
+        leftOut << tr("An exception of the ignore list of %1: adIRC has none.").arg(name);
     else if (ignores && config.ignoreExceptionsLeftOut > 1)
-        leftOut << tr("%1 exceptions of HexChat's ignore list: adIRC has none.").arg(config.ignoreExceptionsLeftOut);
+        leftOut << tr("%1 exceptions of the ignore list of %2: adIRC has none.")
+                       .arg(config.ignoreExceptionsLeftOut)
+                       .arg(name);
     if (highlights && !config.alwaysHighlightLeftOut.isEmpty())
         leftOut << tr("The nicks whose messages always highlight (%1): adIRC has no such list.")
                        .arg(config.alwaysHighlightLeftOut.join(QStringLiteral(", ")));
+    if (highlights && !config.highlightsLeftOut.isEmpty())
+        leftOut << tr("Highlights written for %1, with a regular expression or an identifier (%2): enter them again "
+                      "in Preferences › Notifications, as words (with * and ?) or /regular expressions/.")
+                       .arg(name, config.highlightsLeftOut.join(QStringLiteral(", ")));
 
     if (!added.isEmpty())
         setCurrentBuffer(added.first()->serverBuffer());

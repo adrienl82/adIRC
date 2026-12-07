@@ -9,6 +9,7 @@
 #include "nickcolor.h"
 
 #include <QCoreApplication>
+#include <QRegularExpression>
 #include <QSysInfo>
 
 #include <algorithm>
@@ -1462,9 +1463,11 @@ void IrcSession::onRegistered()
 }
 
 // Identification and the like, before joining: one command per line, with or
-// without the leading slash. Messages are sent without being shown.
+// without the leading slash, $me for the nick (as mIRC's Perform has it:
+// "mode $me +x"). Messages are sent without being shown.
 void IrcSession::runConnectCommands()
 {
+    static const QRegularExpression me(QStringLiteral(R"(\$me\b)"), QRegularExpression::CaseInsensitiveOption);
     m_silentEcho.clear();
     for (const QString &entry : std::as_const(m_commands)) {
         QString text = entry.trimmed();
@@ -1472,6 +1475,7 @@ void IrcSession::runConnectCommands()
             text.remove(0, 1);
         if (text.isEmpty())
             continue;
+        text.replace(me, m_conn->nick());
         const QString command = text.section(u' ', 0, 0).toLower();
         const QString args = text.section(u' ', 1);
         if (command == QLatin1String("msg") || command == QLatin1String("privmsg")) {

@@ -1063,6 +1063,16 @@ private slots:
         QTRY_VERIFY(server->sent("JOIN #adirc"));
     }
 
+    // $me in the commands on connect: our nick, as in mIRC's Perform
+    // ("mode $me +x"); not in a longer word
+    void meInConnectCommands()
+    {
+        welcome({}, {u"/mode $me +x"_s, u"MODE $ME +i"_s, u"msg $me hello $meow"_s});
+        QTRY_VERIFY(server->sent("MODE adrien +x"));
+        QTRY_VERIFY(server->sent("MODE adrien +i"));
+        QTRY_VERIFY(server->sent("PRIVMSG adrien :hello $meow"));
+    }
+
     // The service does not answer: the channels are joined after a few
     // seconds all the same. Its answer, late, brings those refused meanwhile.
     void joinWhenTheServiceIsSilent()

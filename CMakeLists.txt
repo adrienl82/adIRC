@@ -39,7 +39,9 @@ add_library(adirc_core STATIC
     src/core/ircformatter.h      src/core/ircformatter.cpp
     src/core/logstore.h          src/core/logstore.cpp
     src/core/hexchatlog.h        src/core/hexchatlog.cpp
+    src/core/clientconfig.h      src/core/clientconfig.cpp
     src/core/hexchatconfig.h     src/core/hexchatconfig.cpp
+    src/core/mircconfig.h        src/core/mircconfig.cpp
     src/core/ignorelist.h        src/core/ignorelist.cpp
     src/core/highlighter.h       src/core/highlighter.cpp
     src/core/dcc.h               src/core/dcc.cpp
@@ -140,7 +142,7 @@ qt_add_qml_module(adirc
         qml/FriendsDialog.qml
         qml/FormatPopup.qml
         qml/WhoisDialog.qml
-        qml/HexChatImportDialog.qml
+        qml/ImportDialog.qml
         qml/LinkPreview.qml
         qml/ChannelDialog.qml
         qml/ProxyFields.qml

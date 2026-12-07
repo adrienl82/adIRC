@@ -5,35 +5,39 @@ import QtQuick.Dialogs
 import QtQuick.Layouts
 import AdIrc
 
-// adIRC › Import from HexChat…: its networks, with their server, nick,
-// channels and commands on connect, its friends, its ignore list and its
-// highlighted words. Never a password: the user is told where to enter
-// theirs (Client.readHexChat, Client.importHexChat).
+// adIRC › Import from another client…: the settings of HexChat or mIRC,
+// their networks with their server, nick, channels and commands on
+// connect, the friends, the ignore list and the highlighted words. Never a
+// password: the user is told where to enter theirs
+// (Client.readClientConfig, Client.importClientConfig).
 Dialog {
     id: dialog
 
-    // Client.readHexChat()
-    property var hexchat: ({})
+    // The client chosen ("hexchat", "mirc") and Client.readClientConfig()
+    property string client: ""
+    property var config: ({})
     // The indexes of the networks chosen
     property var chosen: []
-    // The networks HexChat lists for everybody, not only those used
+    // The networks the client lists for everybody, not only those used
     property bool showAll: false
     property bool takeFriends: true
     property bool takeIgnores: true
     property bool takeHighlights: true
-    // Client.importHexChat(), once done
+    // Client.importClientConfig(), once done
     property var report: null
 
-    readonly property var networks: hexchat.networks || []
+    readonly property string clientName: config.clientName || ""
+    readonly property int clientIndex: Client.importClients.findIndex(c => c.id === client)
+    readonly property var networks: config.networks || []
     readonly property var shown: {
         const used = networks.filter(n => n.used)
         return showAll ? used.concat(networks.filter(n => !n.used)) : used
     }
     readonly property int otherCount: networks.filter(n => !n.used).length
-    readonly property int friendCount: (hexchat.friends || []).length
-    readonly property int ignoreCount: (hexchat.ignores || []).length
-    readonly property int wordCount: (hexchat.highlightWords || []).length
-    readonly property int exceptionCount: (hexchat.highlightExceptions || []).length
+    readonly property int friendCount: (config.friends || []).length
+    readonly property int ignoreCount: (config.ignores || []).length
+    readonly property int wordCount: (config.highlightWords || []).length
+    readonly property int exceptionCount: (config.highlightExceptions || []).length
     readonly property bool anything: chosen.length > 0 || (takeFriends && friendCount > 0)
                                      || (takeIgnores && ignoreCount > 0)
                                      || (takeHighlights && wordCount + exceptionCount > 0)
@@ -41,8 +45,9 @@ Dialog {
     // The window of a server: to enter the passwords
     signal serversRequested(IrcSession session)
 
-    function load(folder) {
-        hexchat = Client.readHexChat(folder)
+    function load(id, folder) {
+        client = id
+        config = Client.readClientConfig(id, folder)
         report = null
         showAll = false
         takeFriends = true
@@ -56,8 +61,10 @@ Dialog {
         chosen = picked
     }
 
-    function openFor(folder) {
-        load(folder)
+    // "": the first found on this system
+    function openFor(id) {
+        const clients = Client.importClients
+        load(id.length > 0 || clients.length === 0 ? id : clients[0].id, "")
         open()
     }
 
@@ -72,8 +79,9 @@ Dialog {
     }
 
     function submit() {
-        report = Client.importHexChat(hexchat.folder, chosen, takeFriends && friendCount > 0,
-                                      takeIgnores && ignoreCount > 0, takeHighlights && wordCount + exceptionCount > 0)
+        report = Client.importClientConfig(client, config.folder, chosen, takeFriends && friendCount > 0,
+                                           takeIgnores && ignoreCount > 0,
+                                           takeHighlights && wordCount + exceptionCount > 0)
     }
 
     // Server, nick, channels
@@ -105,10 +113,16 @@ Dialog {
             parts.push(qsTr("client certificate to choose"))
         else if (n.login === "other")
             parts.push(qsTr("sign-in command to add"))
+        else if (n.login === "unknown")
+            parts.push(qsTr("password to enter"))
         if (n.commandsLeftOut === 1)
             parts.push(qsTr("a command with a password left out"))
         else if (n.commandsLeftOut > 1)
             parts.push(qsTr("%1 commands with a password left out").arg(n.commandsLeftOut))
+        if (n.scriptedCommandsLeftOut === 1)
+            parts.push(qsTr("a command with identifiers left out"))
+        else if (n.scriptedCommandsLeftOut > 1)
+            parts.push(qsTr("%1 commands with identifiers left out").arg(n.scriptedCommandsLeftOut))
         if (n.keyedChannelsLeftOut.length > 0)
             parts.push(qsTr("left out, with a key: %1").arg(n.keyedChannelsLeftOut.join(", ")))
         const text = parts.join(" · ")
@@ -133,8 +147,8 @@ Dialog {
 
     FolderDialog {
         id: folderDialog
-        title: qsTr("HexChat's folder")
-        onAccepted: dialog.load(Client.localPath(selectedFolder))
+        title: qsTr("%1's folder").arg(dialog.clientName)
+        onAccepted: dialog.load(dialog.client, Client.localPath(selectedFolder))
     }
 
     header: ColumnLayout {
@@ -145,7 +159,7 @@ Dialog {
             Layout.topMargin: 24
             Layout.leftMargin: 24
             Layout.rightMargin: 24
-            text: qsTr("Import from HexChat")
+            text: qsTr("Import from another client")
             color: Theme.text
             font.pixelSize: 18
             font.weight: Font.DemiBold
@@ -169,13 +183,22 @@ Dialog {
             visible: dialog.report === null
             spacing: 10
 
+            ComboBox {
+                id: clientBox
+                objectName: "importClient"
+                Layout.preferredWidth: 130
+                model: Client.importClients
+                textRole: "name"
+                currentIndex: Math.max(0, dialog.clientIndex)
+                onActivated: index => dialog.load(Client.importClients[index].id, "")
+            }
             Label {
                 Layout.fillWidth: true
-                text: dialog.hexchat.found ? qsTr("From %1").arg(dialog.hexchat.folder)
-                      : (dialog.hexchat.folder || "").length > 0
-                        ? qsTr("HexChat's settings are not in %1.").arg(dialog.hexchat.folder)
-                        : qsTr("HexChat's settings were not found.")
-                color: dialog.hexchat.found ? Theme.textSecondary : Theme.error
+                text: dialog.config.found ? qsTr("From %1").arg(dialog.config.folder)
+                      : (dialog.config.folder || "").length > 0
+                        ? qsTr("The settings of %1 are not in %2.").arg(dialog.clientName).arg(dialog.config.folder)
+                        : qsTr("The settings of %1 were not found on this computer.").arg(dialog.clientName)
+                color: dialog.config.found ? Theme.textSecondary : Theme.error
                 font.pixelSize: Theme.smallFontSize
                 elide: Text.ElideMiddle
             }
@@ -283,7 +306,8 @@ Dialog {
                     anchors.verticalCenter: parent.verticalCenter
                     compact: true
                     text: dialog.showAll ? qsTr("Hide the networks you did not use")
-                                         : qsTr("Show the %1 other networks of HexChat's list").arg(dialog.otherCount)
+                                         : qsTr("Show the %1 other networks of %2's list").arg(dialog.otherCount)
+                                               .arg(dialog.clientName)
                     onClicked: dialog.showAll = !dialog.showAll
                 }
             }
@@ -291,10 +315,10 @@ Dialog {
             Label {
                 anchors.centerIn: parent
                 width: parent.width - 48
-                visible: list.count === 0 && dialog.hexchat.found === true && dialog.otherCount === 0
+                visible: list.count === 0 && dialog.config.found === true && dialog.otherCount === 0
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
-                text: qsTr("No network in HexChat's list.")
+                text: qsTr("No network in %1's list.").arg(dialog.clientName)
                 color: Theme.textMuted
             }
         }
@@ -340,9 +364,11 @@ Dialog {
                 }
                 Line {
                     visible: dialog.report !== null && dialog.report.highlightWords + dialog.report.highlightExceptions > 0
-                    text: dialog.report ? qsTr("Highlighted words added: %1; nicks that never highlight: %2.")
-                                          .arg(dialog.report.highlightWords).arg(dialog.report.highlightExceptions)
-                                        : ""
+                    text: !dialog.report ? ""
+                          : dialog.report.highlightExceptions > 0
+                            ? qsTr("Highlighted words added: %1; nicks that never highlight: %2.")
+                                  .arg(dialog.report.highlightWords).arg(dialog.report.highlightExceptions)
+                            : qsTr("Highlighted words added: %1.").arg(dialog.report.highlightWords)
                 }
 
                 Repeater {
@@ -396,8 +422,10 @@ Dialog {
                     Layout.fillWidth: true
                     Layout.topMargin: 12
                     visible: summary.imported.length > 0
-                    text: qsTr("The networks are not connected yet. Those HexChat connected to at startup connect when "
-                               + "adIRC starts; the others, from their menu.")
+                    text: summary.imported.some(n => n.autoConnect)
+                          ? qsTr("The networks are not connected yet. Those %1 connected to at startup connect when "
+                                 + "adIRC starts; the others, from their menu.").arg(dialog.clientName)
+                          : qsTr("The networks are not connected yet: connect to them from their menu.")
                     color: Theme.textMuted
                     font.pixelSize: Theme.smallFontSize
                     wrapMode: Text.Wrap
@@ -427,12 +455,12 @@ Dialog {
             // Also
             ColumnLayout {
                 Layout.fillWidth: true
-                visible: dialog.report === null && dialog.hexchat.found === true
+                visible: dialog.report === null && dialog.config.found === true
                          && dialog.friendCount + dialog.ignoreCount + dialog.wordCount + dialog.exceptionCount > 0
                 spacing: 2
 
                 AppSwitch {
-                    readonly property var friends: dialog.hexchat.friends || []
+                    readonly property var friends: dialog.config.friends || []
                     Layout.fillWidth: true
                     visible: dialog.friendCount > 0
                     text: qsTr("Friends (%1): %2").arg(friends.length)
@@ -450,8 +478,10 @@ Dialog {
                 AppSwitch {
                     Layout.fillWidth: true
                     visible: dialog.wordCount + dialog.exceptionCount > 0
-                    text: qsTr("Highlighted words (%1) and nicks that never highlight (%2)")
-                          .arg(dialog.wordCount).arg(dialog.exceptionCount)
+                    text: dialog.exceptionCount > 0
+                          ? qsTr("Highlighted words (%1) and nicks that never highlight (%2)")
+                                .arg(dialog.wordCount).arg(dialog.exceptionCount)
+                          : qsTr("Highlighted words (%1)").arg(dialog.wordCount)
                     checked: dialog.takeHighlights
                     onToggled: dialog.takeHighlights = checked
                 }
@@ -471,7 +501,7 @@ Dialog {
                 AppButton {
                     visible: dialog.report === null
                     primary: true
-                    enabled: dialog.hexchat.found === true && dialog.anything
+                    enabled: dialog.config.found === true && dialog.anything
                     text: qsTr("Import")
                     onClicked: dialog.submit()
                 }

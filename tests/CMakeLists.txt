@@ -26,6 +26,10 @@ qt_add_executable(tst_hexchatconfig tst_hexchatconfig.cpp)
 target_link_libraries(tst_hexchatconfig PRIVATE adirc_core Qt6::Test)
 add_test(NAME tst_hexchatconfig COMMAND tst_hexchatconfig)
 
+qt_add_executable(tst_mircconfig tst_mircconfig.cpp)
+target_link_libraries(tst_mircconfig PRIVATE adirc_core Qt6::Test)
+add_test(NAME tst_mircconfig COMMAND tst_mircconfig)
+
 qt_add_executable(tst_ignorelist tst_ignorelist.cpp)
 target_link_libraries(tst_ignorelist PRIVATE adirc_core Qt6::Test)
 add_test(NAME tst_ignorelist COMMAND tst_ignorelist)

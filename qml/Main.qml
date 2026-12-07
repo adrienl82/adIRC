@@ -159,7 +159,7 @@ ApplicationWindow {
         return connectDialog.visible || serverDialog.visible || switcher.visible || confirmDialog.visible
                || aboutDialog.visible || bufferMenu.visible || channelListDialog.visible || preferencesDialog.visible
                || sendFileDialog.visible || certificateDialog.visible || friendsDialog.visible
-               || whoisDialog.visible || hexChatDialog.visible || channelDialog.visible
+               || whoisDialog.visible || importDialog.visible || channelDialog.visible
     }
 
     menuBar: AppMenuBar {
@@ -176,8 +176,8 @@ ApplicationWindow {
                 onTriggered: serverDialog.openFor(window.currentSession)
             }
             AppAction {
-                text: qsTr("Import from HexChat…")
-                onTriggered: hexChatDialog.openFor("")
+                text: qsTr("Import from another client…")
+                onTriggered: importDialog.openFor("")
             }
             AppAction {
                 text: qsTr("Preferences…")
@@ -599,12 +599,12 @@ ApplicationWindow {
             if (serverDialog.visible)
                 serverDialog.select(session)
         }
-        onImportRequested: hexChatDialog.openFor("")
+        onImportRequested: importDialog.openFor("")
     }
 
-    // adIRC › Import from HexChat…
-    HexChatImportDialog {
-        id: hexChatDialog
+    // adIRC › Import from another client…
+    ImportDialog {
+        id: importDialog
         onServersRequested: session => serverDialog.openFor(session)
     }
 

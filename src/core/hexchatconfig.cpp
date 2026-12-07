@@ -105,7 +105,7 @@ void splitServer(const QString &server, QString *host, int *port, bool *tls)
 
 struct RawNetwork
 {
-    HexChatConfig::Network network;
+    ClientConfig::Network network;
     QString ownNick;
     QString ownUser;
     QString ownRealName;
@@ -118,7 +118,7 @@ struct RawNetwork
 };
 
 // servlist.conf: "N=name" starts a network, then a line per setting
-QList<HexChatConfig::Network> readNetworks(const QString &path, const HexChatConfig &config,
+QList<ClientConfig::Network> readNetworks(const QString &path, const ClientConfig &config,
                                            const QSet<QString> &logged)
 {
     QList<RawNetwork> raw;
@@ -173,7 +173,7 @@ QList<HexChatConfig::Network> readNetworks(const QString &path, const HexChatCon
         case u'C':
             if (value.isEmpty())
                 break;
-            if (HexChatConfig::holdsPassword(value))
+            if (ClientConfig::holdsPassword(value))
                 ++r.network.commandsLeftOut;
             else
                 r.network.commands << value;
@@ -194,9 +194,9 @@ QList<HexChatConfig::Network> readNetworks(const QString &path, const HexChatCon
         }
     }
 
-    QList<HexChatConfig::Network> networks;
+    QList<ClientConfig::Network> networks;
     for (RawNetwork &r : raw) {
-        HexChatConfig::Network &n = r.network;
+        ClientConfig::Network &n = r.network;
         // The global nick and names, or the network's own
         const bool global = r.flags & UseGlobal;
         n.nick = !global && !r.ownNick.isEmpty() ? r.ownNick : config.nick;
@@ -230,31 +230,31 @@ QList<HexChatConfig::Network> readNetworks(const QString &path, const HexChatCon
         case LoginScramSha256:
         case LoginScramSha512:
             if (r.hasPassword) {
-                n.login = HexChatConfig::Login::Sasl;
+                n.login = ClientConfig::Login::Sasl;
                 n.saslUser = n.user.isEmpty() ? n.nick : n.user;
             }
             break;
         case LoginSaslExternal:
-            n.login = HexChatConfig::Login::SaslExternal;
+            n.login = ClientConfig::Login::SaslExternal;
             break;
         case LoginPass:
             if (r.hasPassword)
-                n.login = HexChatConfig::Login::ServerPassword;
+                n.login = ClientConfig::Login::ServerPassword;
             break;
         case LoginMsgNickServ:
         case LoginNickServ:
             if (r.hasPassword)
-                n.login = HexChatConfig::Login::NickServ;
+                n.login = ClientConfig::Login::NickServ;
             break;
         default:
             if (r.hasPassword)
-                n.login = HexChatConfig::Login::Other;
+                n.login = ClientConfig::Login::Other;
             break;
         }
 
         n.used = n.autoConnect || (r.flags & Favorite) || r.hasPassword || !n.commands.isEmpty()
                  || !n.channels.isEmpty() || !n.keyedChannelsLeftOut.isEmpty()
-                 || n.login == HexChatConfig::Login::SaslExternal
+                 || n.login == ClientConfig::Login::SaslExternal
                  || (!global && (!r.ownNick.isEmpty() || !r.ownUser.isEmpty() || !r.ownRealName.isEmpty()))
                  || logged.contains(folderName(n.name));
         if (!n.name.isEmpty() && !n.host.isEmpty())
@@ -278,7 +278,7 @@ QStringList readFriends(const QString &path)
 }
 
 // ignore.conf: "mask = ..." then "type = ..." for each entry
-void readIgnores(const QString &path, HexChatConfig &config)
+void readIgnores(const QString &path, ClientConfig &config)
 {
     static const QList<std::pair<int, IgnoreList::Type>> types{
         {IgChannel, IgnoreList::Channel}, {IgPrivate, IgnoreList::Private}, {IgNotice, IgnoreList::Notice},
@@ -331,9 +331,10 @@ QString HexChatConfig::defaultFolder()
     return {};
 }
 
-HexChatConfig HexChatConfig::read(const QString &folder)
+ClientConfig HexChatConfig::read(const QString &folder)
 {
-    HexChatConfig config;
+    ClientConfig config;
+    config.client = QStringLiteral("hexchat");
     if (folder.trimmed().isEmpty())
         return config;
     const QDir dir(folder);
@@ -365,15 +366,4 @@ HexChatConfig HexChatConfig::read(const QString &folder)
     config.friends = readFriends(dir.filePath(QStringLiteral("notify.conf")));
     readIgnores(dir.filePath(QStringLiteral("ignore.conf")), config);
     return config;
-}
-
-bool HexChatConfig::holdsPassword(const QString &command)
-{
-    // Signing in (NickServ, Q, X, a bouncer, an IRC operator), HexChat's %p
-    // (the network's password), or a channel joined with its key
-    static const QRegularExpression secret(
-        QStringLiteral(R"(%p|\b(?:identify|ident|id|login|auth|authenticate|pass|passwd|password|ghost|recover|)"
-                       R"(regain|release|register|oper)\b|^/?\s*j(?:oin)?\s+\S+\s+\S)"),
-        QRegularExpression::CaseInsensitiveOption);
-    return secret.match(command.trimmed()).hasMatch();
 }

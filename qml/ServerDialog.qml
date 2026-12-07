@@ -445,7 +445,7 @@ Dialog {
                             placeholderText: "msg NickServ IDENTIFY …"
                         }
                         Hint {
-                            text: qsTr("One per line, run before joining the channels, e.g. to identify. Messages sent here are neither shown nor logged.")
+                            text: qsTr("One per line, run before joining the channels, e.g. to identify; $me stands for your nick. Messages sent here are neither shown nor logged.")
                         }
                     }
                 }

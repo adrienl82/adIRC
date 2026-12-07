@@ -70,8 +70,9 @@ class ClientController : public QObject
     // setting is on: the taskbar button, the Dock, the launcher (Qt), and
     // the icon of the notification area (QML).
     Q_PROPERTY(int mentionCount READ mentionCount NOTIFY mentionCountChanged)
-    // HexChat's folder on this system, "" if there is none
-    Q_PROPERTY(QString hexChatFolder READ hexChatFolder CONSTANT)
+    // The other clients whose settings can be imported (HexChat, mIRC):
+    // [{id, name, folder ("" when not on this system)}], those found first
+    Q_PROPERTY(QVariantList importClients READ importClients CONSTANT)
     // The friends: their presence is followed on every network
     Q_PROPERTY(QStringList friends READ friends NOTIFY friendsChanged)
     // adIRC is quitting (Quit, the system's logoff): Qt closes the window
@@ -103,7 +104,7 @@ public:
     QString qtVersion() const;
     QVariantList languages() const;
     int mentionCount() const { return m_mentionCount; }
-    QString hexChatFolder() const { return m_hexChatFolder; }
+    QVariantList importClients() const { return m_importClients; }
     QString systemLanguageName() const;
     bool quitting() const { return m_quitting; }
 
@@ -117,24 +118,26 @@ public:
     // first where they are online, or null)}
     Q_INVOKABLE QVariantList friendList() const;
 
-    // What HexChat's settings in a folder ("": hexChatFolder) hold, for the
-    // import window, never a password: {found, folder, networks: [{index,
-    // name, host, port, tls, nick, channels, keyedChannelsLeftOut, commands
-    // (how many), commandsLeftOut, autoConnect, login ("", "sasl",
-    // "external", "password", "nickserv", "other"), saslUser, used,
-    // existing (already in adIRC)}], friends, ignores,
+    // What another client's settings in a folder ("": its folder on this
+    // system) hold, for the import window, never a password: {client,
+    // clientName, found, folder, networks: [{index, name, host, port, tls,
+    // nick, channels, keyedChannelsLeftOut, commands (how many),
+    // commandsLeftOut, scriptedCommandsLeftOut, autoConnect, login ("",
+    // "sasl", "external", "password", "nickserv", "other", "unknown"),
+    // saslUser, used, existing (already in adIRC)}], friends, ignores,
     // ignoreExceptionsLeftOut, highlightWords, highlightExceptions,
-    // alwaysHighlightLeftOut}. The friends and highlights are those adIRC
-    // does not have yet.
-    Q_INVOKABLE QVariantMap readHexChat(const QString &folder) const;
-    // Takes them over: the networks chosen (their index in readHexChat's
-    // list), as servers not connected yet, and if asked the friends, the
-    // ignore list (on every network) and the highlighted words. Returns
-    // what was done: {networks: [{name, session, autoConnect, notes (what
-    // is left to the user)}], channels, friends, ignores, ignoreNetworks,
-    // highlightWords, highlightExceptions, leftOut}
-    Q_INVOKABLE QVariantMap importHexChat(const QString &folder, const QVariantList &networks, bool friends,
-                                          bool ignores, bool highlights);
+    // alwaysHighlightLeftOut, highlightsLeftOut}. The friends and
+    // highlights are those adIRC does not have yet.
+    Q_INVOKABLE QVariantMap readClientConfig(const QString &client, const QString &folder) const;
+    // Takes them over: the networks chosen (their index in
+    // readClientConfig's list), as servers not connected yet, and if asked
+    // the friends, the ignore list (on every network) and the highlighted
+    // words. Returns what was done: {networks: [{name, session,
+    // autoConnect, notes (what is left to the user)}], channels, friends,
+    // ignores, ignoreNetworks, highlightWords, highlightExceptions, leftOut}
+    Q_INVOKABLE QVariantMap importClientConfig(const QString &client, const QString &folder,
+                                               const QVariantList &networks, bool friends, bool ignores,
+                                               bool highlights);
 
     // Server configuration, as maps: name, host, port, tls, nick, user, realName,
     // password, saslUser, saslPassword, channels, commands, ignores, autoConnect;
@@ -222,6 +225,8 @@ private:
     // they are. False when they are not.
     bool connectWhenRead(IrcSession *session);
     IrcSession *sessionForLogKey(const QString &key) const;
+    // Another client's folder on this system (importClients), "" if none
+    QString importFolder(const QString &client) const;
     void updateSearchTarget();
     // Counts the mentions again once the events of the moment are handled
     void scheduleMentionCount();
@@ -263,5 +268,5 @@ private:
     bool m_mentionCountScheduled = false;
     // The number on adIRC's icon, -1 before the first one
     qint64 m_badge = -1;
-    QString m_hexChatFolder;
+    QVariantList m_importClients;
 };
