@@ -49,7 +49,7 @@ project; it can also be built from its sources.</p>
 <table>
   <tr><th>System</th><th>Versions</th><th>Package</th></tr>
   <tr><td>Windows</td><td>Windows 10 (version 1809 or later) or Windows 11, 64-bit (x64)</td>
-    <td><code>adIRC-windows-x64.zip</code></td></tr>
+    <td><code>adIRC-windows-x64.msi</code></td></tr>
   <tr><td>macOS</td><td>macOS 12 Monterey or later, Apple Silicon or Intel</td>
     <td><code>adIRC-macos-universal.dmg</code></td></tr>
   <tr><td>Linux</td><td>64-bit (x86_64), a distribution as recent as Ubuntu 22.04 or more</td>
@@ -61,13 +61,15 @@ or GNOME with the <em>AppIndicator</em> extension).</p>
 
 <h2 id="windows">Windows</h2>
 <ol>
-  <li>Extract <code>adIRC-windows-x64.zip</code> into a folder of your choice.</li>
-  <li>Start <code>adIRC.exe</code>, in its <code>bin</code> folder. Windows may ask for a
-    confirmation the first time, as the program is not signed: <span class="path">More info</span>,
-    then <span class="path">Run anyway</span>.</li>
+  <li>Open <code>adIRC-windows-x64.msi</code>. As the package is not signed, Windows may stop it the
+    first time: <span class="path">More info</span>, then <span class="path">Run anyway</span>.</li>
+  <li>Windows asks for an administrator's approval, then installs adIRC in
+    <code>C:\Program Files\adIRC</code>, with a shortcut in the Start menu.</li>
 </ol>
-<p>Nothing is installed anywhere else: to remove adIRC, delete its folder. Your settings and logs stay
-in your profile (<code>%APPDATA%\adIRC</code>), see <a href="logs.html#profile">The profile</a>.</p>
+<p>A newer version installs over the older one. Your settings and logs stay in your profile
+(<code>%APPDATA%\adIRC</code>), see <a href="logs.html#profile">The profile</a>, even when adIRC is
+uninstalled (<span class="path">Settings › Apps</span>, then <span class="path">Uninstall</span> for
+adIRC).</p>
 
 <h2 id="macos">macOS</h2>
 <ol>
@@ -98,13 +100,14 @@ in your profile (<code>%APPDATA%\adIRC</code>), see <a href="logs.html#profile">
 <h2 id="building">Building from the sources</h2>
 <p>adIRC is written in C++20 with Qt 6 (6.5 or later) and built with CMake 3.21 or later. The
 <a href="https://github.com/adrienl82/adIRC#compiler">README</a> of the project (in French) gives the
-commands, for Windows, macOS and Linux.</p>
+commands, for Windows, macOS and Linux. On Windows, <code>packaging\windows\build-msi.ps1</code> makes
+the installer from an installed build (<code>cmake --install</code>).</p>
 
 <h2 id="license">License</h2>
 <p>adIRC is free software, under the GNU General Public License, version 3 or (at your option) any
 later version (<code>GPL-3.0-or-later</code>). The packages embed the Qt libraries (LGPL-3.0) and
 QtKeychain (BSD-3-Clause), whose notice is installed with adIRC's in the <code>licenses</code>
-folder.</p>
+folder; the Windows one also the Visual C++ runtime of Microsoft.</p>
 
 <div class="pager">
   <a class="prev" href="index.html"><span>Previous</span>Home</a>

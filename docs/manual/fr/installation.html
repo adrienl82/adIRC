@@ -49,7 +49,7 @@ projet ; adIRC peut aussi être compilé depuis ses sources.</p>
 <table>
   <tr><th>Système</th><th>Versions</th><th>Paquet</th></tr>
   <tr><td>Windows</td><td>Windows 10 (version 1809 ou ultérieure) ou Windows 11, 64 bits (x64)</td>
-    <td><code>adIRC-windows-x64.zip</code></td></tr>
+    <td><code>adIRC-windows-x64.msi</code></td></tr>
   <tr><td>macOS</td><td>macOS 12 Monterey ou ultérieur, Apple Silicon ou Intel</td>
     <td><code>adIRC-macos-universal.dmg</code></td></tr>
   <tr><td>Linux</td><td>64 bits (x86_64), une distribution au moins aussi récente qu'Ubuntu 22.04</td>
@@ -61,14 +61,16 @@ StatusNotifierItem (KDE Plasma, ou GNOME avec l'extension <em>AppIndicator</em>)
 
 <h2 id="windows">Windows</h2>
 <ol>
-  <li>Décompressez <code>adIRC-windows-x64.zip</code> dans le dossier de votre choix.</li>
-  <li>Lancez <code>adIRC.exe</code>, dans son dossier <code>bin</code>. Windows peut demander une
-    confirmation la première fois, car le programme n'est pas signé : <span class="path">Informations
-    complémentaires</span>, puis <span class="path">Exécuter quand même</span>.</li>
+  <li>Ouvrez <code>adIRC-windows-x64.msi</code>. Comme le paquet n'est pas signé, Windows peut
+    l'arrêter la première fois : <span class="path">Informations complémentaires</span>, puis
+    <span class="path">Exécuter quand même</span>.</li>
+  <li>Windows demande l'autorisation d'un administrateur, puis installe adIRC dans
+    <code>C:\Program Files\adIRC</code>, avec un raccourci dans le menu Démarrer.</li>
 </ol>
-<p>Rien n'est installé ailleurs : pour retirer adIRC, supprimez son dossier. Vos réglages et votre
-historique restent dans votre profil (<code>%APPDATA%\adIRC</code>), voir
-<a href="logs.html#profile">Le profil</a>.</p>
+<p>Une nouvelle version s'installe par-dessus l'ancienne. Vos réglages et votre historique restent
+dans votre profil (<code>%APPDATA%\adIRC</code>), voir <a href="logs.html#profile">Le profil</a>,
+même quand adIRC est désinstallé (<span class="path">Paramètres › Applications</span>, puis
+<span class="path">Désinstaller</span> pour adIRC).</p>
 
 <h2 id="macos">macOS</h2>
 <ol>
@@ -100,13 +102,14 @@ historique restent dans votre profil (<code>%APPDATA%\adIRC</code>), voir
 <h2 id="building">Compiler depuis les sources</h2>
 <p>adIRC est écrit en C++20 avec Qt 6 (6.5 ou ultérieur) et se compile avec CMake 3.21 ou ultérieur.
 Le <a href="https://github.com/adrienl82/adIRC#compiler">README</a> du projet donne les commandes, pour
-Windows, macOS et Linux.</p>
+Windows, macOS et Linux. Sous Windows, <code>packaging\windows\build-msi.ps1</code> fait l'installeur à
+partir d'une version installée (<code>cmake --install</code>).</p>
 
 <h2 id="license">Licence</h2>
 <p>adIRC est un logiciel libre, sous licence GNU General Public License, version 3 ou (à votre choix)
 toute version ultérieure (<code>GPL-3.0-or-later</code>). Les paquets embarquent les bibliothèques Qt
 (LGPL-3.0) et QtKeychain (BSD-3-Clause), dont la notice est installée avec celle d'adIRC dans le
-dossier <code>licenses</code>.</p>
+dossier <code>licenses</code> ; celui de Windows, aussi le runtime Visual C++ de Microsoft.</p>
 
 <div class="pager">
   <a class="prev" href="index.html"><span>Précédent</span>Accueil</a>

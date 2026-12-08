@@ -299,6 +299,17 @@ Pour produire un dossier autonome (Qt embarqué) sous Windows / macOS :
 cmake --install build --prefix dist
 ```
 
+### Installeur Windows (.msi)
+
+Pour Windows, les releases proposent `adIRC-windows-x64.msi`, construit en local par [`packaging/windows/build-msi.ps1`](packaging/windows/build-msi.ps1) à partir du dossier autonome, avec ce que Windows fournit (l'API de Windows Installer et `makecab`), sans WiX ni autre outil :
+
+```bat
+cmake --install build --prefix C:/adirc-stage/adIRC
+powershell -ExecutionPolicy Bypass -File packaging\windows\build-msi.ps1 -Stage C:\adirc-stage\adIRC
+```
+
+Le paquet installe adIRC pour tous les utilisateurs dans `Program Files\adIRC`, avec un raccourci dans le menu Démarrer, et remplace la version déjà installée (le même `UpgradeCode` d'une version à l'autre) ; une version plus ancienne ne s'installe pas par-dessus une plus récente. Il reprend le dossier autonome, sauf les pilotes SQL de Qt autres que SQLite et `vc_redist.x64.exe`, qu'un paquet ne peut pas lancer : le runtime Visual C++ (`msvcp140*.dll`, `vcruntime140*.dll`) est copié à côté d'`adIRC.exe`, depuis le dossier des redistribuables de Visual Studio. Le chemin des sources est compilé dans adIRC (le manuel d'une version non installée) : une release se compile depuis un chemin neutre, par exemple une lettre de lecteur donnée aux sources avec `subst`.
+
 ### Traductions
 
 Les textes de l'interface sont écrits en anglais dans le code (`qsTr()`, `tr()`) ; chaque langue a son fichier `translations/adirc_<langue>.ts`, compilé dans adIRC. Après avoir ajouté ou changé un texte :
@@ -321,7 +332,7 @@ Pour économiser les minutes de CI (sur un dépôt privé, une minute macOS en c
 
 Le workflow [`build.yml`](.github/workflows/build.yml) compile, teste et produit les paquets des trois plateformes **seulement pour un tag `v*`** (une release) ou lancé à la main (*Actions › Build › Run workflow*) :
 
-- **Windows** : `adIRC-windows-x64.zip`
+- **Windows** : `adIRC-windows-x64.zip`, le dossier autonome ; dans la release, l'[installeur `.msi`](#installeur-windows-msi) construit en local le remplace (`gh release upload`, puis `gh release delete-asset` pour le `.zip`)
 - **macOS** : `adIRC-macos-universal.dmg` (Apple Silicon + Intel, signature ad-hoc)
 - **Linux** : `adIRC-linux-x86_64.AppImage`
 
@@ -463,4 +474,6 @@ adIRC est un logiciel libre : vous pouvez le redistribuer et le modifier selon l
 Les paquets distribués embarquent les bibliothèques Qt, sous licence LGPL-3.0 ; leur code source
 est disponible sur <https://download.qt.io/>. Ils embarquent aussi
 [QtKeychain](https://github.com/frankosterfeld/qtkeychain), sous licence BSD-3-Clause, dont la
-notice est installée avec celle d'adIRC (dossier `licenses`).
+notice est installée avec celle d'adIRC (dossier `licenses`). Le paquet Windows embarque aussi le
+runtime Visual C++ de Microsoft (`msvcp140*.dll`, `vcruntime140*.dll`), redistribuable selon les
+termes de licence de Visual Studio.
