@@ -33,6 +33,7 @@
           <li><a href="#formatting">Mise en forme</a></li>
           <li><a href="#emoji">Émojis</a></li>
           <li><a href="#switcher">Passer d&#x27;une conversation à l&#x27;autre</a></li>
+          <li><a href="#keyboard">Clavier et lecteurs d&#x27;écran</a></li>
           <li><a href="#layout">Disposition et thème</a></li>
         </ol>
     </li>
@@ -273,6 +274,44 @@ laisse la fenêtre ouverte pour un autre.</p>
   <li><kbd>Ctrl+W</kbd> ferme la conversation, comme un clic du milieu sur elle dans la liste ; un canal
     fermé est quitté, et n'est plus rejoint à la connexion.</li>
 </ul>
+
+<h2 id="keyboard">Clavier et lecteurs d'écran</h2>
+<figure class="shot">
+  <img loading="lazy" width="750" height="216" src="../images/fr/keyboard_menu.png" alt="Un message de #adirc encadré, le clavier dessus, et son menu ouvert en dessous : Répondre, Réagir, Copier le texte">
+  <figcaption><kbd>Maj+F6</kbd> jusqu'aux messages, les flèches jusqu'à un message, puis <kbd>Entrée</kbd>.</figcaption>
+</figure>
+<p><kbd>F6</kbd> passe d'une partie de la fenêtre à la suivante : les conversations (liste ou onglets),
+les messages, le champ de saisie, les membres (ou le panneau ouvert à leur place) ; <kbd>Maj+F6</kbd>
+revient en arrière. La partie qui a le clavier encadre ce sur quoi il est.</p>
+<ul>
+  <li><strong>Conversations</strong> : <kbd>↑</kbd> et <kbd>↓</kbd> (<kbd>←</kbd> et <kbd>→</kbd> dans
+    les onglets) ouvrent la précédente ou la suivante, et le clavier reste dans la liste ;
+    <kbd>Début</kbd> et <kbd>Fin</kbd>, la première et la dernière. Dans la liste, <kbd>←</kbd> replie
+    un réseau, ou remonte à lui depuis l'un de ses canaux, et <kbd>→</kbd> le déplie.</li>
+  <li><strong>Messages</strong> : <kbd>↑</kbd> et <kbd>↓</kbd> de l'un au suivant, <kbd>Pg préc.</kbd>
+    et <kbd>Pg suiv.</kbd> un écran à la fois, <kbd>Début</kbd> et <kbd>Fin</kbd> le premier et le
+    dernier. <kbd>Entrée</kbd> ouvre le menu du message : répondre, réagir, afficher ou masquer les
+    aperçus de ses liens, afficher le message auquel il répond, copier son texte, le supprimer.</li>
+  <li><strong>Membres</strong> : <kbd>↑</kbd> et <kbd>↓</kbd>, <kbd>Début</kbd> et <kbd>Fin</kbd> ;
+    <kbd>Entrée</kbd> ouvre une conversation privée avec le membre.</li>
+  <li>Partout, <kbd>Menu</kbd> ou <kbd>Maj+F10</kbd> ouvre le menu de ce sur quoi est le clavier, et
+    <kbd>Échap</kbd> (ou <kbd>Entrée</kbd>, dans les conversations) revient au champ de saisie.</li>
+</ul>
+<p>Les lecteurs d'écran (NVDA, JAWS ou le Narrateur sous Windows, VoiceOver sous macOS, Orca sous
+Linux) disent le nom de chaque bouton et de chaque champ. Une conversation est lue avec ce qui l'attend
+(messages à lire, une mention, notifications coupées), un message avec son auteur, ce à quoi il répond,
+ses réactions et son heure, un membre avec son rang et son absence.</p>
+<p>Quand adIRC est au premier plan, les nouveaux messages sont lus à mesure :</p>
+<ul>
+  <li>ceux de la conversation affichée : les messages des autres, le sujet, les expulsions, les
+    erreurs ; ni les vôtres, ni les arrivées et départs, ni l'historique rejoué par un bouncer ;</li>
+  <li>dans les autres conversations, seulement ceux pour vous, mentions et messages privés, avec le
+    lieu où ils ont été dits (ce qui alerte : voir <a href="notifications.html">Notifications et
+    mentions</a>) ; un fichier proposé et un ami qui se connecte aussi, quand ils alertent ;</li>
+  <li>un flot n'est pas lu ligne après ligne : trois lignes, puis combien d'autres.</li>
+</ul>
+<p><span class="path">Préférences › Notifications › Lecteur d'écran</span> propose aussi de ne lire que
+ceux pour vous, ou rien à mesure.</p>
 
 <h2 id="layout">Disposition et thème</h2>
 <figure class="shot">

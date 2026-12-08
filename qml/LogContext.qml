@@ -78,6 +78,9 @@ ColumnLayout {
 
             width: ListView.view.width
             height: isSeparator ? 30 : body.implicitHeight + 8
+            Accessible.role: Accessible.ListItem
+            Accessible.name: isSeparator ? Theme.dayLabel(time)
+                                         : Theme.spokenLine(kind, sender, Accessible.stripHtml(html)) + ", " + timeText
 
             Rectangle {
                 anchors.fill: parent
@@ -103,6 +106,7 @@ ColumnLayout {
             Text {
                 id: body
                 visible: !entry.isSeparator
+                Accessible.ignored: true
                 x: 14
                 y: 4
                 width: parent.width - 26

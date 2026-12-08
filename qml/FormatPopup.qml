@@ -44,7 +44,17 @@ Popup {
         keyboard = fromKeyboard
         current = fromKeyboard ? 0 : -1
         open()
+        tellCurrent()
     }
+
+    // To a screen reader: the color the arrows are on (the focus stays in
+    // the field). Through an item: a popup is not one.
+    function tellCurrent() {
+        if (keyboard && current >= 0)
+            contentItem.Accessible.announce((current < 16 ? qsTr("Text color") : qsTr("Background")) + ", "
+                                            + describe(current))
+    }
+    onCurrentChanged: if (visible) tellCurrent()
 
     // Eight colors a row: two rows for the text, two for the background
     function move(dx, dy) {
@@ -108,6 +118,7 @@ Popup {
                     ToolTip.text: modelData.keys.length > 0
                                   ? qsTr("%1 (%2)").arg(modelData.name).arg(Theme.shortcutText(modelData.keys))
                                   : modelData.name
+                    Accessible.name: ToolTip.text
 
                     contentItem: Item {
                         // Reverse: the letter on the color of the text
@@ -156,6 +167,7 @@ Popup {
                 ToolTip.visible: hovered
                 ToolTip.delay: 500
                 ToolTip.text: qsTr("Without formatting (%1)").arg(Theme.shortcutText("Ctrl+O"))
+                Accessible.name: ToolTip.text
 
                 contentItem: Text {
                     id: plainLabel
@@ -207,6 +219,7 @@ Popup {
                         implicitHeight: 20
                         focusPolicy: Qt.NoFocus
                         onClicked: section.index === 0 ? box.colorChosen(99, -1) : box.colorChosen(-1, 99)
+                        Accessible.name: section.modelData + ", " + defaultLabel.text
 
                         contentItem: Text {
                             id: defaultLabel
@@ -247,6 +260,7 @@ Popup {
                                     box.hovered = -1
                             }
                             onClicked: box.choose(slot)
+                            Accessible.name: section.modelData + ", " + box.describe(slot)
 
                             background: Rectangle {
                                 radius: 6

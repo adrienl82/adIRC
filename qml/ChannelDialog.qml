@@ -373,6 +373,9 @@ Dialog {
                 rightPadding: 10
                 topPadding: 8
                 bottomPadding: 8
+                Accessible.name: modelData
+                Accessible.checkable: true
+                Accessible.checked: dialog.page === index
                 onClicked: dialog.page = index
 
                 background: Rectangle {
@@ -415,6 +418,7 @@ Dialog {
                     TextArea {
                         id: topicField
                         objectName: "topicField"
+                        Accessible.name: qsTr("Topic")
 
                         anchors.fill: parent
                         leftPadding: 12
@@ -552,6 +556,8 @@ Dialog {
 
                         AppSwitch {
                             objectName: "modeSwitch_" + switchRow.modelData.mode
+                            Accessible.name: switchRow.modelData.title
+                            Accessible.description: switchRow.modelData.about
                             Layout.alignment: Qt.AlignTop
                             enabled: dialog.moderator && dialog.modesKnown
                             checked: dialog.isOn(switchRow.modelData.mode)
@@ -597,6 +603,8 @@ Dialog {
 
                         AppSwitch {
                             objectName: "modeSwitch_" + valueRow.modelData.mode
+                            Accessible.name: valueRow.modelData.title
+                            Accessible.description: valueRow.modelData.about
                             Layout.alignment: Qt.AlignTop
                             enabled: dialog.moderator && dialog.modesKnown
                                      && (valueRow.isSet || (valueRow.typed.length > 0 && valueField.acceptableInput))
@@ -626,6 +634,8 @@ Dialog {
                         AppTextField {
                             id: valueField
                             objectName: "modeValue_" + valueRow.modelData.mode
+                            Accessible.name: valueRow.modelData.title
+                            Accessible.description: placeholderText
                             Layout.preferredWidth: 150
                             Layout.alignment: Qt.AlignTop
                             enabled: dialog.moderator && dialog.modesKnown
@@ -803,6 +813,8 @@ Dialog {
                                 // Selectable, to be copied
                                 TextEdit {
                                     Layout.fillWidth: true
+                                    Accessible.role: Accessible.StaticText
+                                    Accessible.name: text
                                     readOnly: true
                                     selectByMouse: true
                                     textFormat: TextEdit.PlainText

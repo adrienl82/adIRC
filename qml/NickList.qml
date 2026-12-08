@@ -9,35 +9,71 @@ Rectangle {
 
     property Buffer buffer
     signal queryRequested(string nick)
+    // Escape in the list: back to the field
+    signal inputRequested()
 
-    // "Operator, Voice (+ov)"
-    function ranksText(modes) {
+    // F6: the keyboard in the members, or on the way into the channel
+    function focusList() {
+        if (list.visible) {
+            if (list.currentIndex < 0 && list.count > 0)
+                list.currentIndex = 0
+            list.forceActiveFocus()
+        }
+        else if (joinButton.visible)
+            joinButton.forceActiveFocus()
+    }
+
+    // "Operator", "Voice"
+    function rankNames(modes) {
         if (!modes || !buffer)
-            return ""
+            return []
         const options = buffer.session.modeOptions()
         const names = []
         for (const mode of modes.substring(1)) {
             const option = options.find(o => o.param === "nick" && o.mode === mode)
             names.push(option ? option.description : mode)
         }
-        return names.join(", ") + " (" + modes + ")"
+        return names
     }
 
-    // Who they are, as far as the server told
-    function describe(row) {
+    // "Operator, Voice (+ov)"
+    function ranksText(modes) {
+        const names = rankNames(modes)
+        return names.length > 0 ? names.join(", ") + " (" + modes + ")" : ""
+    }
+
+    function awayText(row) {
+        return row.awayMessage ? qsTr("Away: %1").arg(row.awayMessage) : qsTr("Away")
+    }
+
+    // What the server told of them besides: their address, name, account
+    function details(row) {
         const lines = []
-        const ranks = ranksText(row.modes)
-        lines.push(ranks.length > 0 ? row.nick + " — " + ranks : row.nick)
         if (row.ident && row.host)
             lines.push(row.ident + "@" + row.host)
         if (row.realName)
             lines.push(row.realName)
         if (row.account)
             lines.push(qsTr("Identified as %1").arg(row.account))
+        return lines
+    }
+
+    // Who they are, as far as the server told
+    function describe(row) {
+        const ranks = ranksText(row.modes)
+        const lines = [ranks.length > 0 ? row.nick + " — " + ranks : row.nick].concat(details(row))
         if (row.away)
-            lines.push(row.awayMessage ? qsTr("Away: %1").arg(row.awayMessage) : qsTr("Away"))
+            lines.push(awayText(row))
         lines.push(qsTr("Double-click: private conversation · Right-click: more"))
         return lines.join("\n")
+    }
+
+    // As a screen reader says them: their nick, ranks, absence
+    function spoken(row) {
+        const parts = [row.nick].concat(rankNames(row.modes))
+        if (row.away)
+            parts.push(awayText(row))
+        return parts.join(", ")
     }
 
     // The title of a section (members sorted in sections): the rank, by its
@@ -159,6 +195,7 @@ Rectangle {
                 wrapMode: Text.Wrap
             }
             AppButton {
+                id: joinButton
                 objectName: "joinButton"
                 visible: root.connected
                 compact: true
@@ -182,6 +219,59 @@ Rectangle {
             boundsBehavior: Flickable.StopAtBounds
             reuseItems: true
             ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+            objectName: "memberList"
+            highlightMoveDuration: 0
+            highlightResizeDuration: 0
+            Accessible.role: Accessible.List
+            Accessible.name: qsTr("Members")
+
+            // The menu of the member the arrows are on, by its row
+            function openMenu() {
+                if (!currentItem)
+                    return
+                const p = currentItem.mapToItem(root, 16, currentItem.height)
+                memberMenu.show(root.buffer, currentItem.nick, p.x, p.y, true)
+            }
+
+            // Up and Down are the list's own
+            Keys.onPressed: event => {
+                const page = Math.max(1, Math.floor(height / 28) - 1)
+                switch (event.key) {
+                case Qt.Key_Home:
+                    currentIndex = 0
+                    break
+                case Qt.Key_End:
+                    currentIndex = count - 1
+                    break
+                case Qt.Key_PageUp:
+                    currentIndex = Math.max(0, currentIndex - page)
+                    break
+                case Qt.Key_PageDown:
+                    currentIndex = Math.min(count - 1, currentIndex + page)
+                    break
+                // A private conversation with them
+                case Qt.Key_Return:
+                case Qt.Key_Enter:
+                    if (!currentItem)
+                        return
+                    root.queryRequested(currentItem.nick)
+                    break
+                case Qt.Key_Escape:
+                    root.inputRequested()
+                    break
+                case Qt.Key_Menu:
+                    openMenu()
+                    break
+                case Qt.Key_F10:
+                    if (!(event.modifiers & Qt.ShiftModifier))
+                        return
+                    openMenu()
+                    break
+                default:
+                    return
+                }
+                event.accepted = true
+            }
 
             // In sections: each rank under its title, with how many
             section.property: root.order === "sections" ? "rank" : ""
@@ -220,6 +310,11 @@ Rectangle {
                 height: 28
                 leftPadding: 16
                 rightPadding: 8
+                // The list has the keyboard, not its rows
+                focusPolicy: Qt.NoFocus
+                Accessible.name: root.spoken(row)
+                Accessible.description: root.details(row).join(", ")
+                Accessible.focusable: true
 
                 // Written when hovered, shown once written (a tooltip keeps the
                 // text it had when it was asked to show)
@@ -244,6 +339,9 @@ Rectangle {
                     radius: 6
                     color: row.hovered || (memberMenu.visible && memberMenu.nick === row.nick)
                            ? Theme.hover : "transparent"
+                    // The list has the keyboard (F6)
+                    border.width: row.ListView.isCurrentItem && list.activeFocus ? 1 : 0
+                    border.color: Theme.accent
                 }
 
                 contentItem: RowLayout {

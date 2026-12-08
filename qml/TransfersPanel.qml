@@ -13,6 +13,11 @@ Rectangle {
 
     readonly property DccManager dcc: Client.dcc
 
+    // F6: the keyboard in the list (Tab goes to the buttons of the cards)
+    function focusList() {
+        list.forceActiveFocus()
+    }
+
     function size(bytes) {
         return dcc.formatSize(bytes)
     }
@@ -67,6 +72,7 @@ Rectangle {
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("Close (Ctrl+T)")
                 ToolTip.delay: 400
+                Accessible.name: ToolTip.text
                 contentItem: Label {
                     text: "✕"
                     color: Theme.textSecondary
@@ -148,6 +154,7 @@ Rectangle {
                             Label {
                                 anchors.centerIn: parent
                                 text: card.t.chat ? "⇄" : card.t.incoming ? "↓" : "↑"
+                                Accessible.ignored: true
                                 color: card.t.chat ? Theme.mention : card.t.incoming ? Theme.online : Theme.accent
                                 font.pixelSize: 16
                                 font.weight: Font.Bold

@@ -89,6 +89,7 @@ Rectangle {
                 padding: 0
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("Close (Esc)")
+                Accessible.name: ToolTip.text
                 onClicked: root.closeRequested()
                 contentItem: Label {
                     text: "×"

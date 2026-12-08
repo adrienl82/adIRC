@@ -214,6 +214,9 @@ Dialog {
                 width: ListView.view.width
                 height: 38
                 leftPadding: 14
+                Accessible.name: modelData
+                Accessible.checkable: true
+                Accessible.checked: dialog.page === index
                 onClicked: dialog.page = index
 
                 background: Rectangle {
@@ -516,6 +519,7 @@ Dialog {
                     }
                     ComboBox {
                         objectName: "dictionaryBox"
+                        Accessible.description: qsTr("Dictionary")
                         Layout.preferredWidth: Math.max(implicitWidth, 300)
                         implicitContentWidthPolicy: ComboBox.WidestText
                         enabled: Client.spelling.enabled
@@ -552,6 +556,7 @@ Dialog {
                 AppTextArea {
                     id: dictionaryWords
                     objectName: "dictionaryWords"
+                    accessibleName: qsTr("Words added to the dictionary, one per line")
                     visible: Client.spelling.available
                     Layout.fillWidth: true
                     implicitHeight: 90
@@ -645,6 +650,7 @@ Dialog {
                 }
                 AppTextArea {
                     id: highlightWords
+                    accessibleName: qsTr("Highlight")
                     Layout.fillWidth: true
                     implicitHeight: 100
                     placeholderText: "adIRC\nrelease*\n/build (failed|broken)/"
@@ -668,6 +674,7 @@ Dialog {
                 }
                 AppTextArea {
                     id: highlightExceptions
+                    accessibleName: qsTr("Never from")
                     Layout.fillWidth: true
                     implicitHeight: 76
                     placeholderText: "ChanServ\n*!*@bots.example.org"
@@ -725,6 +732,35 @@ Dialog {
                     text: qsTr("The notifications go through the icon in the notification area (StatusNotifierItem): "
                                + "on GNOME, the AppIndicator extension is needed.")
                 }
+
+                // What a screen reader reads as it comes (Announcer)
+                Heading { text: qsTr("Screen reader") }
+                SettingChoice {
+                    objectName: "announceEverything"
+                    text: qsTr("Read the new messages of the conversation shown, and those for me elsewhere")
+                    target: Client.announcer
+                    setting: "mode"
+                    value: Announcer.Everything
+                }
+                SettingChoice {
+                    objectName: "announceForUser"
+                    text: qsTr("Read only those for me: mentions, private messages")
+                    target: Client.announcer
+                    setting: "mode"
+                    value: Announcer.ForUser
+                }
+                SettingChoice {
+                    objectName: "announceNothing"
+                    text: qsTr("Read nothing as it comes")
+                    target: Client.announcer
+                    setting: "mode"
+                    value: Announcer.Nothing
+                }
+                Hint {
+                    text: qsTr("While adIRC is in front, with NVDA, JAWS, Narrator, VoiceOver or Orca. Those for you "
+                               + "follow the notifications above; the errors of the conversation shown are read too. "
+                               + "F6 goes from the conversations to the messages, the field and the members.")
+                }
             }
 
             // Away
@@ -745,6 +781,7 @@ Dialog {
                     AppTextField {
                         id: minutesField
                         objectName: "awayMinutes"
+                        Accessible.name: qsTr("After") + " … " + qsTr("minutes without using the computer")
                         Layout.preferredWidth: 70
                         horizontalAlignment: Text.AlignHCenter
                         validator: IntValidator { bottom: 1; top: 1440 }
@@ -774,6 +811,8 @@ Dialog {
                     }
                     AppTextField {
                         objectName: "awayMessage"
+                        Accessible.name: qsTr("Message")
+                        Accessible.description: placeholderText
                         Layout.preferredWidth: 300
                         enabled: dialog.away.enabled
                         placeholderText: dialog.away.defaultMessage
@@ -847,6 +886,7 @@ Dialog {
                     }
                     AppTextField {
                         id: addressField
+                        Accessible.name: qsTr("Your address")
                         Layout.preferredWidth: 260
                         placeholderText: qsTr("found out")
                         text: dialog.dcc.address
@@ -870,6 +910,7 @@ Dialog {
                     PortField {
                         target: dialog.dcc
                         setting: "firstPort"
+                        Accessible.name: qsTr("Ports")
                     }
                     Label {
                         text: qsTr("to")
@@ -878,6 +919,7 @@ Dialog {
                     PortField {
                         target: dialog.dcc
                         setting: "lastPort"
+                        Accessible.name: qsTr("to")
                     }
                 }
                 SettingSwitch {
@@ -930,6 +972,8 @@ Dialog {
                 Heading { text: qsTr("Profile folder") }
                 TextEdit {
                     Layout.fillWidth: true
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: text
                     readOnly: true
                     selectByMouse: true
                     wrapMode: TextEdit.WrapAnywhere
@@ -1020,6 +1064,8 @@ Dialog {
                 Heading { text: qsTr("Scripts folder") }
                 TextEdit {
                     Layout.fillWidth: true
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: text
                     readOnly: true
                     selectByMouse: true
                     wrapMode: TextEdit.WrapAnywhere

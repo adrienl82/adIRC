@@ -96,6 +96,7 @@ Popup {
                 ToolTip.visible: hovered
                 ToolTip.delay: 600
                 ToolTip.text: qsTr("Close")
+                Accessible.name: ToolTip.text
                 contentItem: Text {
                     text: "✕"
                     color: closeButton.hovered ? Theme.text : Theme.textMuted
@@ -116,6 +117,14 @@ Popup {
             delegate: AbstractButton {
                 id: row
                 required property var modelData
+                // Private, or the network when there are several
+                readonly property string place: modelData.private
+                                                ? (recap.severalNetworks ? qsTr("Private, on %1").arg(modelData.networkName)
+                                                                         : qsTr("Private"))
+                                                : recap.severalNetworks ? modelData.networkName : ""
+                Accessible.name: [modelData.conversation, place,
+                                  modelData.mentions > 0 ? qsTr("Mentions: %1").arg(modelData.mentions) : "",
+                                  qsTr("Messages: %1").arg(modelData.messages)].filter(part => part.length > 0).join(", ")
                 Layout.fillWidth: true
                 Layout.leftMargin: 6
                 Layout.rightMargin: 6
@@ -148,11 +157,8 @@ Popup {
                         }
                         Label {
                             Layout.fillWidth: true
-                            visible: recap.severalNetworks || row.modelData.private
-                            text: row.modelData.private
-                                  ? (recap.severalNetworks ? qsTr("Private, on %1").arg(row.modelData.networkName)
-                                                           : qsTr("Private"))
-                                  : row.modelData.networkName
+                            visible: text.length > 0
+                            text: row.place
                             color: Theme.textMuted
                             font.pixelSize: Theme.smallFontSize
                             elide: Text.ElideRight

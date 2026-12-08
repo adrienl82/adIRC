@@ -221,6 +221,7 @@ Dialog {
                     height: 50
                     leftPadding: 12
                     rightPadding: 10
+                    Accessible.name: modelData.name + ", " + modelData.host
                     // Save or revert before switching
                     enabled: !dialog.dirty || isSelected
 
@@ -373,6 +374,7 @@ Dialog {
                         id: nameField
                         Layout.columnSpan: 2
                         Layout.fillWidth: true
+                        Accessible.name: qsTr("Name")
                         placeholderText: qsTr("Automatic (the network's name)")
                     }
 
@@ -382,10 +384,12 @@ Dialog {
                         id: hostField
                         Layout.fillWidth: true
                         placeholderText: "irc.example.org"
+                        Accessible.name: qsTr("Server")
                     }
                     AppTextField {
                         id: portField
                         Layout.preferredWidth: 90
+                        Accessible.name: qsTr("Port")
                         validator: IntValidator { bottom: 1; top: 65535 }
                     }
                 }
@@ -437,9 +441,14 @@ Dialog {
                     FieldLabel { text: qsTr("Nickname") }
                     FieldLabel { text: qsTr("Username") }
                     FieldLabel { text: qsTr("Real name") }
-                    AppTextField { id: nickField; Layout.fillWidth: true }
-                    AppTextField { id: userField; Layout.fillWidth: true; placeholderText: nickField.text }
-                    AppTextField { id: realNameField; Layout.fillWidth: true }
+                    AppTextField { id: nickField; Layout.fillWidth: true; Accessible.name: qsTr("Nickname") }
+                    AppTextField {
+                        id: userField
+                        Layout.fillWidth: true
+                        placeholderText: nickField.text
+                        Accessible.name: qsTr("Username")
+                    }
+                    AppTextField { id: realNameField; Layout.fillWidth: true; Accessible.name: qsTr("Real name") }
                 }
 
                 RowLayout {
@@ -458,6 +467,7 @@ Dialog {
                         AppTextArea {
                             id: channelsArea
                             Layout.fillWidth: true
+                            accessibleName: qsTr("Channels")
                             Layout.preferredHeight: 160
                             placeholderText: qsTr("#channel")
                         }
@@ -476,6 +486,7 @@ Dialog {
                         AppTextArea {
                             id: commandsArea
                             Layout.fillWidth: true
+                            accessibleName: qsTr("Commands on connect")
                             Layout.preferredHeight: 160
                             font.family: Theme.monoFamily
                             font.pixelSize: Theme.smallFontSize + 1
@@ -493,6 +504,7 @@ Dialog {
                     flat: true
                     leftPadding: 0
                     text: (checked ? "▾  " : "▸  ") + qsTr("Authentication")
+                    Accessible.name: text.replace(/^[▾▸]\s*/, "")
                     contentItem: Label {
                         text: authToggle.text
                         color: authToggle.hovered ? Theme.text : Theme.textSecondary
@@ -511,13 +523,24 @@ Dialog {
                     FieldLabel { text: qsTr("SASL account") }
                     FieldLabel { text: qsTr("SASL password") }
                     // As wide as each other, whatever they hold
-                    AppTextField { id: saslUserField; Layout.fillWidth: true; Layout.preferredWidth: 200 }
-                    PasswordField { id: saslPasswordField; Layout.fillWidth: true; Layout.preferredWidth: 200 }
+                    AppTextField {
+                        id: saslUserField
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 200
+                        Accessible.name: qsTr("SASL account")
+                    }
+                    PasswordField {
+                        id: saslPasswordField
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 200
+                        Accessible.name: qsTr("SASL password")
+                    }
                     FieldLabel { text: qsTr("Server password"); Layout.columnSpan: 2 }
                     PasswordField {
                         id: passwordField
                         Layout.fillWidth: true
                         Layout.columnSpan: 2
+                        Accessible.name: qsTr("Server password")
                     }
                     FieldLabel { text: qsTr("Client certificate (CertFP)"); Layout.columnSpan: 2 }
                     RowLayout {
@@ -528,6 +551,8 @@ Dialog {
                         AppTextField {
                             id: certificateField
                             Layout.fillWidth: true
+                            Accessible.name: qsTr("Client certificate (CertFP)")
+                            Accessible.description: placeholderText
                             placeholderText: qsTr("None (a PEM file with the certificate and its private key)")
                         }
                         AppButton {
@@ -559,6 +584,7 @@ Dialog {
                     leftPadding: 0
                     text: (checked ? "▾  " : "▸  ") + qsTr("Proxy")
                           + (proxyFields.type === "socks5" ? "  (SOCKS5)" : proxyFields.type === "http" ? "  (HTTP)" : "")
+                    Accessible.name: text.replace(/^[▾▸]\s*/, "")
                     contentItem: Label {
                         text: proxyToggle.text
                         color: proxyToggle.hovered ? Theme.text : Theme.textSecondary
@@ -580,6 +606,7 @@ Dialog {
                     flat: true
                     leftPadding: 0
                     text: (checked ? "▾  " : "▸  ") + qsTr("Ignored") + (count > 0 ? "  (" + count + ")" : "")
+                    Accessible.name: text.replace(/^[▾▸]\s*/, "")
                     contentItem: Label {
                         text: ignoreToggle.text
                         color: ignoreToggle.hovered ? Theme.text : Theme.textSecondary
@@ -596,6 +623,7 @@ Dialog {
                     AppTextArea {
                         id: ignoresArea
                         Layout.fillWidth: true
+                        accessibleName: qsTr("Ignored")
                         Layout.preferredHeight: 110
                         font.family: Theme.monoFamily
                         font.pixelSize: Theme.smallFontSize + 1

@@ -9,7 +9,16 @@ Rectangle {
     id: root
 
     signal addServerRequested()
-    signal contextMenuRequested(Buffer buffer)
+    // The menu of a conversation: by its row `at` from the keyboard, under
+    // the mouse otherwise
+    signal contextMenuRequested(Buffer buffer, Item at)
+    // Return or Escape in the list: back to the field
+    signal inputRequested()
+
+    // F6: the keyboard in the list, on the current conversation
+    function focusList() {
+        list.forceActiveFocus()
+    }
 
     color: Theme.sidebar
 
@@ -39,6 +48,7 @@ Rectangle {
                 implicitHeight: 32
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("Add a server (Ctrl+N)")
+                Accessible.name: ToolTip.text
                 onClicked: root.addServerRequested()
                 contentItem: Label {
                     text: parent.text
@@ -62,6 +72,88 @@ Rectangle {
             model: Client.buffers
             boundsBehavior: Flickable.StopAtBounds
             ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+            objectName: "bufferList"
+
+            // The row of the current conversation, or of the folded server
+            // it is in: the arrows go from there
+            readonly property int currentRow: {
+                count // also after the list changes
+                const current = Client.currentBuffer
+                if (!current)
+                    return -1
+                return Client.buffers.indexOf(current.type !== Buffer.Server && current.session.collapsed
+                                              ? current.session.serverBuffer : current)
+            }
+
+            currentIndex: currentRow
+            // The arrows change the conversation (below), and the view
+            // follows it at once
+            keyNavigationEnabled: false
+            highlightMoveDuration: 0
+            highlightResizeDuration: 0
+            Accessible.role: Accessible.List
+            Accessible.name: qsTr("Conversations")
+
+            // The conversation of the row shown next from `from`, going by
+            // `delta` (those of folded servers are skipped): none past the
+            // ends
+            function step(from, delta) {
+                for (let row = from + delta; row >= 0 && row < count; row += delta) {
+                    const buffer = Client.buffers.bufferAt(row)
+                    if (buffer.type === Buffer.Server || !buffer.session.collapsed) {
+                        Client.currentBuffer = buffer
+                        return
+                    }
+                }
+            }
+
+            Keys.onPressed: event => {
+                const shown = currentRow >= 0 ? Client.buffers.bufferAt(currentRow) : null
+                const server = shown !== null && shown.type === Buffer.Server
+                switch (event.key) {
+                case Qt.Key_Up:
+                    step(currentRow, -1)
+                    break
+                case Qt.Key_Down:
+                    step(currentRow, 1)
+                    break
+                case Qt.Key_Home:
+                    step(-1, 1)
+                    break
+                case Qt.Key_End:
+                    step(count, -1)
+                    break
+                // Left folds a server, or goes up to it; Right unfolds it
+                case Qt.Key_Left:
+                    if (server && !shown.session.collapsed)
+                        shown.session.collapsed = true
+                    else if (shown && !server)
+                        Client.currentBuffer = shown.session.serverBuffer
+                    break
+                case Qt.Key_Right:
+                    if (server && shown.session.collapsed)
+                        shown.session.collapsed = false
+                    break
+                case Qt.Key_Return:
+                case Qt.Key_Enter:
+                case Qt.Key_Escape:
+                    root.inputRequested()
+                    break
+                case Qt.Key_Menu:
+                    if (!shown || !currentItem)
+                        return
+                    root.contextMenuRequested(shown, currentItem)
+                    break
+                case Qt.Key_F10:
+                    if (!(event.modifiers & Qt.ShiftModifier) || !shown || !currentItem)
+                        return
+                    root.contextMenuRequested(shown, currentItem)
+                    break
+                default:
+                    return
+                }
+                event.accepted = true
+            }
 
             delegate: ItemDelegate {
                 id: row
@@ -105,6 +197,14 @@ Rectangle {
                 rightInset: 6
                 leftPadding: (isServer ? 10 : 36) + indent
                 rightPadding: 10
+                // The list has the keyboard, not its rows: a click leaves the
+                // focus where it is
+                focusPolicy: Qt.NoFocus
+                Accessible.name: Theme.spokenBuffer(name, type, shownUnread, shownMention, muted, active, folded)
+                Accessible.description: bouncerNote
+                Accessible.focusable: true
+                Accessible.selectable: true
+                Accessible.selected: isCurrent
 
                 onClicked: Client.currentBuffer = buffer
                 onDoubleClicked: if (isServer) session.collapsed = !session.collapsed
@@ -115,7 +215,7 @@ Rectangle {
 
                 TapHandler {
                     acceptedButtons: Qt.RightButton
-                    onTapped: root.contextMenuRequested(row.buffer)
+                    onTapped: root.contextMenuRequested(row.buffer, null)
                 }
                 TapHandler {
                     acceptedButtons: Qt.MiddleButton
@@ -127,6 +227,9 @@ Rectangle {
                     color: row.isCurrent ? Theme.selection
                          : row.isServer ? (row.hovered ? Theme.serverRowHover : Theme.serverRow)
                          : row.hovered ? Theme.hover : "transparent"
+                    // The list has the keyboard (F6)
+                    border.width: row.ListView.isCurrentItem && list.activeFocus ? 1 : 0
+                    border.color: Theme.accent
 
                     Rectangle {
                         visible: row.isCurrent || row.holdsCurrent
@@ -218,7 +321,9 @@ Rectangle {
                         padding: 0
                         ToolTip.visible: hovered
                         ToolTip.text: row.isServer ? qsTr("Server actions") : qsTr("Close")
-                        onClicked: row.isServer ? root.contextMenuRequested(row.buffer) : Client.closeBuffer(row.buffer)
+                        Accessible.name: ToolTip.text
+                        onClicked: row.isServer ? root.contextMenuRequested(row.buffer, null)
+                                                : Client.closeBuffer(row.buffer)
                         contentItem: Label {
                             text: row.isServer ? "⋯" : "×"
                             font.pixelSize: 16

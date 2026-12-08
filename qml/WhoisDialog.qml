@@ -148,6 +148,8 @@ Dialog {
     // Selectable, to be copied
     component Value: TextEdit {
         Layout.fillWidth: true
+        Accessible.role: Accessible.StaticText
+        Accessible.name: text
         readOnly: true
         selectByMouse: true
         textFormat: TextEdit.PlainText
@@ -324,6 +326,7 @@ Dialog {
                             ToolTip.delay: 500
                             ToolTip.text: modelData.joined ? qsTr("Go to %1").arg(modelData.name)
                                                            : qsTr("Join %1").arg(modelData.name)
+                            Accessible.name: ToolTip.text
                             onClicked: dialog.goTo(modelData.name)
 
                             background: Rectangle {

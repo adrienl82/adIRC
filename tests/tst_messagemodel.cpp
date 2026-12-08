@@ -766,6 +766,61 @@ private slots:
         QCOMPARE(at(m.count() - 1, MessageModel::HtmlRole).toString(),
                  QStringLiteral("Message deleted by dave &lt;op&gt;"));
     }
+
+    // A line as a screen reader says it: who and what, without formatting
+    void spokenText_data()
+    {
+        QTest::addColumn<int>("kind");
+        QTest::addColumn<QString>("sender");
+        QTest::addColumn<QString>("text");
+        QTest::addColumn<QString>("spoken");
+
+        QTest::newRow("message") << int(MessageModel::Message) << "alice" << "\x02hi\x02 \x03" "4all\x0f  there"
+                                 << "alice: hi all there";
+        QTest::newRow("action") << int(MessageModel::Action) << "alice" << "waves" << "alice waves";
+        QTest::newRow("notice") << int(MessageModel::Notice) << "NickServ" << "You are now identified"
+                                << "Notice from NickServ: You are now identified";
+        QTest::newRow("notice of nobody") << int(MessageModel::Notice) << "" << "*** Looking up your hostname"
+                                          << "*** Looking up your hostname";
+        QTest::newRow("several lines") << int(MessageModel::Message) << "bob" << "first\nsecond" << "bob: first second";
+        QTest::newRow("arrival") << int(MessageModel::Join) << "carol" << "carol (~c@host) has joined"
+                                 << "carol (~c@host) has joined";
+        QTest::newRow("error") << int(MessageModel::Error) << "" << "Cannot send to channel" << "Cannot send to channel";
+        QTest::newRow("separator") << int(MessageModel::Separator) << "" << "" << "";
+        QTest::newRow("new messages") << int(MessageModel::Marker) << "" << "" << "";
+    }
+
+    void spokenText()
+    {
+        QFETCH(int, kind);
+        QFETCH(QString, sender);
+        QFETCH(QString, text);
+        QFETCH(QString, spoken);
+        MessageLine l = line(text, kind);
+        l.sender = sender;
+        QCOMPARE(MessageModel::spokenText(l), spoken);
+
+        // In the model too
+        MessageModel m;
+        m.append(l);
+        if (kind != MessageModel::Separator && kind != MessageModel::Marker)
+            QCOMPARE(m.data(m.index(m.count() - 1), MessageModel::SpokenRole).toString(), spoken);
+        QCOMPARE(m.roleNames().value(MessageModel::SpokenRole), QByteArray("spoken"));
+    }
+
+    // A deleted message: who said it, and that it is gone
+    void spokenDeleted()
+    {
+        MessageLine l = line(QString(), MessageModel::Action);
+        l.redacted = true;
+        l.redactedBy = QStringLiteral("carol");
+        l.redactReason = QStringLiteral("spam");
+        QCOMPARE(MessageModel::spokenText(l), QStringLiteral("alice: Message deleted by carol: spam"));
+        l.kind = MessageModel::Message;
+        l.redactedBy = QStringLiteral("alice");
+        l.redactReason.clear();
+        QCOMPARE(MessageModel::spokenText(l), QStringLiteral("alice: Message deleted"));
+    }
 };
 
 QTEST_GUILESS_MAIN(TestMessageModel)

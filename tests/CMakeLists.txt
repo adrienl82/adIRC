@@ -180,6 +180,14 @@ elseif(APPLE)
 endif()
 add_test(NAME tst_notifier COMMAND tst_notifier)
 
+# What screen readers are told as it comes
+qt_add_executable(tst_announcer tst_announcer.cpp
+    ${CMAKE_SOURCE_DIR}/src/app/announcer.h ${CMAKE_SOURCE_DIR}/src/app/announcer.cpp
+    ${CMAKE_SOURCE_DIR}/src/app/messagemodel.h ${CMAKE_SOURCE_DIR}/src/app/messagemodel.cpp)
+target_include_directories(tst_announcer PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
+target_link_libraries(tst_announcer PRIVATE adirc_core Qt6::Gui Qt6::Qml Qt6::Test)
+add_test(NAME tst_announcer COMMAND tst_announcer)
+
 # The previews of links: what is read of a page, the pictures, and the
 # requests to a local web server
 qt_add_executable(tst_linkpreview tst_linkpreview.cpp

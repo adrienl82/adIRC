@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "clientcontroller.h"
 
+#include "announcer.h"
 #include "autoaway.h"
 #include "certificateinfo.h"
 #include "clientcertificate.h"
@@ -332,6 +333,7 @@ ClientController::ClientController(QObject *parent)
         connect(list, &LogLineList::openRequested, this, &ClientController::openLogBuffer);
     }
     m_notifier = new Notifier(settingsFile(), this);
+    m_announcer = new Announcer(settingsFile(), this);
     connect(m_notifier, &Notifier::settingsChanged, this, &ClientController::scheduleMentionCount);
     m_away = new AutoAway(settingsFile(), this);
     connect(m_away, &AutoAway::awayChanged, this, &ClientController::applyAway);
@@ -374,8 +376,12 @@ ClientController::ClientController(QObject *parent)
         const QString text = t->isChat() ? tr("offers to chat with you directly")
                                          : t->size() >= 0 ? tr("offers to send you %1 (%2)").arg(t->fileName(), Dcc::formatSize(t->size()))
                                                           : tr("offers to send you %1").arg(t->fileName());
-        m_notifier->notifyEvent(b, t->nick(), text, QGuiApplication::applicationState() == Qt::ApplicationActive,
-                                b ? b->notifyLevel() : Buffer::NotifyDefault);
+        const bool active = QGuiApplication::applicationState() == Qt::ApplicationActive;
+        const Buffer::NotifyLevel level = b ? b->notifyLevel() : Buffer::NotifyDefault;
+        m_notifier->notifyEvent(b, t->nick(), text, active, level);
+        m_announcer->eventAdded(t->nick() + u' ' + text, active,
+                                level == Buffer::NotifyDefault ? m_notifier->privateMessages()
+                                                               : level != Buffer::NotifyNothing);
     });
 
     // The passwords and commands on connect, in the system's keychain
@@ -878,8 +884,12 @@ IrcSession *ClientController::createSession(const ServerConfig &config, bool con
     connect(s, &IrcSession::friendsRequested, this, &ClientController::friendsRequested);
     connect(s, &IrcSession::presenceChanged, this, &ClientController::friendPresenceChanged);
     connect(s, &IrcSession::friendsCameOnline, this, [this, s](const QStringList &nicks) {
-        m_notifier->notifyFriends(s->serverBuffer(), nicks, s->name(),
-                                  QGuiApplication::applicationState() == Qt::ApplicationActive);
+        const bool active = QGuiApplication::applicationState() == Qt::ApplicationActive;
+        m_notifier->notifyFriends(s->serverBuffer(), nicks, s->name(), active);
+        // As the notification says it
+        const QString online = nicks.size() == 1 ? Notifier::tr("is online on %1") : Notifier::tr("are online on %1");
+        m_announcer->eventAdded(nicks.join(QStringLiteral(", ")) + u' ' + online.arg(s->name()), active,
+                                m_notifier->friends());
     });
     connect(s, &IrcSession::channelListRequested, this, [this, s] { emit channelListRequested(s); });
     connect(s, &IrcSession::certificateRejected, this, [this, s] { emit certificateRejected(s); });
@@ -915,6 +925,9 @@ IrcSession *ClientController::createSession(const ServerConfig &config, bool con
         const bool active = QGuiApplication::applicationState() == Qt::ApplicationActive;
         const bool privateConversation = b->type() == Buffer::Query;
         m_notifier->notify(b, b->name(), privateConversation, l, b == m_current, active, b->notifyLevel());
+        m_announcer->lineAdded(b->type() == Buffer::Server ? s->name() : b->name(), privateConversation, l,
+                               b == m_current, active, b->notifyLevel(), m_notifier->mentions(),
+                               m_notifier->privateMessages());
         // The current buffer counts no unread line (Buffer::addMessage):
         // those meant for the user count here while they are away
         if (b == m_current && !active && Buffer::isSpokenByOthers(l)

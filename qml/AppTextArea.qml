@@ -9,6 +9,8 @@ ScrollView {
 
     property alias text: area.text
     property alias placeholderText: area.placeholderText
+    // Read by screen readers: the label of the field, when it has one
+    property string accessibleName: placeholderText
 
     implicitHeight: 120
     clip: true
@@ -25,6 +27,7 @@ ScrollView {
 
     TextArea {
         id: area
+        Accessible.name: root.accessibleName
 
         color: Theme.text
         placeholderTextColor: Theme.textMuted

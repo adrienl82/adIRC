@@ -24,6 +24,8 @@ ItemDelegate {
     property bool showNetwork: false
 
     width: ListView.view.width
+    Accessible.name: (showNetwork && buffer !== network ? buffer + ", " + network : buffer) + ", "
+                     + Theme.spokenLine(kind, sender, Accessible.stripHtml(html)) + ", " + timeText
     leftInset: 6
     rightInset: 6
     leftPadding: 16

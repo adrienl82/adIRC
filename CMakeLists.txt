@@ -186,6 +186,7 @@ qt_add_qml_module(adirc
         src/app/linklist.h           src/app/linklist.cpp
         src/app/clientcontroller.h   src/app/clientcontroller.cpp
         src/app/notifier.h           src/app/notifier.cpp
+        src/app/announcer.h          src/app/announcer.cpp
         src/app/channellistmodel.h   src/app/channellistmodel.cpp
         src/app/channellistfilter.h  src/app/channellistfilter.cpp
         src/app/dcctransfer.h        src/app/dcctransfer.cpp

@@ -144,6 +144,41 @@ QtObject {
         return html
     }
 
+    // A conversation as a screen reader says it: its name, what it is, and
+    // what waits there
+    function spokenBuffer(name, type, unread, mention, muted, active, folded) {
+        const parts = [name]
+        if (type === Buffer.Server) {
+            parts.push(active ? qsTr("connected") : qsTr("not connected"))
+            if (folded)
+                parts.push(qsTr("folded"))
+        } else if (type === Buffer.Query) {
+            parts.push(qsTr("private conversation"))
+        } else if (!active) {
+            parts.push(qsTr("not joined"))
+        }
+        if (unread > 0)
+            parts.push(qsTr("%1 unread").arg(unread))
+        if (mention)
+            parts.push(qsTr("mentions you"))
+        if (muted)
+            parts.push(qsTr("muted"))
+        return parts.join(", ")
+    }
+
+    // A line as a screen reader says it (MessageModel::spokenText): who and
+    // what, its text without formatting
+    function spokenLine(kind, sender, text) {
+        if (!sender)
+            return text
+        switch (kind) {
+        case MessageModel.Message: return qsTranslate("MessageModel", "%1: %2").arg(sender).arg(text)
+        case MessageModel.Action: return sender + " " + text
+        case MessageModel.Notice: return qsTranslate("MessageModel", "Notice from %1: %2").arg(sender).arg(text)
+        }
+        return text
+    }
+
     // Day separators: "Today", "Yesterday" or the full date
     function dayLabel(time) {
         const day = new Date(time)

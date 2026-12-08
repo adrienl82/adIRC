@@ -83,6 +83,7 @@ Documentation utilisateur complète, en français et en anglais, avec des captur
 - Palette de navigation rapide (**Ctrl+K**), complétion des pseudos et canaux (**Tab**), historique de saisie (**↑/↓**)
 - **Mise en forme** : gras, italique, souligné (**Ctrl+B**, **Ctrl+I**, **Ctrl+U**) et les couleurs mIRC, avec un aperçu dans la zone de saisie, qui s'agrandit avec le message. Voir [Mise en forme](#mise-en-forme).
 - Bouton « retour en bas » quand on remonte l'historique
+- **Clavier et lecteurs d'écran** : **F6** passe d'une partie de la fenêtre à la suivante (conversations, messages, zone de saisie, membres), **Shift+F6** revient en arrière. Dans chacune, les flèches, *Début* et *Fin* se déplacent sans quitter la liste ; *Entrée* ouvre le menu d'un message (répondre, réagir, afficher le message auquel il répond, copier son texte, le supprimer) ou une conversation avec un membre ; **Shift+F10** ou la touche *Menu* ouvre le menu de ce sur quoi est le clavier, *Échap* revient à la zone de saisie. Les lecteurs d'écran (NVDA, JAWS, le Narrateur, VoiceOver, Orca) disent le nom de chaque bouton et de chaque champ, une conversation avec ce qui l'attend (messages à lire, mention, notifications coupées), un message avec son auteur, ce à quoi il répond, ses réactions et son heure, un membre avec son rang et son absence. Quand adIRC est au premier plan, les nouveaux messages sont lus à mesure : ceux de la conversation affichée (ni les siens, ni les arrivées et départs, ni l'historique rejoué par un bouncer) et, ailleurs, ceux qui alertent, avec le lieu ; un flot est lu en trois lignes, puis le nombre des autres. Réglage : *Préférences › Notifications › Lecteur d'écran* (tout, seulement ce qui est pour soi, ou rien).
 
 **Fichiers et chats directs (DCC)**
 - **Rien n'arrive sans ton accord** : un fichier ou un chat proposé s'annonce dans la conversation avec la personne et dans le panneau *Transferts* (**Ctrl+T**, *Affichage › Transferts* ou le bouton ⇅ en haut), qui s'ouvre tout seul : *Accepter* ou *Refuser*. Les offres en attente sont limitées (3 par personne, 20 en tout), et `/ignore pseudo dcc` fait disparaître celles de quelqu'un.
@@ -127,6 +128,8 @@ Documentation utilisateur complète, en français et en anglais, avec des captur
 | `Ctrl+Shift+M` | Mentions et messages privés, sur tous les réseaux |
 | `Ctrl+Shift+L` | Liens publiés dans la conversation |
 | `Ctrl+W` | Fermer le buffer |
+| `F6` / `Shift+F6` | Partie suivante / précédente de la fenêtre : conversations, messages, zone de saisie, membres |
+| `Shift+F10` / `Menu` | Le menu de ce sur quoi est le clavier : zone de saisie, conversation, message, membre |
 | `Ctrl+Q` | Quitter (la croix laisse adIRC dans la zone de notification) |
 | `F1` | La documentation, dans le navigateur |
 | `Tab` / `Shift+Tab` | Complétion (avec les suggestions ouvertes : compléter / suggestion précédente) |
@@ -373,6 +376,7 @@ src/app/    Modèles exposés au QML
   mentionlist     Mentions et messages privés de tous les réseaux : les plus récents des logs, puis en direct
   linklist        Liens publiés dans une conversation : ceux des logs et de ses lignes, puis en direct ; le filtre
   notifier        Notifications : quand alerter, son du système ; mots à surligner
+  announcer       Ce qu'un lecteur d'écran lit à mesure : la conversation affichée, ce qui est pour soi ailleurs, les flots résumés
   idlemonitor     Le temps sans clavier ni souris, compté par le système quand il le donne
   autoaway        L'absence automatique : AWAY envoyé aux serveurs, puis le récapitulatif au retour
   conversationexport  L'export d'une conversation : période, format, arrivées et départs, nombre de lignes
@@ -446,6 +450,7 @@ docs/       Documentation utilisateur (manuel HTML, en français et en anglais) 
 - [x] Membres triés par statut, en sections, par nom ou présents d'abord
 - [x] Vérification de l'orthographe avec les dictionnaires du système (Hunspell sous Linux)
 - [x] Interface en français et en anglais
+- [x] Accessibilité : lecteurs d'écran (NVDA, JAWS, Narrateur, VoiceOver, Orca), tout au clavier (F6, menus)
 
 ## Licence
 

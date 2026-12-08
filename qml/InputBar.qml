@@ -331,6 +331,8 @@ Rectangle {
         inputMenu.word = error ? field.text.substr(error.start, error.length) : ""
         inputMenu.suggestions = error ? Client.spelling.suggestions(inputMenu.word) : []
         inputMenu.show(x, y)
+        if (fromKeyboard)
+            inputMenu.selectFirst()
     }
 
     // The word underlined, if it is still there, in place of `replacement`
@@ -344,6 +346,12 @@ Rectangle {
 
     // The message answered, shown above the field
     readonly property bool replying: buffer !== null && buffer.replyMsgid !== ""
+    // To a screen reader, when the field has the keyboard already (it says
+    // the answer with the field otherwise)
+    onReplyingChanged: if (replying && field.activeFocus)
+                           field.Accessible.announce(qsTranslate("MessageModel", "%1: %2")
+                                                     .arg(qsTr("Replying to %1").arg(buffer.replySender))
+                                                     .arg(buffer.replyText))
 
     implicitHeight: frame.implicitHeight + 22 + (replying ? replyBar.height + 4 : 0)
     color: Theme.bg
@@ -589,6 +597,7 @@ Rectangle {
             ToolTip.visible: hovered
             ToolTip.delay: 600
             ToolTip.text: qsTr("Do not reply (%1)").arg(qsTr("Esc", "key"))
+            Accessible.name: ToolTip.text
             contentItem: Text {
                 text: "✕"
                 color: cancelReply.hovered ? Theme.text : Theme.textMuted
@@ -641,6 +650,8 @@ Rectangle {
                 focusPolicy: Qt.NoFocus
                 hoverEnabled: true
                 onDoubleClicked: root.editNick()
+                Accessible.name: root.nick
+                Accessible.description: ToolTip.text
 
                 ToolTip.visible: hovered && !root.editingNick
                 ToolTip.delay: 600
@@ -716,6 +727,12 @@ Rectangle {
 
             TextArea {
                 id: field
+
+                // Read by screen readers: where the message goes, and what it
+                // answers
+                Accessible.name: placeholderText
+                Accessible.description: root.replying ? qsTranslate("MessageModel", "%1: %2").arg(replyWho.text)
+                                                        .arg(root.buffer.replyText) : ""
 
                 leftPadding: nickBox.visible ? 10 : 16
                 rightPadding: 4
@@ -930,6 +947,7 @@ Rectangle {
                 ToolTip.visible: hovered && !formatBox.visible
                 ToolTip.delay: 600
                 ToolTip.text: qsTr("Bold, italic, colors (%1)").arg(Theme.shortcutText("Ctrl+Shift+K"))
+                Accessible.name: ToolTip.text
 
                 contentItem: Item {
                     opacity: formatButton.hovered || formatBox.visible ? 1 : 0.55
@@ -980,6 +998,7 @@ Rectangle {
                 ToolTip.visible: hovered && !emojiPicker.visible
                 ToolTip.delay: 600
                 ToolTip.text: qsTr("Emoji")
+                Accessible.name: ToolTip.text
 
                 contentItem: Text {
                     text: "🙂"

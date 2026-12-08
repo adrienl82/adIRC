@@ -29,6 +29,29 @@
     </message>
 </context>
 <context>
+    <name>Announcer</name>
+    <message>
+        <source>Private message from %1: %2</source>
+        <translation>Message privé de %1 : %2</translation>
+    </message>
+    <message>
+        <source>Private message: %1</source>
+        <translation>Message privé : %1</translation>
+    </message>
+    <message>
+        <source>%1 in %2: %3</source>
+        <translation>%1 dans %2 : %3</translation>
+    </message>
+    <message>
+        <source>In %1: %2</source>
+        <translation>Dans %1 : %2</translation>
+    </message>
+    <message>
+        <source>%1 more lines</source>
+        <translation>%1 lignes de plus</translation>
+    </message>
+</context>
+<context>
     <name>AutoAway</name>
     <message>
         <source>Away</source>
@@ -663,6 +686,10 @@
     <message>
         <source>Join</source>
         <translation>Rejoindre</translation>
+    </message>
+    <message>
+        <source>joined</source>
+        <translation>rejoint</translation>
     </message>
 </context>
 <context>
@@ -2822,8 +2849,8 @@
         <translation>Le bouncer a refusé : %1</translation>
     </message>
     <message>
-        <source>Shortcuts: Ctrl+K quick switcher · Alt+↑/↓ previous/next buffer · Alt+A next unread · Ctrl+F search this buffer · Ctrl+Shift+F search all logs · Ctrl+J join a channel · Ctrl+L channel list · Ctrl+T transfers · Ctrl+Shift+M mentions · Ctrl+Shift+L links · Ctrl+, servers and channels · Ctrl+P preferences · Ctrl+N new server · Ctrl+W close buffer · Tab nick completion</source>
-        <translation>Raccourcis : Ctrl+K aller à… · Alt+↑/↓ fenêtre précédente/suivante · Alt+A prochaine non lue · Ctrl+F chercher dans cette fenêtre · Ctrl+Maj+F chercher dans tout l&apos;historique · Ctrl+J rejoindre un canal · Ctrl+L liste des canaux · Ctrl+T transferts · Ctrl+Maj+M mentions · Ctrl+Maj+L liens · Ctrl+, serveurs et canaux · Ctrl+P préférences · Ctrl+N nouveau serveur · Ctrl+W fermer la fenêtre · Tab compléter un pseudo</translation>
+        <source>Shortcuts: Ctrl+K quick switcher · Alt+↑/↓ previous/next buffer · Alt+A next unread · Ctrl+F search this buffer · Ctrl+Shift+F search all logs · Ctrl+J join a channel · Ctrl+L channel list · Ctrl+T transfers · Ctrl+Shift+M mentions · Ctrl+Shift+L links · Ctrl+, servers and channels · Ctrl+P preferences · Ctrl+N new server · Ctrl+W close buffer · F6 next part of the window · Tab nick completion</source>
+        <translation>Raccourcis : Ctrl+K aller à… · Alt+↑/↓ fenêtre précédente/suivante · Alt+A prochaine non lue · Ctrl+F chercher dans cette fenêtre · Ctrl+Maj+F chercher dans tout l&apos;historique · Ctrl+J rejoindre un canal · Ctrl+L liste des canaux · Ctrl+T transferts · Ctrl+Maj+M mentions · Ctrl+Maj+L liens · Ctrl+, serveurs et canaux · Ctrl+P préférences · Ctrl+N nouveau serveur · Ctrl+W fermer la fenêtre · F6 partie suivante de la fenêtre · Tab compléter un pseudo</translation>
     </message>
 </context>
 <context>
@@ -3381,6 +3408,14 @@
         <source>Message deleted: %1</source>
         <translation>Message supprimé : %1</translation>
     </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1 : %2</translation>
+    </message>
+    <message>
+        <source>Notice from %1: %2</source>
+        <translation>Notice de %1 : %2</translation>
+    </message>
 </context>
 <context>
     <name>MessageView</name>
@@ -3444,6 +3479,22 @@
     <message>
         <source>Delete</source>
         <translation>Supprimer</translation>
+    </message>
+    <message>
+        <source>In reply to %1: %2</source>
+        <translation>En réponse à %1 : %2</translation>
+    </message>
+    <message>
+        <source>Show the message it answers</source>
+        <translation>Afficher le message auquel il répond</translation>
+    </message>
+    <message>
+        <source>Copy the text</source>
+        <translation>Copier le texte</translation>
+    </message>
+    <message>
+        <source>Go to the latest messages</source>
+        <translation>Aller aux derniers messages</translation>
     </message>
 </context>
 <context>
@@ -4122,6 +4173,26 @@
         <source>Words added to the dictionary, one per line</source>
         <translation>Mots ajoutés au dictionnaire, un par ligne</translation>
     </message>
+    <message>
+        <source>Screen reader</source>
+        <translation>Lecteur d&apos;écran</translation>
+    </message>
+    <message>
+        <source>Read the new messages of the conversation shown, and those for me elsewhere</source>
+        <translation>Lire les nouveaux messages de la conversation affichée, et ceux pour moi ailleurs</translation>
+    </message>
+    <message>
+        <source>Read only those for me: mentions, private messages</source>
+        <translation>Ne lire que ceux pour moi : mentions, messages privés</translation>
+    </message>
+    <message>
+        <source>Read nothing as it comes</source>
+        <translation>Ne rien lire à mesure</translation>
+    </message>
+    <message>
+        <source>While adIRC is in front, with NVDA, JAWS, Narrator, VoiceOver or Orca. Those for you follow the notifications above; the errors of the conversation shown are read too. F6 goes from the conversations to the messages, the field and the members.</source>
+        <translation>Quand adIRC est au premier plan, avec NVDA, JAWS, le Narrateur, VoiceOver ou Orca. Ceux pour vous suivent les notifications ci-dessus ; les erreurs de la conversation affichée sont lues aussi. F6 passe des conversations aux messages, au champ de saisie et aux membres.</translation>
+    </message>
 </context>
 <context>
     <name>ProxyFields</name>
@@ -4672,6 +4743,10 @@
         <source>Ctrl+K to jump anywhere</source>
         <translation>Ctrl+K pour aller n&apos;importe où</translation>
     </message>
+    <message>
+        <source>Conversations</source>
+        <translation>Conversations</translation>
+    </message>
 </context>
 <context>
     <name>Theme</name>
@@ -4699,6 +4774,38 @@
     <message>
         <source>The bouncer is not connected to this network.</source>
         <translation>Le bouncer n&apos;est pas connecté à ce réseau.</translation>
+    </message>
+    <message>
+        <source>mentions you</source>
+        <translation>vous mentionne</translation>
+    </message>
+    <message>
+        <source>connected</source>
+        <translation>connecté</translation>
+    </message>
+    <message>
+        <source>not connected</source>
+        <translation>pas connecté</translation>
+    </message>
+    <message>
+        <source>folded</source>
+        <translation>replié</translation>
+    </message>
+    <message>
+        <source>private conversation</source>
+        <translation>conversation privée</translation>
+    </message>
+    <message>
+        <source>not joined</source>
+        <translation>pas rejoint</translation>
+    </message>
+    <message>
+        <source>%1 unread</source>
+        <translation>%1 à lire</translation>
+    </message>
+    <message>
+        <source>muted</source>
+        <translation>notifications coupées</translation>
     </message>
 </context>
 <context>

@@ -116,6 +116,7 @@ Rectangle {
                 padding: 0
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("Close (Esc)")
+                Accessible.name: ToolTip.text
                 onClicked: root.closeRequested()
                 contentItem: Label {
                     text: "×"
@@ -236,6 +237,7 @@ Rectangle {
                     ToolTip.visible: hovered && !showButton.hovered && !copyButton.hovered
                     ToolTip.delay: 700
                     ToolTip.text: row.link
+                    Accessible.name: row.link + ", " + row.sender + ", " + row.timeText
 
                     onClicked: root.open(index)
 

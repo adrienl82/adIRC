@@ -12,6 +12,7 @@
 #include <QVariantMap>
 #include <QtQml/qqmlregistration.h>
 
+class Announcer;
 class AutoAway;
 class ConversationExport;
 class DccManager;
@@ -27,6 +28,7 @@ class SecretStore;
 class ServerSecrets;
 class SpellChecker;
 struct ServerConfig;
+Q_MOC_INCLUDE("announcer.h")
 Q_MOC_INCLUDE("conversationexport.h")
 Q_MOC_INCLUDE("dccmanager.h")
 Q_MOC_INCLUDE("ircsession.h")
@@ -61,6 +63,8 @@ class ClientController : public QObject
     Q_PROPERTY(LinkList *links READ links CONSTANT)
     // Alerts for mentions and private messages, and their settings
     Q_PROPERTY(Notifier *notifier READ notifier CONSTANT)
+    // What screen readers are told as it comes, and its setting
+    Q_PROPERTY(Announcer *announcer READ announcer CONSTANT)
     // Away from the computer: the servers told, the recap on the return
     Q_PROPERTY(AutoAway *away READ away CONSTANT)
     // Files and direct chats (DCC), and their settings
@@ -122,6 +126,7 @@ public:
     MentionList *mentions() const { return m_mentions; }
     LinkList *links() const { return m_links; }
     Notifier *notifier() const { return m_notifier; }
+    Announcer *announcer() const { return m_announcer; }
     AutoAway *away() const { return m_away; }
     DccManager *dcc() const { return m_dcc; }
     LinkPreviewer *previews() const { return m_previews; }
@@ -316,6 +321,7 @@ private:
     MentionList *m_mentions = nullptr;
     LinkList *m_links = nullptr;
     Notifier *m_notifier = nullptr;
+    Announcer *m_announcer = nullptr;
     AutoAway *m_away = nullptr;
     DccManager *m_dcc = nullptr;
     LinkPreviewer *m_previews = nullptr;

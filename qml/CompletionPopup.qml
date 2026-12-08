@@ -135,6 +135,8 @@ Popup {
         if (!visible)
             open()
         list.positionViewAtIndex(selected, ListView.Contain)
+        if (!sameWord)
+            firstTold.restart()
     }
 
     function move(step) {
@@ -142,6 +144,27 @@ Popup {
             return
         selected = (selected + step + items.length) % items.length
         list.positionViewAtIndex(selected, ListView.Contain)
+        tellSelected()
+    }
+
+    // An item as a screen reader says it
+    function spoken(item) {
+        return [item.emoji ? item.icon : "", item.label, item.hint || "", item.detail || ""]
+               .filter(part => part.length > 0).join(", ")
+    }
+
+    // To a screen reader: what Tab or Enter takes (the focus stays in the
+    // field)
+    function tellSelected() {
+        firstTold.stop()
+        if (visible && selected >= 0 && selected < items.length)
+            contentItem.Accessible.announce(spoken(items[selected]))
+    }
+
+    Timer {
+        id: firstTold
+        interval: 500
+        onTriggered: popup.tellSelected()
     }
 
     function dismiss() {
@@ -394,6 +417,7 @@ Popup {
                 leftPadding: 8
                 rightPadding: 12
                 focusPolicy: Qt.NoFocus
+                Accessible.name: popup.spoken(modelData)
                 onClicked: popup.chosen(index)
 
                 background: Rectangle {

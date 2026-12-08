@@ -13,6 +13,25 @@ Popup {
     function refresh() {
         results = Client.searchBuffers(query.text)
         selected = 0
+        firstTold.restart()
+    }
+
+    function spoken(result) {
+        return Theme.spokenBuffer(result.name, result.type, result.unread, false, false, result.buffer.active, false)
+               + ", " + result.network
+    }
+
+    // To a screen reader: where Enter goes (the focus stays in the field)
+    function tellSelected() {
+        firstTold.stop()
+        if (selected >= 0 && selected < results.length)
+            query.Accessible.announce(spoken(results[selected]))
+    }
+
+    Timer {
+        id: firstTold
+        interval: 500
+        onTriggered: popup.tellSelected()
     }
 
     function choose(index) {
@@ -53,8 +72,14 @@ Popup {
             placeholderText: qsTr("Jump to a channel or conversation…")
             onTextEdited: popup.refresh()
             onAccepted: popup.choose(popup.selected)
-            Keys.onDownPressed: popup.selected = Math.min(popup.selected + 1, popup.results.length - 1)
-            Keys.onUpPressed: popup.selected = Math.max(popup.selected - 1, 0)
+            Keys.onDownPressed: {
+                popup.selected = Math.min(popup.selected + 1, popup.results.length - 1)
+                popup.tellSelected()
+            }
+            Keys.onUpPressed: {
+                popup.selected = Math.max(popup.selected - 1, 0)
+                popup.tellSelected()
+            }
             Keys.onEscapePressed: popup.close()
         }
 
@@ -74,6 +99,7 @@ Popup {
 
                 width: ListView.view.width
                 height: 36
+                Accessible.name: popup.spoken(modelData)
                 onClicked: popup.choose(index)
 
                 background: Rectangle {

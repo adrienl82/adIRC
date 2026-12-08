@@ -61,6 +61,61 @@ Rectangle {
     signal replyRequested()
     // The user would delete the message `msgid` of `sender` (theirs: own)
     signal redactRequested(var buffer, string msgid, string sender, bool own)
+    // Escape in the messages: back to the field
+    signal inputRequested()
+
+    // F6: the keyboard in the messages, on the line it was on if it is
+    // still shown, on the last one shown otherwise
+    function focusMessages() {
+        if (!buffer) {
+            addServerButton.forceActiveFocus()
+            return
+        }
+        if (list.count > 0) {
+            const top = Math.max(0, list.indexAt(30, list.contentY + 14))
+            const bottom = list.indexAt(30, list.contentY + list.height - 14)
+            const last = list.stick || bottom < 0 ? list.count - 1 : bottom
+            if (list.stick || list.currentIndex < top || list.currentIndex > last)
+                list.currentIndex = last
+        }
+        list.forceActiveFocus()
+    }
+
+    function reactionText(reaction) {
+        return (reaction.count === 1 ? qsTr("%1 reacted with %2") : qsTr("%1 reacted with %2", "several people"))
+               .arg(reaction.nicks).arg(reaction.emoji)
+    }
+
+    // A line as a screen reader says it: what was said, what it answers,
+    // its reactions, when
+    function spokenLine(line) {
+        const parts = [line.spoken]
+        if (line.highlight)
+            parts.push(qsTranslate("Theme", "mentions you"))
+        if (line.isReply)
+            parts.push(line.replySender !== "" ? qsTr("In reply to %1: %2").arg(line.replySender).arg(line.replyText)
+                                               : qsTr("In reply to a message not shown here"))
+        if (line.hasReactions) {
+            for (let i = 0; i < line.reactions.length; ++i)
+                parts.push(reactionText(line.reactions[i]))
+        }
+        parts.push(line.timeText)
+        return parts.filter(part => part.length > 0).join(", ")
+    }
+
+    // The actions on the line the keyboard is on (Return, the Menu key)
+    function openLineMenu() {
+        const item = list.currentItem
+        if (item && item.isLine)
+            lineMenu.show(item)
+    }
+
+    // All the emoji, to react to `msgid`: by `item`, a button or a line
+    function pickReaction(msgid, item) {
+        reactPicker.msgid = msgid
+        placeBy(reactPicker, item, reactPicker.implicitWidth, reactPicker.implicitHeight)
+        reactPicker.open()
+    }
 
     // Shows the message with this id, if it is here, for a moment
     function showMessage(msgid) {
@@ -157,6 +212,7 @@ Rectangle {
     onBufferChanged: {
         reactBox.close()
         reactPicker.close()
+        lineMenu.close()
         readOwnModes()
         Qt.callLater(list.scrollToEnd)
     }
@@ -208,6 +264,66 @@ Rectangle {
         reuseItems: true
         boundsBehavior: Flickable.StopAtBounds
         ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+        objectName: "messageList"
+        // The arrows go from line to line (below), and the view follows at
+        // once
+        keyNavigationEnabled: false
+        highlightMoveDuration: 0
+        highlightResizeDuration: 0
+        Accessible.role: Accessible.List
+        Accessible.name: root.buffer ? root.buffer.name : ""
+
+        // The line `row`, from the keyboard; the view stays at the bottom
+        // once there
+        function goTo(row) {
+            if (count === 0)
+                return
+            currentIndex = Math.max(0, Math.min(row, count - 1))
+            if (currentIndex === count - 1)
+                scrollToEnd()
+        }
+
+        Keys.onPressed: event => {
+            // About a screen of lines
+            const page = Math.max(1, indexAt(30, contentY + height - 14) - indexAt(30, contentY + 14))
+            switch (event.key) {
+            case Qt.Key_Up:
+                goTo(currentIndex - 1)
+                break
+            case Qt.Key_Down:
+                goTo(currentIndex + 1)
+                break
+            case Qt.Key_PageUp:
+                goTo(currentIndex - page)
+                break
+            case Qt.Key_PageDown:
+                goTo(currentIndex + page)
+                break
+            case Qt.Key_Home:
+                goTo(0)
+                break
+            case Qt.Key_End:
+                goTo(count - 1)
+                break
+            case Qt.Key_Escape:
+                root.inputRequested()
+                break
+            // Its actions: reply, react, preview, copy, delete
+            case Qt.Key_Return:
+            case Qt.Key_Enter:
+            case Qt.Key_Menu:
+                root.openLineMenu()
+                break
+            case Qt.Key_F10:
+                if (!(event.modifiers & Qt.ShiftModifier))
+                    return
+                root.openLineMenu()
+                break
+            default:
+                return
+            }
+            event.accepted = true
+        }
 
         onModelChanged: Qt.callLater(scrollToEnd)
         onCountChanged: if (stick) Qt.callLater(scrollToEnd)
@@ -244,6 +360,8 @@ Rectangle {
             required property string replyText
             required property var reactions
             required property bool redacted
+            // Its text as a screen reader says it (MessageModel::spokenText)
+            required property string spoken
             // To write previewOpen
             required property var model
 
@@ -269,6 +387,19 @@ Rectangle {
             readonly property bool flashed: list.flashed !== ""
                                             && (list.flashed === msgid
                                                 || list.flashed === root.lineKey(line.time, line.sender, line.text))
+            // The keyboard is on it (F6, then the arrows), or on its menu
+            readonly property bool keyboardCurrent: activeFocus || (lineMenu.visible && lineMenu.line === line)
+
+            Accessible.role: Accessible.ListItem
+            // (time is the id of a Text here: line.time)
+            Accessible.name: line.isSeparator ? Theme.dayLabel(line.time)
+                           : line.isMarker ? qsTr("New messages") : root.spokenLine(line)
+            Accessible.focusable: true
+
+            // Its text without formatting (Copy the text, in its menu)
+            function plainText() {
+                return body.getText(0, body.length)
+            }
 
             width: ListView.view.width
             height: isSeparator ? 38
@@ -357,6 +488,18 @@ Rectangle {
                 color: Theme.selection
                 opacity: line.flashed ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 400 } }
+            }
+
+            // The line the keyboard is on
+            Rectangle {
+                visible: line.keyboardCurrent
+                anchors.fill: parent
+                anchors.leftMargin: 4
+                anchors.rightMargin: 4
+                radius: 4
+                color: "transparent"
+                border.width: 1
+                border.color: Theme.accent
             }
 
             HoverHandler { id: hover }
@@ -478,6 +621,8 @@ Rectangle {
             TextEdit {
                 id: body
                 visible: line.isLine
+                // The line says it
+                Accessible.ignored: true
                 x: nick.x + line.nickColumn + 14
                 y: (line.isEvent ? 1 : 3) + line.quoteHeight
                 width: line.width - x - 20
@@ -543,6 +688,7 @@ Rectangle {
                         required property var modelData
 
                         objectName: "reaction"
+                        Accessible.name: ToolTip.text
                         focusPolicy: Qt.NoFocus
                         hoverEnabled: true
                         leftPadding: 7
@@ -553,9 +699,7 @@ Rectangle {
 
                         ToolTip.visible: hovered
                         ToolTip.delay: 300
-                        ToolTip.text: (modelData.count === 1 ? qsTr("%1 reacted with %2")
-                                                             : qsTr("%1 reacted with %2", "several people"))
-                                      .arg(modelData.nicks).arg(modelData.emoji)
+                        ToolTip.text: root.reactionText(modelData)
 
                         contentItem: Row {
                             spacing: 4
@@ -655,6 +799,7 @@ Rectangle {
                     id: quickReaction
                     required property string modelData
                     objectName: "quickReaction"
+                    Accessible.name: modelData
                     width: 36
                     height: 34
                     focusPolicy: Qt.NoFocus
@@ -694,6 +839,7 @@ Rectangle {
                 ToolTip.visible: hovered
                 ToolTip.delay: 400
                 ToolTip.text: qsTr("More emoji")
+                Accessible.name: ToolTip.text
                 contentItem: Text {
                     text: "…"
                     font.pixelSize: 18
@@ -717,6 +863,136 @@ Rectangle {
         onPicked: emoji => {
             root.react(msgid, emoji)
             close()
+        }
+    }
+
+    // The actions on a line, from the keyboard: those of its buttons under
+    // the mouse, and its text copied
+    AppMenu {
+        id: lineMenu
+        objectName: "lineMenu"
+
+        // The line as it was when the menu opened: its delegate may show
+        // another one meanwhile
+        property Item line: null
+        property string key: ""
+        property string msgid: ""
+        property string sender: ""
+        property bool self: false
+        property bool canReply: false
+        property bool canReact: false
+        property bool canDelete: false
+        property var previewLinks: []
+        property bool previewOpen: false
+        property string replyTo: ""
+        property string plainText: ""
+
+        function show(item) {
+            line = item
+            key = root.lineKey(item.time, item.sender, item.text)
+            msgid = item.msgid
+            sender = item.sender
+            self = item.self
+            canReply = item.canReply
+            canReact = item.canReact
+            canDelete = item.canDelete
+            previewLinks = item.previewLinks
+            previewOpen = item.previewOpen
+            replyTo = item.isReply && item.replySender !== "" ? item.replyTo : ""
+            plainText = item.plainText()
+            // The reactions: a submenu, there when the line can have some
+            for (let i = 0; i < count; ++i) {
+                const menuItem = itemAt(i)
+                if (menuItem && menuItem.subMenu === reactMenu)
+                    menuItem.visible = canReact
+            }
+            // Under the start of its text
+            const p = item.mapToItem(root, root.nickX + root.nickColumn + 14, Math.min(item.height, 40))
+            popup(p.x, p.y)
+            selectFirst()
+        }
+
+        AppMenuItem {
+            visible: lineMenu.canReply
+            text: qsTr("Reply")
+            onTriggered: root.reply(lineMenu.msgid)
+        }
+        AppMenu {
+            id: reactMenu
+            title: qsTr("React")
+
+            AppMenuItem {
+                text: root.quickReactions[0]
+                font.family: Theme.emojiFamily
+                font.pixelSize: 17
+                onTriggered: root.react(lineMenu.msgid, text)
+            }
+            AppMenuItem {
+                text: root.quickReactions[1]
+                font.family: Theme.emojiFamily
+                font.pixelSize: 17
+                onTriggered: root.react(lineMenu.msgid, text)
+            }
+            AppMenuItem {
+                text: root.quickReactions[2]
+                font.family: Theme.emojiFamily
+                font.pixelSize: 17
+                onTriggered: root.react(lineMenu.msgid, text)
+            }
+            AppMenuItem {
+                text: root.quickReactions[3]
+                font.family: Theme.emojiFamily
+                font.pixelSize: 17
+                onTriggered: root.react(lineMenu.msgid, text)
+            }
+            AppMenuItem {
+                text: root.quickReactions[4]
+                font.family: Theme.emojiFamily
+                font.pixelSize: 17
+                onTriggered: root.react(lineMenu.msgid, text)
+            }
+            AppMenuItem {
+                text: root.quickReactions[5]
+                font.family: Theme.emojiFamily
+                font.pixelSize: 17
+                onTriggered: root.react(lineMenu.msgid, text)
+            }
+            AppMenuItem {
+                text: qsTr("More emoji")
+                onTriggered: root.pickReaction(lineMenu.msgid, lineMenu.line)
+            }
+        }
+        AppMenuItem {
+            visible: lineMenu.previewLinks.length > 0
+            text: lineMenu.previewOpen ? qsTr("Hide preview") : qsTr("Preview")
+            onTriggered: {
+                const line = lineMenu.line
+                if (!line || root.lineKey(line.time, line.sender, line.text) !== lineMenu.key)
+                    return
+                if (!lineMenu.previewOpen)
+                    Client.previews.load(lineMenu.previewLinks)
+                line.model.previewOpen = !lineMenu.previewOpen
+            }
+        }
+        AppMenuItem {
+            visible: lineMenu.replyTo !== ""
+            text: qsTr("Show the message it answers")
+            onTriggered: {
+                const row = shown.rowOf(lineMenu.replyTo)
+                root.showMessage(lineMenu.replyTo)
+                if (row >= 0)
+                    list.currentIndex = row
+            }
+        }
+        AppMenuItem {
+            text: qsTr("Copy the text")
+            onTriggered: Client.copyText(lineMenu.plainText)
+        }
+        AppMenuItem {
+            visible: lineMenu.canDelete
+            danger: true
+            text: qsTr("Delete")
+            onTriggered: root.redactRequested(root.buffer, lineMenu.msgid, lineMenu.sender, lineMenu.self)
         }
     }
 
@@ -775,14 +1051,14 @@ Rectangle {
         rightPadding: 14
         topPadding: 6
         bottomPadding: 6
+        text: lines === 1 ? qsTr("1 new message") : qsTr("%1 new messages").arg(lines)
         onClicked: {
             list.positionViewAtIndex(markerRow, ListView.Beginning)
             list.stick = false
         }
 
         contentItem: Label {
-            text: "↑  " + (newMessages.lines === 1 ? qsTr("1 new message")
-                                                    : qsTr("%1 new messages").arg(newMessages.lines))
+            text: "↑  " + newMessages.text
             color: Theme.accentText
             font.pixelSize: Theme.smallFontSize
             font.weight: Font.DemiBold
@@ -803,6 +1079,10 @@ Rectangle {
         height: 40
         text: "↓"
         font.pixelSize: 18
+        ToolTip.visible: hovered
+        ToolTip.delay: 600
+        ToolTip.text: qsTr("Go to the latest messages")
+        Accessible.name: ToolTip.text
         onClicked: list.scrollToEnd()
         background: Rectangle {
             radius: 20
@@ -837,6 +1117,7 @@ Rectangle {
             color: Theme.textSecondary
         }
         AppButton {
+            id: addServerButton
             anchors.horizontalCenter: parent.horizontalCenter
             text: qsTr("Add a server")
             primary: true

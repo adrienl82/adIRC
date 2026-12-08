@@ -118,6 +118,7 @@ Dialog {
                 model: dialog.networks
                 textRole: "name"
                 currentIndex: 1
+                Accessible.description: qsTr("Network")
                 onActivated: index => {
                     const n = dialog.networks[index]
                     hostField.text = n.host
@@ -138,6 +139,7 @@ Dialog {
                     AppTextField {
                         id: hostField
                         Layout.fillWidth: true
+                        Accessible.name: qsTr("Server")
                         placeholderText: "irc.example.org"
                         onAccepted: dialog.submit()
                     }
@@ -148,6 +150,7 @@ Dialog {
                     AppTextField {
                         id: portField
                         Layout.preferredWidth: 80
+                        Accessible.name: qsTr("Port")
                         validator: IntValidator { bottom: 1; top: 65535 }
                         onAccepted: dialog.submit()
                     }
@@ -169,13 +172,18 @@ Dialog {
                     Layout.fillWidth: true
                     spacing: 6
                     FieldLabel { text: qsTr("Nickname") }
-                    AppTextField { id: nickField; Layout.fillWidth: true; onAccepted: dialog.submit() }
+                    AppTextField { id: nickField; Layout.fillWidth: true; Accessible.name: qsTr("Nickname"); onAccepted: dialog.submit() }
                 }
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 6
                     FieldLabel { text: qsTr("Real name") }
-                    AppTextField { id: realNameField; Layout.fillWidth: true; onAccepted: dialog.submit() }
+                    AppTextField {
+                        id: realNameField
+                        Layout.fillWidth: true
+                        Accessible.name: qsTr("Real name")
+                        onAccepted: dialog.submit()
+                    }
                 }
             }
 
@@ -183,6 +191,7 @@ Dialog {
             AppTextField {
                 id: channelsField
                 Layout.fillWidth: true
+                Accessible.name: qsTr("Channels to join")
                 placeholderText: qsTr("#channel, #other")
                 onAccepted: dialog.submit()
             }
@@ -192,6 +201,7 @@ Dialog {
                 checkable: true
                 flat: true
                 text: (checked ? "▾ " : "▸ ") + qsTr("Authentication")
+                Accessible.name: text.replace(/^[▾▸]\s*/, "")
                 leftPadding: 0
                 background: null
                 onToggled: dialog.revealing = checked ? authGrid : null
@@ -208,13 +218,24 @@ Dialog {
                 FieldLabel { text: qsTr("SASL account") }
                 FieldLabel { text: qsTr("SASL password") }
                 // As wide as each other, whatever they hold
-                AppTextField { id: saslUserField; Layout.fillWidth: true; Layout.preferredWidth: 200 }
-                PasswordField { id: saslPasswordField; Layout.fillWidth: true; Layout.preferredWidth: 200 }
+                AppTextField {
+                    id: saslUserField
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 200
+                    Accessible.name: qsTr("SASL account")
+                }
+                PasswordField {
+                    id: saslPasswordField
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 200
+                    Accessible.name: qsTr("SASL password")
+                }
                 FieldLabel { text: qsTr("Server password"); Layout.columnSpan: 2 }
                 PasswordField {
                     id: passwordField
                     Layout.fillWidth: true
                     Layout.columnSpan: 2
+                    Accessible.name: qsTr("Server password")
                 }
                 Label {
                     Layout.fillWidth: true

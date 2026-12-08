@@ -33,6 +33,7 @@
           <li><a href="#formatting">Formatting</a></li>
           <li><a href="#emoji">Emoji</a></li>
           <li><a href="#switcher">Going from one conversation to another</a></li>
+          <li><a href="#keyboard">Keyboard and screen readers</a></li>
           <li><a href="#layout">Layout and theme</a></li>
         </ol>
     </li>
@@ -264,6 +265,44 @@ leaves the window open for another one.</p>
   <li><kbd>Ctrl+W</kbd> closes the conversation, as does a middle-click on it in the list; a channel
     closed is left, and no longer joined on connection.</li>
 </ul>
+
+<h2 id="keyboard">Keyboard and screen readers</h2>
+<figure class="shot">
+  <img loading="lazy" width="750" height="216" src="../images/en/keyboard_menu.png" alt="A message of #adirc framed, the keyboard on it, and its menu open under it: Reply, React, Copy the text">
+  <figcaption><kbd>Shift+F6</kbd> to the messages, the arrows to a message, then <kbd>Enter</kbd>.</figcaption>
+</figure>
+<p><kbd>F6</kbd> goes from one part of the window to the next: the conversations (list or tabs), the
+messages, the input field, the members (or the panel open in their place); <kbd>Shift+F6</kbd> goes
+back. The part that has the keyboard frames what it is on.</p>
+<ul>
+  <li><strong>Conversations</strong>: <kbd>↑</kbd> and <kbd>↓</kbd> (<kbd>←</kbd> and <kbd>→</kbd> in
+    the tabs) open the previous or the next one, and the keyboard stays in the list; <kbd>Home</kbd>
+    and <kbd>End</kbd>, the first and the last. In the list, <kbd>←</kbd> folds a network, or goes up
+    to it from one of its channels, and <kbd>→</kbd> unfolds it.</li>
+  <li><strong>Messages</strong>: <kbd>↑</kbd> and <kbd>↓</kbd> from one to the next,
+    <kbd>Page Up</kbd> and <kbd>Page Down</kbd> a screen at a time, <kbd>Home</kbd> and <kbd>End</kbd>
+    the first and the last. <kbd>Enter</kbd> opens the menu of the message: reply, react, show or hide
+    the previews of its links, show the message it answers, copy its text, delete it.</li>
+  <li><strong>Members</strong>: <kbd>↑</kbd> and <kbd>↓</kbd>, <kbd>Home</kbd> and <kbd>End</kbd>;
+    <kbd>Enter</kbd> opens a private conversation with the member.</li>
+  <li>Everywhere, <kbd>Menu</kbd> or <kbd>Shift+F10</kbd> opens the menu of what the keyboard is on,
+    and <kbd>Esc</kbd> (or <kbd>Enter</kbd>, in the conversations) goes back to the input field.</li>
+</ul>
+<p>Screen readers (NVDA, JAWS or Narrator on Windows, VoiceOver on macOS, Orca on Linux) say the name
+of every button and field. A conversation is read with what waits there (unread messages, a mention,
+notifications off), a message with who wrote it, what it answers, its reactions and its time, a
+member with their rank and absence.</p>
+<p>While adIRC is in front, the new messages are read as they come:</p>
+<ul>
+  <li>those of the conversation shown: the messages of the others, the topic, the kicks, the errors;
+    neither yours, nor the arrivals and departures, nor the history replayed by a bouncer;</li>
+  <li>in the other conversations, those for you only, mentions and private messages, with where they
+    were said (what notifies: see <a href="notifications.html">Notifications and mentions</a>); a file
+    offered and a friend who comes online too, when they notify;</li>
+  <li>a flood is not read line after line: three lines, then how many more.</li>
+</ul>
+<p><span class="path">Preferences › Notifications › Screen reader</span> also offers to read only
+those for you, or nothing as it comes.</p>
 
 <h2 id="layout">Layout and theme</h2>
 <figure class="shot">

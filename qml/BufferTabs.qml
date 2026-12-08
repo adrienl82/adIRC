@@ -8,7 +8,16 @@ import AdIrc
 Rectangle {
     id: root
 
-    signal contextMenuRequested(Buffer buffer)
+    // The menu of a conversation: by its tab `at` from the keyboard, under
+    // the mouse otherwise
+    signal contextMenuRequested(Buffer buffer, Item at)
+    // Return or Escape in the tabs: back to the field
+    signal inputRequested()
+
+    // F6: the keyboard in the tabs, on the current conversation
+    function focusList() {
+        tabs.forceActiveFocus()
+    }
 
     implicitHeight: 40
     color: Theme.sidebar
@@ -37,8 +46,57 @@ Rectangle {
         clip: true
         interactive: false
         model: Client.buffers
+        objectName: "bufferTabs"
+        currentIndex: currentRow
+        // The arrows change the conversation (below)
+        keyNavigationEnabled: false
+        highlightMoveDuration: 0
+        highlightResizeDuration: 0
+        Accessible.role: Accessible.PageTabList
+        Accessible.name: qsTranslate("Sidebar", "Conversations")
 
         onCurrentRowChanged: if (currentRow >= 0) positionViewAtIndex(currentRow, ListView.Contain)
+
+        function select(row) {
+            if (row >= 0 && row < count)
+                Client.currentBuffer = Client.buffers.bufferAt(row)
+        }
+
+        Keys.onPressed: event => {
+            const shown = currentRow >= 0 ? Client.buffers.bufferAt(currentRow) : null
+            switch (event.key) {
+            case Qt.Key_Left:
+                select(currentRow - 1)
+                break
+            case Qt.Key_Right:
+                select(currentRow + 1)
+                break
+            case Qt.Key_Home:
+                select(0)
+                break
+            case Qt.Key_End:
+                select(count - 1)
+                break
+            case Qt.Key_Return:
+            case Qt.Key_Enter:
+            case Qt.Key_Escape:
+                root.inputRequested()
+                break
+            case Qt.Key_Menu:
+                if (!shown || !currentItem)
+                    return
+                root.contextMenuRequested(shown, currentItem)
+                break
+            case Qt.Key_F10:
+                if (!(event.modifiers & Qt.ShiftModifier) || !shown || !currentItem)
+                    return
+                root.contextMenuRequested(shown, currentItem)
+                break
+            default:
+                return
+            }
+            event.accepted = true
+        }
 
         // The mouse wheel scrolls the tabs
         WheelHandler {
@@ -80,12 +138,21 @@ Rectangle {
             rightPadding: isServer ? 10 : 4
             topPadding: 0
             bottomPadding: 0
+            // The tabs have the keyboard, not each tab: a click leaves the
+            // focus where it is
+            focusPolicy: Qt.NoFocus
+            Accessible.role: Accessible.PageTab
+            Accessible.name: Theme.spokenBuffer(name, type, unread, mention, muted, active, false)
+            Accessible.description: bouncerNote
+            Accessible.focusable: true
+            Accessible.selectable: true
+            Accessible.selected: isCurrent
 
             onClicked: Client.currentBuffer = buffer
 
             TapHandler {
                 acceptedButtons: Qt.RightButton
-                onTapped: root.contextMenuRequested(tab.buffer)
+                onTapped: root.contextMenuRequested(tab.buffer, null)
             }
             TapHandler {
                 acceptedButtons: Qt.MiddleButton
@@ -98,6 +165,9 @@ Rectangle {
 
             background: Rectangle {
                 radius: 6
+                // The tabs have the keyboard (F6)
+                border.width: tab.ListView.isCurrentItem && tabs.activeFocus ? 1 : 0
+                border.color: Theme.accent
                 color: tab.isCurrent ? Theme.selection
                      : tab.isServer ? (tab.hovered ? Theme.serverRowHover : Theme.serverRow)
                      : tab.hovered ? Theme.hover : "transparent"
@@ -172,6 +242,7 @@ Rectangle {
                         anchors.fill: parent
                         visible: tab.hovered || tab.isCurrent
                         padding: 0
+                        Accessible.name: qsTranslate("Sidebar", "Close")
                         onClicked: Client.closeBuffer(tab.buffer)
                         contentItem: Label {
                             text: "×"

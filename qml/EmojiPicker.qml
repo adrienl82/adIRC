@@ -114,6 +114,17 @@ Popup {
             Layout.fillWidth: true
             placeholderText: qsTr("Search emoji")
             onAccepted: if (picker.shown.length > 0) picker.choose(picker.shown[0][0])
+            // To a screen reader: the first one found, which Enter picks
+            onTextEdited: firstFound.restart()
+
+            Timer {
+                id: firstFound
+                interval: 500
+                onTriggered: if (search.activeFocus && search.text.trim().length > 0)
+                                 search.Accessible.announce(picker.shown.length > 0
+                                                            ? picker.shown[0][0] + " " + picker.shown[0][1]
+                                                            : qsTr("No emoji found"))
+            }
         }
 
         // Categories
@@ -138,6 +149,7 @@ Popup {
                     ToolTip.visible: hovered
                     ToolTip.delay: 500
                     ToolTip.text: picker.groupName(modelData)
+                    Accessible.name: ToolTip.text
 
                     contentItem: Text {
                         text: tab.modelData < 0 ? "🕘" : EmojiData.groups[tab.modelData].icon
@@ -189,6 +201,7 @@ Popup {
                     picker.hoveredName = modelData[1]
                 }
                 onClicked: picker.choose(modelData[0])
+                Accessible.name: modelData[1]
 
                 contentItem: Text {
                     text: cellItem.modelData[0]

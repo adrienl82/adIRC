@@ -108,12 +108,14 @@ ColumnLayout {
             id: hostField
             objectName: "proxyHost"
             Layout.fillWidth: true
+            Accessible.name: qsTr("Proxy")
             placeholderText: "127.0.0.1"
         }
         AppTextField {
             id: portField
             objectName: "proxyPort"
             Layout.preferredWidth: 160
+            Accessible.name: qsTr("Port")
             placeholderText: String(fields.defaultPort)
             validator: IntValidator { bottom: 1; top: 65535 }
         }
@@ -123,12 +125,14 @@ ColumnLayout {
             id: userField
             objectName: "proxyUser"
             Layout.fillWidth: true
+            Accessible.name: qsTr("Account")
             placeholderText: qsTr("If it asks for one")
         }
         PasswordField {
             id: passwordField
             objectName: "proxyPassword"
             Layout.preferredWidth: 160
+            Accessible.name: qsTr("Password")
         }
     }
 

@@ -6,6 +6,9 @@ import AdIrc
 TextField {
     id: control
 
+    // Read by screen readers: the label of the field, when it has one
+    Accessible.name: placeholderText
+
     color: control.enabled ? Theme.text : Theme.textSecondary
     placeholderTextColor: Theme.textMuted
     selectionColor: Theme.accent

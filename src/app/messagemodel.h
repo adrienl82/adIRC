@@ -115,6 +115,8 @@ public:
         ReactionsRole,
         // Deleted: what it said is gone (MessageLine::redacted)
         RedactedRole,
+        // The line as a screen reader says it (spokenText)
+        SpokenRole,
     };
 
     // The reactions kept for a message: the kinds, and the length of one
@@ -189,6 +191,10 @@ public:
     // What a deleted message shows instead: who deleted it, when not its
     // author, and why
     static QString redactedText(const MessageLine &line);
+    // A line as a screen reader says it, without formatting: who and what
+    // ("alice: hello", "alice waves", "Notice from alice: hello"), the text
+    // of the others. Nothing for a day's separator or the "new messages" line.
+    static QString spokenText(const MessageLine &line);
     // The reactions as the logs keep them (LogEntry::reactions), and back
     static QString encodeReactions(const QList<MessageReaction> &reactions);
     static QList<MessageReaction> decodeReactions(const QString &text);

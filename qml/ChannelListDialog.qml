@@ -134,6 +134,7 @@ Dialog {
             AppTextField {
                 id: minField
                 Layout.preferredWidth: 72
+                Accessible.name: qsTr("At least") + " … " + qsTr("users")
                 horizontalAlignment: Text.AlignRight
                 placeholderText: "0"
                 inputMethodHints: Qt.ImhDigitsOnly
@@ -221,6 +222,10 @@ Dialog {
             ScrollBar.vertical: ScrollBar {}
 
             onCountChanged: if (currentIndex < 0 && count > 0) currentIndex = 0
+            // To a screen reader: the channel the arrows are on, while the
+            // focus stays in the field
+            onCurrentIndexChanged: if (filterField.activeFocus && currentItem)
+                                       filterField.Accessible.announce(currentItem.Accessible.name)
 
             delegate: ItemDelegate {
                 id: row
@@ -233,6 +238,8 @@ Dialog {
                 width: ListView.view.width
                 height: 34
                 highlighted: ListView.isCurrentItem
+                Accessible.name: [name, dialog.number(users) + " " + qsTr("users")]
+                                 .concat(joined ? [qsTr("joined")] : []).concat(topic ? [topic] : []).join(", ")
                 onClicked: list.currentIndex = index
                 onDoubleClicked: dialog.join(index)
 

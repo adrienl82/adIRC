@@ -62,6 +62,8 @@ Rectangle {
             ToolTip.text: qsTr("Muted: nothing here notifies, nor counts as unread.\n"
                                + "Right-click the conversation, then Notifications, to change it.")
             ToolTip.delay: 300
+            Accessible.name: qsTranslate("Theme", "muted")
+            Accessible.description: ToolTip.text
         }
 
         Rectangle {
@@ -109,6 +111,9 @@ Rectangle {
             implicitWidth: Client.dcc.activeCount > 0 ? 54 : 36
             implicitHeight: 30
             onClicked: root.transfersRequested()
+            Accessible.name: ToolTip.text
+            Accessible.checkable: true
+            Accessible.checked: root.transfersShown
             ToolTip.visible: hovered
             ToolTip.text: Client.dcc.offerCount > 1 ? qsTr("Transfers: %1 offers to answer (Ctrl+T)").arg(Client.dcc.offerCount)
                         : Client.dcc.offerCount === 1 ? qsTr("Transfers: an offer to answer (Ctrl+T)")
@@ -133,6 +138,9 @@ Rectangle {
             implicitWidth: Client.mentionCount > 0 ? 54 : 36
             implicitHeight: 30
             onClicked: root.mentionsRequested()
+            Accessible.name: ToolTip.text
+            Accessible.checkable: true
+            Accessible.checked: root.mentionsShown
             ToolTip.visible: hovered
             ToolTip.text: Client.mentionCount > 0
                           ? qsTr("Mentions and private messages: %1 unread (%2)")
@@ -158,6 +166,9 @@ Rectangle {
             implicitWidth: 36
             implicitHeight: 30
             onClicked: root.linksRequested()
+            Accessible.name: ToolTip.text
+            Accessible.checkable: true
+            Accessible.checked: root.linksShown
             ToolTip.visible: hovered
             ToolTip.text: qsTr("Links posted here (%1)").arg(Theme.shortcutText("Ctrl+Shift+L"))
             contentItem: Label {
@@ -177,6 +188,9 @@ Rectangle {
             implicitWidth: 36
             implicitHeight: 30
             onClicked: root.searchRequested()
+            Accessible.name: ToolTip.text
+            Accessible.checkable: true
+            Accessible.checked: root.searchShown
             ToolTip.visible: hovered
             ToolTip.text: qsTr("Search the logs (Ctrl+F)")
             contentItem: Label {
@@ -196,6 +210,11 @@ Rectangle {
             implicitWidth: 64
             implicitHeight: 30
             onClicked: root.toggleNickList()
+            Accessible.name: ToolTip.text
+            Accessible.description: root.isChannel && root.buffer.active
+                                    ? root.buffer.users.count + " " + qsTranslate("ChannelListDialog", "users") : ""
+            Accessible.checkable: true
+            Accessible.checked: root.nickListShown
             ToolTip.visible: hovered
             ToolTip.text: qsTr("Show or hide the members")
             contentItem: Label {

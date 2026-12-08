@@ -165,6 +165,7 @@ Dialog {
         ComboBox {
             id: conversationBox
             objectName: "exportConversation"
+            Accessible.description: qsTr("Conversation")
             Layout.fillWidth: true
             Layout.leftMargin: 24
             Layout.rightMargin: 24
@@ -193,6 +194,7 @@ Dialog {
         ComboBox {
             id: periodBox
             objectName: "exportPeriod"
+            Accessible.description: qsTr("Days")
             Layout.leftMargin: 24
             Layout.preferredWidth: Math.max(implicitWidth, 220)
             implicitContentWidthPolicy: ComboBox.WidestText
@@ -220,6 +222,8 @@ Dialog {
                 }
                 AppTextField {
                     objectName: "exportFrom"
+                    Accessible.name: qsTr("First day")
+                    Accessible.description: placeholderText
                     Layout.fillWidth: true
                     placeholderText: qsTr("The first one logged")
                     text: dialog.exporter.from
@@ -238,6 +242,8 @@ Dialog {
                 }
                 AppTextField {
                     objectName: "exportTo"
+                    Accessible.name: qsTr("Last day")
+                    Accessible.description: placeholderText
                     Layout.fillWidth: true
                     placeholderText: qsTr("The last one logged")
                     text: dialog.exporter.to

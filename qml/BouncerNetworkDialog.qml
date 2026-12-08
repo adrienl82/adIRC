@@ -223,6 +223,7 @@ Dialog {
             FieldLabel { text: qsTr("Name") }
             AppTextField {
                 id: nameField
+                Accessible.name: qsTr("Name")
                 objectName: "networkName"
                 Layout.fillWidth: true
                 placeholderText: hostField.text.trim().length > 0 ? hostField.text.trim() : "Libera.Chat"
@@ -239,6 +240,7 @@ Dialog {
                     FieldLabel { text: qsTr("Server") }
                     AppTextField {
                         id: hostField
+                        Accessible.name: qsTr("Server")
                         objectName: "networkHost"
                         Layout.fillWidth: true
                         placeholderText: "irc.example.org"
@@ -250,6 +252,7 @@ Dialog {
                     FieldLabel { text: qsTr("Port") }
                     AppTextField {
                         id: portField
+                        Accessible.name: qsTr("Port")
                         objectName: "networkPort"
                         Layout.preferredWidth: 80
                         placeholderText: tlsSwitch.checked ? "6697" : "6667"
@@ -276,6 +279,7 @@ Dialog {
                     FieldLabel { text: qsTr("Nickname") }
                     AppTextField {
                         id: nickField
+                        Accessible.name: qsTr("Nickname")
                         objectName: "networkNick"
                         Layout.fillWidth: true
                         // The bouncer's, when empty
@@ -287,13 +291,19 @@ Dialog {
                     Layout.fillWidth: true
                     spacing: 6
                     FieldLabel { text: qsTr("Real name") }
-                    AppTextField { id: realNameField; Layout.fillWidth: true; onAccepted: dialog.submit() }
+                    AppTextField {
+                        id: realNameField
+                        Layout.fillWidth: true
+                        Accessible.name: qsTr("Real name")
+                        onAccepted: dialog.submit()
+                    }
                 }
             }
 
             FieldLabel { text: qsTr("Server password") }
             PasswordField {
                 id: passwordField
+                Accessible.name: qsTr("Server password")
                 objectName: "networkPassword"
                 Layout.fillWidth: true
                 // The bouncer keeps it, and never tells it

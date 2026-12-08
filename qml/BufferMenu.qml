@@ -40,7 +40,8 @@ AppMenu {
     signal channelSettingsRequested(Buffer buffer)
     signal exportRequested(Buffer buffer)
 
-    function show(target) {
+    // Under the mouse, or under the row `at` (from the keyboard)
+    function show(target, at) {
         buffer = target
         // A server has no notifications of its own: each of its conversations has
         for (let i = 0; i < count; ++i) {
@@ -48,7 +49,13 @@ AppMenu {
             if (item && item.subMenu === notifyMenu)
                 item.visible = isChannel || isQuery
         }
-        popup()
+        if (at) {
+            const p = at.mapToItem(parent, 0, at.height)
+            popup(p.x, p.y)
+            selectFirst()
+        } else {
+            popup()
+        }
     }
 
     // A level of notifications for `target`, checked when it is the one in effect

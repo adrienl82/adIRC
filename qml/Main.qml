@@ -234,6 +234,45 @@ ApplicationWindow {
                || whoisDialog.visible || importDialog.visible || channelDialog.visible || exportDialog.visible
     }
 
+    // The parts of the window F6 goes through, in order: the conversations,
+    // the messages, the field, the members or the panel shown
+    function panes() {
+        return [window.tabsLayout ? bufferTabs : sidebar, messageView, inputBar, nickList, searchPanel,
+                mentionsPanel, linksPanel, transfersPanel].filter(pane => pane.visible)
+    }
+
+    // The part of the window that has `item`
+    function paneOf(item) {
+        const all = panes()
+        for (; item; item = item.parent) {
+            if (all.indexOf(item) >= 0)
+                return item
+        }
+        return null
+    }
+
+    function focusPane(pane) {
+        if (pane === messageView)
+            messageView.focusMessages()
+        else if (pane === inputBar)
+            inputBar.focusInput()
+        else if (pane === searchPanel)
+            searchPanel.focusSearch()
+        else if (pane === linksPanel)
+            linksPanel.focusFilter()
+        else
+            pane.focusList()
+    }
+
+    // F6, Shift+F6: the next part of the window, or the one before
+    function cyclePanes(step) {
+        const all = panes()
+        if (all.length === 0)
+            return
+        const at = all.indexOf(paneOf(window.activeFocusItem))
+        focusPane(all[at < 0 ? (step > 0 ? 0 : all.length - 1) : (at + step + all.length) % all.length])
+    }
+
     menuBar: AppMenuBar {
         AppMenu {
             title: qsTr("adIRC")
@@ -584,6 +623,10 @@ ApplicationWindow {
     }
 
     Shortcut { sequence: "Ctrl+K"; onActivated: switcher.open() }
+    // From one part of the window to the next: the conversations, the
+    // messages, the field, the members
+    Shortcut { sequence: "F6"; onActivated: window.cyclePanes(1) }
+    Shortcut { sequence: "Shift+F6"; onActivated: window.cyclePanes(-1) }
     Shortcut { sequences: ["Alt+Down", "Ctrl+Tab"]; onActivated: Client.selectRelative(1, !window.tabsLayout) }
     Shortcut { sequences: ["Alt+Up", "Ctrl+Shift+Tab"]; onActivated: Client.selectRelative(-1, !window.tabsLayout) }
     Shortcut { sequence: "Alt+A"; onActivated: Client.selectNextUnread() }
@@ -634,12 +677,14 @@ ApplicationWindow {
             }
 
             Sidebar {
+                id: sidebar
                 visible: !window.tabsLayout
                 SplitView.preferredWidth: 240
                 SplitView.minimumWidth: 170
                 SplitView.maximumWidth: 420
                 onAddServerRequested: connectDialog.open()
-                onContextMenuRequested: buffer => bufferMenu.show(buffer)
+                onContextMenuRequested: (buffer, at) => bufferMenu.show(buffer, at)
+                onInputRequested: inputBar.focusInput()
             }
 
             ColumnLayout {
@@ -685,6 +730,7 @@ ApplicationWindow {
                     onAddServerRequested: connectDialog.open()
                     onNickColumnResized: columnWidth => viewSettings.nickColumnWidth = columnWidth
                     onReplyRequested: inputBar.focusInput()
+                    onInputRequested: inputBar.focusInput()
                     onRedactRequested: (buffer, msgid, sender, own) => window.confirmRedact(buffer, msgid, sender, own)
                 }
 
@@ -696,6 +742,7 @@ ApplicationWindow {
             }
 
             NickList {
+                id: nickList
                 visible: window.current !== null && window.current.type === Buffer.Channel
                          && viewSettings.showNickList && !window.panelOpen
                 SplitView.preferredWidth: 200
@@ -703,6 +750,7 @@ ApplicationWindow {
                 SplitView.maximumWidth: 360
                 buffer: Client.currentBuffer
                 onQueryRequested: nick => Client.openQuery(nick)
+                onInputRequested: inputBar.focusInput()
             }
 
             SearchPanel {
@@ -733,6 +781,7 @@ ApplicationWindow {
             }
 
             TransfersPanel {
+                id: transfersPanel
                 visible: window.transfersOpen
                 SplitView.preferredWidth: 340
                 SplitView.minimumWidth: 280
@@ -742,9 +791,11 @@ ApplicationWindow {
         }
 
         BufferTabs {
+            id: bufferTabs
             visible: window.tabsLayout
             Layout.fillWidth: true
-            onContextMenuRequested: buffer => bufferMenu.show(buffer)
+            onContextMenuRequested: (buffer, at) => bufferMenu.show(buffer, at)
+            onInputRequested: inputBar.focusInput()
         }
     }
 
@@ -985,6 +1036,11 @@ ApplicationWindow {
             channelDialog.openFor(channel, 0)
         }
         function onCurrentBufferChanged() {
+            // Not while the keyboard is in the conversations: their arrows
+            // change the conversation
+            const pane = window.paneOf(window.activeFocusItem)
+            if (pane === sidebar || pane === bufferTabs)
+                return
             if (!window.popupOpen() && !searchPanel.searchFocused)
                 inputBar.focusInput()
         }

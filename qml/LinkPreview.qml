@@ -52,6 +52,8 @@ AbstractButton {
     ToolTip.visible: hovered
     ToolTip.delay: 700
     ToolTip.text: url
+    Accessible.role: Accessible.Link
+    Accessible.name: (info.title || info.fileName || "") !== "" ? (info.title || info.fileName) + ", " + url : url
 
     background: Rectangle {
         visible: card.ready

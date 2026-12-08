@@ -30,8 +30,9 @@ AppMenu {
 
     signal queryRequested(string nick)
 
-    // Opens at x, y in the menu's parent
-    function show(target, who, x, y) {
+    // Opens at x, y in the menu's parent; from the keyboard, on its first
+    // item
+    function show(target, who, x, y, fromKeyboard) {
         buffer = target
         nick = who
         member = target.users.member(who)
@@ -41,6 +42,8 @@ AppMenu {
         ignoredBy = target.session.ignoresOf(who)
         isFriend = Client.isFriend(who)
         popup(x, y)
+        if (fromKeyboard)
+            selectFirst()
     }
 
     function has(mode) { return (member.modes || "").indexOf(mode) >= 0 }

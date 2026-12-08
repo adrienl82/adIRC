@@ -81,6 +81,7 @@ QVariant MessageModel::data(const QModelIndex &index, int role) const
         return reactions;
     }
     case RedactedRole:    return l.redacted;
+    case SpokenRole:      return spokenText(l);
     }
     return {};
 }
@@ -119,6 +120,7 @@ QHash<int, QByteArray> MessageModel::roleNames() const
         {ReplyTextRole, "replyText"},
         {ReactionsRole, "reactions"},
         {RedactedRole, "redacted"},
+        {SpokenRole, "spoken"},
     };
 }
 
@@ -580,6 +582,21 @@ QString MessageModel::redactedText(const MessageLine &line)
                                            : tr("Message deleted by %1: %2").arg(line.redactedBy, line.redactReason);
     }
     return line.redactReason.isEmpty() ? tr("Message deleted") : tr("Message deleted: %1").arg(line.redactReason);
+}
+
+QString MessageModel::spokenText(const MessageLine &line)
+{
+    if (line.kind == Separator || line.kind == Marker)
+        return {};
+    const bool spoken = line.kind == Message || line.kind == Action || line.kind == Notice;
+    if (!spoken || line.sender.isEmpty())
+        return line.redacted ? redactedText(line) : IrcFormatter::strip(line.text).simplified();
+    const QString text = line.redacted ? redactedText(line) : IrcFormatter::strip(line.text).simplified();
+    if (line.kind == Notice)
+        return tr("Notice from %1: %2").arg(line.sender, text);
+    if (line.kind == Action && !line.redacted)
+        return line.sender + u' ' + text;
+    return tr("%1: %2").arg(line.sender, text);
 }
 
 bool MessageModel::hasOwnReaction(const QString &msgid, const QString &emoji) const
