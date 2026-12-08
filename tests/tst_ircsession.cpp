@@ -1802,6 +1802,63 @@ private slots:
     // Lines of text as messages of several lines (draft/multiline): a long
     // line in parts joined again (concat), blank lines kept between others,
     // as many messages as the server's limits need
+    // A network in Windows-1252: what is written goes in it, with ? for
+    // what it does not have, shown as it went and said once; a line in it
+    // is read in it, one in UTF-8 as UTF-8
+    void networkEncoding()
+    {
+        join();
+        Buffer *b = channel();
+        ServerConfig config = session->config();
+        config.connection.encoding = TextEncoding(TextEncoding::Windows1252);
+        QVERIFY(!session->applyConfig(config)); // at once, without reconnecting
+        QCOMPARE(session->encoding().id(), TextEncoding::Windows1252);
+
+        session->sendInput(b, u"œuvre à 5 € 👍"_s);
+        QTRY_VERIFY(server->raw.contains(QByteArray("PRIVMSG #adirc :\x9cuvre \xe0 5 \x80 ?")));
+        QTRY_VERIFY(lastText(b).startsWith(u"Windows-1252, the encoding of this network, does not have"_s));
+        QCOMPARE(texts(b).at(texts(b).size() - 2), u"œuvre à 5 € ?"_s);
+
+        // A long message in several lines, an action: said once each
+        qsizetype before = texts(b).size();
+        const QString text = QStringList(120, u"mot 👍"_s).join(u' ');
+        const int parts = session->outgoing(b, text).messages;
+        QVERIFY(parts > 1);
+        session->sendInput(b, text);
+        QTRY_COMPARE_WITH_TIMEOUT(server->lines.filter(u"mot ? mot ?"_s).size(), parts, kSendMs);
+        sync("t1");
+        QCOMPARE(texts(b).size(), before + parts + 1);
+        QVERIFY(lastText(b).startsWith(u"Windows-1252, the encoding"_s));
+        before = texts(b).size();
+        session->sendInput(b, u"/me salue 👋"_s);
+        QTRY_VERIFY(server->raw.contains(QByteArray("PRIVMSG #adirc :\x01" "ACTION salue ?\x01")));
+        sync("t2");
+        QCOMPARE(texts(b).size(), before + 2);
+
+        // Nothing to say when it can all be written; the tags in UTF-8
+        before = texts(b).size();
+        session->sendInput(b, u"déjà vu"_s);
+        QTRY_VERIFY(server->raw.contains(QByteArray("PRIVMSG #adirc :d\xe9j\xe0 vu")));
+        sync("t3");
+        QCOMPARE(texts(b).size(), before + 1);
+        QCOMPARE(lastText(b), u"déjà vu"_s);
+
+        // Read in Windows-1252, or in UTF-8 when it is
+        server->send(":alice!a@alice.example PRIVMSG #adirc :\x93\xe9t\xe9\x94 \x80");
+        QTRY_COMPARE(lastText(b), u"“été” €"_s);
+        server->send(":alice!a@alice.example PRIVMSG #adirc :d\xc3\xa9j\xc3\xa0 \xe2\x82\xac");
+        QTRY_COMPARE(lastText(b), u"déjà €"_s);
+
+        // Back to UTF-8
+        config.connection.encoding = TextEncoding();
+        QVERIFY(!session->applyConfig(config));
+        before = texts(b).size();
+        session->sendInput(b, u"œ 👍"_s);
+        QTRY_VERIFY(server->raw.contains(QByteArray("PRIVMSG #adirc :\xc5\x93 \xf0\x9f\x91\x8d")));
+        sync("t4");
+        QCOMPARE(texts(b).size(), before + 1);
+    }
+
     void multilineMessages()
     {
         using Part = IrcSession::MultilinePart;

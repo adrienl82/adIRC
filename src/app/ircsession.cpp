@@ -264,6 +264,21 @@ IrcSession::IrcSession(const ServerConfig &config, MessageLog *log, QObject *par
         m_server->addMessage(line(isError ? MessageModel::Error : MessageModel::Info, text));
     });
     connect(m_conn, &IrcConnection::presenceChanged, this, &IrcSession::onPresenceChanged);
+    // Characters the encoding of the network does not have: told once for
+    // the lines of what was given, where it was given (or where it went)
+    connect(m_conn, &IrcConnection::unwritableSent, this, [this](const IrcMessage &m) {
+        Buffer *b = m_inputIn;
+        const QString target = m.param(0);
+        if (!b && (m.command == QLatin1String("PRIVMSG") || m.command == QLatin1String("NOTICE")) && !target.isEmpty())
+            b = findBuffer(isChannel(target) ? target : conversationOf(target));
+        if (!b)
+            b = m_server;
+        if (m_unwritableIn.contains(b))
+            return;
+        if (m_unwritableIn.isEmpty())
+            QTimer::singleShot(0, this, &IrcSession::showUnwritable);
+        m_unwritableIn << b;
+    });
     // What the user's input sends: where, for the standard replies to it
     connect(m_conn, &IrcConnection::commandSent, this, [this](const QString &command) {
         if (!m_inputIn || command.isEmpty())
@@ -1891,6 +1906,22 @@ QString IrcSession::ownHost() const
 {
     const auto it = m_users.constFind(m_conn->nick().toLower());
     return it == m_users.cend() ? QString() : it->host;
+}
+
+QString IrcSession::unwritableNote(const TextEncoding &encoding)
+{
+    return tr("%1, the encoding of this network, does not have some of these characters: they went as ?. It can be "
+              "changed in Servers and channels (Ctrl+,).")
+        .arg(encoding.name());
+}
+
+void IrcSession::showUnwritable()
+{
+    const QString text = unwritableNote(encoding());
+    for (const QPointer<Buffer> &b : std::exchange(m_unwritableIn, {})) {
+        if (b)
+            b->addMessage(line(MessageModel::Warning, text));
+    }
 }
 
 void IrcSession::info(Buffer *buffer, const QString &text)
@@ -3689,7 +3720,7 @@ bool IrcSession::sendMultiline(Buffer *buffer, const QStringList &lines)
         Buffer *b = isChannel(target) ? findBuffer(target) : ensureBuffer(conversationOf(target), Buffer::Query);
         if (!b)
             continue;
-        MessageLine l = line(MessageModel::Message, text, m_conn->nick());
+        MessageLine l = line(MessageModel::Message, encoding().writable(text), m_conn->nick());
         l.self = true;
         l.replyTo = replied;
         l.persist = !isSensitive(text);
@@ -3751,7 +3782,8 @@ void IrcSession::sendText(const QString &target, const QString &text, bool actio
         Buffer *b = isChannel(target) ? findBuffer(target) : ensureBuffer(conversationOf(target), Buffer::Query);
         if (!b)
             continue;
-        MessageLine l = line(action ? MessageModel::Action : MessageModel::Message, chunk, m_conn->nick());
+        MessageLine l = line(action ? MessageModel::Action : MessageModel::Message, encoding().writable(chunk),
+                             m_conn->nick());
         l.self = true;
         l.replyTo = replied;
         l.persist = !isSensitive(chunk);
@@ -3802,7 +3834,8 @@ bool IrcSession::sendNotice(const QString &target, const QString &text)
             m_conn->send(IrcMessage::make(QStringLiteral("NOTICE"), {target, chunk}));
             if (echo)
                 continue;
-            MessageLine shown = line(MessageModel::Notice, tr("→ %1: %2").arg(target, chunk), m_conn->nick());
+            MessageLine shown =
+                line(MessageModel::Notice, tr("→ %1: %2").arg(target, encoding().writable(chunk)), m_conn->nick());
             shown.self = true;
             b->addMessage(shown);
         }

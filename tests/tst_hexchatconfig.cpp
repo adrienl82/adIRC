@@ -76,11 +76,11 @@ void TestHexChatConfig::initTestCase()
           // HexChat's list, untouched: SASL by default, no password
           "N=OFTC\nE=UTF-8 (Unicode)\nF=23\nD=0\nS=irc.oftc.net\nL=6\n\n"
           // A favorite, with the global nick, on a plain port
-          "N=EFnet\nF=66\nD=0\nS=irc.efnet.org/6667\nS=efnet.port80.se\n\n"
+          "N=EFnet\nE=CP1252 (Windows-1252)\nF=66\nD=0\nS=irc.efnet.org/6667\nS=efnet.port80.se\n\n"
           // NickServ, from the global names
-          "N=Rizon\nP=SECRET-rizon-5\nL=1\nF=2\nD=0\nS=irc.rizon.net/+6697\n\n"
+          "N=Rizon\nP=SECRET-rizon-5\nL=1\nE=KOI8-R (Cyrillic)\nF=2\nD=0\nS=irc.rizon.net/+6697\n\n"
           // A bouncer: a server password without a method
-          "N=Bouncer\nP=SECRET-bnc-6\nF=4\nD=0\nS=bnc.example.org/7000\n\n"
+          "N=Bouncer\nP=SECRET-bnc-6\nE=ISO-8859-15 (Western Europe)\nF=4\nD=0\nS=bnc.example.org/7000\n\n"
           // A client certificate
           "N=CertNet\nL=10\nF=6\nD=0\nS=cert.example.org\n\n"
           // Older HexChat: the NickServ password in B=
@@ -146,6 +146,17 @@ void TestHexChatConfig::networks()
     QVERIFY(bouncer);
     QCOMPARE(bouncer->port, quint16(7000));
     QVERIFY(bouncer->tls);
+
+    // E=: the charset before the space; UTF-8 when it is, or one adIRC
+    // does not have (said)
+    QVERIFY(libera->encoding.isEmpty());
+    QVERIFY(libera->encodingLeftOut.isEmpty());
+    QCOMPARE(efnet->encoding, QStringLiteral("Windows-1252"));
+    QCOMPARE(bouncer->encoding, QStringLiteral("ISO-8859-15"));
+    const ClientConfig::Network *rizon = network(m_config, QStringLiteral("Rizon"));
+    QVERIFY(rizon);
+    QVERIFY(rizon->encoding.isEmpty());
+    QCOMPARE(rizon->encodingLeftOut, QStringLiteral("KOI8-R (Cyrillic)"));
 }
 
 void TestHexChatConfig::login()

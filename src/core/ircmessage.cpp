@@ -5,27 +5,55 @@
 
 namespace {
 
-// IRC has no declared encoding: UTF-8 is the norm today, but fall back to
-// Latin-1 so that legacy clients do not produce replacement characters.
-QString decodeLine(const QByteArray &bytes)
+// Where the tags of a line end: the space after them, or 0 without tags
+// (leading spaces skipped)
+qsizetype tagsEnd(QByteArrayView bytes)
 {
-    QStringDecoder decoder(QStringDecoder::Utf8, QStringDecoder::Flag::Stateless);
-    QString text = decoder.decode(bytes);
-    if (decoder.hasError())
-        return QString::fromLatin1(bytes);
-    return text;
+    qsizetype pos = 0;
+    while (pos < bytes.size() && bytes.at(pos) == ' ')
+        ++pos;
+    if (pos >= bytes.size() || bytes.at(pos) != '@')
+        return 0;
+    const qsizetype space = bytes.indexOf(' ', pos);
+    return space < 0 ? bytes.size() : space;
+}
+
+// The tags of a line, "@" and all (UTF-8); a value that is not valid UTF-8
+// is dropped
+void parseTags(QByteArrayView tags, QMap<QString, QString> &out)
+{
+    tags = tags.trimmed();
+    if (tags.startsWith('@'))
+        tags = tags.sliced(1);
+    const QList<QByteArray> parts = tags.toByteArray().split(';');
+    for (const QByteArray &tag : parts) {
+        if (tag.isEmpty())
+            continue;
+        const qsizetype eq = tag.indexOf('=');
+        const QString key = QString::fromUtf8(eq < 0 ? tag : tag.first(eq));
+        if (eq < 0) {
+            out.insert(key, QString());
+            continue;
+        }
+        QStringDecoder utf8(QStringDecoder::Utf8, QStringDecoder::Flag::Stateless);
+        const QString value = utf8.decode(tag.sliced(eq + 1));
+        out.insert(key, utf8.hasError() ? QString() : IrcMessage::unescapeTagValue(value));
+    }
 }
 
 } // namespace
 
-IrcMessage IrcMessage::parse(const QByteArray &raw)
+IrcMessage IrcMessage::parse(const QByteArray &raw, const TextEncoding &encoding)
 {
     IrcMessage msg;
-    QByteArray bytes = raw;
+    QByteArrayView bytes(raw);
     while (bytes.endsWith('\n') || bytes.endsWith('\r'))
         bytes.chop(1);
 
-    const QString s = decodeLine(bytes);
+    const qsizetype tagsLength = tagsEnd(bytes);
+    if (tagsLength > 0)
+        parseTags(bytes.first(tagsLength), msg.tags);
+    const QString s = encoding.decode(bytes.sliced(tagsLength));
     const qsizetype n = s.size();
     qsizetype pos = 0;
 
@@ -41,20 +69,6 @@ IrcMessage IrcMessage::parse(const QByteArray &raw)
     };
 
     skipSpaces();
-    if (pos < n && s.at(pos) == u'@') {
-        ++pos;
-        const QString tagString = token();
-        const QStringList tagList = tagString.split(u';', Qt::SkipEmptyParts);
-        for (const QString &tag : tagList) {
-            const qsizetype eq = tag.indexOf(u'=');
-            if (eq < 0)
-                msg.tags.insert(tag, QString());
-            else
-                msg.tags.insert(tag.left(eq), unescapeTagValue(tag.mid(eq + 1)));
-        }
-        skipSpaces();
-    }
-
     if (pos < n && s.at(pos) == u':') {
         ++pos;
         msg.source = token();
@@ -85,7 +99,7 @@ IrcMessage IrcMessage::make(const QString &command, const QStringList &params)
     return msg;
 }
 
-QByteArray IrcMessage::serialize() const
+QByteArray IrcMessage::serialize(const TextEncoding &encoding, bool *lossy) const
 {
     QString out;
     if (!tags.isEmpty()) {
@@ -114,7 +128,21 @@ QByteArray IrcMessage::serialize() const
     out.remove(u'\r');
     out.remove(u'\n');
     out.remove(QChar(0));
-    return out.toUtf8() + "\r\n";
+    return encodeLine(out, encoding, lossy) + "\r\n";
+}
+
+QByteArray IrcMessage::encodeLine(QStringView line, const TextEncoding &encoding, bool *lossy)
+{
+    qsizetype tags = 0;
+    while (tags < line.size() && line.at(tags) == u' ')
+        ++tags;
+    if (tags < line.size() && line.at(tags) == u'@') {
+        const qsizetype space = line.indexOf(u' ', tags);
+        tags = space < 0 ? line.size() : space;
+    } else {
+        tags = 0;
+    }
+    return line.first(tags).toUtf8() + encoding.encode(line.sliced(tags), lossy);
 }
 
 bool IrcMessage::isNumeric() const

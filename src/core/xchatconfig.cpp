@@ -513,6 +513,7 @@ struct RawNetwork
     int flags = NewNetwork;
     int selected = 0;
     QStringList servers;
+    QString encoding; // E=
 };
 
 // servlist_.conf, as XChat reads it (servlist_load): "N=name" starts a
@@ -556,6 +557,9 @@ QList<RawNetwork> readServlist(const QString &path)
                 break;
             case u'D':
                 r.selected = leadingNumber(value);
+                break;
+            case u'E':
+                r.encoding = value;
                 break;
             case u'S':
                 r.servers << value;
@@ -764,6 +768,7 @@ ClientConfig XChatConfig::read(const QString &folder)
             (key.isEmpty() ? n.channels : n.keyedChannelsLeftOut) << channel;
         }
         n.autoConnect = r.flags & AutoConnect;
+        ClientConfig::takeEncoding(n, r.encoding);
 
         // Signing in, as XChat does: PASS with the server's password
         // (irc_login), else NickServ's IDENTIFY at the end of the MOTD

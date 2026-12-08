@@ -4,7 +4,6 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QRandomGenerator>
-#include <QStringDecoder>
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QtEndian>
@@ -18,14 +17,6 @@ int lastId = 0;
 // Read at once, and the most the socket keeps to send
 constexpr qint64 ChunkSize = 64 * 1024;
 constexpr qint64 SendBuffer = 256 * 1024;
-
-// UTF-8, or Latin-1 from older clients
-QString decodeText(const QByteArray &bytes)
-{
-    QStringDecoder decoder(QStringDecoder::Utf8, QStringDecoder::Flag::Stateless);
-    QString text = decoder.decode(bytes);
-    return decoder.hasError() ? QString::fromLatin1(bytes) : text;
-}
 
 // 1.2.3.4 rather than ::ffff:1.2.3.4
 QHostAddress plain(const QHostAddress &address)
@@ -487,7 +478,7 @@ void DccTransfer::readLines()
 
 void DccTransfer::emitLine(const QByteArray &raw)
 {
-    QString text = decodeText(raw);
+    QString text = m_encoding.decode(raw);
     bool action = false;
     if (text.startsWith(QChar(0x01))) {
         QString body = text.mid(1);
@@ -509,7 +500,7 @@ bool DccTransfer::sendLine(const QString &text, bool action)
 {
     if (!m_chat || m_state != Active || !m_socket)
         return false;
-    QByteArray data = text.toUtf8();
+    QByteArray data = m_encoding.encode(text);
     if (action)
         data = QByteArray("\x01" "ACTION ") + data + '\x01';
     m_socket->write(data + '\n');

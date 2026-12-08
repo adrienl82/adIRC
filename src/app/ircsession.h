@@ -107,6 +107,11 @@ public:
 
     QString name() const;
     QString host() const { return m_conn->settings().host; }
+    // The encoding of the network's text (see TextEncoding)
+    TextEncoding encoding() const { return m_conn->settings().encoding; }
+    // What is said when characters went as "?", as the encoding does not
+    // have them
+    static QString unwritableNote(const TextEncoding &encoding);
     // Ours on the server; not connected, the one the next connection asks for
     QString nick() const;
     bool isConnected() const { return m_conn->state() == IrcConnection::Connected; }
@@ -625,6 +630,10 @@ private:
     };
     QPointer<Buffer> m_inputIn;
     QHash<QString, Asked> m_askedIn;
+    // Where lines went with "?" for characters the encoding does not have,
+    // to be told once
+    QList<QPointer<Buffer>> m_unwritableIn;
+    void showUnwritable();
     const Highlighter *m_highlighter = nullptr;
     QStringList m_focusOnJoin;
     // The service whose answer to a login is awaited (lower-case nick, ""

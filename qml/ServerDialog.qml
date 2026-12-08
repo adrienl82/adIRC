@@ -66,7 +66,8 @@ Dialog {
             clientCertificate: certificateField.text.trim(),
             commands: splitList(commandsArea.text, /[\r\n]+/),
             ignores: splitList(ignoresArea.text, /[\r\n]+/),
-            autoConnect: autoConnectSwitch.checked
+            autoConnect: autoConnectSwitch.checked,
+            encoding: encodingBox.currentValue || "UTF-8"
         }, proxyFields.values())
     }
 
@@ -92,6 +93,8 @@ Dialog {
         authToggle.checked = !!(c.password || c.saslUser || c.saslPassword || c.clientCertificate || secretsError)
         proxyFields.load(c)
         proxyToggle.checked = proxyFields.type !== ""
+        encodingBox.currentIndex = Math.max(0, encodingBox.indexOfValue(c.encoding || "UTF-8"))
+        encodingToggle.checked = encodingBox.currentValue !== "UTF-8"
         original = values()
     }
 
@@ -597,6 +600,51 @@ Dialog {
                     id: proxyFields
                     visible: proxyToggle.checked
                     Layout.fillWidth: true
+                }
+
+                Button {
+                    id: encodingToggle
+                    checkable: true
+                    flat: true
+                    leftPadding: 0
+                    text: (checked ? "▾  " : "▸  ") + qsTr("Encoding")
+                          + (encodingBox.currentValue && encodingBox.currentValue !== "UTF-8"
+                             ? "  (" + encodingBox.currentValue + ")" : "")
+                    Accessible.name: text.replace(/^[▾▸]\s*/, "")
+                    contentItem: Label {
+                        text: encodingToggle.text
+                        color: encodingToggle.hovered ? Theme.text : Theme.textSecondary
+                        font.weight: Font.DemiBold
+                    }
+                    background: null
+                }
+
+                ColumnLayout {
+                    visible: encodingToggle.checked
+                    Layout.fillWidth: true
+                    spacing: 6
+
+                    ComboBox {
+                        id: encodingBox
+                        objectName: "encodingBox"
+                        Accessible.name: qsTr("Encoding")
+                        Layout.preferredWidth: Math.max(implicitWidth, 320)
+                        implicitContentWidthPolicy: ComboBox.WidestText
+                        textRole: "text"
+                        valueRole: "value"
+                        model: [
+                            { value: "UTF-8", text: qsTr("UTF-8 (recommended)") },
+                            { value: "Windows-1252", text: qsTr("Windows-1252 (Western Europe)") },
+                            { value: "ISO-8859-1", text: qsTr("ISO-8859-1 (Latin-1)") },
+                            { value: "ISO-8859-15", text: qsTr("ISO-8859-15 (Latin-9, with the euro sign)") }
+                        ]
+                    }
+                    Hint {
+                        text: qsTr("For an older network whose users still write in Windows-1252 or Latin-1. A line "
+                                   + "in UTF-8 is read as such whatever the choice, another one in this encoding; what "
+                                   + "you write goes in it, with ? for a character it does not have. It changes at "
+                                   + "once, without reconnecting.")
+                    }
                 }
 
                 Button {

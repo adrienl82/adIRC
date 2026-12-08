@@ -109,6 +109,7 @@ S=irc.rizon.net
 
 N=bouncer
 P=SECRET-pass
+E=KOI8-R (Cyrillic)
 F=19
 D=5
 S=bnc.example.org/+7000
@@ -116,6 +117,7 @@ S=bnc2.example.org
 
 N=work
 I=worknick
+E=ISO-8859-15 (Western Europe)
 F=83
 D=0
 S=irc.work.example/6697
@@ -253,6 +255,15 @@ void TestXChatConfig::networks()
         names << n.name;
     QCOMPARE(names, strings({"2600net", "ChatJunkies", "FreeNode", "Rizon", "bouncer", "work", "irc.noname.example",
                              "logged"}));
+
+    // E=: the hybrid ("IRC") and UTF-8 as UTF-8, the charset before the
+    // space, or one adIRC does not have (said)
+    QVERIFY(network(m_config, QStringLiteral("2600net"))->encoding.isEmpty());
+    QVERIFY(network(m_config, QStringLiteral("2600net"))->encodingLeftOut.isEmpty());
+    QVERIFY(network(m_config, QStringLiteral("FreeNode"))->encoding.isEmpty());
+    QCOMPARE(network(m_config, QStringLiteral("work"))->encoding, QStringLiteral("ISO-8859-15"));
+    QVERIFY(network(m_config, QStringLiteral("bouncer"))->encoding.isEmpty());
+    QCOMPARE(network(m_config, QStringLiteral("bouncer"))->encodingLeftOut, QStringLiteral("KOI8-R (Cyrillic)"));
 }
 
 void TestXChatConfig::servers()

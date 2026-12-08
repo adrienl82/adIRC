@@ -5,6 +5,7 @@
 #include "ircmessage.h"
 #include "netsplit.h"
 #include "scram.h"
+#include "textencoding.h"
 #include "whois.h"
 
 #include <QTest>
@@ -59,6 +60,152 @@ private slots:
     {
         const auto m = IrcMessage::parse(":a!b@c PRIVMSG #x :caf\xe9");
         QCOMPARE(m.param(1), QStringLiteral("café"));
+    }
+
+    // The upper halves, as the Unicode Consortium's mapping files have them
+    // (Python's and .NET's code pages agree); Latin-9's control characters
+    // read as Windows-1252
+    void encodingTables_data()
+    {
+        QTest::addColumn<int>("id");
+        QTest::addColumn<QString>("upper");
+        const QString windows1252 = QString::fromUtf16(
+            u"\u20AC\u0081\u201A\u0192\u201E\u2026\u2020\u2021\u02C6\u2030\u0160\u2039\u0152\u008D\u017D\u008F"
+            u"\u0090\u2018\u2019\u201C\u201D\u2022\u2013\u2014\u02DC\u2122\u0161\u203A\u0153\u009D\u017E\u0178"
+            u"\u00A0\u00A1\u00A2\u00A3\u00A4\u00A5\u00A6\u00A7\u00A8\u00A9\u00AA\u00AB\u00AC\u00AD\u00AE\u00AF"
+            u"\u00B0\u00B1\u00B2\u00B3\u00B4\u00B5\u00B6\u00B7\u00B8\u00B9\u00BA\u00BB\u00BC\u00BD\u00BE\u00BF"
+            u"\u00C0\u00C1\u00C2\u00C3\u00C4\u00C5\u00C6\u00C7\u00C8\u00C9\u00CA\u00CB\u00CC\u00CD\u00CE\u00CF"
+            u"\u00D0\u00D1\u00D2\u00D3\u00D4\u00D5\u00D6\u00D7\u00D8\u00D9\u00DA\u00DB\u00DC\u00DD\u00DE\u00DF"
+            u"\u00E0\u00E1\u00E2\u00E3\u00E4\u00E5\u00E6\u00E7\u00E8\u00E9\u00EA\u00EB\u00EC\u00ED\u00EE\u00EF"
+            u"\u00F0\u00F1\u00F2\u00F3\u00F4\u00F5\u00F6\u00F7\u00F8\u00F9\u00FA\u00FB\u00FC\u00FD\u00FE\u00FF");
+        const QString latin9 = QString::fromUtf16(
+            u"\u20AC\u0081\u201A\u0192\u201E\u2026\u2020\u2021\u02C6\u2030\u0160\u2039\u0152\u008D\u017D\u008F"
+            u"\u0090\u2018\u2019\u201C\u201D\u2022\u2013\u2014\u02DC\u2122\u0161\u203A\u0153\u009D\u017E\u0178"
+            u"\u00A0\u00A1\u00A2\u00A3\u20AC\u00A5\u0160\u00A7\u0161\u00A9\u00AA\u00AB\u00AC\u00AD\u00AE\u00AF"
+            u"\u00B0\u00B1\u00B2\u00B3\u017D\u00B5\u00B6\u00B7\u017E\u00B9\u00BA\u00BB\u0152\u0153\u0178\u00BF"
+            u"\u00C0\u00C1\u00C2\u00C3\u00C4\u00C5\u00C6\u00C7\u00C8\u00C9\u00CA\u00CB\u00CC\u00CD\u00CE\u00CF"
+            u"\u00D0\u00D1\u00D2\u00D3\u00D4\u00D5\u00D6\u00D7\u00D8\u00D9\u00DA\u00DB\u00DC\u00DD\u00DE\u00DF"
+            u"\u00E0\u00E1\u00E2\u00E3\u00E4\u00E5\u00E6\u00E7\u00E8\u00E9\u00EA\u00EB\u00EC\u00ED\u00EE\u00EF"
+            u"\u00F0\u00F1\u00F2\u00F3\u00F4\u00F5\u00F6\u00F7\u00F8\u00F9\u00FA\u00FB\u00FC\u00FD\u00FE\u00FF");
+        QTest::newRow("UTF-8, not valid") << int(TextEncoding::Utf8) << windows1252;
+        QTest::newRow("Windows-1252") << int(TextEncoding::Windows1252) << windows1252;
+        QTest::newRow("ISO-8859-1") << int(TextEncoding::Latin1) << windows1252;
+        QTest::newRow("ISO-8859-15") << int(TextEncoding::Latin9) << latin9;
+    }
+
+    void encodingTables()
+    {
+        QFETCH(int, id);
+        QFETCH(QString, upper);
+        const TextEncoding encoding(static_cast<TextEncoding::Id>(id));
+        QByteArray bytes;
+        for (int b = 0x80; b <= 0xFF; ++b)
+            bytes += char(b);
+        // Not valid UTF-8: each byte read on its own
+        QCOMPARE(encoding.decode(bytes), upper);
+        QCOMPARE(encoding.decode("plain ASCII"), QStringLiteral("plain ASCII"));
+
+        // Written back: as the byte read, in the encoding it was read in;
+        // otherwise as a byte read back the same, or "?"
+        for (int b = 0x80; b <= 0xFF; ++b) {
+            const QChar c = upper.at(b - 0x80);
+            bool lossy = true;
+            const QByteArray written = encoding.encode(QStringView(&c, 1), &lossy);
+            if (encoding.isUtf8()) {
+                QVERIFY(!lossy);
+                QCOMPARE(written, QString(c).toUtf8());
+            } else if (encoding.id() == TextEncoding::Windows1252 || b >= 0xA0) {
+                QVERIFY(!lossy);
+                QCOMPARE(written, QByteArray(1, char(b)));
+            } else if (!lossy) {
+                QCOMPARE(written.size(), 1);
+                QCOMPARE(encoding.decode(written), QString(c));
+            } else {
+                QCOMPARE(written, QByteArray("?"));
+            }
+        }
+    }
+
+    void encodingNames()
+    {
+        QCOMPARE(TextEncoding::named(u"CP1252")->id(), TextEncoding::Windows1252);
+        QCOMPARE(TextEncoding::named(u"windows-1252")->id(), TextEncoding::Windows1252);
+        QCOMPARE(TextEncoding::named(u" Latin1 ")->id(), TextEncoding::Latin1);
+        QCOMPARE(TextEncoding::named(u"iso8859-1")->id(), TextEncoding::Latin1);
+        QCOMPARE(TextEncoding::named(u"ISO-8859-15")->id(), TextEncoding::Latin9);
+        QCOMPARE(TextEncoding::named(u"latin-9")->id(), TextEncoding::Latin9);
+        QCOMPARE(TextEncoding::named(u"utf8")->id(), TextEncoding::Utf8);
+        QVERIFY(!TextEncoding::named(u"KOI8-R"));
+        QVERIFY(!TextEncoding::named(u""));
+        for (const TextEncoding &encoding : TextEncoding::all())
+            QCOMPARE(TextEncoding::named(encoding.name())->id(), encoding.id());
+        QCOMPARE(TextEncoding().name(), QStringLiteral("UTF-8"));
+    }
+
+    void encodingWritable()
+    {
+        const QString text = QStringLiteral("œuvre à 5 € ’ok’ 👍 ☺");
+        QCOMPARE(TextEncoding(TextEncoding::Utf8).writable(text), text);
+        QCOMPARE(TextEncoding(TextEncoding::Windows1252).writable(text), QStringLiteral("œuvre à 5 € ’ok’ ? ?"));
+        QCOMPARE(TextEncoding(TextEncoding::Latin1).writable(text), QStringLiteral("?uvre à 5 ? ?ok? ? ?"));
+        QCOMPARE(TextEncoding(TextEncoding::Latin9).writable(text), QStringLiteral("œuvre à 5 € ?ok? ? ?"));
+        QVERIFY(TextEncoding(TextEncoding::Windows1252).canWrite(u"déjà vu"));
+        QVERIFY(!TextEncoding(TextEncoding::Windows1252).canWrite(u"👍"));
+        // A character, a byte: a pair of surrogates is one "?"
+        QCOMPARE(TextEncoding(TextEncoding::Windows1252).encode(u"a👍b"), QByteArray("a?b"));
+        QCOMPARE(TextEncoding(TextEncoding::Latin9).encode(u"5 € ¤"), QByteArray("5 \xa4 ?"));
+    }
+
+    void parseEncodings()
+    {
+        const TextEncoding windows1252(TextEncoding::Windows1252);
+        const TextEncoding latin9(TextEncoding::Latin9);
+        // UTF-8 is read as UTF-8 on every network
+        const QByteArray utf8 = ":a!b@c PRIVMSG #x :d\xc3\xa9j\xc3\xa0 vu \xe2\x82\xac";
+        QCOMPARE(IrcMessage::parse(utf8).param(1), QStringLiteral("déjà vu €"));
+        QCOMPARE(IrcMessage::parse(utf8, windows1252).param(1), QStringLiteral("déjà vu €"));
+        QCOMPARE(IrcMessage::parse(utf8, latin9).param(1), QStringLiteral("déjà vu €"));
+        // Another line in the network's encoding: Windows-1252 on a UTF-8 one
+        const QByteArray legacy = ":a!b@c PRIVMSG #caf\xe9 :\x93\xe9t\xe9\x94 \x80 \xa4";
+        IrcMessage m = IrcMessage::parse(legacy);
+        QCOMPARE(m.params, (QStringList{QStringLiteral("#café"), QStringLiteral("“été” € ¤")}));
+        QCOMPARE(IrcMessage::parse(legacy, windows1252).param(1), QStringLiteral("“été” € ¤"));
+        QCOMPARE(IrcMessage::parse(legacy, latin9).param(1), QStringLiteral("“été” € €"));
+
+        // The tags in UTF-8 whatever the rest; a value that is not UTF-8 dropped
+        m = IrcMessage::parse("@+draft/react=\xf0\x9f\x91\x8d;+draft/reply=id1;bad=\xe9t\xe9 :a!b@c TAGMSG #caf\xe9",
+                              windows1252);
+        QCOMPARE(m.tags.value(QStringLiteral("+draft/react")), QStringLiteral("👍"));
+        QCOMPARE(m.tags.value(QStringLiteral("+draft/reply")), QStringLiteral("id1"));
+        QVERIFY(m.tags.contains(QStringLiteral("bad")));
+        QVERIFY(m.tags.value(QStringLiteral("bad")).isEmpty());
+        QCOMPARE(m.command, QStringLiteral("TAGMSG"));
+        QCOMPARE(m.param(0), QStringLiteral("#café"));
+        QCOMPARE(m.nick(), QStringLiteral("a"));
+    }
+
+    void serializeEncodings()
+    {
+        const TextEncoding windows1252(TextEncoding::Windows1252);
+        const TextEncoding latin1(TextEncoding::Latin1);
+        IrcMessage m = IrcMessage::make("PRIVMSG", {"#café", "œuvre à 5 €"});
+        bool lossy = true;
+        QCOMPARE(m.serialize(windows1252, &lossy), QByteArray("PRIVMSG #caf\xe9 :\x9cuvre \xe0 5 \x80\r\n"));
+        QVERIFY(!lossy);
+        QCOMPARE(m.serialize(latin1, &lossy), QByteArray("PRIVMSG #caf\xe9 :?uvre \xe0 5 ?\r\n"));
+        QVERIFY(lossy);
+        QCOMPARE(m.serialize({}, &lossy), QByteArray("PRIVMSG #caf\xc3\xa9 :\xc5\x93uvre \xc3\xa0 5 \xe2\x82\xac\r\n"));
+        QVERIFY(!lossy);
+
+        // The tags stay UTF-8
+        IrcMessage tagged = IrcMessage::make("TAGMSG", {"#café"});
+        tagged.tags.insert("+draft/react", "👍");
+        QCOMPARE(tagged.serialize(windows1252), QByteArray("@+draft/react=\xf0\x9f\x91\x8d TAGMSG #caf\xe9\r\n"));
+        QCOMPARE(IrcMessage::encodeLine(u"@+draft/react=👍 TAGMSG #café", windows1252),
+                 QByteArray("@+draft/react=\xf0\x9f\x91\x8d TAGMSG #caf\xe9"));
+        QCOMPARE(IrcMessage::encodeLine(u"PRIVMSG #x :@é", windows1252), QByteArray("PRIVMSG #x :@\xe9"));
+        // What was written, read back
+        QCOMPARE(IrcMessage::parse(m.serialize(windows1252), windows1252).params, m.params);
     }
 
     void tagEscaping_data()

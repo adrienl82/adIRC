@@ -392,6 +392,7 @@ void DccManager::addOffer(IrcSession *s, const QString &nick, const Dcc::Request
         return;
 
     auto *t = new DccTransfer(offer, nick, s, this);
+    t->setEncoding(s->encoding());
     if (!t->isChat())
         prepare(t, true);
     insert(t);
@@ -432,6 +433,7 @@ void DccManager::sendPath(IrcSession *s, const QString &nick, const QString &pat
         return;
     }
     auto *t = new DccTransfer(nick, info.absoluteFilePath(), s, this);
+    t->setEncoding(s->encoding());
     t->setPassive(m_passive);
     insert(t);
     s->dccLine(nick, tr("Offering %1 (%2) to %3…").arg(t->fileName(), Dcc::formatSize(t->size()), nick));
@@ -448,6 +450,7 @@ void DccManager::offerChat(IrcSession *s, const QString &nick)
         return;
     }
     auto *t = new DccTransfer(nick, QString(), s, this);
+    t->setEncoding(s->encoding());
     t->setPassive(m_passive);
     insert(t);
     Buffer *b = chatBuffer(t);
@@ -736,9 +739,13 @@ void DccManager::onDirectInput(IrcSession *s, Buffer *buffer, const QString &tex
                                                              .arg(buffer->name().mid(1))));
         return;
     }
-    MessageLine l = chatLine(action ? MessageModel::Action : MessageModel::Message, text, s->nick());
+    // As it went: "?" for the characters the encoding does not have
+    MessageLine l = chatLine(action ? MessageModel::Action : MessageModel::Message, chat->encoding().writable(text),
+                             s->nick());
     l.self = true;
     buffer->addMessage(l);
+    if (!chat->encoding().canWrite(text))
+        buffer->addMessage(chatLine(MessageModel::Warning, IrcSession::unwritableNote(chat->encoding())));
 }
 
 void DccManager::openChat(DccTransfer *transfer)

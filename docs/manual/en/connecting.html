@@ -26,6 +26,7 @@
           <li><a href="#passwords">Passwords</a></li>
           <li><a href="#certificates">TLS certificates</a></li>
           <li><a href="#proxy">Proxy</a></li>
+          <li><a href="#encoding">Encoding</a></li>
           <li><a href="#nickname">Your nickname</a></li>
           <li><a href="#reconnecting">Disconnections</a></li>
           <li><a href="#bouncers">Bouncers and history</a></li>
@@ -94,8 +95,9 @@ it in the list). The networks are on the left, a green dot for those connected.<
     stands for your nickname. These messages are neither shown nor logged, and when one identifies
     you to a service, the channels wait for its answer (five seconds at most).</li>
   <li><span class="path">Authentication</span>, <span class="path">Proxy</span>,
-    <span class="path">Ignored</span>: see <a href="#authentication">Identifying</a>,
-    <a href="#proxy">Proxy</a> and <a href="channels.html#ignore">Ignoring someone</a>.</li>
+    <span class="path">Encoding</span>, <span class="path">Ignored</span>: see
+    <a href="#authentication">Identifying</a>, <a href="#proxy">Proxy</a>, <a href="#encoding">Encoding</a>
+    and <a href="channels.html#ignore">Ignoring someone</a>.</li>
 </ul>
 <p>A change is applied by <span class="path">Save</span> (or undone by <span class="path">Revert</span>):
 channels joined or left at once, and a reconnection proposed when the address, the identity or the
@@ -170,6 +172,25 @@ account if it asks for one. The proxy finds the server by its name: adIRC asks n
 own, as Tor wants. Without the proxy's address, adIRC does not connect rather than connecting
 directly. File transfers and direct chats (DCC) do not go through the proxy: see
 <a href="transfers.html#connection">Files and direct chats</a>.</p>
+
+<h2 id="encoding">Encoding</h2>
+<figure class="shot">
+  <img loading="lazy" width="952" height="712" src="../images/en/server_encoding.png" alt="The bottom of the Servers and channels window: the Encoding section, Windows-1252 (Western Europe) chosen">
+  <figcaption>A network whose users still write in Windows-1252.</figcaption>
+</figure>
+<p>Today's networks write UTF-8, and so does adIRC. On an older network whose users still write in
+Windows-1252, ISO-8859-1 (Latin-1) or ISO-8859-15 (Latin-9), choose theirs in
+<span class="path">Encoding</span>: it changes at once, without reconnecting.</p>
+<ul>
+  <li>What you write goes in that encoding, the names of channels included. A character it does not
+    have (an emoji, a letter of another alphabet) goes as <code>?</code>, shown so in the
+    conversation, and a line says it.</li>
+  <li>A line written in UTF-8 is read as such whatever the encoding chosen, so a network where both
+    are used reads well; another line is read in the encoding chosen (in Windows-1252 on a network in
+    UTF-8).</li>
+  <li>The networks of a bouncer use the bouncer's encoding; direct chats (DCC), that of the network
+    they came from.</li>
+</ul>
 
 <h2 id="nickname">Your nickname</h2>
 <ul>
@@ -246,7 +267,8 @@ its reason.</p>
 <p><span class="path">adIRC › Import from another client…</span> (or the button of
 <span class="path">Connect to a network</span>) takes the networks of HexChat, mIRC, KVIrc, irssi,
 WeeChat, Konversation or XChat, with their server, nickname, real name, channels and commands on
-connect, and the friends, ignored people and highlighted words. The clients found on the computer come
+connect (and their encoding, from HexChat and XChat), and the friends, ignored people and highlighted
+words. The clients found on the computer come
 first in the list; <span class="path">Choose its folder…</span> reads another one (a portable mIRC,
 for example).</p>
 <ul>

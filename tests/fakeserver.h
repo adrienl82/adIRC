@@ -77,6 +77,7 @@ public:
     }
 
     QStringList lines;
+    QList<QByteArray> raw;     // the same, as bytes
     int handshakes = 0;        // TLS
     QString clientFingerprint; // the certificate the client showed (TLS)
 
@@ -86,6 +87,7 @@ private:
         m_buffer += m_client->readAll();
         qsizetype end;
         while ((end = m_buffer.indexOf("\r\n")) >= 0) {
+            raw << m_buffer.left(end);
             lines << QString::fromUtf8(m_buffer.left(end));
             m_buffer.remove(0, end + 2);
         }

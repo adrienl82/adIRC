@@ -70,6 +70,9 @@ public:
         // On a bouncer (soju): the id of its network this connection is
         // bound to (BOUNCER BIND), empty for the bouncer itself
         QString bouncerNetwork;
+        // The encoding of the network's text: UTF-8, or that of an older
+        // network (see TextEncoding). Changed at once, without reconnecting.
+        TextEncoding encoding;
 
         // A proxy between adIRC and the server: SOCKS5, or HTTP (CONNECT).
         // The proxy finds the server by its name: adIRC asks no DNS server
@@ -158,6 +161,9 @@ signals:
     void presenceChanged(const QStringList &nicks, bool online, bool initial);
     // A command given to send() or sendRaw(): its name, upper case
     void commandSent(const QString &command);
+    // A line went with "?" for characters the network's encoding has no
+    // byte for
+    void unwritableSent(const IrcMessage &message);
 
 private:
     void setState(State state);

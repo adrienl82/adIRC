@@ -206,7 +206,7 @@ IrcConnection::IrcConnection(QObject *parent)
             return;
         }
         m_awaitingPong = true;
-        enqueue(IrcMessage::make(QStringLiteral("PING"), {QStringLiteral("adirc")}).serialize());
+        enqueue(IrcMessage::make(QStringLiteral("PING"), {QStringLiteral("adirc")}).serialize(m_settings.encoding));
     });
 
     m_reclaimTimer.setSingleShot(true);
@@ -347,7 +347,7 @@ void IrcConnection::close(const QString &quitMessage)
 
     if (m_socket->state() == QAbstractSocket::ConnectedState) {
         const QString reason = quitMessage.isEmpty() ? QStringLiteral("adIRC") : quitMessage;
-        m_socket->write(IrcMessage::make(QStringLiteral("QUIT"), {reason}).serialize());
+        m_socket->write(IrcMessage::make(QStringLiteral("QUIT"), {reason}).serialize(m_settings.encoding));
         m_socket->flush();
         m_socket->disconnectFromHost();
     } else {
@@ -371,8 +371,11 @@ void IrcConnection::reconnect()
 void IrcConnection::send(const IrcMessage &message)
 {
     noteUserCommand(message);
-    enqueue(message.serialize());
+    bool lossy = false;
+    enqueue(message.serialize(m_settings.encoding, &lossy));
     emit commandSent(message.command.toUpper());
+    if (lossy)
+        emit unwritableSent(message);
 }
 
 bool IrcConnection::sendIfIdle(const IrcMessage &message)
@@ -380,7 +383,7 @@ bool IrcConnection::sendIfIdle(const IrcMessage &message)
     // One token kept for the user's next line
     if (m_socket->state() != QAbstractSocket::ConnectedState || !m_sendQueue.isEmpty() || m_tokens < 2)
         return false;
-    enqueue(message.serialize());
+    enqueue(message.serialize(m_settings.encoding));
     return true;
 }
 
@@ -393,8 +396,11 @@ void IrcConnection::sendRaw(const QString &line)
         return;
     const IrcMessage message = IrcMessage::parse(clean.toUtf8());
     noteUserCommand(message);
-    enqueue(clean.toUtf8() + "\r\n");
+    bool lossy = false;
+    enqueue(IrcMessage::encodeLine(clean, m_settings.encoding, &lossy) + "\r\n");
     emit commandSent(message.command.toUpper());
+    if (lossy)
+        emit unwritableSent(message);
 }
 
 void IrcConnection::setState(State state)
@@ -450,7 +456,7 @@ void IrcConnection::onReadyRead()
         if (line.isEmpty())
             continue;
 
-        const IrcMessage msg = IrcMessage::parse(line);
+        const IrcMessage msg = IrcMessage::parse(line, m_settings.encoding);
         if (!msg.isValid())
             continue;
 
@@ -511,7 +517,7 @@ void IrcConnection::handleInternal(const IrcMessage &m)
 
     if (cmd == QLatin1String("PING")) {
         IrcMessage pong = IrcMessage::make(QStringLiteral("PONG"), m.params);
-        m_socket->write(pong.serialize()); // never delayed by flood control
+        m_socket->write(pong.serialize(m_settings.encoding)); // never delayed by flood control
     } else if (cmd == QLatin1String("CAP")) {
         handleCap(m);
     } else if (cmd == QLatin1String("AUTHENTICATE")) {
@@ -939,7 +945,7 @@ void IrcConnection::ison(const QStringList &nicks)
         m_isonAsked.append({line, true});
         if (m_isonAsked.size() > kMaxIsonAsked)
             m_isonAsked.removeFirst();
-        enqueue(IrcMessage::make(QStringLiteral("ISON"), line).serialize());
+        enqueue(IrcMessage::make(QStringLiteral("ISON"), line).serialize(m_settings.encoding));
     }
 }
 

@@ -87,6 +87,7 @@ ServerConfig configFromMap(const QVariantMap &c)
     s.proxy.port = quint16(c.value(QStringLiteral("proxyPort")).toUInt());
     s.proxy.user = c.value(QStringLiteral("proxyUser")).toString().trimmed();
     s.proxy.password = c.value(QStringLiteral("proxyPassword")).toString();
+    s.encoding = TextEncoding::named(c.value(QStringLiteral("encoding")).toString()).value_or(TextEncoding());
     for (QString channel : toStringList(c.value(QStringLiteral("channels")), listSeparator)) {
         if (!channel.startsWith(u'#') && !channel.startsWith(u'&'))
             channel.prepend(u'#');
@@ -255,6 +256,9 @@ QStringList importNotes(const QString &client, const QString &scripts, const Cli
         notes << ClientController::tr("Not joined, as their key was not imported: %1. Join them with /join "
                                       "#channel key.")
                      .arg(n.keyedChannelsLeftOut.join(QStringLiteral(", ")));
+    if (!n.encodingLeftOut.isEmpty())
+        notes << ClientController::tr("%1 used %2 on this network, an encoding adIRC does not have: UTF-8 instead.")
+                     .arg(client, n.encodingLeftOut);
     return notes;
 }
 
@@ -608,6 +612,8 @@ QVariantMap ClientController::readClientConfig(const QString &client, const QStr
             {QStringLiteral("autoConnect"), n.autoConnect},
             {QStringLiteral("login"), loginName(n.login)},
             {QStringLiteral("saslUser"), n.saslUser},
+            {QStringLiteral("encoding"), n.encoding},
+            {QStringLiteral("encodingLeftOut"), n.encodingLeftOut},
             {QStringLiteral("used"), n.used},
             {QStringLiteral("existing"), sessionForNetwork(m_sessions, n) != nullptr},
         };
@@ -675,6 +681,7 @@ QVariantMap ClientController::importClientConfig(const QString &client, const QS
             {QStringLiteral("commands"), n.commands},
             {QStringLiteral("ignores"), ignores ? config.ignores : QStringList()},
             {QStringLiteral("autoConnect"), n.autoConnect},
+            {QStringLiteral("encoding"), n.encoding},
         });
         const QString key = server.logKey;
         for (int k = 2; sessionForLogKey(server.logKey); ++k)
@@ -813,6 +820,7 @@ QVariantMap ClientController::serverConfig(IrcSession *session) const
         {QStringLiteral("proxyPort"), s.proxy.port},
         {QStringLiteral("proxyUser"), s.proxy.user},
         {QStringLiteral("proxyPassword"), s.proxy.password},
+        {QStringLiteral("encoding"), s.encoding.name()},
     };
 }
 
@@ -1687,6 +1695,8 @@ void ClientController::saveSettings() const
             if (!c.proxy.user.isEmpty())
                 settings.setValue(QStringLiteral("proxyUser"), c.proxy.user);
         }
+        if (!c.encoding.isUtf8())
+            settings.setValue(QStringLiteral("encoding"), c.encoding.name());
         settings.setValue(QStringLiteral("ignores"), config.ignores.join(u'\n'));
         settings.setValue(QStringLiteral("logKey"), config.logKey);
         settings.setValue(QStringLiteral("autoConnect"), config.autoConnect);

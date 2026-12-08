@@ -40,6 +40,7 @@ option(ADIRC_BUILD_TESTS "Build the unit tests" ON)
 # ---------------------------------------------------------------------------
 add_library(adirc_core STATIC
     src/core/ircmessage.h        src/core/ircmessage.cpp
+    src/core/textencoding.h      src/core/textencoding.cpp
     src/core/ircconnection.h     src/core/ircconnection.cpp
     src/core/ircformatter.h      src/core/ircformatter.cpp
     src/core/logstore.h          src/core/logstore.cpp

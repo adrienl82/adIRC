@@ -96,6 +96,8 @@ Dialog {
             parts.push(qsTr("%1 and %2 other channels").arg(n.channels.slice(0, 2).join(", ")).arg(n.channels.length - 2))
         if (n.autoConnect)
             parts.push(qsTr("connects at startup"))
+        if (n.encoding)
+            parts.push(n.encoding)
         return parts.join(" · ")
     }
 
@@ -130,6 +132,8 @@ Dialog {
             parts.push(qsTr("%1 commands on joining a channel left out").arg(n.channelCommandsLeftOut))
         if (n.keyedChannelsLeftOut.length > 0)
             parts.push(qsTr("left out, with a key: %1").arg(n.keyedChannelsLeftOut.join(", ")))
+        if (n.encodingLeftOut)
+            parts.push(qsTr("%1 not available: UTF-8 instead").arg(n.encodingLeftOut))
         const text = parts.join(" · ")
         return text.charAt(0).toUpperCase() + text.slice(1)
     }

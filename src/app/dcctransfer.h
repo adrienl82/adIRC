@@ -2,6 +2,7 @@
 #pragma once
 
 #include "dcc.h"
+#include "textencoding.h"
 
 #include <QDateTime>
 #include <QElapsedTimer>
@@ -143,6 +144,10 @@ public:
 
     // A line to the other side of an open chat
     bool sendLine(const QString &text, bool action);
+    // That of the network the chat came from (UTF-8 unless set): the lines
+    // of a chat are read and written as there
+    TextEncoding encoding() const { return m_encoding; }
+    void setEncoding(const TextEncoding &encoding) { m_encoding = encoding; }
 
 signals:
     void stateChanged();
@@ -190,6 +195,7 @@ private:
     QString m_error;
     QString m_nick;
     QPointer<QObject> m_session;
+    TextEncoding m_encoding;
     QString m_offeredName;
     QString m_fileName;
     QString m_path;

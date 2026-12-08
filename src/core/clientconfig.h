@@ -58,6 +58,10 @@ struct ClientConfig
         Login login = Login::None;
         // The SASL account (Login::Sasl)
         QString saslUser;
+        // The encoding of the network's text, as TextEncoding names it
+        // (empty: UTF-8); one adIRC does not have, as the client named it
+        QString encoding;
+        QString encodingLeftOut;
         // Set up or used by the user, unlike the networks the client lists
         // for everybody: connecting at startup, a favorite, a password,
         // commands, channels, a nick of its own, logs
@@ -124,4 +128,9 @@ struct ClientConfig
     // its BOM, or else the system's 8-bit code page, as older Windows
     // programs wrote them
     static QString decode(const QByteArray &bytes);
+    // The encoding of a network as HexChat and XChat write it (E=): the
+    // charset before the first space ("CP1252 (Windows-1252)"); "IRC",
+    // their old Latin-1 and UTF-8 hybrid, and "System" read as UTF-8, as
+    // HexChat reads them
+    static void takeEncoding(Network &network, const QString &label);
 };

@@ -6,6 +6,7 @@
 #include "konversationconfig.h"
 #include "kvircconfig.h"
 #include "mircconfig.h"
+#include "textencoding.h"
 #include "weechatconfig.h"
 #include "xchatconfig.h"
 
@@ -127,6 +128,19 @@ QString ClientConfig::sentAsIs(const QString &line)
     if (name.startsWith(u'/'))
         name.remove(0, 1);
     return adirc.contains(name) && !asSent.contains(name) ? QStringLiteral("quote ") + line : line;
+}
+
+void ClientConfig::takeEncoding(Network &network, const QString &label)
+{
+    const QString charset = label.trimmed().section(u' ', 0, 0);
+    if (charset.isEmpty() || charset.compare(QLatin1String("IRC"), Qt::CaseInsensitive) == 0
+        || charset.compare(QLatin1String("System"), Qt::CaseInsensitive) == 0)
+        return;
+    const std::optional<TextEncoding> encoding = TextEncoding::named(charset);
+    if (!encoding)
+        network.encodingLeftOut = label.trimmed();
+    else if (!encoding->isUtf8())
+        network.encoding = encoding->name();
 }
 
 QString ClientConfig::decode(const QByteArray &bytes)

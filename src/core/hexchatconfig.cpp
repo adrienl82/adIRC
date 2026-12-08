@@ -166,6 +166,9 @@ QList<ClientConfig::Network> readNetworks(const QString &path, const ClientConfi
         case u'D':
             r.selected = value.toInt();
             break;
+        case u'E':
+            ClientConfig::takeEncoding(r.network, value);
+            break;
         case u'S':
             if (!value.isEmpty())
                 r.servers << value;

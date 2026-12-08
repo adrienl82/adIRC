@@ -833,6 +833,10 @@
         <source>This bouncer can show each of its networks on its own once adIRC signs in to it with SASL: its account and password in Edit this server…, rather than the server password.</source>
         <translation>Ce bouncer peut afficher chacun de ses réseaux à part une fois qu&apos;adIRC s&apos;y identifie avec SASL : son compte et son mot de passe dans Modifier ce serveur…, plutôt que le mot de passe du serveur.</translation>
     </message>
+    <message>
+        <source>%1 used %2 on this network, an encoding adIRC does not have: UTF-8 instead.</source>
+        <translation>%1 utilisait %2 sur ce réseau, un encodage qu&apos;adIRC n&apos;a pas : UTF-8 à la place.</translation>
+    </message>
 </context>
 <context>
     <name>CompletionPopup</name>
@@ -2132,6 +2136,10 @@
         <source>Show the other network of %1&apos;s list</source>
         <translation>Afficher l&apos;autre réseau que connaît %1</translation>
     </message>
+    <message>
+        <source>%1 not available: UTF-8 instead</source>
+        <translation>%1 indisponible : UTF-8 à la place</translation>
+    </message>
 </context>
 <context>
     <name>InputBar</name>
@@ -2851,6 +2859,10 @@
     <message>
         <source>Shortcuts: Ctrl+K quick switcher · Alt+↑/↓ previous/next buffer · Alt+A next unread · Ctrl+F search this buffer · Ctrl+Shift+F search all logs · Ctrl+J join a channel · Ctrl+L channel list · Ctrl+T transfers · Ctrl+Shift+M mentions · Ctrl+Shift+L links · Ctrl+, servers and channels · Ctrl+P preferences · Ctrl+N new server · Ctrl+W close buffer · F6 next part of the window · Tab nick completion</source>
         <translation>Raccourcis : Ctrl+K aller à… · Alt+↑/↓ fenêtre précédente/suivante · Alt+A prochaine non lue · Ctrl+F chercher dans cette fenêtre · Ctrl+Maj+F chercher dans tout l&apos;historique · Ctrl+J rejoindre un canal · Ctrl+L liste des canaux · Ctrl+T transferts · Ctrl+Maj+M mentions · Ctrl+Maj+L liens · Ctrl+, serveurs et canaux · Ctrl+P préférences · Ctrl+N nouveau serveur · Ctrl+W fermer la fenêtre · F6 partie suivante de la fenêtre · Tab compléter un pseudo</translation>
+    </message>
+    <message>
+        <source>%1, the encoding of this network, does not have some of these characters: they went as ?. It can be changed in Servers and channels (Ctrl+,).</source>
+        <translation>%1, l&apos;encodage de ce réseau, n&apos;a pas certains de ces caractères : ils sont partis en « ? ». Il se change dans Serveurs et canaux (Ctrl+,).</translation>
     </message>
 </context>
 <context>
@@ -4712,6 +4724,30 @@
     <message>
         <source>Add a network…</source>
         <translation>Ajouter un réseau…</translation>
+    </message>
+    <message>
+        <source>Encoding</source>
+        <translation>Encodage</translation>
+    </message>
+    <message>
+        <source>UTF-8 (recommended)</source>
+        <translation>UTF-8 (recommandé)</translation>
+    </message>
+    <message>
+        <source>Windows-1252 (Western Europe)</source>
+        <translation>Windows-1252 (Europe de l&apos;Ouest)</translation>
+    </message>
+    <message>
+        <source>ISO-8859-1 (Latin-1)</source>
+        <translation>ISO-8859-1 (Latin-1)</translation>
+    </message>
+    <message>
+        <source>ISO-8859-15 (Latin-9, with the euro sign)</source>
+        <translation>ISO-8859-15 (Latin-9, avec le signe euro)</translation>
+    </message>
+    <message>
+        <source>For an older network whose users still write in Windows-1252 or Latin-1. A line in UTF-8 is read as such whatever the choice, another one in this encoding; what you write goes in it, with ? for a character it does not have. It changes at once, without reconnecting.</source>
+        <translation>Pour un réseau ancien dont les utilisateurs écrivent encore en Windows-1252 ou en Latin-1. Une ligne en UTF-8 est lue comme telle quel que soit le choix, une autre dans cet encodage ; ce que vous écrivez part dans cet encodage, avec « ? » pour un caractère qu&apos;il n&apos;a pas. Le changement s&apos;applique tout de suite, sans se reconnecter.</translation>
     </message>
 </context>
 <context>
