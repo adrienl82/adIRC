@@ -5,7 +5,8 @@ Un client IRC moderne et multiplateforme (Windows, macOS, Linux), construit avec
 L'objectif : reprendre les meilleures fonctions des clients IRC historiques (mIRC, HexChat, Quassel, Konversation…) dans une interface actuelle.
 
 Documentation utilisateur complète, en français et en anglais, avec des captures d'écran :
-[docs/manual/index.html](docs/manual/index.html), ouverte dans adIRC par *Aide › Documentation* (`F1`).
+**<https://adrienl82.github.io/adIRC/manual/>** (sources dans [docs/manual](docs/manual/index.html)),
+ouverte aussi dans adIRC par *Aide › Documentation* (`F1`).
 
 ## Fonctionnalités
 
@@ -323,6 +324,8 @@ puis traduire ce qui est nouveau avec Qt Linguist (`linguist translations/adirc_
 ### Documentation
 
 Le manuel ([`docs/manual`](docs/manual/index.html)) est un site statique, sans serveur : une page HTML par sujet dans `docs/manual/en` et `docs/manual/fr`, avec les mêmes sections (les mêmes `id`) d'une langue à l'autre, et les captures d'écran dans `docs/manual/images/<langue>`. Après avoir changé une page, `python docs/make_search_index.py` refait l'index de la recherche (`search-index.js`). Le test `tst_manual` vérifie que chaque lien, image et ancre existe, et que les deux langues ont les mêmes pages et les mêmes sections.
+
+GitHub Pages publie le dossier `docs` de `main` (`docs/.nojekyll` : les fichiers tels quels, sans Jekyll ; `docs/index.html` mène au manuel) : chaque push sur `main` met à jour <https://adrienl82.github.io/adIRC/manual/>.
 
 `cmake --install` le copie avec adIRC : `docs/manual` à côté de `bin` sous Windows, `adIRC.app/Contents/Resources/docs/manual` sous macOS, `share/doc/adirc/manual` sous Linux. *Aide › Documentation* (`F1`) l'ouvre dans le navigateur, dans la langue de l'interface ; compilé sans être installé, adIRC ouvre celui des sources.
 
