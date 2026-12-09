@@ -16,6 +16,8 @@ struct UserInfo
     QString realName;
     QString awayMessage;
     bool away = false;
+    // A bot (IRCv3 bot mode: the bot tag, or the BOT flag of WHO)
+    bool bot = false;
 };
 
 // Nick list of a channel, sorted by rank (~&@%+) then by name.
@@ -40,6 +42,7 @@ public:
         AwayRole,
         AwayMessageRole,
         RankRole,     // the mode of the highest prefix ("o", "v"...), "-" for none
+        BotRole,
     };
 
     explicit UserListModel(QObject *parent = nullptr);

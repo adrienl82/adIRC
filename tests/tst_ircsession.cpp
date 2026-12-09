@@ -1879,6 +1879,43 @@ private slots:
             QVERIFY(!texts(b).join(u' ').contains(u"horse"_s));
     }
 
+    // IRCv3 bot mode: the BOT flag of WHO, the bot tag of a message
+    void bots()
+    {
+        join();
+        QTRY_VERIFY(server->sent("WHO #adirc"));
+        server->send(":srv 005 adrien BOT=B :are supported by this server");
+        server->send(":srv 352 adrien #adirc b bob.example srv bob HB :0 Bob the bot");
+        server->send(":srv 352 adrien #adirc a alice.example srv alice H@ :0 Alice");
+        server->send(":srv 315 adrien #adirc :End of /WHO list.");
+        Buffer *b = channel();
+        UserListModel *users = b->users();
+        const auto bot = [users](const QString &nick) {
+            for (int i = 0; i < users->rowCount(); ++i) {
+                if (users->data(users->index(i), UserListModel::NickRole).toString() == nick)
+                    return users->data(users->index(i), UserListModel::BotRole).toBool();
+            }
+            return false;
+        };
+        QTRY_VERIFY(bot(u"bob"_s));
+        QVERIFY(!bot(u"alice"_s));
+
+        MessageModel *m = b->messages();
+        const auto lastBot = [m] { return m->data(m->index(m->rowCount() - 1), MessageModel::BotRole).toBool(); };
+        server->send(":bob!b@bob.example PRIVMSG #adirc :.help for my commands");
+        QTRY_COMPARE(lastText(b), u".help for my commands"_s);
+        QVERIFY(lastBot());
+        QVERIFY(m->data(m->index(m->rowCount() - 1), MessageModel::SpokenRole).toString().startsWith(u"bob (bot): "_s));
+        server->send(":alice!a@alice.example PRIVMSG #adirc :hi");
+        QTRY_COMPARE(lastText(b), u"hi"_s);
+        QVERIFY(!lastBot());
+        // The tag (its value ignored) makes a bot of whoever sends it
+        server->send("@bot=future :alice!a@alice.example PRIVMSG #adirc :beep");
+        QTRY_COMPARE(lastText(b), u"beep"_s);
+        QVERIFY(lastBot());
+        QTRY_VERIFY(bot(u"alice"_s));
+    }
+
     // The channel or the nick of an irc:// link
     void linkTarget()
     {

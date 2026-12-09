@@ -62,6 +62,8 @@ Rectangle {
     function describe(row) {
         const ranks = ranksText(row.modes)
         const lines = [ranks.length > 0 ? row.nick + " — " + ranks : row.nick].concat(details(row))
+        if (row.bot)
+            lines.push(qsTr("A bot"))
         if (row.away)
             lines.push(awayText(row))
         lines.push(qsTr("Double-click: private conversation · Right-click: more"))
@@ -71,6 +73,8 @@ Rectangle {
     // As a screen reader says them: their nick, ranks, absence
     function spoken(row) {
         const parts = [row.nick].concat(rankNames(row.modes))
+        if (row.bot)
+            parts.push(qsTr("bot"))
         if (row.away)
             parts.push(awayText(row))
         return parts.join(", ")
@@ -305,6 +309,7 @@ Rectangle {
                 required property string realName
                 required property bool away
                 required property string awayMessage
+                required property bool bot
 
                 width: ListView.view.width
                 height: 28
@@ -361,6 +366,22 @@ Rectangle {
                         // Away: dimmed
                         opacity: row.away ? 0.5 : 1
                         elide: Text.ElideRight
+                    }
+                    // A bot (IRCv3 bot mode)
+                    Rectangle {
+                        visible: row.bot
+                        Layout.preferredWidth: memberBot.implicitWidth + 8
+                        Layout.preferredHeight: memberBot.implicitHeight + 2
+                        radius: 4
+                        color: "transparent"
+                        border.color: Theme.textMuted
+                        Label {
+                            id: memberBot
+                            anchors.centerIn: parent
+                            text: qsTr("bot")
+                            color: Theme.textMuted
+                            font.pixelSize: Theme.smallFontSize - 1
+                        }
                     }
                 }
             }

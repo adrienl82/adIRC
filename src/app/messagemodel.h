@@ -38,6 +38,8 @@ struct MessageLine
     bool previewOpen = false;
     bool highlight = false;
     bool self = false;
+    // Said by a bot (IRCv3 bot mode): not kept in the logs
+    bool bot = false;
     bool persist = true; // written to the log database
     // An arrival, departure or nick change of someone who had not spoken
     // lately: the "smart" filter hides it (MessageFilter)
@@ -117,6 +119,8 @@ public:
         RedactedRole,
         // The line as a screen reader says it (spokenText)
         SpokenRole,
+        // Said by a bot (IRCv3 bot mode)
+        BotRole,
     };
 
     // The reactions kept for a message: the kinds, and the length of one

@@ -362,6 +362,7 @@ Rectangle {
             required property bool redacted
             // Its text as a screen reader says it (MessageModel::spokenText)
             required property string spoken
+            required property bool bot
             // To write previewOpen
             required property var model
 
@@ -565,6 +566,27 @@ Rectangle {
                     case MessageModel.Warning: return Theme.mention
                     }
                     return Theme.textMuted
+                }
+            }
+
+            // A bot (IRCv3 bot mode): a badge before its nick
+            Rectangle {
+                objectName: "botBadge"
+                visible: line.isLine && line.bot && (line.kind === MessageModel.Message
+                                                     || line.kind === MessageModel.Notice)
+                x: nick.x + nick.width - Math.min(nick.contentWidth, nick.width) - width - 5
+                anchors.verticalCenter: nick.verticalCenter
+                width: botLabel.implicitWidth + 8
+                height: botLabel.implicitHeight + 2
+                radius: 4
+                color: "transparent"
+                border.color: Theme.textMuted
+                Label {
+                    id: botLabel
+                    anchors.centerIn: parent
+                    text: qsTr("bot")
+                    color: Theme.textMuted
+                    font.pixelSize: Math.max(9, root.fontSize - 4)
                 }
             }
 

@@ -698,6 +698,9 @@ private:
 
     // ISUPPORT
     QString m_chanTypes = QStringLiteral("#&");
+    // ISUPPORT BOT: the user mode and WHO flag of bots
+    QChar m_botMode;
+    bool isBot(const IrcMessage &m, const QString &nick) const;
     QString m_prefixModes = QStringLiteral("ov");
     QString m_prefixSymbols = QStringLiteral("@+");
     QString m_chanModesA = QStringLiteral("beI");

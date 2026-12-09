@@ -1432,6 +1432,7 @@ bool IrcSession::historyLine(const IrcMessage &m, MessageLine *out) const
 
     MessageLine l = line(kind, text, nick.isEmpty() ? m.source : nick, m.time());
     l.self = self;
+    l.bot = !self && isBot(m, nick);
     l.msgid = m.tags.value(QStringLiteral("msgid"));
     l.replyTo = replyOf(m);
     l.highlight = !self && isHighlight(m.source.contains(u'!') ? m.source : addressOf(nick), text);
@@ -2345,6 +2346,18 @@ bool IrcSession::handleRegistration(const IrcMessage &m)
     return false;
 }
 
+// A bot (IRCv3 bot mode): its message carries the bot tag (any value
+// ignored), or WHO said so
+bool IrcSession::isBot(const IrcMessage &m, const QString &nick) const
+{
+    if (nick.isEmpty())
+        return false;
+    if (m.tags.contains(QStringLiteral("bot")))
+        return true;
+    const auto it = m_users.constFind(nick.toLower());
+    return it != m_users.cend() && it->bot;
+}
+
 void IrcSession::joinChannels(const QStringList &channels)
 {
     // Batch to stay well under the 512 bytes line limit
@@ -2444,6 +2457,9 @@ void IrcSession::handleIsupport(const IrcMessage &m)
             }
         } else if (key == QLatin1String("CHANTYPES")) {
             m_chanTypes = value;
+        } else if (key == QLatin1String("BOT")) {
+            // The user mode of bots, also their flag in WHO
+            m_botMode = value.isEmpty() ? QChar() : value.at(0);
         } else if (key == QLatin1String("CHANMODES")) {
             const QStringList groups = value.split(u',');
             m_chanModesA = groups.value(0);
@@ -2720,6 +2736,12 @@ void IrcSession::processMessage(const IrcMessage &m)
     }
     if (cmd == QLatin1String("FAIL") && m.param(0).compare(QLatin1String("MARKREAD"), Qt::CaseInsensitive) == 0)
         return;
+    // IRCv3 bot mode: whoever sends the bot tag is a bot
+    if (m.tags.contains(QStringLiteral("bot")) && !m.nick().isEmpty() && !sameName(m.nick(), m_conn->nick())) {
+        const auto it = m_users.constFind(m.nick().toLower());
+        if (it == m_users.cend() || !it->bot)
+            updateUser(m.nick(), [](UserInfo &u) { u.bot = true; });
+    }
     if (handleRegistration(m))
         return;
     if (handleStandardReply(m, time))
@@ -3249,6 +3271,7 @@ bool IrcSession::handleUserInfo(const IrcMessage &m)
             u.ident = m.param(2);
             u.host = m.param(3);
             u.away = m.param(6).startsWith(u'G');
+            u.bot = !m_botMode.isNull() && m.param(6).contains(m_botMode);
             u.realName = IrcFormatter::strip(m.param(7).section(u' ', 1));
         }, false);
         return true;
@@ -3260,6 +3283,7 @@ bool IrcSession::handleUserInfo(const IrcMessage &m)
             u.ident = m.param(3);
             u.host = m.param(4);
             u.away = m.param(6).startsWith(u'G');
+            u.bot = !m_botMode.isNull() && m.param(6).contains(m_botMode);
             u.account = m.param(7) == QLatin1String("0") ? QString() : m.param(7);
             u.realName = IrcFormatter::strip(m.param(8));
         }, false);
@@ -3549,6 +3573,7 @@ void IrcSession::handleTextMessage(const IrcMessage &m, bool notice)
 
     MessageLine l = line(kind, text, nick.isEmpty() ? m.source : nick, m.time());
     l.self = self;
+    l.bot = !self && isBot(m, nick);
     l.msgid = m.tags.value(QStringLiteral("msgid"));
     l.replyTo = replyOf(m);
     l.highlight = !self && b->type() != Buffer::Server

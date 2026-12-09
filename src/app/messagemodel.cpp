@@ -49,6 +49,7 @@ QVariant MessageModel::data(const QModelIndex &index, int role) const
         return l.html;
     case HighlightRole:   return l.highlight;
     case SelfRole:        return l.self;
+    case BotRole:         return l.bot;
     case QuietRole:       return l.quiet;
     case LinksRole:
         if (!l.linksFound) {
@@ -121,6 +122,7 @@ QHash<int, QByteArray> MessageModel::roleNames() const
         {ReactionsRole, "reactions"},
         {RedactedRole, "redacted"},
         {SpokenRole, "spoken"},
+        {BotRole, "bot"},
     };
 }
 
@@ -592,11 +594,13 @@ QString MessageModel::spokenText(const MessageLine &line)
     if (!spoken || line.sender.isEmpty())
         return line.redacted ? redactedText(line) : IrcFormatter::strip(line.text).simplified();
     const QString text = line.redacted ? redactedText(line) : IrcFormatter::strip(line.text).simplified();
+    // A bot says it is one
+    const QString sender = line.bot ? tr("%1 (bot)").arg(line.sender) : line.sender;
     if (line.kind == Notice)
-        return tr("Notice from %1: %2").arg(line.sender, text);
+        return tr("Notice from %1: %2").arg(sender, text);
     if (line.kind == Action && !line.redacted)
-        return line.sender + u' ' + text;
-    return tr("%1: %2").arg(line.sender, text);
+        return sender + u' ' + text;
+    return tr("%1: %2").arg(sender, text);
 }
 
 bool MessageModel::hasOwnReaction(const QString &msgid, const QString &emoji) const

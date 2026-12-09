@@ -39,6 +39,7 @@ QVariant UserListModel::data(const QModelIndex &index, int role) const
     case RealNameRole:    return info.realName;
     case AwayRole:        return info.away;
     case AwayMessageRole: return info.awayMessage;
+    case BotRole:         return info.bot;
     }
     return {};
 }
@@ -48,7 +49,7 @@ QHash<int, QByteArray> UserListModel::roleNames() const
     return {{NickRole, "nick"},          {PrefixRole, "prefix"},       {NickColorRole, "nickColor"},
             {PrefixesRole, "prefixes"},  {ModesRole, "modes"},         {IdentRole, "ident"},
             {HostRole, "host"},          {AccountRole, "account"},     {RealNameRole, "realName"},
-            {AwayRole, "away"},          {AwayMessageRole, "awayMessage"}, {RankRole, "rank"}};
+            {AwayRole, "away"},          {AwayMessageRole, "awayMessage"}, {RankRole, "rank"}, {BotRole, "bot"}};
 }
 
 void UserListModel::setPrefixOrder(const QString &symbols, const QString &modes)
@@ -107,14 +108,14 @@ void UserListModel::infoChanged(const QString &nick)
 {
     const int row = indexOf(nick);
     if (row >= 0)
-        emit dataChanged(index(row), index(row), {IdentRole, HostRole, AccountRole, RealNameRole, AwayRole, AwayMessageRole});
+        emit dataChanged(index(row), index(row), {IdentRole, HostRole, AccountRole, RealNameRole, AwayRole, AwayMessageRole, BotRole});
 }
 
 void UserListModel::allInfoChanged()
 {
     if (!m_users.isEmpty())
         emit dataChanged(index(0), index(int(m_users.size()) - 1),
-                         {IdentRole, HostRole, AccountRole, RealNameRole, AwayRole, AwayMessageRole});
+                         {IdentRole, HostRole, AccountRole, RealNameRole, AwayRole, AwayMessageRole, BotRole});
 }
 
 QVariantMap UserListModel::toMap(const User &u) const
@@ -132,6 +133,7 @@ QVariantMap UserListModel::toMap(const User &u) const
         {QStringLiteral("realName"), info.realName},
         {QStringLiteral("away"), info.away},
         {QStringLiteral("awayMessage"), info.awayMessage},
+        {QStringLiteral("bot"), info.bot},
     };
 }
 
