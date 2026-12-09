@@ -25,6 +25,7 @@
           <li><a href="#authentication">Identifying</a></li>
           <li><a href="#passwords">Passwords</a></li>
           <li><a href="#certificates">TLS certificates</a></li>
+          <li><a href="#sts">Secure connection required (STS)</a></li>
           <li><a href="#proxy">Proxy</a></li>
           <li><a href="#encoding">Encoding</a></li>
           <li><a href="#irc-links">Links to IRC channels</a></li>
@@ -162,6 +163,15 @@ or a network that publishes this fingerprint.</p>
   <li><span class="path">Servers and channels</span> says when certificates were trusted for a server;
     <span class="path">Forget</span> forgets them.</li>
 </ul>
+
+<h2 id="sts">Secure connection required (STS)</h2>
+<p>A network can require a secure connection (IRCv3 STS). Reached in clear,
+it gives the port to use with TLS, and adIRC connects again there at once. Reached with TLS, it says for
+how long: until then adIRC only connects to that server with TLS, on that port, whatever
+<span class="path">Servers and channels</span> says, which shows it under
+<span class="path">Secure connection (TLS)</span>. The period starts again at each connection.</p>
+<p>During that period, a certificate that cannot be verified stops the connection, without the choice to
+trust it, and adIRC never falls back to a connection in clear: try again later.</p>
 
 <h2 id="proxy">Proxy</h2>
 <figure class="shot">

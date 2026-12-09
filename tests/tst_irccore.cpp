@@ -6,9 +6,12 @@
 #include "netsplit.h"
 #include "scram.h"
 #include "ircurl.h"
+#include "stspolicies.h"
 #include "textencoding.h"
 #include "whois.h"
 
+#include <QSettings>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QTimeZone>
 
@@ -214,6 +217,39 @@ private slots:
         const IrcUrl url = IrcUrl::parse(QStringLiteral("irc://irc.example.org/local"));
         QCOMPARE(url.channel(u"&#"), QStringLiteral("&local"));
         QCOMPARE(IrcUrl::parse(QStringLiteral("irc://irc.example.org/%26local")).channel(u"#&"), QStringLiteral("&local"));
+    }
+
+    void stsPolicies()
+    {
+        const QDateTime t0 = QDateTime(QDate(2026, 12, 9), QTime(12, 0), QTimeZone::UTC);
+        StsPolicies sts;
+        sts.received(u"IRC.Example.org"_s, 6697, 3600, false, t0);
+        auto p = sts.policyFor(u"irc.example.org"_s, t0.addSecs(10));
+        QVERIFY(p);
+        QCOMPARE(p->port, quint16(6697));
+        QCOMPARE(p->expiry, t0.addSecs(3600));
+        QVERIFY(!sts.policyFor(u"other.example.org"_s, t0));
+        // Expired
+        QVERIFY(!sts.policyFor(u"irc.example.org"_s, t0.addSecs(3600)));
+        // The end of a connection starts it again
+        sts.closed(u"irc.example.org"_s, t0.addSecs(3000));
+        QCOMPARE(sts.policyFor(u"irc.example.org"_s, t0.addSecs(4000))->expiry, t0.addSecs(6600));
+        // Kept and read back
+        QTemporaryDir dir;
+        {
+            QSettings ini(dir.filePath(u"adIRC.ini"_s), QSettings::IniFormat);
+            sts.received(u"irc.libera.chat"_s, 6697, 31536000, true, t0);
+            sts.save(ini);
+        }
+        QSettings ini(dir.filePath(u"adIRC.ini"_s), QSettings::IniFormat);
+        StsPolicies read;
+        read.load(ini);
+        QCOMPARE(read.policyFor(u"irc.libera.chat"_s, t0)->expiry, t0.addSecs(31536000));
+        QVERIFY(read.policyFor(u"irc.libera.chat"_s, t0)->preload);
+        QCOMPARE(read.policyFor(u"irc.example.org"_s, t0.addSecs(4000))->port, quint16(6697));
+        // A duration of 0: forgotten
+        read.received(u"irc.libera.chat"_s, 6697, 0, false, t0);
+        QVERIFY(!read.policyFor(u"irc.libera.chat"_s, t0));
     }
 
     void ircUrlMatch()

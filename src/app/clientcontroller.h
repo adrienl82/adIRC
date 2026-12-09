@@ -10,6 +10,8 @@
 #include <QTimer>
 #include <QUrl>
 #include <QVariantMap>
+
+#include "stspolicies.h"
 #include <QtQml/qqmlregistration.h>
 
 class Announcer;
@@ -151,6 +153,9 @@ public:
     // adIRC as the program of the system for irc:// links (Preferences):
     // 0 not possible here, 1 another program or none, 2 this adIRC
     Q_INVOKABLE int linkHandlerState() const;
+    // The STS policy of a server's host (Servers and channels): port and
+    // end, as the interface shows them; empty without one
+    Q_INVOKABLE QVariantMap stsPolicy(IrcSession *session) const;
     Q_INVOKABLE bool setLinkHandler(bool on);
     // Puts a text on the clipboard (a link copied)
     Q_INVOKABLE void copyText(const QString &text) const;
@@ -350,6 +355,10 @@ private:
     // Bouncers told that their networks need SASL, this connection
     QSet<QString> m_bouncersWithoutSasl;
     QStringList m_friends;
+    // IRCv3 STS: the servers' policies, by host ([sts] in adIRC.ini)
+    StsPolicies m_sts;
+    void applySts(const QString &host);
+    void applyStsTo(IrcSession *session);
     QList<IrcSession *> m_sessions;
     QPointer<Buffer> m_current;
     QTimer m_saveTimer;

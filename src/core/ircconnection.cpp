@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ircconnection.h"
 
+#include <optional>
+
 #include "bouncer.h"
 #include "clientcertificate.h"
 
@@ -149,7 +151,7 @@ IrcConnection::IrcConnection(QObject *parent)
 {
     connect(m_socket, &QSslSocket::connected, this, [this] {
         m_reachedServer = true;
-        if (!m_settings.tls)
+        if (!secureTransport())
             onTransportReady();
     });
     connect(m_socket, &QSslSocket::encrypted, this, &IrcConnection::onTransportReady);
@@ -223,6 +225,10 @@ void IrcConnection::setSettings(const Settings &settings)
             stopReclaim();
         m_wantedNick = settings.nick;
     }
+    // Another server: what the previous one asked of a connection in clear
+    // no longer holds
+    if (settings.host != m_settings.host || settings.port != m_settings.port || settings.tls != m_settings.tls)
+        m_upgradePort = 0;
     m_settings = settings;
 }
 
@@ -285,7 +291,7 @@ void IrcConnection::open()
     QSslConfiguration tls = m_socket->sslConfiguration();
     tls.setLocalCertificateChain({});
     tls.setPrivateKey(QSslKey());
-    if (m_settings.tls && !m_settings.clientCertificate.isEmpty()) {
+    if (secureTransport() && !m_settings.clientCertificate.isEmpty()) {
         const ClientCertificate own = ClientCertificate::load(m_settings.clientCertificate);
         if (!own.isUsable()) {
             emit statusMessage(tr("Not connecting: the client certificate %1 cannot be used, as %2.")
@@ -312,7 +318,7 @@ void IrcConnection::open()
     // Through the proxy, which finds the server by its name; otherwise as
     // the application has it (directly)
     const Settings::Proxy &proxy = m_settings.proxy;
-    const QString secure = m_settings.tls ? tr(" (TLS)") : QString();
+    const QString secure = secureTransport() ? tr(" (TLS)") : QString();
     if (proxy.isUsed()) {
         QNetworkProxy through(proxy.type == Settings::Proxy::Socks5 ? QNetworkProxy::Socks5Proxy
                                                                      : QNetworkProxy::HttpProxy,
@@ -323,18 +329,85 @@ void IrcConnection::open()
         const QString text = proxy.type == Settings::Proxy::Socks5
                                  ? tr("Connecting to %1:%2%3 through the SOCKS5 proxy %4:%5…")
                                  : tr("Connecting to %1:%2%3 through the HTTP proxy %4:%5…");
-        emit statusMessage(text.arg(m_settings.host, QString::number(m_settings.port), secure, proxy.host,
+        emit statusMessage(text.arg(m_settings.host, QString::number(transportPort()), secure, proxy.host,
                                     QString::number(proxy.port)),
                            false);
     } else {
         m_socket->setProxy(QNetworkProxy(QNetworkProxy::DefaultProxy));
-        emit statusMessage(tr("Connecting to %1:%2%3…").arg(m_settings.host).arg(m_settings.port).arg(secure), false);
+        emit statusMessage(tr("Connecting to %1:%2%3…").arg(m_settings.host).arg(transportPort()).arg(secure), false);
     }
 
-    if (m_settings.tls)
-        m_socket->connectToHostEncrypted(m_settings.host, m_settings.port);
+    if (secureTransport())
+        m_socket->connectToHostEncrypted(m_settings.host, transportPort());
     else
-        m_socket->connectToHost(m_settings.host, m_settings.port);
+        m_socket->connectToHost(m_settings.host, transportPort());
+}
+
+void IrcConnection::setStsPolicy(quint16 port, const QDateTime &until)
+{
+    m_stsPort = port;
+    m_stsUntil = until;
+}
+
+bool IrcConnection::stsActive() const
+{
+    return m_stsPort != 0 && QDateTime::currentDateTimeUtc() < m_stsUntil;
+}
+
+bool IrcConnection::secureTransport() const
+{
+    return m_settings.tls || m_upgradePort != 0 || stsActive();
+}
+
+quint16 IrcConnection::transportPort() const
+{
+    if (stsActive())
+        return m_stsPort;
+    if (m_upgradePort)
+        return m_upgradePort;
+    return m_settings.port;
+}
+
+// The sts capability (IRCv3 STS): never asked for, it is the server's word.
+// In clear with a port: closed at once, to come back with TLS on that port.
+// With TLS with a duration: the policy, kept by the session. Other parts, or
+// a part on the wrong kind of connection: ignored. True when leaving.
+bool IrcConnection::handleSts(const QString &value)
+{
+    std::optional<quint16> port;
+    std::optional<qint64> duration;
+    bool preload = false;
+    for (const QString &token : value.split(u',', Qt::SkipEmptyParts)) {
+        const QString key = token.section(u'=', 0, 0).trimmed().toLower();
+        const QString v = token.section(u'=', 1).trimmed();
+        bool ok = false;
+        if (key == QLatin1String("port") && !port) {
+            const uint p = v.toUInt(&ok);
+            if (ok && p > 0 && p < 65536)
+                port = quint16(p);
+        } else if (key == QLatin1String("duration") && !duration) {
+            const qint64 d = v.toLongLong(&ok);
+            if (ok && d >= 0)
+                duration = d;
+        } else if (key == QLatin1String("preload")) {
+            preload = true;
+        }
+    }
+    if (!m_socket->isEncrypted()) {
+        if (!port)
+            return false;
+        emit statusMessage(tr("The server asks for a secure connection (STS): connecting again with TLS on port %1.")
+                               .arg(*port),
+                           false);
+        m_upgradePort = *port;
+        m_reconnectAfterClose = true;
+        m_readBuffer.clear(); // nothing more read in clear
+        m_socket->abort();
+        return true;
+    }
+    if (duration)
+        emit stsPolicy(transportPort(), *duration, preload);
+    return false;
 }
 
 void IrcConnection::close(const QString &quitMessage)
@@ -1185,6 +1258,11 @@ void IrcConnection::handleCap(const IrcMessage &m)
         QStringList request;
         for (const QString &c : caps) {
             const QString name = c.section(u'=', 0, 0);
+            if (name == QLatin1String("sts")) {
+                if (handleSts(c.section(u'=', 1)))
+                    return;
+                continue;
+            }
             m_availableCaps.insert(name);
             m_capValues.insert(name, c.section(u'=', 1));
             if (sub == QLatin1String("NEW") && wantsCap(name) && !m_enabledCaps.contains(name))
@@ -1229,6 +1307,9 @@ void IrcConnection::handleCap(const IrcMessage &m)
         endCapNegotiation();
     } else if (sub == QLatin1String("DEL")) {
         for (const QString &c : caps) {
+            // STS cannot be taken back so
+            if (c == QLatin1String("sts"))
+                continue;
             m_availableCaps.remove(c);
             m_capValues.remove(c);
             m_enabledCaps.remove(c);

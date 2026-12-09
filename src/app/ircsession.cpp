@@ -303,6 +303,15 @@ IrcSession::IrcSession(const ServerConfig &config, MessageLog *log, QObject *par
     connect(m_conn, &IrcConnection::certificateRejected, this,
             [this](const QSslCertificate &certificate, const QList<QSslError> &errors) {
                 const IrcConnection::Settings &s = m_conn->settings();
+                // The server requires a secure connection (STS): a certificate
+                // that cannot be verified is not to be trusted with a click
+                if (m_conn->stsEnforced()) {
+                    error(m_server, tr("The certificate of %1 cannot be verified, and the server requires a secure "
+                                       "connection (STS): adIRC did not connect. Try again later; if it lasts, the "
+                                       "network can say why.")
+                                        .arg(s.host));
+                    return;
+                }
                 QVariantMap info = CertificateInfo::describe(certificate);
                 QStringList reasons;
                 for (const QSslError &e : errors) {

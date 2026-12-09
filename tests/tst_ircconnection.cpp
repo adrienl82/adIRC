@@ -13,6 +13,7 @@
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTemporaryFile>
+#include <QSignalSpy>
 #include <QTest>
 #include <QtEndian>
 
@@ -906,6 +907,85 @@ private slots:
         // Asked again: refused again, and said again
         conn->open();
         QTRY_COMPARE(rejected.size(), 2);
+    }
+
+    // IRCv3 STS in clear: the port asked, with TLS, at once; the rest of
+    // the policy (duration) not taken in clear
+    void stsUpgrade()
+    {
+        FakeServer plain;
+        FakeServer tls(QStringLiteral(":/tls/server-a.pem"));
+        IrcConnection::Settings s = tlsSettings(plain.port());
+        s.tls = false;
+        s.trustedCertificates = {fingerprintOf("server-a.pem")};
+        conn->setSettings(s);
+        QSignalSpy policy(conn, &IrcConnection::stsPolicy);
+        conn->open();
+        QTRY_VERIFY(plain.sent("CAP LS 302"));
+        plain.send(QByteArray(":srv CAP * LS :multi-prefix sts=duration=300,port=") + QByteArray::number(tls.port()));
+        QTRY_VERIFY(tls.sent("CAP LS 302"));
+        QVERIFY(conn->secureTransport());
+        QCOMPARE(conn->transportPort(), tls.port());
+        // Nothing more said in clear, no capability asked there
+        QVERIFY(plain.lineStarting("CAP REQ").isEmpty());
+        QCOMPARE(policy.size(), 0);
+
+        // With TLS: the policy, on the port connected to; sts never asked
+        tls.send(":srv CAP * LS :multi-prefix sts=port=7000,duration=86400,preload,unknown=1");
+        QTRY_COMPARE(policy.size(), 1);
+        QCOMPARE(policy.at(0).at(0).value<quint16>(), tls.port());
+        QCOMPARE(policy.at(0).at(1).toLongLong(), 86400);
+        QVERIFY(policy.at(0).at(2).toBool());
+        QTRY_VERIFY(!tls.lineStarting("CAP REQ").isEmpty());
+        QVERIFY(!tls.lineStarting("CAP REQ").contains(QStringLiteral("sts")));
+        // Changed by CAP NEW, never taken back by CAP DEL
+        tls.send(":srv CAP adrien NEW :sts=duration=0");
+        QTRY_COMPARE(policy.size(), 2);
+        QCOMPARE(policy.at(1).at(1).toLongLong(), 0);
+    }
+
+    // A policy in force: TLS on its port whatever the settings say; expired,
+    // the settings again
+    void stsPolicyApplied()
+    {
+        FakeServer plain;
+        FakeServer tls(QStringLiteral(":/tls/server-a.pem"));
+        IrcConnection::Settings s = tlsSettings(plain.port());
+        s.tls = false;
+        s.trustedCertificates = {fingerprintOf("server-a.pem")};
+        conn->setSettings(s);
+        conn->setStsPolicy(tls.port(), QDateTime::currentDateTimeUtc().addSecs(3600));
+        QVERIFY(conn->stsEnforced());
+        conn->open();
+        QTRY_VERIFY(tls.sent("CAP LS 302"));
+        QVERIFY(plain.lines.isEmpty());
+        conn->close();
+        QTRY_COMPARE(conn->state(), IrcConnection::Disconnected);
+
+        conn->setStsPolicy(tls.port(), QDateTime::currentDateTimeUtc().addSecs(-1));
+        QVERIFY(!conn->stsEnforced());
+        conn->open();
+        QTRY_VERIFY(plain.sent("CAP LS 302"));
+    }
+
+    // A certificate that cannot be verified, under a policy: refused, and
+    // no connection in clear instead
+    void stsBadCertificate()
+    {
+        FakeServer plain;
+        FakeServer tls(QStringLiteral(":/tls/server-a.pem"));
+        IrcConnection::Settings s = tlsSettings(plain.port());
+        s.tls = false;
+        conn->setSettings(s);
+        conn->setStsPolicy(tls.port(), QDateTime::currentDateTimeUtc().addSecs(3600));
+        int rejected = 0;
+        connect(conn, &IrcConnection::certificateRejected, conn, [&rejected] { ++rejected; });
+        conn->open();
+        QTRY_COMPARE(rejected, 1);
+        QTRY_COMPARE(conn->state(), IrcConnection::Disconnected);
+        QTest::qWait(300);
+        QVERIFY(plain.lines.isEmpty());
+        QVERIFY(tls.lines.isEmpty());
     }
 
     void trustedCertificateConnects()

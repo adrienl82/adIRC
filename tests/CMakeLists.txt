@@ -215,6 +215,8 @@ endforeach()
 qt_add_executable(tst_ircsession tst_ircsession.cpp fakeserver.h ${session_sources})
 target_include_directories(tst_ircsession PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
 target_link_libraries(tst_ircsession PRIVATE adirc_core Qt6::Network Qt6::Qml Qt6::Test)
+qt_add_resources(tst_ircsession "sessiontls" PREFIX "/tls" BASE data/tls FILES
+    data/tls/server-a.pem data/tls/server-b.pem)
 add_test(NAME tst_ircsession COMMAND tst_ircsession)
 
 # The messages meant for the user (MentionList) as a session gets them,

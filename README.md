@@ -14,9 +14,10 @@ ouverte aussi dans adIRC par *Aide › Documentation* (`F1`).
 - Connexion TLS, multi-serveurs, reconnexion automatique avec backoff, keepalive
 - Certificats TLS : un certificat que l'on ne peut pas vérifier (auto-signé…) est montré, et accepté par son empreinte ; certificat client (CertFP). Voir [Certificats TLS](#certificats-tls)
 - **Proxy SOCKS5 ou HTTP**, par serveur (*Serveurs et canaux › Proxy*, ou dès la fenêtre *Se connecter à un réseau*), avec un compte s'il en demande un ; son mot de passe va dans le trousseau avec les autres. Le proxy trouve le serveur par son nom, sans requête DNS d'adIRC, comme le veut Tor (`127.0.0.1`, port 9050). Sans l'adresse du proxy, adIRC ne se connecte pas, plutôt que de se connecter directement. Le DCC ne passe pas par le proxy : accepter un fichier ou un chat direct se connecte directement à l'autre côté, et pour en proposer un, adIRC ne donne que l'adresse indiquée dans *Préférences › Transferts*, jamais une adresse trouvée seul.
-- IRCv3 : `CAP LS 302`, SASL PLAIN, EXTERNAL et SCRAM-SHA-256/512, `server-time`, `message-tags` (`msgid`, `CLIENTTAGDENY`, réponses `+reply`, réactions `+draft/react`, saisie `+typing`), `multi-prefix`, `echo-message`, `away-notify`, `account-notify`, `extended-join`, `chghost`, `cap-notify`, `batch`, `setname`, `userhost-in-names`, `chathistory`, `draft/read-marker`, `draft/multiline`, `soju.im/bouncer-networks`, `standard-replies`, `draft/message-redaction`
+- IRCv3 : `CAP LS 302`, SASL PLAIN, EXTERNAL et SCRAM-SHA-256/512, `server-time`, `message-tags` (`msgid`, `CLIENTTAGDENY`, réponses `+reply`, réactions `+draft/react`, saisie `+typing`), `multi-prefix`, `echo-message`, `away-notify`, `account-notify`, `extended-join`, `chghost`, `cap-notify`, `batch`, `setname`, `userhost-in-names`, `chathistory`, `draft/read-marker`, `draft/multiline`, `soju.im/bouncer-networks`, `standard-replies`, `draft/message-redaction`, `sts`
 - ISUPPORT (`NETWORK`, `PREFIX`, `CHANTYPES`, `CHANMODES`, `TOPICLEN`, `WHOX`), CTCP (`ACTION`, `VERSION`, `PING`, `TIME`)
 - Ce que le réseau dit des membres (ident@hôte, nom réel, compte, absence) : `WHO`/`WHOX` discret en arrivant sur un canal (jusqu'à 500 membres), puis `userhost-in-names`, `extended-join`, `away-notify`, `account-notify`, `chghost`, `setname` et les réponses de `/whois`
+- **Connexion sécurisée exigée** (IRCv3 STS) : un serveur joint en clair qui donne un port TLS est rejoint aussitôt en TLS sur ce port ; joint en TLS, sa durée est gardée par nom d'hôte (`[sts]` dans `adIRC.ini`, repartant à chaque connexion et à chaque déconnexion, effacée par `duration=0`) et, jusque-là, adIRC ne s'y connecte qu'en TLS sur ce port, quoi que disent les réglages (*Serveurs et canaux* l'indique). Un certificat qui ne peut pas être vérifié arrête alors la connexion sans proposer de lui faire confiance, et rien ne repart en clair. La capacité n'est jamais demandée (`CAP REQ`), un `CAP DEL` ne la retire pas.
 - Anti-flood (token bucket), découpage automatique des messages longs (UTF-8)
 - **Encodage par réseau** (*Serveurs et canaux › Encodage*) : UTF-8 par défaut, ou Windows-1252, ISO-8859-1 (Latin-1) ou ISO-8859-15 (Latin-9) pour un réseau ancien dont les utilisateurs écrivent encore ainsi ; le changement s'applique tout de suite, sans reconnexion. Une ligne écrite en UTF-8 est lue comme telle quel que soit l'encodage choisi, une autre dans cet encodage (en Windows-1252 sur un réseau en UTF-8). Ce qu'on écrit part dans l'encodage du réseau, noms de canaux compris ; un caractère qu'il n'a pas (un emoji, une lettre d'un autre alphabet) part en `?`, affiché ainsi dans la conversation, et une ligne le signale. Les tags IRCv3 restent en UTF-8. Les réseaux d'un bouncer suivent l'encodage du bouncer, les chats DCC celui du réseau d'où ils viennent.
 - Pseudo déjà pris à la connexion (souvent par votre propre fantôme après une coupure) : adIRC se connecte en `pseudo_`, puis reprend votre pseudo dès qu'il se libère (départ du fantôme, `MONITOR`, ou vérification `ISON` chaque minute). Un pseudo choisi avec `/nick` n'est jamais remplacé.
@@ -349,6 +350,7 @@ src/core/   Protocole IRC, sans dépendance GUI (testable)
   ircmessage      Parsing / sérialisation, tags IRCv3
   textencoding    Encodage d'un réseau : UTF-8, Windows-1252, ISO-8859-1, ISO-8859-15 ; lecture, écriture, caractères absents
   ircurl          Liens irc:// et ircs:// : serveur, port, canal ou pseudo, clé ; le réseau qui y répond
+  stspolicies     Politiques STS des serveurs (IRCv3) : port, durée, échéance, par nom d'hôte
   ircconnection   Socket TLS (directe ou par un proxy SOCKS5/HTTP), certificats acceptés, enregistrement,
                   CAP, SASL, anti-flood, reconnexion, présence des amis et du pseudo à reprendre (MONITOR, ISON)
   clientcertificate  Certificat client (CertFP) : le fichier PEM, sa clé RSA ou EC
@@ -471,6 +473,7 @@ docs/       Documentation utilisateur (manuel HTML, en français et en anglais) 
 - [x] Accessibilité : lecteurs d'écran (NVDA, JAWS, Narrateur, VoiceOver, Orca), tout au clavier (F6, menus)
 - [x] Encodage par réseau (Windows-1252, Latin-1, Latin-9) pour les réseaux anciens
 - [x] Liens `irc://` et `ircs://` ouverts dans adIRC, et adIRC programme du système pour eux (à la demande)
+- [x] IRCv3 STS : la connexion sécurisée exigée par le serveur, sans retour en clair
 
 ## Licence
 

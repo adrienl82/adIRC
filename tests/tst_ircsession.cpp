@@ -1805,6 +1805,27 @@ private slots:
     // A network in Windows-1252: what is written goes in it, with ? for
     // what it does not have, shown as it went and said once; a line in it
     // is read in it, one in UTF-8 as UTF-8
+    // A certificate that cannot be verified, where the server requires a
+    // secure connection (STS): said, never offered to be trusted
+    void stsCertificateNotTrusted()
+    {
+        FakeServer tls(u":/tls/server-a.pem"_s);
+        ServerConfig config;
+        config.connection.host = u"127.0.0.1"_s;
+        config.connection.port = server->port();
+        config.connection.tls = false;
+        config.connection.nick = u"adrien"_s;
+        config.connection.user = u"u"_s;
+        config.connection.autoReconnect = false;
+        config.logKey = u"test"_s;
+        session = new IrcSession(config, nullptr, this);
+        session->connection()->setStsPolicy(tls.port(), QDateTime::currentDateTimeUtc().addDays(1));
+        session->connection()->open();
+        QTRY_VERIFY(texts(session->serverBuffer()).join(u' ').contains(u"requires a secure connection (STS)"_s));
+        QVERIFY(session->rejectedCertificate().isEmpty());
+        QVERIFY(server->lines.isEmpty());
+    }
+
     // The channel or the nick of an irc:// link
     void linkTarget()
     {

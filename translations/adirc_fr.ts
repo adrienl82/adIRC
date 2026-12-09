@@ -2341,6 +2341,10 @@
         <source>The bouncer no longer offers its networks one by one: this one cannot be reached.</source>
         <translation>Le bouncer ne propose plus ses réseaux un par un : celui-ci ne peut pas être atteint.</translation>
     </message>
+    <message>
+        <source>The server asks for a secure connection (STS): connecting again with TLS on port %1.</source>
+        <translation>Le serveur demande une connexion sécurisée (STS) : reconnexion en TLS sur le port %1.</translation>
+    </message>
 </context>
 <context>
     <name>IrcSession</name>
@@ -2863,6 +2867,10 @@
     <message>
         <source>%1, the encoding of this network, does not have some of these characters: they went as ?. It can be changed in Servers and channels (Ctrl+,).</source>
         <translation>%1, l&apos;encodage de ce réseau, n&apos;a pas certains de ces caractères : ils sont partis en « ? ». Il se change dans Serveurs et canaux (Ctrl+,).</translation>
+    </message>
+    <message>
+        <source>The certificate of %1 cannot be verified, and the server requires a secure connection (STS): adIRC did not connect. Try again later; if it lasts, the network can say why.</source>
+        <translation>Le certificat de %1 ne peut pas être vérifié, et le serveur exige une connexion sécurisée (STS) : adIRC ne s&apos;est pas connecté. Réessayez plus tard ; si cela dure, le réseau peut dire pourquoi.</translation>
     </message>
 </context>
 <context>
@@ -4756,6 +4764,10 @@
     <message>
         <source>For an older network whose users still write in Windows-1252 or Latin-1. A line in UTF-8 is read as such whatever the choice, another one in this encoding; what you write goes in it, with ? for a character it does not have. It changes at once, without reconnecting.</source>
         <translation>Pour un réseau ancien dont les utilisateurs écrivent encore en Windows-1252 ou en Latin-1. Une ligne en UTF-8 est lue comme telle quel que soit le choix, une autre dans cet encodage ; ce que vous écrivez part dans cet encodage, avec « ? » pour un caractère qu&apos;il n&apos;a pas. Le changement s&apos;applique tout de suite, sans se reconnecter.</translation>
+    </message>
+    <message>
+        <source>The server requires a secure connection (STS) until %1: adIRC connects to it with TLS, on port %2, whatever is set here.</source>
+        <translation>Le serveur exige une connexion sécurisée (STS) jusqu&apos;au %1 : adIRC s&apos;y connecte en TLS, sur le port %2, quels que soient les réglages ci-dessus.</translation>
     </message>
 </context>
 <context>

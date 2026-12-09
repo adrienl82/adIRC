@@ -25,6 +25,7 @@
           <li><a href="#authentication">S&#x27;identifier</a></li>
           <li><a href="#passwords">Mots de passe</a></li>
           <li><a href="#certificates">Certificats TLS</a></li>
+          <li><a href="#sts">Connexion sécurisée exigée (STS)</a></li>
           <li><a href="#proxy">Proxy</a></li>
           <li><a href="#encoding">Encodage</a></li>
           <li><a href="#irc-links">Liens vers des canaux IRC</a></li>
@@ -167,6 +168,15 @@ serveur à vous, ou un réseau qui publie cette empreinte.</p>
   <li><span class="path">Serveurs et canaux</span> dit quand des certificats ont été approuvés pour un
     serveur ; <span class="path">Oublier</span> les oublie.</li>
 </ul>
+
+<h2 id="sts">Connexion sécurisée exigée (STS)</h2>
+<p>Un réseau peut exiger une connexion sécurisée (IRCv3 STS). Joint en clair,
+il donne le port à utiliser en TLS, et adIRC s'y reconnecte aussitôt. Joint en TLS, il dit pour combien de
+temps : jusque-là, adIRC ne se connecte à ce serveur qu'en TLS, sur ce port, quoi que disent
+<span class="path">Serveurs et canaux</span>, qui l'indiquent sous
+<span class="path">Connexion sécurisée (TLS)</span>. La durée repart à chaque connexion.</p>
+<p>Pendant ce temps, un certificat qui ne peut pas être vérifié arrête la connexion, sans proposer de lui
+faire confiance, et adIRC ne se rabat jamais sur une connexion en clair : réessayez plus tard.</p>
 
 <h2 id="proxy">Proxy</h2>
 <figure class="shot">

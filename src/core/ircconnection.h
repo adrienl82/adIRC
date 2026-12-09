@@ -6,6 +6,7 @@
 
 #include <QHash>
 #include <QHostAddress>
+#include <QDateTime>
 #include <QObject>
 #include <QSet>
 #include <QSslCertificate>
@@ -102,6 +103,17 @@ public:
     void setSettings(const Settings &settings);
     const Settings &settings() const { return m_settings; }
 
+    // IRCv3 STS: the server's policy for this host (port, end), kept apart
+    // from the settings; while it lasts, connected with TLS on that port
+    // whatever the settings say, never in clear. Empty port: none.
+    void setStsPolicy(quint16 port, const QDateTime &until);
+    bool stsActive() const;
+    // STS holds this connection: a policy, or the server's request in clear
+    bool stsEnforced() const { return stsActive() || m_upgradePort != 0; }
+    // With TLS, and on which port, this time
+    bool secureTransport() const;
+    quint16 transportPort() const;
+
     State state() const { return m_state; }
     QString nick() const { return m_nick; }
     // The configured nick, or the last one obtained with changeNick()
@@ -164,6 +176,9 @@ signals:
     // A line went with "?" for characters the network's encoding has no
     // byte for
     void unwritableSent(const IrcMessage &message);
+    // IRCv3 STS: the policy of a server reached with TLS (its duration in
+    // seconds, 0 to forget it), on the port connected to
+    void stsPolicy(quint16 port, qint64 duration, bool preload);
 
 private:
     void setState(State state);
@@ -249,6 +264,12 @@ private:
     bool m_reachedServer = false;
     bool m_userClosed = false;
     bool m_reconnectAfterClose = false;
+    // STS: the server's policy, and the port it asked a connection in clear
+    // to come back on with TLS (for this connection object)
+    quint16 m_stsPort = 0;
+    QDateTime m_stsUntil;
+    quint16 m_upgradePort = 0;
+    bool handleSts(const QString &value);
     bool m_awaitingPong = false;
     int m_retryDelay = 3;
 

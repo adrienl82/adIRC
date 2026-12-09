@@ -10,6 +10,8 @@ Dialog {
     id: dialog
 
     property IrcSession session: null
+    // IRCv3 STS: the policy of the server's host, if any (port, until)
+    property var stsPolicy: ({})
     // The settings as loaded, to detect changes
     property var original: ({})
     property bool reconnectSuggested: false
@@ -72,6 +74,7 @@ Dialog {
     }
 
     function load() {
+        stsPolicy = session ? Client.stsPolicy(session) : ({})
         const c = session ? Client.serverConfig(session) : ({})
         nameField.text = c.name || ""
         hostField.text = c.host || ""
@@ -411,6 +414,14 @@ Dialog {
                         id: autoConnectSwitch
                         text: qsTr("Connect at startup")
                     }
+                }
+                Hint {
+                    objectName: "stsHint"
+                    visible: dialog.stsPolicy.port !== undefined
+                    Layout.fillWidth: true
+                    text: qsTr("The server requires a secure connection (STS) until %1: adIRC connects to it with "
+                               + "TLS, on port %2, whatever is set here.")
+                              .arg(dialog.stsPolicy.until).arg(dialog.stsPolicy.port)
                 }
 
                 // Certificates that could not be verified, trusted all the same

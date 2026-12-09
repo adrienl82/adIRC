@@ -35,6 +35,7 @@
 #include <QDir>
 #include <QEventLoop>
 #include <QGuiApplication>
+#include <QLocale>
 #include <QQmlEngine>
 #include <QRegularExpression>
 #include <QSettings>
@@ -549,6 +550,35 @@ void ClientController::openLink(const QString &link)
     best->openLinkTarget(url.target, url.user, url.key);
 }
 
+void ClientController::applySts(const QString &host)
+{
+    for (IrcSession *s : std::as_const(m_sessions)) {
+        if (s->host().compare(host, Qt::CaseInsensitive) == 0)
+            applyStsTo(s);
+    }
+}
+
+void ClientController::applyStsTo(IrcSession *session)
+{
+    const auto policy = m_sts.policyFor(session->host(), QDateTime::currentDateTimeUtc());
+    session->connection()->setStsPolicy(policy ? policy->port : 0, policy ? policy->expiry : QDateTime());
+}
+
+QVariantMap ClientController::stsPolicy(IrcSession *session) const
+{
+    if (!session || !m_sessions.contains(session))
+        return {};
+    const auto policy = m_sts.policyFor(session->host(), QDateTime::currentDateTimeUtc());
+    if (!policy)
+        return {};
+    // A date in the language of the interface, without the day of the week
+    const QLocale locale(Language::current());
+    QString format = locale.dateFormat(QLocale::LongFormat);
+    format.remove(QRegularExpression(QStringLiteral("d{4}[,.]?\\s*")));
+    return {{QStringLiteral("port"), policy->port},
+            {QStringLiteral("until"), locale.toString(policy->expiry.toLocalTime().date(), format.trimmed())}};
+}
+
 int ClientController::linkHandlerState() const
 {
     return LinkHandler(QCoreApplication::applicationFilePath(), dataDirectory()).state();
@@ -889,6 +919,7 @@ bool ClientController::updateServer(IrcSession *session, const QVariantMap &map)
     config.connection.trustedCertificates = current.connection.trustedCertificates;
 
     const bool reconnectNeeded = session->applyConfig(config);
+    applyStsTo(session);
     m_secrets->update(config.logKey, secretsOf(config));
     // Its networks, if it is a bouncer, connect as it does
     for (IrcSession *network : networksOf(session))
@@ -915,9 +946,22 @@ IrcSession *ClientController::createSession(const ServerConfig &config, bool con
             showNetwork(s, id);
     });
     connect(s, &IrcSession::stateChanged, this, [this, s] {
-        if (s->state() == IrcConnection::Disconnected)
+        if (s->state() == IrcConnection::Disconnected) {
             m_bouncersWithoutSasl.remove(s->logKey());
+            // STS: the policy runs again from the end of the connection
+            if (m_sts.policyFor(s->host(), QDateTime::currentDateTimeUtc())) {
+                m_sts.closed(s->host(), QDateTime::currentDateTimeUtc());
+                applySts(s->host());
+                scheduleSave();
+            }
+        }
     });
+    connect(s->connection(), &IrcConnection::stsPolicy, this, [this, s](quint16 port, qint64 duration, bool preload) {
+        m_sts.received(s->host(), port, duration, preload, QDateTime::currentDateTimeUtc());
+        applySts(s->host());
+        scheduleSave();
+    });
+    applyStsTo(s);
 
     connect(s, &IrcSession::bufferActivated, this, &ClientController::setCurrentBuffer);
     connect(s, &IrcSession::startupChannelJoined, this, [this, s](Buffer *b) {
@@ -1489,6 +1533,8 @@ QVariantList ClientController::searchBuffers(const QString &query) const
 void ClientController::loadSettings()
 {
     QSettings settings(settingsFile(), QSettings::IniFormat);
+    // Before the sessions, which connect as they say
+    m_sts.load(settings);
     // Before the sessions, which follow them. Written "alice,bob"; a list
     // edited by hand (alice, bob) reads as several values
     for (const QString &value : settings.value(QStringLiteral("friends/nicks")).toStringList()) {
@@ -1689,6 +1735,7 @@ void ClientController::saveSettings() const
     QSettings settings(settingsFile(), QSettings::IniFormat);
     // Written anew: nothing is left of the servers removed, nor of the
     // secrets that went to the keychain
+    m_sts.save(settings);
     settings.remove(QStringLiteral("servers"));
     settings.beginWriteArray(QStringLiteral("servers"), int(m_sessions.size()));
     for (int i = 0; i < m_sessions.size(); ++i) {
