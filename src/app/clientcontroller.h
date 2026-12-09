@@ -248,14 +248,19 @@ public:
     // written stay as they are
     Q_INVOKABLE void setLanguage(const QString &setting);
 
-    Q_INVOKABLE void sendInput(const QString &text);
+    Q_INVOKABLE void sendInput(const QString &text, Buffer *buffer = nullptr);
     // The text being written in the current conversation changed (typed, or
     // put there): the others there may be told that the user is writing
     // (IRCv3 typing, IrcSession::noteInput)
-    Q_INVOKABLE void noteInput(const QString &text);
+    Q_INVOKABLE void noteInput(const QString &text, Buffer *buffer = nullptr);
     // What sendInput() would send of this text in the current conversation:
     // {lines, messages} (IrcSession::outgoing)
-    Q_INVOKABLE QVariantMap outgoing(const QString &text) const;
+    Q_INVOKABLE QVariantMap outgoing(const QString &text, Buffer *buffer = nullptr) const;
+    // A conversation shown in a window of its own, or no longer: it counts
+    // no unread message there, and is read as it comes while that window
+    // is in front (active)
+    Q_INVOKABLE void showApart(Buffer *buffer, bool shown);
+    Q_INVOKABLE void readApart(Buffer *buffer);
     Q_INVOKABLE void runCommand(Buffer *buffer, const QString &text);
     // Text as an input shows its formatting codes (InputFormatter: ␂ bold,
     // ␃ color...), and back

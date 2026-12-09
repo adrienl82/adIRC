@@ -199,6 +199,26 @@ ApplicationWindow {
     }
 
     // A message deleted once the user said so: for those whose client can
+    // The conversations in windows of their own, by buffer: one each
+    property var apart: []
+    function detach(buffer) {
+        const open = apart.find(w => w.buffer === buffer)
+        if (open) {
+            open.raise()
+            open.requestActivate()
+            return
+        }
+        const w = conversationWindowComponent.createObject(null, {
+            buffer: buffer, events: window.events, nickColumn: viewSettings.nickColumnWidth })
+        w.redactRequested.connect(window.confirmRedact)
+        w.closing.connect(() => window.apart = window.apart.filter(x => x !== w))
+        apart = apart.concat([w])
+    }
+    Component {
+        id: conversationWindowComponent
+        ConversationWindow {}
+    }
+
     function confirmRedact(buffer, msgid, sender, own) {
         if (!buffer || !buffer.session)
             return
@@ -833,6 +853,7 @@ ApplicationWindow {
         id: bufferMenu
         foldable: !window.tabsLayout
         onAccountRequested: session => accountDialog.openFor(session)
+        onDetachRequested: buffer => window.detach(buffer)
         onEditServerRequested: session => serverDialog.openFor(session)
         onRemoveServerRequested: session => window.confirmRemove(session)
         onAddNetworkRequested: bouncer => bouncerNetworkDialog.openToAdd(bouncer)

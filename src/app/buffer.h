@@ -133,6 +133,11 @@ public:
     // messages. Leaving it puts the "new messages" line before what comes next.
     void setCurrent(bool current);
     bool isCurrent() const { return m_current; }
+    // Shown in a window of its own (a conversation detached): no unread
+    // messages either, as long as it is
+    void setShownApart(bool shown);
+    bool isShownApart() const { return m_shownApart; }
+    bool isShown() const { return m_current || m_shownApart; }
 
     // The time of the last message read, here or on another device of the
     // user (draft/read-marker); invalid when unknown
@@ -263,6 +268,7 @@ private:
     bool m_active = false;
     QString m_joinError;
     bool m_current = false;
+    bool m_shownApart = false;
     QDateTime m_readUpTo;
     QString m_replyMsgid;
     QString m_replySender;

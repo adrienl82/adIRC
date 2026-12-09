@@ -38,6 +38,7 @@ AppMenu {
     signal searchRequested(Buffer buffer)
     signal channelListRequested(IrcSession session)
     signal accountRequested(IrcSession session)
+    signal detachRequested(Buffer buffer)
     signal channelSettingsRequested(Buffer buffer)
     signal exportRequested(Buffer buffer)
 
@@ -124,6 +125,13 @@ AppMenu {
         visible: menu.isServer && menu.foldable
         text: menu.session && menu.session.collapsed ? qsTr("Expand") : qsTr("Collapse")
         onTriggered: menu.session.collapsed = !menu.session.collapsed
+    }
+
+    // A channel or a private conversation, in a window of its own
+    AppMenuItem {
+        visible: menu.buffer !== null && !menu.isServer
+        text: qsTr("Open in a new window")
+        onTriggered: menu.detachRequested(menu.buffer)
     }
 
     // Channel

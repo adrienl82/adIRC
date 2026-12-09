@@ -1092,9 +1092,11 @@ IrcSession *ClientController::createSession(const ServerConfig &config, bool con
             m_away->noteMessage(s->logKey(), s->name(), b->name(), b->type() == Buffer::Query, l);
         const bool active = QGuiApplication::applicationState() == Qt::ApplicationActive;
         const bool privateConversation = b->type() == Buffer::Query;
-        m_notifier->notify(b, b->name(), privateConversation, l, b == m_current, active, b->notifyLevel());
+        // Shown: the conversation of the window, or one in a window of its own
+        const bool shown = b == m_current || b->isShownApart();
+        m_notifier->notify(b, b->name(), privateConversation, l, shown, active, b->notifyLevel());
         m_announcer->lineAdded(b->type() == Buffer::Server ? s->name() : b->name(), privateConversation, l,
-                               b == m_current, active, b->notifyLevel(), m_notifier->mentions(),
+                               shown, active, b->notifyLevel(), m_notifier->mentions(),
                                m_notifier->privateMessages());
         // The current buffer counts no unread line (Buffer::addMessage):
         // those meant for the user count here while they are away
@@ -1400,24 +1402,40 @@ void ClientController::setTheme(const QString &scheme, const QVariantMap &colors
 #endif
 }
 
-void ClientController::sendInput(const QString &text)
+void ClientController::sendInput(const QString &text, Buffer *buffer)
 {
-    // The formatting is written with markers in the input
-    if (m_current)
-        m_current->session()->sendInput(m_current, IrcFormatter::fromMarkers(text));
+    // The formatting is written with markers in the input; the conversation
+    // shown, unless it is one of a window of its own
+    Buffer *b = buffer ? buffer : m_current.data();
+    if (b && b->session())
+        b->session()->sendInput(b, IrcFormatter::fromMarkers(text));
 }
 
-void ClientController::noteInput(const QString &text)
+void ClientController::noteInput(const QString &text, Buffer *buffer)
 {
-    if (m_current)
-        m_current->session()->noteInput(m_current, IrcFormatter::fromMarkers(text));
+    Buffer *b = buffer ? buffer : m_current.data();
+    if (b && b->session())
+        b->session()->noteInput(b, IrcFormatter::fromMarkers(text));
 }
 
-QVariantMap ClientController::outgoing(const QString &text) const
+void ClientController::showApart(Buffer *buffer, bool shown)
 {
-    if (!m_current)
+    if (buffer)
+        buffer->setShownApart(shown);
+}
+
+void ClientController::readApart(Buffer *buffer)
+{
+    if (buffer && buffer->isShownApart() && buffer->session())
+        buffer->session()->markRead(buffer);
+}
+
+QVariantMap ClientController::outgoing(const QString &text, Buffer *buffer) const
+{
+    Buffer *b = buffer ? buffer : m_current.data();
+    if (!b || !b->session())
         return {{QStringLiteral("lines"), 0}, {QStringLiteral("messages"), 0}};
-    const IrcSession::Outgoing out = m_current->session()->outgoing(m_current, IrcFormatter::fromMarkers(text));
+    const IrcSession::Outgoing out = b->session()->outgoing(b, IrcFormatter::fromMarkers(text));
     return {{QStringLiteral("lines"), out.lines}, {QStringLiteral("messages"), out.messages}};
 }
 

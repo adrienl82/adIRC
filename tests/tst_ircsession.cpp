@@ -1944,6 +1944,26 @@ private slots:
         session->setAliases(nullptr);
     }
 
+    // A conversation shown in a window of its own: no unread messages
+    // there; as before once it is closed
+    void shownApart()
+    {
+        join();
+        Buffer *b = channel();
+        b->setShownApart(true);
+        QVERIFY(b->isShown());
+        server->send(":alice!a@alice.example PRIVMSG #adirc :seen at once");
+        QTRY_COMPARE(lastText(b), u"seen at once"_s);
+        QCOMPARE(b->unreadCount(), 0);
+        b->setShownApart(false);
+        server->send(":alice!a@alice.example PRIVMSG #adirc :waiting");
+        QTRY_COMPARE(lastText(b), u"waiting"_s);
+        QCOMPARE(b->unreadCount(), 1);
+        // Shown again: read
+        b->setShownApart(true);
+        QCOMPARE(b->unreadCount(), 0);
+    }
+
     // The channel or the nick of an irc:// link
     void linkTarget()
     {

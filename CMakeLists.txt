@@ -156,6 +156,7 @@ qt_add_qml_module(adirc
         qml/ServerDialog.qml
         qml/BouncerNetworkDialog.qml
         qml/AccountDialog.qml
+        qml/ConversationWindow.qml
         qml/ConfirmDialog.qml
         qml/AboutDialog.qml
         qml/QuickSwitcher.qml

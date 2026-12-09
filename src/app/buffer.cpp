@@ -138,12 +138,24 @@ void Buffer::setCurrent(bool current)
     }
 }
 
+void Buffer::setShownApart(bool shown)
+{
+    if (m_shownApart == shown)
+        return;
+    m_shownApart = shown;
+    if (shown && (m_unread || m_highlights)) {
+        m_unread = 0;
+        m_highlights = 0;
+        emit unreadChanged();
+    }
+}
+
 bool Buffer::markReadUpTo(const QDateTime &time)
 {
     if (!time.isValid() || (m_readUpTo.isValid() && time <= m_readUpTo))
         return false;
     m_readUpTo = time;
-    if (!m_current)
+    if (!isShown())
         m_messages->markReadUpTo(time);
     if (m_unread > 0) {
         // Of the unread messages, those after it are left
@@ -223,7 +235,7 @@ void Buffer::noteSpeaker(const MessageLine &line)
 
 bool Buffer::countsAsUnread(const MessageLine &line) const
 {
-    return !m_current && isSpokenByOthers(line) && !line.redacted
+    return !isShown() && isSpokenByOthers(line) && !line.redacted
            && (!m_readUpTo.isValid() || line.time > m_readUpTo);
 }
 
@@ -279,7 +291,7 @@ void Buffer::addMessage(const MessageLine &line)
 
 QList<MessageLine> Buffer::addHistory(const QList<MessageLine> &lines)
 {
-    const QList<MessageLine> added = m_messages->insertLines(lines, !m_current, m_readUpTo);
+    const QList<MessageLine> added = m_messages->insertLines(lines, !isShown(), m_readUpTo);
     bool unread = false;
     for (const MessageLine &line : added) {
         noteSpeaker(line);

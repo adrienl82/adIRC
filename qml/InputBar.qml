@@ -42,7 +42,7 @@ Rectangle {
     // what, nothing for a command
     function noteInput() {
         if (AppSettings.input.sendTyping)
-            Client.noteInput(field.text)
+            Client.noteInput(field.text, root.buffer)
     }
 
     // Who is writing here: "alice is typing…", for one, two, three, more
@@ -215,7 +215,7 @@ Rectangle {
         if (text.length === 0)
             return
         if (AppSettings.input.confirmLines) {
-            const outgoing = Client.outgoing(text)
+            const outgoing = Client.outgoing(text, root.buffer)
             if (outgoing.lines > AppSettings.linesWithoutAsking) {
                 // A direct chat is named "=nick"
                 linesDialog.ask(outgoing.lines, outgoing.messages,
@@ -228,7 +228,7 @@ Rectangle {
 
     // Sends `text`, `written` going to the history
     function sendText(text, written) {
-        Client.sendInput(text)
+        Client.sendInput(text, root.buffer)
         if (history[0] !== written)
             history.unshift(written)
         if (history.length > 200)
@@ -370,7 +370,7 @@ Rectangle {
         target: AppSettings.input
         function onSendTypingChanged() {
             if (!AppSettings.input.sendTyping)
-                Client.noteInput("")
+                Client.noteInput("", root.buffer)
         }
     }
 

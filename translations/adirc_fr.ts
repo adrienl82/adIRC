@@ -405,6 +405,10 @@
         <source>Create an account…</source>
         <translation>Créer un compte…</translation>
     </message>
+    <message>
+        <source>Open in a new window</source>
+        <translation>Ouvrir dans une nouvelle fenêtre</translation>
+    </message>
 </context>
 <context>
     <name>CertificateDialog</name>
