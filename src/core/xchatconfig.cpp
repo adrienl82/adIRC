@@ -708,6 +708,11 @@ ClientConfig XChatConfig::read(const QString &folder)
 
     Commands how;
     how.userCommands = userCommands(base);
+    // Its user commands, when they were saved (not those it comes with)
+    if (QFileInfo(QDir(base).filePath(QStringLiteral("commands.conf"))).isFile()) {
+        for (const UserCommand &u : std::as_const(how.userCommands))
+            ClientConfig::readUserCommands({QStringLiteral("NAME ") + u.name, QStringLiteral("CMD ") + u.command}, config);
+    }
     if (leadingNumber(setting(settings, u"input_perc_color")) != 0) {
         how.formatting = true;
         how.codes = QRegularExpression(leadingNumber(setting(settings, u"input_perc_ascii")) != 0

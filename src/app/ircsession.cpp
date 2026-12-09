@@ -2358,6 +2358,33 @@ bool IrcSession::isBot(const IrcMessage &m, const QString &nick) const
     return it != m_users.cend() && it->bot;
 }
 
+// A personal command: its commands run in turn, as typed in the
+// conversation; five deep at most (one that calls itself stops there)
+bool IrcSession::runAlias(Buffer *buffer, const QString &command, const QString &args)
+{
+    if (!m_aliases)
+        return false;
+    const auto expansion = m_aliases->expansionOf(command);
+    if (!expansion)
+        return false;
+    if (m_aliasDepth >= 5) {
+        error(buffer, tr("/%1 calls personal commands too deep: stopped.").arg(command));
+        return true;
+    }
+    int missing = 0;
+    const QString chan = buffer && buffer->type() != Buffer::Server ? buffer->name() : QString();
+    const QStringList lines = Aliases::expand(*expansion, args, m_conn->nick(), chan, &missing);
+    if (missing > 0) {
+        error(buffer, tr("/%1 needs at least %2 words: %3").arg(command).arg(missing).arg(*expansion));
+        return true;
+    }
+    ++m_aliasDepth;
+    for (const QString &l : lines)
+        processLine(buffer, l);
+    --m_aliasDepth;
+    return true;
+}
+
 void IrcSession::joinChannels(const QStringList &channels)
 {
     // Batch to stay well under the 512 bytes line limit
@@ -4017,6 +4044,7 @@ QStringList IrcSession::commandNames()
         QStringLiteral("close"),    QStringLiteral("clear"),      QStringLiteral("ignore"),
         QStringLiteral("unignore"), QStringLiteral("notify"),     QStringLiteral("unnotify"),
         QStringLiteral("friends"),  QStringLiteral("channel"),    QStringLiteral("help"),
+        QStringLiteral("alias"),    QStringLiteral("unalias"),    QStringLiteral("say"),
     };
 }
 
@@ -4255,7 +4283,7 @@ void IrcSession::processCommand(Buffer *buffer, const QString &command, const QS
     } else if (command == QLatin1String("help")) {
         info(buffer, tr("Commands: /join /part /msg /query /me /notice /nick /topic /channel /whois /away /back /mode "
                         "/op /deop /voice /devoice /kick /invite /names /ctcp /dcc /quote /list /motd /who /ignore "
-                        "/unignore /notify /unnotify /friends /scripts /close /clear /reconnect /quit"));
+                        "/unignore /notify /unnotify /friends /scripts /say /alias /unalias /close /clear /reconnect /quit"));
         if (const QStringList names = m_scriptCommandNames ? m_scriptCommandNames() : QStringList(); !names.isEmpty())
             info(buffer, tr("Commands of the scripts: %1").arg(u'/' + names.join(QStringLiteral(" /"))));
         info(buffer, tr("Shortcuts: Ctrl+K quick switcher · Alt+↑/↓ previous/next buffer · Alt+A next unread · "
@@ -4267,6 +4295,43 @@ void IrcSession::processCommand(Buffer *buffer, const QString &command, const QS
                         "(e.g. :smile) · ↑/↓ choose · Tab or Enter complete · Esc close"));
         info(buffer, tr("Formatting: Ctrl+B bold · Ctrl+I italic · Ctrl+U underline · Ctrl+R reverse · Ctrl+O plain · "
                         "Ctrl+Shift+K colors · Shift+Enter another line"));
+    } else if (command == QLatin1String("say")) {
+        // The text as a message of the conversation, even with a / before it
+        if (args.isEmpty())
+            return usage(tr("/say text"));
+        sayText(buffer, args);
+    } else if (command == QLatin1String("alias")) {
+        if (!m_aliases)
+            return;
+        const QString name = argv.value(0).startsWith(u'/') ? argv.value(0).mid(1) : argv.value(0);
+        const QString expansion = args.section(u' ', 1).trimmed();
+        if (name.isEmpty()) {
+            if (m_aliases->list().isEmpty())
+                info(buffer, tr("No personal commands. /alias name command: one, e.g. /alias hi say Hello $1!"));
+            for (const Aliases::Alias &a : m_aliases->list())
+                info(buffer, u'/' + a.name + QStringLiteral(" = ") + a.expansion);
+        } else if (expansion.isEmpty()) {
+            if (const auto e = m_aliases->expansionOf(name))
+                info(buffer, u'/' + name.toLower() + QStringLiteral(" = ") + *e);
+            else
+                error(buffer, tr("No personal command /%1.").arg(name));
+        } else if (commandNames().contains(name.toLower())) {
+            error(buffer, tr("/%1 is a command of adIRC: choose another name.").arg(name));
+        } else if (!m_aliases->set(name, expansion)) {
+            usage(tr("/alias name command (letters, digits, - and _ in the name)"));
+        } else {
+            info(buffer, tr("/%1 runs %2").arg(name.toLower(), expansion));
+        }
+    } else if (command == QLatin1String("unalias")) {
+        if (argv.isEmpty())
+            return usage(tr("/unalias name"));
+        const QString name = argv.at(0).startsWith(u'/') ? argv.at(0).mid(1) : argv.at(0);
+        if (m_aliases && m_aliases->remove(name))
+            info(buffer, tr("/%1 removed.").arg(name.toLower()));
+        else
+            error(buffer, tr("No personal command /%1.").arg(name));
+    } else if (runAlias(buffer, command, args)) {
+        // A personal command (/alias)
     } else if (m_runScriptCommand && m_runScriptCommand(buffer, command, args)) {
         // A command of the scripts (ScriptManager), connected or not
     } else {

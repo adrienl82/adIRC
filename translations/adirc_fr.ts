@@ -956,6 +956,14 @@
         <source>%1 used %2 on this network, an encoding adIRC does not have: UTF-8 instead.</source>
         <translation>%1 utilisait %2 sur ce réseau, un encodage qu&apos;adIRC n&apos;a pas : UTF-8 à la place.</translation>
     </message>
+    <message>
+        <source>A user command of %1 was left out: it uses what adIRC has not (its variables, its version...).</source>
+        <translation>%1 avait une commande utilisateur qui a été écartée : elle utilise ce qu&apos;adIRC n&apos;a pas (ses variables, sa version…).</translation>
+    </message>
+    <message>
+        <source>%1 user commands of %2 were left out: they use what adIRC has not (its variables, its version...).</source>
+        <translation>%2 avait %1 commandes utilisateur qui ont été écartées : elles utilisent ce qu&apos;adIRC n&apos;a pas (ses variables, sa version…).</translation>
+    </message>
 </context>
 <context>
     <name>CompletionPopup</name>
@@ -1322,6 +1330,34 @@
     <message>
         <source>Load the scripts again, after a change</source>
         <translation>Recharger les scripts, après une modification</translation>
+    </message>
+    <message>
+        <source>[name] [command]</source>
+        <translation>[nom] [commande]</translation>
+    </message>
+    <message>
+        <source>List, show or make a personal command</source>
+        <translation>Lister, afficher ou créer une commande personnelle</translation>
+    </message>
+    <message>
+        <source>&lt;text&gt;</source>
+        <translation>&lt;texte&gt;</translation>
+    </message>
+    <message>
+        <source>Send a text as it is, even one beginning with /</source>
+        <translation>Envoyer un texte tel quel, même s&apos;il commence par /</translation>
+    </message>
+    <message>
+        <source>&lt;name&gt;</source>
+        <translation>&lt;nom&gt;</translation>
+    </message>
+    <message>
+        <source>Remove a personal command</source>
+        <translation>Retirer une commande personnelle</translation>
+    </message>
+    <message>
+        <source>Personal command: %1</source>
+        <translation>Commande personnelle : %1</translation>
     </message>
 </context>
 <context>
@@ -2259,6 +2295,10 @@
         <source>%1 not available: UTF-8 instead</source>
         <translation>%1 indisponible : UTF-8 à la place</translation>
     </message>
+    <message>
+        <source>Personal commands added: %1 (Preferences › Scripts).</source>
+        <translation>Commandes personnelles ajoutées : %1 (Préférences › Scripts).</translation>
+    </message>
 </context>
 <context>
     <name>InputBar</name>
@@ -2956,10 +2996,6 @@
         <translation>Pseudo %1 refusé : %2</translation>
     </message>
     <message>
-        <source>Commands: /join /part /msg /query /me /notice /nick /topic /channel /whois /away /back /mode /op /deop /voice /devoice /kick /invite /names /ctcp /dcc /quote /list /motd /who /ignore /unignore /notify /unnotify /friends /scripts /close /clear /reconnect /quit</source>
-        <translation>Commandes : /join /part /msg /query /me /notice /nick /topic /channel /whois /away /back /mode /op /deop /voice /devoice /kick /invite /names /ctcp /dcc /quote /list /motd /who /ignore /unignore /notify /unnotify /friends /scripts /close /clear /reconnect /quit</translation>
-    </message>
-    <message>
         <source>Commands of the scripts: %1</source>
         <translation>Commandes des scripts : %1</translation>
     </message>
@@ -2994,6 +3030,50 @@
     <message>
         <source>Account %1 created: you are signed in to it.</source>
         <translation>Compte %1 créé : adIRC y est connecté.</translation>
+    </message>
+    <message>
+        <source>/%1 calls personal commands too deep: stopped.</source>
+        <translation>/%1 appelle des commandes personnelles trop loin : arrêtée.</translation>
+    </message>
+    <message>
+        <source>/%1 needs at least %2 words: %3</source>
+        <translation>/%1 demande au moins %2 mots : %3</translation>
+    </message>
+    <message>
+        <source>Commands: /join /part /msg /query /me /notice /nick /topic /channel /whois /away /back /mode /op /deop /voice /devoice /kick /invite /names /ctcp /dcc /quote /list /motd /who /ignore /unignore /notify /unnotify /friends /scripts /say /alias /unalias /close /clear /reconnect /quit</source>
+        <translation>Commandes : /join /part /msg /query /me /notice /nick /topic /channel /whois /away /back /mode /op /deop /voice /devoice /kick /invite /names /ctcp /dcc /quote /list /motd /who /ignore /unignore /notify /unnotify /friends /scripts /say /alias /unalias /close /clear /reconnect /quit</translation>
+    </message>
+    <message>
+        <source>/say text</source>
+        <translation>/say texte</translation>
+    </message>
+    <message>
+        <source>No personal commands. /alias name command: one, e.g. /alias hi say Hello $1!</source>
+        <translation>Aucune commande personnelle. /alias nom commande : en créer une, par exemple /alias salut say Bonjour $1 !</translation>
+    </message>
+    <message>
+        <source>No personal command /%1.</source>
+        <translation>Pas de commande personnelle /%1.</translation>
+    </message>
+    <message>
+        <source>/%1 is a command of adIRC: choose another name.</source>
+        <translation>/%1 est une commande d&apos;adIRC : choisissez un autre nom.</translation>
+    </message>
+    <message>
+        <source>/alias name command (letters, digits, - and _ in the name)</source>
+        <translation>/alias nom commande (lettres, chiffres, - et _ dans le nom)</translation>
+    </message>
+    <message>
+        <source>/%1 runs %2</source>
+        <translation>/%1 lance %2</translation>
+    </message>
+    <message>
+        <source>/unalias name</source>
+        <translation>/unalias nom</translation>
+    </message>
+    <message>
+        <source>/%1 removed.</source>
+        <translation>/%1 retirée.</translation>
     </message>
 </context>
 <context>
@@ -4359,6 +4439,22 @@
     <message>
         <source>The links to IRC channels (irc://, ircs://) clicked in the browser or another program open in adIRC, with this profile. Those of the conversations always do.</source>
         <translation>Les liens vers des canaux IRC (irc://, ircs://) cliqués dans le navigateur ou un autre programme s&apos;ouvrent dans adIRC, avec ce profil. Ceux des conversations s&apos;y ouvrent toujours.</translation>
+    </message>
+    <message>
+        <source>Personal commands</source>
+        <translation>Commandes personnelles</translation>
+    </message>
+    <message>
+        <source>One per line: its name, =, then what it runs, as typed in a conversation; several commands separated by &quot; | &quot;. $1 to $9 stand for the words given, $1- for all from the first, $me for your nick, $chan for the conversation. Also /alias and /unalias.</source>
+        <translation>Une par ligne : son nom, =, puis ce qu&apos;elle lance, comme tapé dans une conversation ; plusieurs commandes séparées par « | ». $1 à $9 désignent les mots donnés, $1- tous à partir du premier, $me votre pseudo, $chan la conversation. Aussi /alias et /unalias.</translation>
+    </message>
+    <message>
+        <source>Personal commands, one per line</source>
+        <translation>Commandes personnelles, une par ligne</translation>
+    </message>
+    <message>
+        <source>Not a personal command: %1</source>
+        <translation>Pas une commande personnelle : %1</translation>
     </message>
 </context>
 <context>

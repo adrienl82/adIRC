@@ -39,6 +39,7 @@
 #include <QQmlEngine>
 #include <QRegularExpression>
 #include <QSettings>
+#include <QSignalBlocker>
 #include <QStandardPaths>
 #include <QStyleHints>
 #include <QUuid>
@@ -564,6 +565,36 @@ void ClientController::applyStsTo(IrcSession *session)
     session->connection()->setStsPolicy(policy ? policy->port : 0, policy ? policy->expiry : QDateTime());
 }
 
+QVariantList ClientController::aliasList() const
+{
+    QVariantList list;
+    if (m_aliases) {
+        for (const Aliases::Alias &a : m_aliases->list())
+            list << QVariantMap{{QStringLiteral("name"), a.name}, {QStringLiteral("expansion"), a.expansion}};
+    }
+    return list;
+}
+
+QString ClientController::aliasesText() const
+{
+    return m_aliases ? m_aliases->text() : QString();
+}
+
+QStringList ClientController::setAliasesText(const QString &text)
+{
+    if (!m_aliases)
+        return {};
+    QStringList refused = m_aliases->setText(text);
+    // adIRC's own commands keep their names
+    for (const Aliases::Alias &a : QList<Aliases::Alias>(m_aliases->list())) {
+        if (IrcSession::commandNames().contains(a.name)) {
+            m_aliases->remove(a.name);
+            refused << a.name + QStringLiteral(" = ") + a.expansion;
+        }
+    }
+    return refused;
+}
+
 QVariantMap ClientController::stsPolicy(IrcSession *session) const
 {
     if (!session || !m_sessions.contains(session))
@@ -716,7 +747,20 @@ QVariantMap ClientController::readClientConfig(const QString &client, const QStr
          missingLines(m_notifier->highlightExceptions(), config.highlightExceptions)},
         {QStringLiteral("alwaysHighlightLeftOut"), config.alwaysHighlightLeftOut},
         {QStringLiteral("highlightsLeftOut"), config.highlightsLeftOut},
+        {QStringLiteral("aliases"), int(newAliases(config).size())},
     };
+}
+
+// The user commands of another client that adIRC does not have yet: not
+// one of its own commands, nor a personal command of that name
+QList<ClientConfig::Alias> ClientController::newAliases(const ClientConfig &config) const
+{
+    QList<ClientConfig::Alias> result;
+    for (const ClientConfig::Alias &a : config.aliases) {
+        if (!IrcSession::commandNames().contains(a.name) && !(m_aliases && m_aliases->expansionOf(a.name)))
+            result << a;
+    }
+    return result;
 }
 
 QVariantMap ClientController::importClientConfig(const QString &client, const QString &folder,
@@ -841,6 +885,19 @@ QVariantMap ClientController::importClientConfig(const QString &client, const QS
                       "Preferences › Notifications, as words (with * and ?) or /regular expressions/.")
                        .arg(name, config.highlightsLeftOut.join(QStringLiteral(", ")));
 
+    // Its user commands, as personal commands
+    int aliases = 0;
+    if (m_aliases) {
+        for (const ClientConfig::Alias &a : newAliases(config))
+            aliases += m_aliases->set(a.name, a.expansion) ? 1 : 0;
+    }
+    if (config.aliasesLeftOut == 1)
+        leftOut << tr("A user command of %1 was left out: it uses what adIRC has not (its variables, its "
+                      "version...).").arg(name);
+    else if (config.aliasesLeftOut > 1)
+        leftOut << tr("%1 user commands of %2 were left out: they use what adIRC has not (its variables, its "
+                      "version...).").arg(config.aliasesLeftOut).arg(name);
+
     if (!added.isEmpty())
         setCurrentBuffer(added.first()->serverBuffer());
     saveSettings();
@@ -852,6 +909,7 @@ QVariantMap ClientController::importClientConfig(const QString &client, const QS
         {QStringLiteral("ignoreNetworks"), ignoreNetworks},
         {QStringLiteral("highlightWords"), words},
         {QStringLiteral("highlightExceptions"), exceptions},
+        {QStringLiteral("aliases"), aliases},
         {QStringLiteral("leftOut"), leftOut},
     };
 }
@@ -972,6 +1030,7 @@ IrcSession *ClientController::createSession(const ServerConfig &config, bool con
         scheduleSave();
     });
     applyStsTo(s);
+    s->setAliases(m_aliases);
 
     connect(s, &IrcSession::bufferActivated, this, &ClientController::setCurrentBuffer);
     connect(s, &IrcSession::startupChannelJoined, this, [this, s](Buffer *b) {
@@ -1545,6 +1604,16 @@ void ClientController::loadSettings()
     QSettings settings(settingsFile(), QSettings::IniFormat);
     // Before the sessions, which connect as they say
     m_sts.load(settings);
+    if (!m_aliases) {
+        m_aliases = new Aliases(this);
+        connect(m_aliases, &Aliases::changed, this, &ClientController::scheduleSave);
+        connect(m_aliases, &Aliases::changed, this, &ClientController::aliasesChanged);
+    }
+    {
+        const QSignalBlocker quiet(m_aliases);
+        m_aliases->load(settings);
+    }
+    emit aliasesChanged();
     // Before the sessions, which follow them. Written "alice,bob"; a list
     // edited by hand (alice, bob) reads as several values
     for (const QString &value : settings.value(QStringLiteral("friends/nicks")).toStringList()) {
@@ -1746,6 +1815,8 @@ void ClientController::saveSettings() const
     // Written anew: nothing is left of the servers removed, nor of the
     // secrets that went to the keychain
     m_sts.save(settings);
+    if (m_aliases)
+        m_aliases->save(settings);
     settings.remove(QStringLiteral("servers"));
     settings.beginWriteArray(QStringLiteral("servers"), int(m_sessions.size()));
     for (int i = 0; i < m_sessions.size(); ++i) {

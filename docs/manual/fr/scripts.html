@@ -26,6 +26,7 @@
     <li><a href="transfers.html">Fichiers et discussions en direct</a></li>
     <li><a href="scripts.html" class="current">Scripts</a>
         <ol class="toc">
+          <li><a href="#aliases">Commandes personnelles</a></li>
           <li><a href="#folder">Le dossier des scripts</a></li>
           <li><a href="#example">Un exemple</a></li>
           <li><a href="#irc">L&#x27;objet irc</a></li>
@@ -43,6 +44,27 @@
 <p class="lead">Des scripts en JavaScript réagissent aux messages et aux événements des réseaux,
 ajoutent des commandes, répondent et affichent des informations. Chacun tourne à part, sans accès aux
 fichiers ni au réseau, et ne voit jamais un mot de passe.</p>
+
+<h2 id="aliases">Commandes personnelles</h2>
+<p>Une commande personnelle en lance d'autres, comme tapées dans une conversation :
+<code>/alias salut say Bonjour $1 !</code> fait dire « Bonjour bob ! » à <code>/salut bob</code>. Elles se
+listent et se modifient dans <span class="path">Préférences › Scripts › Commandes personnelles</span>, une par
+ligne (<code>salut = say Bonjour $1 !</code>), et sont proposées quand vous tapez <code>/</code>.</p>
+<ul>
+  <li><code>$1</code> à <code>$9</code> désignent les mots donnés après la commande, <code>$1-</code> tous à
+    partir du premier (<code>$2-</code> à partir du deuxième…), <code>$me</code> votre pseudo et
+    <code>$chan</code> la conversation ; <code>$$</code> écrit un <code>$</code>. Un mot qui manque arrête la
+    commande, avec ce qu'elle attend.</li>
+  <li>Plusieurs commandes séparées par <code> | </code> sont lancées tour à tour :
+    <code>/alias j2 join #$1 | join #$2</code>.</li>
+  <li><code>/say</code> envoie un texte tel quel, même s'il commence par <code>/</code> ; <code>/alias</code>
+    seul les liste, <code>/unalias nom</code> en retire une. Les commandes d'adIRC (<code>/join</code>…)
+    gardent leur nom.</li>
+  <li>À l'import depuis HexChat ou XChat, leurs commandes utilisateur deviennent des commandes personnelles
+    (<code>%2</code> → <code>$1</code>, <code>&amp;2</code> → <code>$1-</code>, <code>%c</code> →
+    <code>$chan</code>, <code>%n</code> → <code>$me</code>) ; celles qui utilisent leurs autres codes sont
+    écartées.</li>
+</ul>
 
 <h2 id="folder">Le dossier des scripts</h2>
 <figure class="shot">

@@ -11,6 +11,8 @@
 #include "xchatconfig.h"
 
 #include <QRegularExpression>
+
+#include <optional>
 #include <QStringDecoder>
 
 QList<ClientConfig::Client> ClientConfig::clients()
@@ -141,6 +143,74 @@ void ClientConfig::takeEncoding(Network &network, const QString &label)
         network.encodingLeftOut = label.trimmed();
     else if (!encoding->isUtf8())
         network.encoding = encoding->name();
+}
+
+// One of XChat's user commands in adIRC's words, if it can be: %2..%9 the
+// words after the command, &2..&9 the line from there, %c the channel, %n
+// the nick, %% a %; any other code (version, time, server...) cannot
+static std::optional<QString> xchatAlias(const QString &command)
+{
+    QString out;
+    for (qsizetype i = 0; i < command.size(); ++i) {
+        const QChar c = command.at(i);
+        if ((c == u'%' || c == u'&') && i + 1 < command.size()) {
+            const QChar next = command.at(i + 1);
+            if (next >= u'2' && next <= u'9') {
+                out += u'$' + QString::number(next.digitValue() - 1) + (c == u'&' ? QStringLiteral("-") : QString());
+                ++i;
+                continue;
+            }
+            if (c == u'%' && next == u'c') {
+                out += QStringLiteral("$chan");
+                ++i;
+                continue;
+            }
+            if (c == u'%' && next == u'n') {
+                out += QStringLiteral("$me");
+                ++i;
+                continue;
+            }
+            if (c == u'%' && next == u'%') {
+                out += u'%';
+                ++i;
+                continue;
+            }
+            if (c == u'%' && next.isLetter())
+                return std::nullopt;
+        }
+        out += c == u'$' ? QStringLiteral("$$") : QString(c);
+    }
+    return out.trimmed();
+}
+
+void ClientConfig::readUserCommands(const QStringList &lines, ClientConfig &config)
+{
+    QString name;
+    for (const QString &line : lines) {
+        if (line.startsWith(u'#'))
+            continue;
+        if (line.startsWith(QLatin1String("NAME "), Qt::CaseInsensitive)) {
+            name = line.mid(5).trimmed();
+        } else if (line.startsWith(QLatin1String("CMD "), Qt::CaseInsensitive) && !name.isEmpty()) {
+            const auto expansion = xchatAlias(line.mid(4));
+            static const QRegularExpression valid(QStringLiteral("^[A-Za-z0-9_-]{1,32}$"));
+            if (!expansion || expansion->isEmpty() || !valid.match(name).hasMatch() || holdsPassword(*expansion)) {
+                ++config.aliasesLeftOut;
+            } else {
+                // Several of a name: XChat runs them all
+                bool merged = false;
+                for (Alias &a : config.aliases) {
+                    if (a.name.compare(name, Qt::CaseInsensitive) == 0) {
+                        a.expansion += QStringLiteral(" | ") + *expansion;
+                        merged = true;
+                    }
+                }
+                if (!merged)
+                    config.aliases.append({name.toLower(), *expansion});
+            }
+            name.clear();
+        }
+    }
 }
 
 QString ClientConfig::decode(const QByteArray &bytes)

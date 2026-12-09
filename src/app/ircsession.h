@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "aliases.h"
 #include "buffer.h"
 #include "channelmodes.h"
 #include "ignorelist.h"
@@ -237,6 +238,8 @@ public:
     // adIRC's own commands (processCommand), in lower case, with their other
     // names (/j, /q...)
     static QStringList commandNames();
+    // The personal commands (/alias), the client's, shared by its sessions
+    void setAliases(Aliases *aliases) { m_aliases = aliases; }
 
     // What the scripts can do (ScriptManager). A message to a channel or to
     // someone, shown and logged as if typed (an action as with /me), or a
@@ -700,6 +703,9 @@ private:
     QString m_chanTypes = QStringLiteral("#&");
     // ISUPPORT BOT: the user mode and WHO flag of bots
     QChar m_botMode;
+    QPointer<Aliases> m_aliases;
+    int m_aliasDepth = 0;
+    bool runAlias(Buffer *buffer, const QString &command, const QString &args);
     bool isBot(const IrcMessage &m, const QString &nick) const;
     QString m_prefixModes = QStringLiteral("ov");
     QString m_prefixSymbols = QStringLiteral("@+");

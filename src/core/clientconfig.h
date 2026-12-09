@@ -97,6 +97,19 @@ struct ClientConfig
     // Highlights adIRC cannot take: regular expressions, identifiers
     QStringList highlightsLeftOut;
 
+    // The client's user commands, as adIRC's personal commands (/alias)
+    struct Alias
+    {
+        QString name;
+        QString expansion;
+    };
+    QList<Alias> aliases;
+    // Those using what adIRC has not (the client's variables, its version)
+    int aliasesLeftOut = 0;
+    // XChat's and HexChat's commands.conf: "NAME x" then "CMD y" lines, the
+    // codes turned into adIRC's: %2 $1, &2 $1-, %c $chan, %n $me
+    static void readUserCommands(const QStringList &lines, ClientConfig &config);
+
     struct Client
     {
         QString id;

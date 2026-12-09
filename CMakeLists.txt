@@ -43,6 +43,7 @@ add_library(adirc_core STATIC
     src/core/textencoding.h      src/core/textencoding.cpp
     src/core/ircurl.h            src/core/ircurl.cpp
     src/core/stspolicies.h       src/core/stspolicies.cpp
+    src/core/aliases.h           src/core/aliases.cpp
     src/core/ircconnection.h     src/core/ircconnection.cpp
     src/core/ircformatter.h      src/core/ircformatter.cpp
     src/core/logstore.h          src/core/logstore.cpp

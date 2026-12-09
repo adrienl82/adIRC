@@ -30,7 +30,12 @@ Popup {
 
     // adIRC's commands
     readonly property var builtinCommands: [
+        { name: "alias", usage: qsTr("[name] [command]"), text: qsTr("List, show or make a personal command"),
+          args: [] },
         { name: "away", usage: qsTr("[message]"), text: qsTr("Mark yourself as away"), args: [] },
+        { name: "say", usage: qsTr("<text>"), text: qsTr("Send a text as it is, even one beginning with /"),
+          args: [], required: true },
+        { name: "unalias", usage: qsTr("<name>"), text: qsTr("Remove a personal command"), args: [], required: true },
         { name: "back", usage: "", text: qsTr("Come back from being away"), args: [] },
         { name: "channel", usage: qsTr("[#channel]"), text: qsTr("The settings of a channel: topic, modes, bans"),
           args: ["channel"] },
@@ -90,6 +95,9 @@ Popup {
     readonly property var commands: builtinCommands.concat(Array.from(Client.scripts.commands, c => ({
             name: c.name, usage: c.usage, args: [], required: c.usage.startsWith("<"),
             text: c.text.length > 0 ? c.text : qsTr("A command of %1").arg(c.script) })))
+        // And the personal commands (/alias)
+        .concat(Array.from(Client.aliases, a => ({ name: a.name, usage: "", args: [],
+            text: qsTr("Personal command: %1").arg(a.expansion) })))
         .sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)
 
     function refresh(text, cursor) {

@@ -368,5 +368,8 @@ ClientConfig HexChatConfig::read(const QString &folder)
     config.networks = readNetworks(servlist, config, loggedNetworks(dir.filePath(QStringLiteral("logs"))));
     config.friends = readFriends(dir.filePath(QStringLiteral("notify.conf")));
     readIgnores(dir.filePath(QStringLiteral("ignore.conf")), config);
+    // Its user commands (Settings › User Commands), when they were saved
+    if (QFileInfo(dir.filePath(QStringLiteral("commands.conf"))).isFile())
+        ClientConfig::readUserCommands(readLines(dir.filePath(QStringLiteral("commands.conf"))), config);
     return config;
 }

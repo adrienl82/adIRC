@@ -39,6 +39,13 @@ Dialog {
         notifier.highlightExceptions = highlightExceptions.text
     }
 
+    // The personal commands, the same way: the lines refused shown
+    property var refusedAliases: []
+    function saveAliases() {
+        aliasesTimer.stop()
+        refusedAliases = Client.setAliasesText(aliasesText.text)
+    }
+
     // The words added to the dictionary, the same way
     function saveWords() {
         wordsTimer.stop()
@@ -59,16 +66,25 @@ Dialog {
         highlightTimer.stop()
         dictionaryWords.text = Client.spelling.words.join("\n")
         wordsTimer.stop()
+        aliasesText.text = Client.aliasesText()
+        aliasesTimer.stop()
+        refusedAliases = []
     }
     onClosed: {
         saveHighlights()
         saveWords()
+        saveAliases()
     }
 
     Timer {
         id: highlightTimer
         interval: 500
         onTriggered: dialog.saveHighlights()
+    }
+    Timer {
+        id: aliasesTimer
+        interval: 800
+        onTriggered: dialog.saveAliases()
     }
     Timer {
         id: wordsTimer
@@ -1014,6 +1030,34 @@ Dialog {
 
             // Scripts
             Page {
+                Heading { text: qsTr("Personal commands") }
+                Hint {
+                    text: qsTr("One per line: its name, =, then what it runs, as typed in a conversation; several "
+                               + "commands separated by \" | \". $1 to $9 stand for the words given, $1- for all from "
+                               + "the first, $me for your nick, $chan for the conversation. Also /alias and /unalias.")
+                }
+                AppTextArea {
+                    id: aliasesText
+                    objectName: "aliasesText"
+                    accessibleName: qsTr("Personal commands, one per line")
+                    Layout.fillWidth: true
+                    implicitHeight: 100
+                    placeholderText: "hi = say Hello $1!\nj2 = join #$1 | join #$2"
+                    onTextChanged: aliasesTimer.restart()
+                }
+                Repeater {
+                    model: dialog.refusedAliases
+                    delegate: Label {
+                        required property string modelData
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        textFormat: Text.PlainText
+                        color: Theme.error
+                        font.pixelSize: Theme.smallFontSize
+                        text: qsTr("Not a personal command: %1").arg(modelData)
+                    }
+                }
+
                 Heading { text: qsTr("Scripts") }
                 Hint {
                     text: qsTr("JavaScript files (.js) of the scripts folder, loaded when adIRC starts: they hear the "

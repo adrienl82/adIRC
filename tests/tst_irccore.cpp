@@ -5,6 +5,7 @@
 #include "ircmessage.h"
 #include "netsplit.h"
 #include "scram.h"
+#include "aliases.h"
 #include "ircurl.h"
 #include "stspolicies.h"
 #include "textencoding.h"
@@ -12,6 +13,7 @@
 
 #include <QSettings>
 #include <QTemporaryDir>
+#include <QSignalSpy>
 #include <QTest>
 #include <QTimeZone>
 
@@ -250,6 +252,41 @@ private slots:
         // A duration of 0: forgotten
         read.received(u"irc.libera.chat"_s, 6697, 0, false, t0);
         QVERIFY(!read.policyFor(u"irc.libera.chat"_s, t0));
+    }
+
+    void aliases()
+    {
+        Aliases a;
+        QSignalSpy changed(&a, &Aliases::changed);
+        QVERIFY(a.set(u"Hi"_s, u"say Hello $1!"_s));
+        QVERIFY(!a.set(u"bad name"_s, u"x"_s));
+        QVERIFY(!a.set(u"empty"_s, u"  "_s));
+        QCOMPARE(a.expansionOf(u"HI"_s), u"say Hello $1!"_s);
+        QCOMPARE(changed.size(), 1);
+        int missing = -1;
+        QCOMPARE(Aliases::expand(u"say Hello $1!"_s, u"bob carol"_s, u"maya"_s, u"#adirc"_s, &missing),
+                 QStringList{u"/say Hello bob!"_s});
+        QCOMPARE(missing, 0);
+        QCOMPARE(Aliases::expand(u"/msg $1 $2- | me waves at $1 in $chan, says $me, costs 5$$"_s, u"bob hi there"_s,
+                                 u"maya"_s, u"#adirc"_s),
+                 (QStringList{u"/msg bob hi there"_s, u"/me waves at bob in #adirc, says maya, costs 5$"_s}));
+        QVERIFY(Aliases::expand(u"kick $chan $2"_s, u"bob"_s, u"maya"_s, u"#adirc"_s, &missing).isEmpty());
+        QCOMPARE(missing, 2);
+        // The text of Preferences, the lines refused given back
+        const QStringList refused = a.setText(u"j2 = join #$1 | join #$2\n/hi = say hi\nnot one\n\n"_s);
+        QCOMPARE(refused, QStringList{u"not one"_s});
+        QCOMPARE(a.text(), u"j2 = join #$1 | join #$2\nhi = say hi"_s);
+        QTemporaryDir dir;
+        {
+            QSettings ini(dir.filePath(u"adIRC.ini"_s), QSettings::IniFormat);
+            a.save(ini);
+        }
+        QSettings ini(dir.filePath(u"adIRC.ini"_s), QSettings::IniFormat);
+        Aliases read;
+        read.load(ini);
+        QCOMPARE(read.expansionOf(u"j2"_s), u"join #$1 | join #$2"_s);
+        QVERIFY(read.remove(u"J2"_s));
+        QVERIFY(!read.expansionOf(u"j2"_s));
     }
 
     void ircUrlMatch()

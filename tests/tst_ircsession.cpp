@@ -1916,6 +1916,34 @@ private slots:
         QTRY_VERIFY(bot(u"alice"_s));
     }
 
+    // Personal commands: made with /alias, run with their words; adIRC's
+    // own commands keep their names; one that calls itself stops
+    void personalCommands()
+    {
+        join();
+        Aliases aliases;
+        session->setAliases(&aliases);
+        Buffer *b = channel();
+        session->sendInput(b, u"/alias hi say Hello $1, from $chan!"_s);
+        QCOMPARE(aliases.expansionOf(u"hi"_s), u"say Hello $1, from $chan!"_s);
+        session->sendInput(b, u"/hi bob"_s);
+        QTRY_VERIFY(server->sent("PRIVMSG #adirc :Hello bob, from #adirc!"));
+        session->sendInput(b, u"/hi"_s);
+        QVERIFY(lastText(b).startsWith(u"/hi needs at least 1 words"_s));
+        session->sendInput(b, u"/alias join part"_s);
+        QVERIFY(lastText(b).startsWith(u"/join is a command of adIRC"_s));
+        QVERIFY(!aliases.expansionOf(u"join"_s));
+        session->sendInput(b, u"/alias loop loop"_s);
+        session->sendInput(b, u"/loop"_s);
+        QVERIFY(lastText(b).contains(u"too deep"_s));
+        // /say: the text as it is, a / at its start too
+        session->sendInput(b, u"/say /not a command"_s);
+        QTRY_VERIFY(server->sent("PRIVMSG #adirc :/not a command"));
+        session->sendInput(b, u"/unalias HI"_s);
+        QVERIFY(!aliases.expansionOf(u"hi"_s));
+        session->setAliases(nullptr);
+    }
+
     // The channel or the nick of an irc:// link
     void linkTarget()
     {

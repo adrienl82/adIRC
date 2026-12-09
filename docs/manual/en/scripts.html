@@ -26,6 +26,7 @@
     <li><a href="transfers.html">Files and direct chats</a></li>
     <li><a href="scripts.html" class="current">Scripts</a>
         <ol class="toc">
+          <li><a href="#aliases">Personal commands</a></li>
           <li><a href="#folder">The scripts folder</a></li>
           <li><a href="#example">An example</a></li>
           <li><a href="#irc">The irc object</a></li>
@@ -43,6 +44,26 @@
 <p class="lead">Scripts in JavaScript react to the messages and events of the networks, add commands,
 answer and show information. Each one runs on its own, with no access to the files or the network,
 and never sees a password.</p>
+
+<h2 id="aliases">Personal commands</h2>
+<p>A personal command runs others, as typed in a conversation: <code>/alias hi say Hello $1!</code> makes
+<code>/hi bob</code> say “Hello bob!”. They are listed and edited in
+<span class="path">Preferences › Scripts › Personal commands</span>, one per line (<code>hi = say Hello
+$1!</code>), and suggested while typing <code>/</code>.</p>
+<ul>
+  <li><code>$1</code> to <code>$9</code> stand for the words given after the command, <code>$1-</code> for
+    all of them from the first (<code>$2-</code> from the second…), <code>$me</code> for your nick and
+    <code>$chan</code> for the conversation; <code>$$</code> writes a <code>$</code>. A word missing stops the
+    command, with what it expects.</li>
+  <li>Several commands separated by <code> | </code> run in turn:
+    <code>/alias j2 join #$1 | join #$2</code>.</li>
+  <li><code>/say</code> sends a text as it is, even one beginning with <code>/</code>; <code>/alias</code>
+    alone lists them, <code>/unalias name</code> removes one. adIRC's own commands (<code>/join</code>…)
+    keep their names.</li>
+  <li>Imported from HexChat or XChat, their user commands become personal commands
+    (<code>%2</code> → <code>$1</code>, <code>&amp;2</code> → <code>$1-</code>, <code>%c</code> →
+    <code>$chan</code>, <code>%n</code> → <code>$me</code>); those with their other codes are left out.</li>
+</ul>
 
 <h2 id="folder">The scripts folder</h2>
 <figure class="shot">

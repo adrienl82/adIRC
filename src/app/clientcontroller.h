@@ -11,6 +11,8 @@
 #include <QUrl>
 #include <QVariantMap>
 
+#include "aliases.h"
+#include "clientconfig.h"
 #include "stspolicies.h"
 #include <QtQml/qqmlregistration.h>
 
@@ -109,6 +111,8 @@ class ClientController : public QObject
     Q_PROPERTY(QVariantList importClients READ importClients CONSTANT)
     // The friends: their presence is followed on every network
     Q_PROPERTY(QStringList friends READ friends NOTIFY friendsChanged)
+    // The personal commands: name, expansion (the suggestions of the input)
+    Q_PROPERTY(QVariantList aliases READ aliasList NOTIFY aliasesChanged)
     // adIRC is quitting (Quit, the system's logoff): Qt closes the window
     // first, which must then close for good rather than hide
     Q_PROPERTY(bool quitting READ quitting NOTIFY quittingChanged)
@@ -156,6 +160,11 @@ public:
     // The STS policy of a server's host (Servers and channels): port and
     // end, as the interface shows them; empty without one
     Q_INVOKABLE QVariantMap stsPolicy(IrcSession *session) const;
+    // The personal commands as Preferences › Scripts edits them: a line each,
+    // "name = command"; the lines refused come back
+    Q_INVOKABLE QString aliasesText() const;
+    QVariantList aliasList() const;
+    Q_INVOKABLE QStringList setAliasesText(const QString &text);
     Q_INVOKABLE bool setLinkHandler(bool on);
     // Puts a text on the clipboard (a link copied)
     Q_INVOKABLE void copyText(const QString &text) const;
@@ -279,6 +288,7 @@ signals:
     // The certificate of a server cannot be verified: the user is to decide
     void certificateRejected(IrcSession *session);
     void friendsChanged();
+    void aliasesChanged();
     // Friends came or went somewhere (friendList)
     void friendPresenceChanged();
     // /friends: the friends window is to be shown
@@ -360,6 +370,9 @@ private:
     QStringList m_friends;
     // IRCv3 STS: the servers' policies, by host ([sts] in adIRC.ini)
     StsPolicies m_sts;
+    // The personal commands (/alias), shared by the sessions
+    Aliases *m_aliases = nullptr;
+    QList<ClientConfig::Alias> newAliases(const ClientConfig &config) const;
     void applySts(const QString &host);
     void applyStsTo(IrcSession *session);
     QList<IrcSession *> m_sessions;

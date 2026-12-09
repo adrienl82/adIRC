@@ -371,6 +371,10 @@ Dialog {
                     text: dialog.report ? qsTr("Friends added: %1.").arg(dialog.report.friends) : ""
                 }
                 Line {
+                    visible: dialog.report !== null && dialog.report.aliases > 0
+                    text: dialog.report ? qsTr("Personal commands added: %1 (Preferences › Scripts).").arg(dialog.report.aliases) : ""
+                }
+                Line {
                     visible: dialog.report !== null && dialog.report.ignores > 0
                     text: dialog.report ? qsTr("Ignored people: %1, on every network.").arg(dialog.report.ignores) : ""
                 }

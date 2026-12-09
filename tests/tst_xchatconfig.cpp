@@ -463,6 +463,16 @@ void TestXChatConfig::userCommands()
                                   "quote WHOIS a b", "back", "last"}));
     QCOMPARE(n.commandsLeftOut, 1);
     QCOMPARE(n.scriptedCommandsLeftOut, 3);
+
+    // As personal commands: the codes turned into adIRC's, those of a name
+    // joined; one with a password, one with %e (the network) left out
+    QStringList aliases;
+    for (const ClientConfig::Alias &a : config.aliases)
+        aliases << a.name + QStringLiteral(" = ") + a.expansion;
+    QCOMPARE(aliases, strings({"hide = mode $me +x", "twice = msg alice one | msg bob two", "loop = loop",
+                               "char = msg alice %065", "chan = msg $chan hi", "umode = mode $me -x",
+                               "msg = quote PRIVMSG $1 :$2-", "quoted = quote WHOIS $1"}));
+    QCOMPARE(config.aliasesLeftOut, 2);
 }
 
 void TestXChatConfig::formatting()

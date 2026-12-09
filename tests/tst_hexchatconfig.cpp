@@ -97,6 +97,8 @@ void TestHexChatConfig::initTestCase()
           "irc_no_hilight = NickServ,ChanServ,InfoServ,N,Q\nirc_nick_hilight = boss\n"
           "text_font = Monospace 9\n");
     write(folder + QStringLiteral("/notify.conf"), "alice\nbob Libera.Chat,OFTC\n\n# not a nick\nALICE\n");
+    write(folder + QStringLiteral("/commands.conf"),
+          "NAME SLAP\nCMD me slaps %2 with a trout\nNAME SV\nCMD echo HexChat %v %m\nNAME WB\nCMD say welcome back, %2!\n");
     write(folder + QStringLiteral("/ignore.conf"),
           "mask = *!*@spam.example\ntype = 159\n\nmask = troll\ntype = 1\n\n"
           "mask = friend!*@*\ntype = 32\n\nmask = nothing!*@*\ntype = 64\n\n");
@@ -157,6 +159,12 @@ void TestHexChatConfig::networks()
     QVERIFY(rizon);
     QVERIFY(rizon->encoding.isEmpty());
     QCOMPARE(rizon->encodingLeftOut, QStringLiteral("KOI8-R (Cyrillic)"));
+    // The user commands, as personal commands; %v (the version) left out
+    QCOMPARE(m_config.aliases.size(), 2);
+    QCOMPARE(m_config.aliases.at(0).name, QStringLiteral("slap"));
+    QCOMPARE(m_config.aliases.at(0).expansion, QStringLiteral("me slaps $1 with a trout"));
+    QCOMPARE(m_config.aliases.at(1).expansion, QStringLiteral("say welcome back, $1!"));
+    QCOMPARE(m_config.aliasesLeftOut, 1);
 }
 
 void TestHexChatConfig::login()
