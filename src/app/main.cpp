@@ -4,6 +4,7 @@
 #include "linkpreviewer.h"
 #include "logstore.h"
 #include "mentionbadge.h"
+#include "ircurl.h"
 #include "singleinstance.h"
 
 #include <QCommandLineParser>
@@ -197,6 +198,10 @@ int main(int argc, char *argv[])
     parser.addPositionalArgument(QStringLiteral("hexchat-folder"),
                                  QStringLiteral("With --import-hexchat: HexChat's folder (the one with logs/)."),
                                  QStringLiteral("[hexchat-folder]"));
+    parser.addPositionalArgument(QStringLiteral("link"),
+                                 QStringLiteral("An irc:// or ircs:// link to open: its channel joined, or the "
+                                                "network proposed when adIRC does not know it."),
+                                 QStringLiteral("[link]"));
     if (command)
         attachConsole();
     parser.process(*app);
@@ -223,8 +228,14 @@ int main(int argc, char *argv[])
         return importHexChat(profile, parser.positionalArguments().value(0));
 
     // One adIRC per profile: started again, it brings back the one running
+    // An irc:// link (the system opening one with adIRC)
+    QString link;
+    for (const QString &argument : parser.positionalArguments()) {
+        if (IrcUrl::isIrcUrl(argument))
+            link = argument;
+    }
     SingleInstance instance(profile);
-    switch (instance.claim()) {
+    switch (instance.claim(10000, link)) {
     case SingleInstance::Claim::Primary:
         break;
     case SingleInstance::Claim::Shown:
@@ -256,6 +267,14 @@ int main(int argc, char *argv[])
     engine.loadFromModule("AdIrc", "Main");
     // Qt's texts in the language applied above, not in the system's
     Language::removeTranslationsOf(&engine);
+    auto openLink = [&engine](const QString &url) {
+        const QList<QObject *> roots = engine.rootObjects();
+        if (!roots.isEmpty())
+            QMetaObject::invokeMethod(roots.constFirst(), "openLink", Qt::QueuedConnection, Q_ARG(QVariant, url));
+    };
+    QObject::connect(&instance, &SingleInstance::linkRequested, &engine, openLink);
+    if (!link.isEmpty())
+        openLink(link);
     QObject::connect(&instance, &SingleInstance::showRequested, &engine, [&engine] {
         const QList<QObject *> roots = engine.rootObjects();
         if (!roots.isEmpty())

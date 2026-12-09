@@ -91,6 +91,12 @@ ApplicationWindow {
         }
     }
 
+    // An irc:// link adIRC was started with, or given by an adIRC started
+    // again with one
+    function openLink(link) {
+        Client.openLink(link)
+    }
+
     function bringToFront() {
         if (visibility === Window.Minimized || visibility === Window.Hidden) {
             // Setting visibility would conflict with visible: true above
@@ -611,6 +617,14 @@ ApplicationWindow {
         function onLineRequested(buffer, time, sender, text) {
             Client.currentBuffer = buffer
             messageView.showLine(time, sender, text)
+        }
+    }
+    // An irc:// link to a network adIRC does not know: proposed, never
+    // connected by itself
+    Connections {
+        target: Client
+        function onIrcLinkUnknown(link) {
+            connectDialog.openWith(link)
         }
     }
     // A link shown where it was said (the links panel)

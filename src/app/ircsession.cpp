@@ -2182,6 +2182,9 @@ void IrcSession::onRegistered()
     } else {
         joinChannels(m_autojoin);
     }
+    // The channel of a link that started the connection
+    if (!m_linkChannel.isEmpty())
+        openLinkTarget(std::exchange(m_linkChannel, {}), false, std::exchange(m_linkKey, {}));
     if (scriptsHear(QStringLiteral("connect")))
         emit scriptEvent(QStringLiteral("connect"), {});
 }
@@ -2214,6 +2217,35 @@ void IrcSession::runConnectCommands()
             processCommand(m_server, command, args);
         }
     }
+}
+
+void IrcSession::openLinkTarget(const QString &target, bool user, const QString &key)
+{
+    if (target.isEmpty()) {
+        emit bufferActivated(m_server);
+        return;
+    }
+    if (user) {
+        emit bufferActivated(ensureBuffer(target, Buffer::Query));
+        return;
+    }
+    const QString channel = isChannel(target) ? target : m_chanTypes.left(1) + target;
+    if (Buffer *existing = findBuffer(channel); existing && existing->isActive()) {
+        emit bufferActivated(existing);
+        return;
+    }
+    if (m_conn->state() != IrcConnection::Connected) {
+        // Joined once registered (onRegistered)
+        m_linkChannel = channel;
+        m_linkKey = key;
+        emit bufferActivated(m_server);
+        return;
+    }
+    m_focusOnJoin << channel.toLower();
+    QStringList params{channel};
+    if (!key.isEmpty())
+        params << key;
+    m_conn->send(IrcMessage::make(QStringLiteral("JOIN"), params));
 }
 
 void IrcSession::joinChannels(const QStringList &channels)

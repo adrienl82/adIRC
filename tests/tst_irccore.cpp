@@ -5,6 +5,7 @@
 #include "ircmessage.h"
 #include "netsplit.h"
 #include "scram.h"
+#include "ircurl.h"
 #include "textencoding.h"
 #include "whois.h"
 
@@ -154,6 +155,81 @@ private slots:
         // A character, a byte: a pair of surrogates is one "?"
         QCOMPARE(TextEncoding(TextEncoding::Windows1252).encode(u"a👍b"), QByteArray("a?b"));
         QCOMPARE(TextEncoding(TextEncoding::Latin9).encode(u"5 € ¤"), QByteArray("5 \xa4 ?"));
+    }
+
+    void ircUrls_data()
+    {
+        QTest::addColumn<QString>("link");
+        QTest::addColumn<QString>("host");
+        QTest::addColumn<int>("port");
+        QTest::addColumn<bool>("tls");
+        QTest::addColumn<QString>("target");
+        QTest::addColumn<bool>("user");
+        QTest::addColumn<QString>("key");
+        QTest::addColumn<bool>("network");
+        QTest::addColumn<QString>("channel");
+        QTest::newRow("encoded #") << "irc://irc.ircnet.net/%23worldchat" << "irc.ircnet.net" << 6667 << false
+                                   << "#worldchat" << false << "" << false << "#worldchat";
+        QTest::newRow("# as is") << "irc://irc.ircnet.net/#worldchat" << "irc.ircnet.net" << 6667 << false
+                                 << "#worldchat" << false << "" << false << "#worldchat";
+        QTest::newRow("no prefix") << "ircs://irc.libera.chat/linux" << "irc.libera.chat" << 6697 << true << "linux"
+                                   << false << "" << false << "#linux";
+        QTest::newRow("port, key") << "IRCS://Irc.Example.org:7000/%23secret?key=b%C3%A9ta"
+                                   << "irc.example.org" << 7000 << true << "#secret" << false << QString::fromUtf8("béta")
+                                   << false << "#secret";
+        QTest::newRow("user") << "irc://irc.example.org/alice,isuser" << "irc.example.org" << 6667 << false
+                              << "alice" << true << "" << false << "";
+        QTest::newRow("nick with mask") << "irc://irc.example.org/bob%21b%40host,isnick?key=x" << "irc.example.org"
+                                        << 6667 << false << "bob" << true << "" << false << "";
+        QTest::newRow("network") << "irc://Libera/%23adirc,isnetwork" << "libera" << 6667 << false << "#adirc"
+                                 << false << "" << true << "#adirc";
+        QTest::newRow("name without dot") << "irc://efnet/" << "efnet" << 6667 << false << "" << false << ""
+                                          << true << "";
+        QTest::newRow("server only") << "irc://irc.undernet.org/" << "irc.undernet.org" << 6667 << false << ""
+                                     << false << "" << false << "";
+        QTest::newRow("password left") << "irc://:secret@irc.efnet.org:194/" << "irc.efnet.org" << 194 << false
+                                       << "" << false << "" << false << "";
+        QTest::newRow("no space") << "irc://irc.example.org/%23a%20b" << "irc.example.org" << 6667 << false << ""
+                                  << false << "" << false << "";
+        QTest::newRow("other scheme") << "https://irc.example.org/#a" << "" << 0 << false << "" << false << ""
+                                      << false << "";
+    }
+
+    void ircUrls()
+    {
+        QFETCH(QString, link);
+        const IrcUrl url = IrcUrl::parse(link);
+        QTEST(url.host, "host");
+        QTEST(url.port, "port");
+        QTEST(url.tls, "tls");
+        QTEST(url.target, "target");
+        QTEST(url.user, "user");
+        QTEST(url.key, "key");
+        QTEST(url.network, "network");
+        QTEST(url.channel(), "channel");
+    }
+
+    void ircUrlChannelTypes()
+    {
+        const IrcUrl url = IrcUrl::parse(QStringLiteral("irc://irc.example.org/local"));
+        QCOMPARE(url.channel(u"&#"), QStringLiteral("&local"));
+        QCOMPARE(IrcUrl::parse(QStringLiteral("irc://irc.example.org/%26local")).channel(u"#&"), QStringLiteral("&local"));
+    }
+
+    void ircUrlMatch()
+    {
+        const IrcUrl libera = IrcUrl::parse(QStringLiteral("ircs://irc.libera.chat/#adirc"));
+        QCOMPARE(IrcUrl::match(QStringLiteral("IRC.Libera.Chat"), QStringLiteral("Libera.Chat"), libera), 3);
+        QCOMPARE(IrcUrl::match(QStringLiteral("irc.eu.libera.chat"), QString(), libera), 1);
+        QCOMPARE(IrcUrl::match(QStringLiteral("irc.oftc.net"), QStringLiteral("OFTC"), libera), 0);
+        const IrcUrl named = IrcUrl::parse(QStringLiteral("irc://Libera.Chat/%23adirc,isnetwork"));
+        QCOMPARE(IrcUrl::match(QStringLiteral("bouncer.example.org"), QStringLiteral("Libera.Chat"), named), 2);
+        // A network's name is no domain
+        QCOMPARE(IrcUrl::match(QStringLiteral("irc.libera.chat"), QString(), named), 0);
+        // Nor an address
+        const IrcUrl address = IrcUrl::parse(QStringLiteral("irc://192.168.1.10/"));
+        QCOMPARE(IrcUrl::match(QStringLiteral("10.1.168.192"), QString(), address), 0);
+        QCOMPARE(IrcUrl::match(QStringLiteral("192.168.1.10"), QString(), address), 3);
     }
 
     void parseEncodings()

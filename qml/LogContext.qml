@@ -117,7 +117,7 @@ ColumnLayout {
                 text: entry.isSeparator ? ""
                       : "<span style=\"color:" + Theme.textMuted + "\">" + entry.timeText + "</span>&nbsp; "
                         + Theme.logLineHtml(entry.kind, entry.sender, entry.senderColor, entry.html)
-                onLinkActivated: link => Qt.openUrlExternally(link)
+                onLinkActivated: link => Client.openLink(link)
             }
         }
     }

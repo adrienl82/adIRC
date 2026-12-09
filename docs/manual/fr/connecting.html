@@ -27,6 +27,7 @@
           <li><a href="#certificates">Certificats TLS</a></li>
           <li><a href="#proxy">Proxy</a></li>
           <li><a href="#encoding">Encodage</a></li>
+          <li><a href="#irc-links">Liens vers des canaux IRC</a></li>
           <li><a href="#nickname">Votre pseudo</a></li>
           <li><a href="#reconnecting">Déconnexions</a></li>
           <li><a href="#bouncers">Bouncers et historique</a></li>
@@ -197,6 +198,24 @@ sans se reconnecter.</p>
   <li>Les réseaux d'un bouncer suivent l'encodage du bouncer ; les discussions en direct (DCC), celui
     du réseau d'où elles viennent.</li>
 </ul>
+
+<h2 id="irc-links">Liens vers des canaux IRC</h2>
+<p>Un lien comme <code>irc://irc.libera.chat/%23linux</code> ou <code>ircs://irc.libera.chat/linux</code>
+(<code>ircs</code> : une connexion sécurisée) s'ouvre dans adIRC quand vous cliquez dessus dans une
+conversation, le panneau des liens ou l'historique.</p>
+<ul>
+  <li>Un réseau d'adIRC (le même serveur, le même nom de réseau ou le même domaine) : adIRC s'y connecte
+    si besoin, rejoint le canal, avec sa clé quand le lien en a une (<code>?key=</code>), et l'affiche.
+    Un lien vers une personne (<code>irc://irc.libera.chat/alice,isuser</code>) ouvre votre conversation
+    avec elle ; un lien vers le serveur seul, sa console.</li>
+  <li>Un réseau qu'adIRC ne connaît pas : la fenêtre <span class="path">Se connecter à un réseau</span>
+    s'ouvre avec son serveur, son port et son canal déjà remplis. Rien ne se connecte avant que vous
+    cliquiez sur <span class="path">Se connecter</span>.</li>
+</ul>
+<p>Pour les liens cliqués dans le navigateur ou un autre programme, activez
+<span class="path">Préférences › Messages › Ouvrir les liens irc:// avec adIRC</span> (Windows et
+Linux) : ils s'ouvrent dans adIRC, avec le profil qu'il utilise, dans celui déjà ouvert s'il tourne.
+Un mot de passe écrit dans un lien n'est jamais utilisé.</p>
 
 <h2 id="nickname">Votre pseudo</h2>
 <ul>

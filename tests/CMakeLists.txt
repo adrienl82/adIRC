@@ -160,6 +160,13 @@ target_include_directories(tst_singleinstance PRIVATE ${CMAKE_SOURCE_DIR}/src/ap
 target_link_libraries(tst_singleinstance PRIVATE Qt6::Network Qt6::Test)
 add_test(NAME tst_singleinstance COMMAND tst_singleinstance)
 
+# adIRC as the program of irc:// links
+qt_add_executable(tst_linkhandler tst_linkhandler.cpp
+    ${CMAKE_SOURCE_DIR}/src/app/linkhandler.h ${CMAKE_SOURCE_DIR}/src/app/linkhandler.cpp)
+target_include_directories(tst_linkhandler PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
+target_link_libraries(tst_linkhandler PRIVATE Qt6::Core Qt6::Test)
+add_test(NAME tst_linkhandler COMMAND tst_linkhandler)
+
 # The passwords of the servers: where they go, and when they move
 qt_add_executable(tst_secrets tst_secrets.cpp
     ${CMAKE_SOURCE_DIR}/src/app/secretstore.h ${CMAKE_SOURCE_DIR}/src/app/secretstore.cpp

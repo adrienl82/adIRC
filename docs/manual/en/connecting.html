@@ -27,6 +27,7 @@
           <li><a href="#certificates">TLS certificates</a></li>
           <li><a href="#proxy">Proxy</a></li>
           <li><a href="#encoding">Encoding</a></li>
+          <li><a href="#irc-links">Links to IRC channels</a></li>
           <li><a href="#nickname">Your nickname</a></li>
           <li><a href="#reconnecting">Disconnections</a></li>
           <li><a href="#bouncers">Bouncers and history</a></li>
@@ -191,6 +192,24 @@ Windows-1252, ISO-8859-1 (Latin-1) or ISO-8859-15 (Latin-9), choose theirs in
   <li>The networks of a bouncer use the bouncer's encoding; direct chats (DCC), that of the network
     they came from.</li>
 </ul>
+
+<h2 id="irc-links">Links to IRC channels</h2>
+<p>A link such as <code>irc://irc.libera.chat/%23linux</code> or <code>ircs://irc.libera.chat/linux</code>
+(<code>ircs</code>: a secure connection) opens in adIRC when clicked in a conversation, the links panel or
+the logs.</p>
+<ul>
+  <li>A network of adIRC (the same server, the same network name or the same domain): adIRC connects to it
+    if need be, joins the channel, with its key when the link has one (<code>?key=</code>), and shows it.
+    A link to a person (<code>irc://irc.libera.chat/alice,isuser</code>) opens your conversation with
+    them; a link to the server alone, its console.</li>
+  <li>A network adIRC does not know: the <span class="path">Connect to a network</span> window opens
+    with its server, port and channel filled in. Nothing connects before you click
+    <span class="path">Connect</span>.</li>
+</ul>
+<p>For the links clicked in the browser or another program, turn on
+<span class="path">Preferences › Messages › Open irc:// links with adIRC</span> (Windows and Linux): they
+open in adIRC, with the profile it runs with, the one already open if it runs. A password written in a
+link is never used.</p>
 
 <h2 id="nickname">Your nickname</h2>
 <ul>

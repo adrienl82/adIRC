@@ -41,6 +41,7 @@ option(ADIRC_BUILD_TESTS "Build the unit tests" ON)
 add_library(adirc_core STATIC
     src/core/ircmessage.h        src/core/ircmessage.cpp
     src/core/textencoding.h      src/core/textencoding.cpp
+    src/core/ircurl.h            src/core/ircurl.cpp
     src/core/ircconnection.h     src/core/ircconnection.cpp
     src/core/ircformatter.h      src/core/ircformatter.cpp
     src/core/logstore.h          src/core/logstore.cpp
@@ -193,6 +194,7 @@ qt_add_qml_module(adirc
         src/app/dcctransfer.h        src/app/dcctransfer.cpp
         src/app/dccmanager.h         src/app/dccmanager.cpp
         src/app/desktop.h            src/app/desktop.cpp
+        src/app/linkhandler.h        src/app/linkhandler.cpp
         src/app/secretstore.h        src/app/secretstore.cpp
         src/app/serversecrets.h      src/app/serversecrets.cpp
         src/app/certificateinfo.h    src/app/certificateinfo.cpp

@@ -67,6 +67,23 @@ Dialog {
             dialog.serverAdded(session)
     }
 
+    // The server of an irc:// link, its channel to join: one of the networks
+    // above when it is its server, else a server of its own
+    function openWith(link) {
+        let index = 0
+        for (let i = 1; i < networks.length; ++i) {
+            if (networks[i].host === link.host)
+                index = i
+        }
+        networkBox.currentIndex = index
+        networkBox.activated(index)
+        hostField.text = link.host
+        portField.text = link.port
+        tlsSwitch.checked = link.tls
+        channelsField.text = link.channel
+        open()
+    }
+
     onOpened: {
         const d = Client.defaults()
         if (nickField.text.length === 0)

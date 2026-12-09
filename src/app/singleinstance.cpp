@@ -22,7 +22,9 @@ namespace {
 // One line each way
 const QByteArray ShowRequest = QByteArrayLiteral("show\n");
 const QByteArray ShownReply = QByteArrayLiteral("shown\n");
-constexpr qint64 MaxRequest = 256;
+const QByteArray OpenRequest = QByteArrayLiteral("open ");
+// A link is percent-encoded, on one line
+constexpr qint64 MaxRequest = 4096;
 // A client that says nothing is let go
 constexpr int IdleMs = 10000;
 
@@ -59,7 +61,7 @@ QString SingleInstance::serverName(const QString &profile)
     return QStringLiteral("adIRC-") + QString::fromLatin1(hash.toHex().left(32));
 }
 
-SingleInstance::Claim SingleInstance::claim(int timeoutMs)
+SingleInstance::Claim SingleInstance::claim(int timeoutMs, const QString &link)
 {
     const QDeadlineTimer deadline(timeoutMs);
     forever {
@@ -70,7 +72,7 @@ SingleInstance::Claim SingleInstance::claim(int timeoutMs)
         // A profile that cannot be locked (read-only folder): no guard
         if (m_lock.error() != QLockFile::LockFailedError)
             return Claim::Primary;
-        if (askToShow(deadline))
+        if (askToShow(deadline, link))
             return Claim::Shown;
         // Starting (not listening yet) or quitting (the lock goes soon)
         if (deadline.hasExpired())
@@ -79,7 +81,7 @@ SingleInstance::Claim SingleInstance::claim(int timeoutMs)
     }
 }
 
-bool SingleInstance::askToShow(const QDeadlineTimer &deadline)
+bool SingleInstance::askToShow(const QDeadlineTimer &deadline, const QString &link)
 {
     QLocalSocket socket;
     socket.connectToServer(m_name);
@@ -90,7 +92,10 @@ bool SingleInstance::askToShow(const QDeadlineTimer &deadline)
     // this one, which the user just started, lets the other one do it
     AllowSetForegroundWindow(ASFW_ANY);
 #endif
-    socket.write(ShowRequest);
+    if (link.isEmpty())
+        socket.write(ShowRequest);
+    else
+        socket.write(OpenRequest + link.toUtf8().toPercentEncoding().left(MaxRequest - 16) + '\n');
     if (!socket.waitForBytesWritten(qMax(remaining(deadline), 100)))
         return false;
     // Until it answers, or quits
@@ -124,8 +129,13 @@ void SingleInstance::listen()
 void SingleInstance::serve(QLocalSocket *socket)
 {
     while (socket->canReadLine()) {
-        if (socket->readLine(MaxRequest) == ShowRequest) {
+        const QByteArray request = socket->readLine(MaxRequest);
+        if (request == ShowRequest) {
             emit showRequested();
+            socket->write(ShownReply);
+        } else if (request.startsWith(OpenRequest) && request.endsWith('\n')) {
+            emit showRequested();
+            emit linkRequested(QString::fromUtf8(QByteArray::fromPercentEncoding(request.mid(OpenRequest.size()).chopped(1))));
             socket->write(ShownReply);
         }
     }

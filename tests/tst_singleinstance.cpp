@@ -16,13 +16,13 @@ namespace {
 
 // adIRC started a second time, with the profile: its claim runs in a thread
 // while this one, the first adIRC, answers if `answer`
-SingleInstance::Claim secondStart(const QString &profile, int timeoutMs, bool answer)
+SingleInstance::Claim secondStart(const QString &profile, int timeoutMs, bool answer, const QString &link = QString())
 {
     SingleInstance::Claim claim = SingleInstance::Claim::Primary;
     std::atomic_bool done = false;
     QThread *thread = QThread::create([&] {
         SingleInstance second(profile);
-        claim = second.claim(timeoutMs);
+        claim = second.claim(timeoutMs, link);
         done = true;
     });
     thread->start();
@@ -45,6 +45,7 @@ class TestSingleInstance : public QObject
 private slots:
     void serverName();
     void secondStartShowsTheFirst();
+    void secondStartGivesItsLink();
     void firstDoesNotAnswer();
     void afterTheFirstQuits();
     void lockLeftByACrash();
@@ -80,6 +81,22 @@ void TestSingleInstance::secondStartShowsTheFirst()
     // And again
     QCOMPARE(secondStart(profile.path(), 5000, true), SingleInstance::Claim::Shown);
     QCOMPARE(shown.count(), 2);
+}
+
+void TestSingleInstance::secondStartGivesItsLink()
+{
+    QTemporaryDir profile;
+    SingleInstance first(profile.path());
+    QCOMPARE(first.claim(1000), SingleInstance::Claim::Primary);
+    QSignalSpy shown(&first, &SingleInstance::showRequested);
+    QSignalSpy link(&first, &SingleInstance::linkRequested);
+
+    // Any character, a line break too, goes through on one line
+    const QString url = QString::fromUtf8("irc://irc.example.org/%23café?key=a b\nc");
+    QCOMPARE(secondStart(profile.path(), 5000, true, url), SingleInstance::Claim::Shown);
+    QCOMPARE(shown.count(), 1);
+    QCOMPARE(link.count(), 1);
+    QCOMPARE(link.at(0).at(0).toString(), url);
 }
 
 void TestSingleInstance::firstDoesNotAnswer()

@@ -32,7 +32,7 @@ Rectangle {
         if (!item)
             return
         list.currentIndex = row
-        Qt.openUrlExternally(item.link)
+        Client.openLink(item.link)
     }
 
     // A link as the list shows it: its host first, the rest muted

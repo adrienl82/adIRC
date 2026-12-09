@@ -46,7 +46,7 @@ AbstractButton {
     leftPadding: isPage || isFile ? 16 : padding
     hoverEnabled: true
     focusPolicy: Qt.NoFocus
-    onClicked: Qt.openUrlExternally(url)
+    onClicked: Client.openLink(url)
 
     HoverHandler { cursorShape: Qt.PointingHandCursor }
     ToolTip.visible: hovered

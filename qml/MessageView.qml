@@ -644,7 +644,7 @@ Rectangle {
                         + line.sender + "</span> " + line.html
                       : line.html
 
-                onLinkActivated: link => Qt.openUrlExternally(link)
+                onLinkActivated: link => Client.openLink(link)
 
                 HoverHandler {
                     cursorShape: body.hoveredLink.length > 0 ? Qt.PointingHandCursor : Qt.IBeamCursor

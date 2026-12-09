@@ -263,6 +263,10 @@ public:
 
     // Asks the server who someone is: whoisReceived() with the answer
     Q_INVOKABLE void whois(const QString &nick);
+    // The channel or the nick of an irc:// link: the channel joined (with its
+    // key) and shown, at once when registered, else once it is; the nick's
+    // conversation opened; the server's console for none
+    void openLinkTarget(const QString &target, bool user, const QString &key = QString());
 
     // The user read a conversation to its last message (shown, the window in
     // the foreground): the server is told, which tells the user's other
@@ -636,6 +640,9 @@ private:
     void showUnwritable();
     const Highlighter *m_highlighter = nullptr;
     QStringList m_focusOnJoin;
+    // The channel of a link opened before the registration, and its key
+    QString m_linkChannel;
+    QString m_linkKey;
     // The service whose answer to a login is awaited (lower-case nick, ""
     // for none), and the channels to join once it answered. After
     // kLoginWaitMs they are joined anyway. Its answers are heard a while

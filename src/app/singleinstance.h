@@ -31,8 +31,9 @@ public:
     explicit SingleInstance(const QString &profile, QObject *parent = nullptr);
     ~SingleInstance() override;
 
-    // Waits up to timeoutMs for an adIRC that is starting or quitting
-    Claim claim(int timeoutMs = 10000);
+    // Waits up to timeoutMs for an adIRC that is starting or quitting; the
+    // one running is given the irc:// link this one was started with
+    Claim claim(int timeoutMs = 10000, const QString &link = QString());
 
     // The local socket of a profile's adIRC
     static QString serverName(const QString &profile);
@@ -40,9 +41,11 @@ public:
 signals:
     // adIRC was started again with this profile
     void showRequested();
+    // An adIRC started with an irc:// link: this one opens it
+    void linkRequested(const QString &link);
 
 private:
-    bool askToShow(const QDeadlineTimer &deadline);
+    bool askToShow(const QDeadlineTimer &deadline, const QString &link);
     void listen();
     void serve(QLocalSocket *socket);
 

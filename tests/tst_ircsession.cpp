@@ -1805,6 +1805,59 @@ private slots:
     // A network in Windows-1252: what is written goes in it, with ? for
     // what it does not have, shown as it went and said once; a line in it
     // is read in it, one in UTF-8 as UTF-8
+    // The channel or the nick of an irc:// link
+    void linkTarget()
+    {
+        ServerConfig config;
+        config.connection.host = u"127.0.0.1"_s;
+        config.connection.port = server->port();
+        config.connection.tls = false;
+        config.connection.nick = u"adrien"_s;
+        config.connection.user = u"u"_s;
+        config.connection.autoReconnect = false;
+        config.logKey = u"test"_s;
+        session = new IrcSession(config, nullptr, this);
+        QSignalSpy activated(session, &IrcSession::bufferActivated);
+
+        // Not connected: the console shown, the channel joined once registered
+        session->openLinkTarget(u"linux"_s, false, u"s3cret"_s);
+        QCOMPARE(activated.size(), 1);
+        QCOMPARE(activated.last().at(0).value<Buffer *>(), session->serverBuffer());
+        session->connection()->open();
+        QTRY_VERIFY(server->sent("NICK adrien"));
+        server->send(":srv 001 adrien :Welcome");
+        server->send(":srv 005 adrien CHANTYPES=&# :are supported by this server");
+        server->send(":srv 376 adrien :End of /MOTD command.");
+        // Joined at the welcome (001), before the server's channel types
+        // (005): # then, as the channels joined on connect
+        QTRY_VERIFY(server->sent("JOIN #linux s3cret"));
+        server->send(":adrien!u@adrien.example JOIN #linux");
+        QTRY_COMPARE(activated.last().at(0).value<Buffer *>(), session->findBuffer(u"#linux"_s));
+        // Connected: the server's first channel type when the link has none
+        session->openLinkTarget(u"local"_s, false);
+        QTRY_VERIFY(server->sent("JOIN &local"));
+        server->send(":adrien!u@adrien.example JOIN &local");
+        QTRY_COMPARE(activated.last().at(0).value<Buffer *>(), session->findBuffer(u"&local"_s));
+
+        // A channel already joined: shown, not joined again
+        const qsizetype joined = joins();
+        session->openLinkTarget(u"#linux"_s, false);
+        QCOMPARE(activated.last().at(0).value<Buffer *>(), session->findBuffer(u"#linux"_s));
+        // A channel with its prefix, at once
+        session->openLinkTarget(u"#adirc"_s, false);
+        QTRY_VERIFY(server->sent("JOIN #adirc"));
+        sync("l1");
+        QCOMPARE(joins(), joined + 1);
+        // A nick: the conversation
+        session->openLinkTarget(u"bob"_s, true);
+        Buffer *query = session->findBuffer(u"bob"_s);
+        QVERIFY(query && query->type() == Buffer::Query);
+        QCOMPARE(activated.last().at(0).value<Buffer *>(), query);
+        // The server alone: its console
+        session->openLinkTarget(QString(), false);
+        QCOMPARE(activated.last().at(0).value<Buffer *>(), session->serverBuffer());
+    }
+
     void networkEncoding()
     {
         join();

@@ -143,6 +143,15 @@ public:
     bool hasManual() const;
     // Opens the manual in the browser, in the language of the interface
     Q_INVOKABLE void openManual() const;
+    // A link clicked: an irc:// or ircs:// one in adIRC (the network that
+    // answers it connected if need be, its channel joined or its nick's
+    // conversation opened; ircLinkUnknown when no network does), another
+    // in the browser
+    Q_INVOKABLE void openLink(const QString &link);
+    // adIRC as the program of the system for irc:// links (Preferences):
+    // 0 not possible here, 1 another program or none, 2 this adIRC
+    Q_INVOKABLE int linkHandlerState() const;
+    Q_INVOKABLE bool setLinkHandler(bool on);
     // Puts a text on the clipboard (a link copied)
     Q_INVOKABLE void copyText(const QString &text) const;
     QString version() const;
@@ -250,6 +259,9 @@ public:
     Q_INVOKABLE QVariantList searchBuffers(const QString &query) const;
 
 signals:
+    // An irc:// link to a network not in adIRC: host, port, tls, channel,
+    // to propose it in the window to connect, never connected by itself
+    void ircLinkUnknown(const QVariantMap &link);
     void currentBufferChanged();
     void sessionsChanged();
     void quittingChanged();

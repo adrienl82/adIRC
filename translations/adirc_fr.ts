@@ -4205,6 +4205,14 @@
         <source>While adIRC is in front, with NVDA, JAWS, Narrator, VoiceOver or Orca. Those for you follow the notifications above; the errors of the conversation shown are read too. F6 goes from the conversations to the messages, the field and the members.</source>
         <translation>Quand adIRC est au premier plan, avec NVDA, JAWS, le Narrateur, VoiceOver ou Orca. Ceux pour vous suivent les notifications ci-dessus ; les erreurs de la conversation affichée sont lues aussi. F6 passe des conversations aux messages, au champ de saisie et aux membres.</translation>
     </message>
+    <message>
+        <source>Open irc:// links with adIRC</source>
+        <translation>Ouvrir les liens irc:// avec adIRC</translation>
+    </message>
+    <message>
+        <source>The links to IRC channels (irc://, ircs://) clicked in the browser or another program open in adIRC, with this profile. Those of the conversations always do.</source>
+        <translation>Les liens vers des canaux IRC (irc://, ircs://) cliqués dans le navigateur ou un autre programme s&apos;ouvrent dans adIRC, avec ce profil. Ceux des conversations s&apos;y ouvrent toujours.</translation>
+    </message>
 </context>
 <context>
     <name>ProxyFields</name>

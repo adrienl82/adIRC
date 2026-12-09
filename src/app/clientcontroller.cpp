@@ -11,6 +11,8 @@
 #include "clientconfig.h"
 #include "ircformatter.h"
 #include "ircsession.h"
+#include "ircurl.h"
+#include "linkhandler.h"
 #include "language.h"
 #include "linklist.h"
 #include "linkpreviewer.h"
@@ -510,6 +512,51 @@ void ClientController::openManual() const
 {
     if (hasManual())
         QDesktopServices::openUrl(Manual::page(manualFolder(), Language::current()));
+}
+
+void ClientController::openLink(const QString &link)
+{
+    if (!IrcUrl::isIrcUrl(link)) {
+        QDesktopServices::openUrl(QUrl(link));
+        return;
+    }
+    const IrcUrl url = IrcUrl::parse(link);
+    if (!url.isValid())
+        return;
+    // The network that answers best: by its address, its name, its domain;
+    // a direct connection before a bouncer's network, a connected one first
+    IrcSession *best = nullptr;
+    int bestScore = 0;
+    for (IrcSession *s : std::as_const(m_sessions)) {
+        const int match = IrcUrl::match(s->host(), s->name(), url);
+        if (match == 0)
+            continue;
+        const int score = match * 4 + (s->bouncerNetwork().isEmpty() ? 2 : 0) + (s->isConnected() ? 1 : 0);
+        if (score > bestScore) {
+            best = s;
+            bestScore = score;
+        }
+    }
+    if (!best) {
+        emit ircLinkUnknown({{QStringLiteral("host"), url.host},
+                             {QStringLiteral("port"), url.port},
+                             {QStringLiteral("tls"), url.tls},
+                             {QStringLiteral("channel"), url.channel()}});
+        return;
+    }
+    if (best->state() == IrcConnection::Disconnected)
+        connectServer(best);
+    best->openLinkTarget(url.target, url.user, url.key);
+}
+
+int ClientController::linkHandlerState() const
+{
+    return LinkHandler(QCoreApplication::applicationFilePath(), dataDirectory()).state();
+}
+
+bool ClientController::setLinkHandler(bool on)
+{
+    return LinkHandler(QCoreApplication::applicationFilePath(), dataDirectory()).set(on);
 }
 
 void ClientController::copyText(const QString &text) const

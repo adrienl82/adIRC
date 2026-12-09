@@ -489,6 +489,23 @@ Dialog {
                                + "picture of the page, or the image. Nothing is loaded before you click it: the "
                                + "site then sees your IP address, as when you open the link.")
                 }
+                // adIRC as the program of the system for irc:// links
+                AppSwitch {
+                    id: linkHandlerSwitch
+                    objectName: "linkHandlerSwitch"
+                    visible: Client.linkHandlerState() !== 0
+                    text: qsTr("Open irc:// links with adIRC")
+                    Component.onCompleted: checked = Client.linkHandlerState() === 2
+                    onToggled: {
+                        Client.setLinkHandler(checked)
+                        checked = Client.linkHandlerState() === 2
+                    }
+                }
+                Hint {
+                    visible: linkHandlerSwitch.visible
+                    text: qsTr("The links to IRC channels (irc://, ircs://) clicked in the browser or another "
+                               + "program open in adIRC, with this profile. Those of the conversations always do.")
+                }
 
                 Heading { text: qsTr("Several lines at once") }
                 SettingSwitch {
