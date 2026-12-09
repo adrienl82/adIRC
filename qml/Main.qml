@@ -832,6 +832,7 @@ ApplicationWindow {
     BufferMenu {
         id: bufferMenu
         foldable: !window.tabsLayout
+        onAccountRequested: session => accountDialog.openFor(session)
         onEditServerRequested: session => serverDialog.openFor(session)
         onRemoveServerRequested: session => window.confirmRemove(session)
         onAddNetworkRequested: bouncer => bouncerNetworkDialog.openToAdd(bouncer)
@@ -877,6 +878,9 @@ ApplicationWindow {
 
     // A network of a soju bouncer: Add a network… in the menu of the
     // bouncer, Edit the network… in the menu of one
+    // Server › Create an account…
+    AccountDialog { id: accountDialog }
+
     BouncerNetworkDialog {
         id: bouncerNetworkDialog
         presets: connectDialog.networks

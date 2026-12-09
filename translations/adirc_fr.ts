@@ -1,5 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!DOCTYPE TS>
+<?xml version='1.0' encoding='utf-8'?>
 <TS version="2.1" language="fr" sourcelanguage="en">
 <context>
     <name>AboutDialog</name>
@@ -21,11 +20,126 @@
     </message>
     <message>
         <source>Logs are disabled.</source>
-        <translation>L&apos;historique est désactivé.</translation>
+        <translation>L'historique est désactivé.</translation>
     </message>
     <message>
         <source>Close</source>
         <translation>Fermer</translation>
+    </message>
+</context>
+<context>
+    <name>AccountDialog</name>
+    <message>
+        <source>This account already exists: choose another nickname, or sign in to it in Servers and channels.</source>
+        <translation>Ce compte existe déjà : choisissez un autre pseudo, ou connectez-vous à ce compte dans Serveurs et canaux.</translation>
+    </message>
+    <message>
+        <source>The network refuses this password: %1</source>
+        <translation>Le réseau refuse ce mot de passe : %1</translation>
+    </message>
+    <message>
+        <source>The network refuses this address: %1</source>
+        <translation>Le réseau refuse cette adresse : %1</translation>
+    </message>
+    <message>
+        <source>This code is wrong, or too old: %1</source>
+        <translation>Ce code est faux, ou trop ancien : %1</translation>
+    </message>
+    <message>
+        <source>The connection to the network was lost.</source>
+        <translation>La connexion au réseau a été perdue.</translation>
+    </message>
+    <message>
+        <source>Create an account on %1</source>
+        <translation>Créer un compte sur %1</translation>
+    </message>
+    <message>
+        <source>Connect to the network first.</source>
+        <translation>Connectez-vous d'abord au réseau.</translation>
+    </message>
+    <message>
+        <source>The account is created by NickServ, for your nickname %1. The network may send you an e-mail with a command to confirm the address.</source>
+        <translation>Le compte est créé par NickServ, pour votre pseudo %1. Le réseau peut vous envoyer un e-mail avec une commande pour confirmer l'adresse.</translation>
+    </message>
+    <message>
+        <source>An account keeps your nickname for you, and lets you in where the network asks for one. adIRC signs in to it from now on.</source>
+        <translation>Un compte vous réserve votre pseudo, et vous ouvre les canaux qui en demandent un. adIRC s'y connecte ensuite à chaque fois.</translation>
+    </message>
+    <message>
+        <source>Account</source>
+        <translation>Compte</translation>
+    </message>
+    <message>
+        <source>E-mail address</source>
+        <translation>Adresse e-mail</translation>
+    </message>
+    <message>
+        <source>E-mail address (optional)</source>
+        <translation>Adresse e-mail (facultative)</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation>Mot de passe</translation>
+    </message>
+    <message>
+        <source>Password again</source>
+        <translation>Mot de passe, à nouveau</translation>
+    </message>
+    <message>
+        <source>At least %1 characters.</source>
+        <translation>Au moins %1 caractères.</translation>
+    </message>
+    <message>
+        <source>NickServ takes a password without spaces.</source>
+        <translation>NickServ veut un mot de passe sans espace.</translation>
+    </message>
+    <message>
+        <source>The two passwords differ.</source>
+        <translation>Les deux mots de passe diffèrent.</translation>
+    </message>
+    <message>
+        <source>Code</source>
+        <translation>Code</translation>
+    </message>
+    <message>
+        <source>NickServ: %1</source>
+        <translation>NickServ : %1</translation>
+    </message>
+    <message>
+        <source>Waiting for NickServ…</source>
+        <translation>En attente de NickServ…</translation>
+    </message>
+    <message>
+        <source>If NickServ says the account was created, adIRC can sign in to it from now on. If it sent you an e-mail, run the command it gives first.</source>
+        <translation>Si NickServ dit que le compte est créé, adIRC peut s'y connecter désormais. S'il vous a envoyé un e-mail, lancez d'abord la commande qu'il donne.</translation>
+    </message>
+    <message>
+        <source>The account %1 is created: adIRC signs in to it from now on (Servers and channels › Authentication).</source>
+        <translation>Le compte %1 est créé : adIRC s'y connecte désormais (Serveurs et canaux › Authentification).</translation>
+    </message>
+    <message>
+        <source>Waiting for the network…</source>
+        <translation>En attente du réseau…</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fermer</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Verify</source>
+        <translation>Vérifier</translation>
+    </message>
+    <message>
+        <source>Create the account</source>
+        <translation>Créer le compte</translation>
+    </message>
+    <message>
+        <source>Sign in to it from now on</source>
+        <translation>S'y connecter désormais</translation>
     </message>
 </context>
 <context>
@@ -145,11 +259,11 @@
     </message>
     <message>
         <source>%1 connects to it and stays there, even while adIRC is closed. It shows here on its own, like a server.</source>
-        <translation>%1 s&apos;y connecte et y reste, même quand adIRC est fermé. Il apparaît ici à part, comme un serveur.</translation>
+        <translation>%1 s'y connecte et y reste, même quand adIRC est fermé. Il apparaît ici à part, comme un serveur.</translation>
     </message>
     <message>
         <source>%1 cannot connect to it: %2</source>
-        <translation>%1 ne peut pas s&apos;y connecter : %2</translation>
+        <translation>%1 ne peut pas s'y connecter : %2</translation>
     </message>
     <message>
         <source>Network</source>
@@ -232,7 +346,7 @@
     </message>
     <message>
         <source>Search the logs…</source>
-        <translation>Chercher dans l&apos;historique…</translation>
+        <translation>Chercher dans l'historique…</translation>
     </message>
     <message>
         <source>Clear the window</source>
@@ -286,6 +400,10 @@
         <source>Remove the network…</source>
         <translation>Supprimer le réseau…</translation>
     </message>
+    <message>
+        <source>Create an account…</source>
+        <translation>Créer un compte…</translation>
+    </message>
 </context>
 <context>
     <name>CertificateDialog</name>
@@ -299,11 +417,11 @@
     </message>
     <message>
         <source>The certificate of %1 cannot be verified, so adIRC did not connect:</source>
-        <translation>Le certificat de %1 ne peut pas être vérifié, adIRC ne s&apos;est donc pas connecté :</translation>
+        <translation>Le certificat de %1 ne peut pas être vérifié, adIRC ne s'est donc pas connecté :</translation>
     </message>
     <message>
         <source>It is not the certificate you trusted for this server. It may have been renewed, but someone may also be intercepting the connection: trust it only if you know why it changed.</source>
-        <translation>Ce n&apos;est pas le certificat que vous avez approuvé pour ce serveur. Il a peut-être été renouvelé, mais quelqu&apos;un intercepte peut-être aussi la connexion : ne l&apos;approuvez que si vous savez pourquoi il a changé.</translation>
+        <translation>Ce n'est pas le certificat que vous avez approuvé pour ce serveur. Il a peut-être été renouvelé, mais quelqu'un intercepte peut-être aussi la connexion : ne l'approuvez que si vous savez pourquoi il a changé.</translation>
     </message>
     <message>
         <source>Issued to</source>
@@ -343,7 +461,7 @@
     </message>
     <message>
         <source>Trust it only if you expect it: a server of your own, or a network that publishes this fingerprint (SHA-256). adIRC will then accept this very certificate for this server, not any other that cannot be verified.</source>
-        <translation>Ne l&apos;approuvez que si vous vous y attendez : votre propre serveur, ou un réseau qui publie cette empreinte (SHA-256). adIRC acceptera alors ce certificat précis pour ce serveur, et aucun autre qui ne peut pas être vérifié.</translation>
+        <translation>Ne l'approuvez que si vous vous y attendez : votre propre serveur, ou un réseau qui publie cette empreinte (SHA-256). adIRC acceptera alors ce certificat précis pour ce serveur, et aucun autre qui ne peut pas être vérifié.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -370,7 +488,7 @@
     </message>
     <message>
         <source>Nobody is banned.</source>
-        <translation>Personne n&apos;est banni.</translation>
+        <translation>Personne n'est banni.</translation>
     </message>
     <message>
         <source>1 ban</source>
@@ -406,19 +524,19 @@
     </message>
     <message>
         <source>Invite exceptions</source>
-        <translation>Exceptions à l&apos;invitation</translation>
+        <translation>Exceptions à l'invitation</translation>
     </message>
     <message>
         <source>No invite exceptions.</source>
-        <translation>Aucune exception à l&apos;invitation.</translation>
+        <translation>Aucune exception à l'invitation.</translation>
     </message>
     <message>
         <source>Whoever matches one can join without an invitation when the channel is invite only (+i).</source>
-        <translation>Quiconque correspond à l&apos;une d&apos;elles peut rejoindre le canal sans invitation quand il est sur invitation seulement (+i).</translation>
+        <translation>Quiconque correspond à l'une d'elles peut rejoindre le canal sans invitation quand il est sur invitation seulement (+i).</translation>
     </message>
     <message>
         <source>No messages from outside</source>
-        <translation>Pas de messages de l&apos;extérieur</translation>
+        <translation>Pas de messages de l'extérieur</translation>
     </message>
     <message>
         <source>Only its members can write to the channel.</source>
@@ -438,7 +556,7 @@
     </message>
     <message>
         <source>Joining takes an invitation (/invite), or a mask among the invite exceptions.</source>
-        <translation>Pour le rejoindre, il faut une invitation (/invite), ou un masque parmi les exceptions à l&apos;invitation.</translation>
+        <translation>Pour le rejoindre, il faut une invitation (/invite), ou un masque parmi les exceptions à l'invitation.</translation>
     </message>
     <message>
         <source>Moderated</source>
@@ -574,7 +692,7 @@
     </message>
     <message>
         <source>The server did not give the list: %1</source>
-        <translation>Le serveur n&apos;a pas donné la liste : %1</translation>
+        <translation>Le serveur n'a pas donné la liste : %1</translation>
     </message>
     <message>
         <source>Join the channel to see this list.</source>
@@ -708,15 +826,15 @@
     </message>
     <message>
         <source>its private key is protected by a passphrase, which adIRC does not support</source>
-        <translation>sa clé privée est protégée par une phrase de passe, ce qu&apos;adIRC ne prend pas en charge</translation>
+        <translation>sa clé privée est protégée par une phrase de passe, ce qu'adIRC ne prend pas en charge</translation>
     </message>
     <message>
         <source>its kind of key is not supported (RSA or EC keys are)</source>
-        <translation>son type de clé n&apos;est pas pris en charge (les clés RSA ou EC le sont)</translation>
+        <translation>son type de clé n'est pas pris en charge (les clés RSA ou EC le sont)</translation>
     </message>
     <message>
         <source>its key is not an RSA key, the only kind adIRC can use on this system</source>
-        <translation>sa clé n&apos;est pas une clé RSA, le seul type qu&apos;adIRC peut utiliser sur ce système</translation>
+        <translation>sa clé n'est pas une clé RSA, le seul type qu'adIRC peut utiliser sur ce système</translation>
     </message>
     <message>
         <source>its private key cannot be read</source>
@@ -727,11 +845,11 @@
     <name>ClientController</name>
     <message>
         <source>The passwords and commands on connect of this server could not be read from %1 (%2), so adIRC did not connect to it: enter them again in Servers and channels (Ctrl+,), or connect without them.</source>
-        <translation>Les mots de passe et les commandes de connexion de ce serveur n&apos;ont pas pu être lus depuis %1 (%2), adIRC ne s&apos;y est donc pas connecté : saisissez-les à nouveau dans Serveurs et canaux (Ctrl+,), ou connectez-vous sans eux.</translation>
+        <translation>Les mots de passe et les commandes de connexion de ce serveur n'ont pas pu être lus depuis %1 (%2), adIRC ne s'y est donc pas connecté : saisissez-les à nouveau dans Serveurs et canaux (Ctrl+,), ou connectez-vous sans eux.</translation>
     </message>
     <message>
         <source>The passwords and commands on connect of this server could not be read from %1 (%2): enter them again in Servers and channels (Ctrl+,).</source>
-        <translation>Les mots de passe et les commandes de connexion de ce serveur n&apos;ont pas pu être lus depuis %1 (%2) : saisissez-les à nouveau dans Serveurs et canaux (Ctrl+,).</translation>
+        <translation>Les mots de passe et les commandes de connexion de ce serveur n'ont pas pu être lus depuis %1 (%2) : saisissez-les à nouveau dans Serveurs et canaux (Ctrl+,).</translation>
     </message>
     <message>
         <source>offers to chat with you directly</source>
@@ -747,7 +865,7 @@
     </message>
     <message>
         <source>The passwords and commands on connect of this server could not be stored in %1 (%2): they are kept in adIRC.ini.</source>
-        <translation>Les mots de passe et les commandes de connexion de ce serveur n&apos;ont pas pu être enregistrés dans %1 (%2) : ils sont gardés dans adIRC.ini.</translation>
+        <translation>Les mots de passe et les commandes de connexion de ce serveur n'ont pas pu être enregistrés dans %1 (%2) : ils sont gardés dans adIRC.ini.</translation>
     </message>
     <message>
         <source>A command on connect was left out, as it holds a password: add it again with yours.</source>
@@ -759,11 +877,11 @@
     </message>
     <message>
         <source>Not joined, as their key was not imported: %1. Join them with /join #channel key.</source>
-        <translation>Pas rejoints, car leur clé n&apos;a pas été importée : %1. Rejoignez-les avec /join #canal clé.</translation>
+        <translation>Pas rejoints, car leur clé n'a pas été importée : %1. Rejoignez-les avec /join #canal clé.</translation>
     </message>
     <message>
         <source>The nicks whose messages always highlight (%1): adIRC has no such list.</source>
-        <translation>Les pseudos dont les messages sont toujours surlignés (%1) : adIRC n&apos;a pas cette liste.</translation>
+        <translation>Les pseudos dont les messages sont toujours surlignés (%1) : adIRC n'a pas cette liste.</translation>
     </message>
     <message>
         <source>%1 signed in to the account %2 with SASL: enter its password in Servers and channels (Ctrl+,).</source>
@@ -771,18 +889,18 @@
     </message>
     <message>
         <source>%1 identified you with NickServ: in Servers and channels (Ctrl+,), enter your account and its password as SASL or, if the network has no SASL, add /msg NickServ IDENTIFY followed by your password to the commands on connect.</source>
-        <translation>%1 vous identifiait auprès de NickServ : dans Serveurs et canaux (Ctrl+,), saisissez votre compte et son mot de passe en SASL ou, si le réseau n&apos;a pas SASL, ajoutez /msg NickServ IDENTIFY suivi de votre mot de passe aux commandes à la connexion.</translation>
+        <translation>%1 vous identifiait auprès de NickServ : dans Serveurs et canaux (Ctrl+,), saisissez votre compte et son mot de passe en SASL ou, si le réseau n'a pas SASL, ajoutez /msg NickServ IDENTIFY suivi de votre mot de passe aux commandes à la connexion.</translation>
     </message>
     <message>
         <source>%1 sent a server password: enter it in Servers and channels (Ctrl+,).</source>
         <translation>%1 envoyait un mot de passe de serveur : saisissez-le dans Serveurs et canaux (Ctrl+,).</translation>
     </message>
     <message>
-        <source>%1 signed in with a command (QuakeNet&apos;s Q, or one of yours): add it with your password to the commands on connect, in Servers and channels (Ctrl+,).</source>
-        <translation>%1 se connectait avec une commande (le Q de QuakeNet, ou l&apos;une des vôtres) : ajoutez-la avec votre mot de passe aux commandes à la connexion, dans Serveurs et canaux (Ctrl+,).</translation>
+        <source>%1 signed in with a command (QuakeNet's Q, or one of yours): add it with your password to the commands on connect, in Servers and channels (Ctrl+,).</source>
+        <translation>%1 se connectait avec une commande (le Q de QuakeNet, ou l'une des vôtres) : ajoutez-la avec votre mot de passe aux commandes à la connexion, dans Serveurs et canaux (Ctrl+,).</translation>
     </message>
     <message>
-        <source>%1 had a password for this network: the server&apos;s, or to sign in with SASL or NickServ. Enter yours in Servers and channels (Ctrl+,).</source>
+        <source>%1 had a password for this network: the server's, or to sign in with SASL or NickServ. Enter yours in Servers and channels (Ctrl+,).</source>
         <translation>%1 avait un mot de passe pour ce réseau : celui du serveur, ou pour se connecter avec SASL ou NickServ. Saisissez le vôtre dans Serveurs et canaux (Ctrl+,).</translation>
     </message>
     <message>
@@ -791,19 +909,19 @@
     </message>
     <message>
         <source>An exception of the ignore list of %1: adIRC has none.</source>
-        <translation>%1 avait une exception à sa liste des ignorés : adIRC n&apos;en a pas.</translation>
+        <translation>%1 avait une exception à sa liste des ignorés : adIRC n'en a pas.</translation>
     </message>
     <message>
         <source>%1 exceptions of the ignore list of %2: adIRC has none.</source>
-        <translation>%2 avait %1 exceptions à sa liste des ignorés : adIRC n&apos;en a pas.</translation>
+        <translation>%2 avait %1 exceptions à sa liste des ignorés : adIRC n'en a pas.</translation>
     </message>
     <message>
         <source>A command %1 sent on joining a channel was left out: adIRC sends none.</source>
-        <translation>Une commande envoyée par %1 à l&apos;entrée dans un canal a été écartée : adIRC n&apos;en envoie pas.</translation>
+        <translation>Une commande envoyée par %1 à l'entrée dans un canal a été écartée : adIRC n'en envoie pas.</translation>
     </message>
     <message>
         <source>%1 commands %2 sent on joining a channel were left out: adIRC sends none.</source>
-        <translation>%1 commandes envoyées par %2 à l&apos;entrée dans un canal ont été écartées : adIRC n&apos;en envoie pas.</translation>
+        <translation>%1 commandes envoyées par %2 à l'entrée dans un canal ont été écartées : adIRC n'en envoie pas.</translation>
     </message>
     <message>
         <source>A command on connect was left out, as it uses identifiers, variables or commands of %1 (%2): adIRC only knows $me, your nick.</source>
@@ -827,15 +945,15 @@
     </message>
     <message>
         <source>Highlights written for %1 that adIRC cannot take as they are (%2): enter them again in Preferences › Notifications, as words (with * and ?) or /regular expressions/.</source>
-        <translation>Mots à surligner écrits pour %1, qu&apos;adIRC ne peut pas reprendre tels quels (%2) : saisissez-les de nouveau dans Préférences › Notifications, en mots (avec * et ?) ou en /expressions régulières/.</translation>
+        <translation>Mots à surligner écrits pour %1, qu'adIRC ne peut pas reprendre tels quels (%2) : saisissez-les de nouveau dans Préférences › Notifications, en mots (avec * et ?) ou en /expressions régulières/.</translation>
     </message>
     <message>
         <source>This bouncer can show each of its networks on its own once adIRC signs in to it with SASL: its account and password in Edit this server…, rather than the server password.</source>
-        <translation>Ce bouncer peut afficher chacun de ses réseaux à part une fois qu&apos;adIRC s&apos;y identifie avec SASL : son compte et son mot de passe dans Modifier ce serveur…, plutôt que le mot de passe du serveur.</translation>
+        <translation>Ce bouncer peut afficher chacun de ses réseaux à part une fois qu'adIRC s'y identifie avec SASL : son compte et son mot de passe dans Modifier ce serveur…, plutôt que le mot de passe du serveur.</translation>
     </message>
     <message>
         <source>%1 used %2 on this network, an encoding adIRC does not have: UTF-8 instead.</source>
-        <translation>%1 utilisait %2 sur ce réseau, un encodage qu&apos;adIRC n&apos;a pas : UTF-8 à la place.</translation>
+        <translation>%1 utilisait %2 sur ce réseau, un encodage qu'adIRC n'a pas : UTF-8 à la place.</translation>
     </message>
 </context>
 <context>
@@ -857,8 +975,8 @@
         <translation>Fermer cette fenêtre</translation>
     </message>
     <message>
-        <source>Ask someone&apos;s client: VERSION, PING, TIME…</source>
-        <translation>Interroger le client de quelqu&apos;un : VERSION, PING, TIME…</translation>
+        <source>Ask someone's client: VERSION, PING, TIME…</source>
+        <translation>Interroger le client de quelqu'un : VERSION, PING, TIME…</translation>
     </message>
     <message>
         <source>Send a file, or chat directly; alone: the transfers</source>
@@ -866,7 +984,7 @@
     </message>
     <message>
         <source>Remove operator status (-o)</source>
-        <translation>Retirer le statut d&apos;opérateur (-o)</translation>
+        <translation>Retirer le statut d'opérateur (-o)</translation>
     </message>
     <message>
         <source>Remove voice (-v)</source>
@@ -881,12 +999,12 @@
         <translation>Commandes et raccourcis</translation>
     </message>
     <message>
-        <source>Hide someone&apos;s messages; alone: the ignore list</source>
-        <translation>Masquer les messages de quelqu&apos;un ; seul : la liste des personnes ignorées</translation>
+        <source>Hide someone's messages; alone: the ignore list</source>
+        <translation>Masquer les messages de quelqu'un ; seul : la liste des personnes ignorées</translation>
     </message>
     <message>
         <source>Invite someone to a channel</source>
-        <translation>Inviter quelqu&apos;un sur un canal</translation>
+        <translation>Inviter quelqu'un sur un canal</translation>
     </message>
     <message>
         <source>Join a channel</source>
@@ -894,7 +1012,7 @@
     </message>
     <message>
         <source>Remove someone from the channel</source>
-        <translation>Exclure quelqu&apos;un du canal</translation>
+        <translation>Exclure quelqu'un du canal</translation>
     </message>
     <message>
         <source>Browse the channels of the network</source>
@@ -906,7 +1024,7 @@
     </message>
     <message>
         <source>Change the modes of a channel or a person</source>
-        <translation>Changer les modes d&apos;un canal ou d&apos;une personne</translation>
+        <translation>Changer les modes d'un canal ou d'une personne</translation>
     </message>
     <message>
         <source>The message of the day of the server</source>
@@ -918,7 +1036,7 @@
     </message>
     <message>
         <source>List the members of a channel</source>
-        <translation>Lister les membres d&apos;un canal</translation>
+        <translation>Lister les membres d'un canal</translation>
     </message>
     <message>
         <source>Change your nickname</source>
@@ -962,7 +1080,7 @@
     </message>
     <message>
         <source>Stop ignoring someone</source>
-        <translation>Ne plus ignorer quelqu&apos;un</translation>
+        <translation>Ne plus ignorer quelqu'un</translation>
     </message>
     <message>
         <source>Remove a friend</source>
@@ -1010,7 +1128,7 @@
     </message>
     <message>
         <source>What to ignore (all of it if none)</source>
-        <translation>Ce qu&apos;il faut ignorer (tout, si rien n&apos;est précisé)</translation>
+        <translation>Ce qu'il faut ignorer (tout, si rien n'est précisé)</translation>
     </message>
     <message>
         <source>Ignored</source>
@@ -1070,11 +1188,11 @@
     </message>
     <message>
         <source>Send a file to someone (chosen next if not given)</source>
-        <translation>Envoyer un fichier à quelqu&apos;un (choisi ensuite s&apos;il n&apos;est pas indiqué)</translation>
+        <translation>Envoyer un fichier à quelqu'un (choisi ensuite s'il n'est pas indiqué)</translation>
     </message>
     <message>
         <source>Chat with someone directly, not through the server</source>
-        <translation>Discuter en direct avec quelqu&apos;un, sans passer par le serveur</translation>
+        <translation>Discuter en direct avec quelqu'un, sans passer par le serveur</translation>
     </message>
     <message>
         <source>Their messages in channels</source>
@@ -1182,7 +1300,7 @@
     </message>
     <message>
         <source>The settings of a channel: topic, modes, bans</source>
-        <translation>Les réglages d&apos;un canal : sujet, modes, bannissements</translation>
+        <translation>Les réglages d'un canal : sujet, modes, bannissements</translation>
     </message>
     <message>
         <source>[reload]</source>
@@ -1276,7 +1394,7 @@
     </message>
     <message>
         <source>There is no keychain on this system: passwords are kept in adIRC.ini, which anyone who can open the file can read.</source>
-        <translation>Ce système n&apos;a pas de trousseau : les mots de passe sont gardés dans adIRC.ini, que peut lire quiconque ouvre le fichier.</translation>
+        <translation>Ce système n'a pas de trousseau : les mots de passe sont gardés dans adIRC.ini, que peut lire quiconque ouvre le fichier.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -1303,7 +1421,7 @@
     <name>ConversationExport</name>
     <message>
         <source>This is not a file of this computer.</source>
-        <translation>Ce n&apos;est pas un fichier de cet ordinateur.</translation>
+        <translation>Ce n'est pas un fichier de cet ordinateur.</translation>
     </message>
     <message>
         <source>From %1 to %2</source>
@@ -1361,7 +1479,7 @@
     </message>
     <message>
         <source>%1 sent a DCC request adIRC does not understand: %2</source>
-        <translation>%1 a envoyé une requête DCC qu&apos;adIRC ne comprend pas : %2</translation>
+        <translation>%1 a envoyé une requête DCC qu'adIRC ne comprend pas : %2</translation>
     </message>
     <message>
         <source>%1 offers to chat with you directly (DCC).</source>
@@ -1385,7 +1503,7 @@
     </message>
     <message>
         <source>Cannot send %1: it is not a file that can be read.</source>
-        <translation>Impossible d&apos;envoyer %1 : ce n&apos;est pas un fichier lisible.</translation>
+        <translation>Impossible d'envoyer %1 : ce n'est pas un fichier lisible.</translation>
     </message>
     <message>
         <source>Not connected: %1 cannot be offered.</source>
@@ -1401,7 +1519,7 @@
     </message>
     <message>
         <source>Offering %1 a direct chat (DCC)…</source>
-        <translation>Proposition d&apos;une discussion en direct (DCC) à %1…</translation>
+        <translation>Proposition d'une discussion en direct (DCC) à %1…</translation>
     </message>
     <message>
         <source>Not connected to the server: %1 cannot be answered.</source>
@@ -1417,11 +1535,11 @@
     </message>
     <message>
         <source>The network is gone.</source>
-        <translation>Le réseau n&apos;est plus là.</translation>
+        <translation>Le réseau n'est plus là.</translation>
     </message>
     <message>
-        <source>This computer&apos;s address is unknown: set it in Preferences › Transfers.</source>
-        <translation>L&apos;adresse de cet ordinateur est inconnue : indiquez-la dans Préférences › Transferts.</translation>
+        <source>This computer's address is unknown: set it in Preferences › Transfers.</source>
+        <translation>L'adresse de cet ordinateur est inconnue : indiquez-la dans Préférences › Transferts.</translation>
     </message>
     <message>
         <source>Received %1 from %2 (%3): %4</source>
@@ -1441,7 +1559,7 @@
     </message>
     <message>
         <source>Sending %1 to %2 failed: %3</source>
-        <translation>L&apos;envoi de %1 à %2 a échoué : %3</translation>
+        <translation>L'envoi de %1 à %2 a échoué : %3</translation>
     </message>
     <message>
         <source>%1: %2</source>
@@ -1484,19 +1602,19 @@
         <translation>Cette discussion en direct est fermée : /dcc chat %1 en propose une nouvelle.</translation>
     </message>
     <message>
-        <source>Through a proxy, this computer&apos;s address is unknown: set it in Preferences › Transfers.</source>
-        <translation>Derrière un proxy, l&apos;adresse de cet ordinateur est inconnue : indiquez-la dans Préférences › Transferts.</translation>
+        <source>Through a proxy, this computer's address is unknown: set it in Preferences › Transfers.</source>
+        <translation>Derrière un proxy, l'adresse de cet ordinateur est inconnue : indiquez-la dans Préférences › Transferts.</translation>
     </message>
 </context>
 <context>
     <name>DccTransfer</name>
     <message>
         <source>There is no folder to save the file in.</source>
-        <translation>Il n&apos;y a pas de dossier où enregistrer le fichier.</translation>
+        <translation>Il n'y a pas de dossier où enregistrer le fichier.</translation>
     </message>
     <message>
         <source>Cannot write %1: %2</source>
-        <translation>Impossible d&apos;écrire %1 : %2</translation>
+        <translation>Impossible d'écrire %1 : %2</translation>
     </message>
     <message>
         <source>Cannot read %1: %2</source>
@@ -1504,15 +1622,15 @@
     </message>
     <message>
         <source>Cannot wait for a connection: %1</source>
-        <translation>Impossible d&apos;attendre une connexion : %1</translation>
+        <translation>Impossible d'attendre une connexion : %1</translation>
     </message>
     <message>
         <source>No port is free between %1 and %2.</source>
-        <translation>Aucun port n&apos;est libre entre %1 et %2.</translation>
+        <translation>Aucun port n'est libre entre %1 et %2.</translation>
     </message>
     <message>
         <source>%1 gave no address to connect to.</source>
-        <translation>%1 n&apos;a donné aucune adresse où se connecter.</translation>
+        <translation>%1 n'a donné aucune adresse où se connecter.</translation>
     </message>
     <message>
         <source>The file is complete, but cannot be renamed: %1</source>
@@ -1536,11 +1654,11 @@
     </message>
     <message>
         <source>%1 did not connect.</source>
-        <translation>%1 ne s&apos;est pas connecté.</translation>
+        <translation>%1 ne s'est pas connecté.</translation>
     </message>
     <message>
         <source>%1 did not accept in time.</source>
-        <translation>%1 n&apos;a pas accepté à temps.</translation>
+        <translation>%1 n'a pas accepté à temps.</translation>
     </message>
     <message>
         <source>Cannot connect to %1: no answer.</source>
@@ -1548,7 +1666,7 @@
     </message>
     <message>
         <source>Nothing came for %1 minutes.</source>
-        <translation>Rien n&apos;est arrivé pendant %1 minutes.</translation>
+        <translation>Rien n'est arrivé pendant %1 minutes.</translation>
     </message>
     <message>
         <source>%1 wants to resume from further than what was received.</source>
@@ -1654,11 +1772,11 @@
     </message>
     <message>
         <source>Reading the logs…</source>
-        <translation>Lecture de l&apos;historique…</translation>
+        <translation>Lecture de l'historique…</translation>
     </message>
     <message>
         <source>No conversation logged yet.</source>
-        <translation>Aucune conversation dans l&apos;historique pour l&apos;instant.</translation>
+        <translation>Aucune conversation dans l'historique pour l'instant.</translation>
     </message>
     <message>
         <source>Days</source>
@@ -1666,11 +1784,11 @@
     </message>
     <message>
         <source>All of them</source>
-        <translation>Tout l&apos;historique</translation>
+        <translation>Tout l'historique</translation>
     </message>
     <message>
         <source>Today</source>
-        <translation>Aujourd&apos;hui</translation>
+        <translation>Aujourd'hui</translation>
     </message>
     <message>
         <source>The last 7 days</source>
@@ -1682,7 +1800,7 @@
     </message>
     <message>
         <source>From one day to another</source>
-        <translation>D&apos;un jour à un autre</translation>
+        <translation>D'un jour à un autre</translation>
     </message>
     <message>
         <source>First day</source>
@@ -1690,7 +1808,7 @@
     </message>
     <message>
         <source>The first one logged</source>
-        <translation>Le premier de l&apos;historique</translation>
+        <translation>Le premier de l'historique</translation>
     </message>
     <message>
         <source>Last day</source>
@@ -1698,7 +1816,7 @@
     </message>
     <message>
         <source>The last one logged</source>
-        <translation>Le dernier de l&apos;historique</translation>
+        <translation>Le dernier de l'historique</translation>
     </message>
     <message>
         <source>Format</source>
@@ -1722,7 +1840,7 @@
     </message>
     <message>
         <source>The file could not be written: %1</source>
-        <translation>Le fichier n&apos;a pas pu être écrit : %1</translation>
+        <translation>Le fichier n'a pas pu être écrit : %1</translation>
     </message>
     <message>
         <source>One line written to %1.</source>
@@ -1888,7 +2006,7 @@
     </message>
     <message>
         <source>%1 is not a nick: no spaces, commas, or * ? ! @, and no # at the start.</source>
-        <translation>%1 n&apos;est pas un pseudo : ni espaces, ni virgules, ni * ? ! @, et pas de # au début.</translation>
+        <translation>%1 n'est pas un pseudo : ni espaces, ni virgules, ni * ? ! @, et pas de # au début.</translation>
     </message>
     <message>
         <source>Online on %1</source>
@@ -1924,11 +2042,11 @@
     </message>
     <message>
         <source>No friends yet. Add their nicks below, or with /notify nick.</source>
-        <translation>Pas encore d&apos;amis. Ajoutez leurs pseudos ci-dessous, ou avec /notify pseudo.</translation>
+        <translation>Pas encore d'amis. Ajoutez leurs pseudos ci-dessous, ou avec /notify pseudo.</translation>
     </message>
     <message>
         <source>Nick of a friend</source>
-        <translation>Pseudo d&apos;un ami</translation>
+        <translation>Pseudo d'un ami</translation>
     </message>
     <message>
         <source>Add</source>
@@ -2009,7 +2127,7 @@
         <translation>écartés, car avec une clé : %1</translation>
     </message>
     <message>
-        <source>%1&apos;s folder</source>
+        <source>%1's folder</source>
         <translation>Dossier %1</translation>
     </message>
     <message>
@@ -2038,14 +2156,14 @@
     </message>
     <message>
         <source>Hide the networks you did not use</source>
-        <translation>Masquer les réseaux que vous n&apos;utilisiez pas</translation>
+        <translation>Masquer les réseaux que vous n'utilisiez pas</translation>
     </message>
     <message>
-        <source>Show the %1 other networks of %2&apos;s list</source>
+        <source>Show the %1 other networks of %2's list</source>
         <translation>Afficher les %1 autres réseaux que connaît %2</translation>
     </message>
     <message>
-        <source>No network in %1&apos;s list.</source>
+        <source>No network in %1's list.</source>
         <translation>Aucun réseau connu par %1.</translation>
     </message>
     <message>
@@ -2082,7 +2200,7 @@
     </message>
     <message>
         <source>The networks are not connected yet. Those %1 connected to at startup connect when adIRC starts; the others, from their menu.</source>
-        <translation>Les réseaux ne sont pas encore connectés. Ceux auxquels %1 se connectait au démarrage se connectent au lancement d&apos;adIRC ; les autres, depuis leur menu.</translation>
+        <translation>Les réseaux ne sont pas encore connectés. Ceux auxquels %1 se connectait au démarrage se connectent au lancement d'adIRC ; les autres, depuis leur menu.</translation>
     </message>
     <message>
         <source>The networks are not connected yet: connect to them from their menu.</source>
@@ -2126,15 +2244,15 @@
     </message>
     <message>
         <source>a command on joining a channel left out</source>
-        <translation>une commande à l&apos;entrée dans un canal écartée</translation>
+        <translation>une commande à l'entrée dans un canal écartée</translation>
     </message>
     <message>
         <source>%1 commands on joining a channel left out</source>
-        <translation>%1 commandes à l&apos;entrée dans un canal écartées</translation>
+        <translation>%1 commandes à l'entrée dans un canal écartées</translation>
     </message>
     <message>
-        <source>Show the other network of %1&apos;s list</source>
-        <translation>Afficher l&apos;autre réseau que connaît %1</translation>
+        <source>Show the other network of %1's list</source>
+        <translation>Afficher l'autre réseau que connaît %1</translation>
     </message>
     <message>
         <source>%1 not available: UTF-8 instead</source>
@@ -2188,19 +2306,19 @@
     </message>
     <message>
         <source>%1 is typing…</source>
-        <translation>%1 est en train d&apos;écrire…</translation>
+        <translation>%1 est en train d'écrire…</translation>
     </message>
     <message>
         <source>%1 and %2 are typing…</source>
-        <translation>%1 et %2 sont en train d&apos;écrire…</translation>
+        <translation>%1 et %2 sont en train d'écrire…</translation>
     </message>
     <message>
         <source>%1, %2 and %3 are typing…</source>
-        <translation>%1, %2 et %3 sont en train d&apos;écrire…</translation>
+        <translation>%1, %2 et %3 sont en train d'écrire…</translation>
     </message>
     <message>
         <source>Several people are typing…</source>
-        <translation>Plusieurs personnes sont en train d&apos;écrire…</translation>
+        <translation>Plusieurs personnes sont en train d'écrire…</translation>
     </message>
     <message>
         <source>Away: %1</source>
@@ -2236,7 +2354,7 @@
     </message>
     <message>
         <source>Check the spelling</source>
-        <translation>Vérifier l&apos;orthographe</translation>
+        <translation>Vérifier l'orthographe</translation>
     </message>
     <message>
         <source>Dictionary</source>
@@ -2283,11 +2401,11 @@
     </message>
     <message>
         <source>SASL authentication failed: %1</source>
-        <translation>L&apos;authentification SASL a échoué : %1</translation>
+        <translation>L'authentification SASL a échoué : %1</translation>
     </message>
     <message>
         <source>%1 cannot be used on this server: adIRC stops trying to take it back.</source>
-        <translation>%1 ne peut pas être utilisé sur ce serveur : adIRC cesse d&apos;essayer de le reprendre.</translation>
+        <translation>%1 ne peut pas être utilisé sur ce serveur : adIRC cesse d'essayer de le reprendre.</translation>
     </message>
     <message>
         <source>You chose %1: adIRC no longer takes %2 back.</source>
@@ -2299,7 +2417,7 @@
     </message>
     <message>
         <source>%1 is taken, you are connected as %2: adIRC will take %1 back as soon as it is free.</source>
-        <translation>%1 est pris, vous êtes connecté sous le pseudo %2 : adIRC reprendra %1 dès qu&apos;il sera libre.</translation>
+        <translation>%1 est pris, vous êtes connecté sous le pseudo %2 : adIRC reprendra %1 dès qu'il sera libre.</translation>
     </message>
     <message>
         <source>The server does not offer SASL with a password: not signed in to the account %1.</source>
@@ -2307,7 +2425,7 @@
     </message>
     <message>
         <source>The SASL account %1 has no password: not signed in to it.</source>
-        <translation>Le compte SASL %1 n&apos;a pas de mot de passe : pas de connexion à ce compte.</translation>
+        <translation>Le compte SASL %1 n'a pas de mot de passe : pas de connexion à ce compte.</translation>
     </message>
     <message>
         <source>Proxy %1:%2: %3</source>
@@ -2315,7 +2433,7 @@
     </message>
     <message>
         <source>Not connecting: the proxy has no address or no port.</source>
-        <translation>Pas de connexion : le proxy n&apos;a pas d&apos;adresse ou pas de port.</translation>
+        <translation>Pas de connexion : le proxy n'a pas d'adresse ou pas de port.</translation>
     </message>
     <message>
         <source>Connecting to %1:%2%3 through the SOCKS5 proxy %4:%5…</source>
@@ -2331,7 +2449,7 @@
     </message>
     <message>
         <source>Signed in with %1, but the server did not prove that it knows the password.</source>
-        <translation>Connecté au compte avec %1, mais le serveur n&apos;a pas prouvé qu&apos;il connaît le mot de passe.</translation>
+        <translation>Connecté au compte avec %1, mais le serveur n'a pas prouvé qu'il connaît le mot de passe.</translation>
     </message>
     <message>
         <source>SASL %1 failed: %2. Not signed in.</source>
@@ -2354,7 +2472,7 @@
     </message>
     <message>
         <source>The certificate of %1 cannot be verified, so adIRC did not connect: connect again to review it.</source>
-        <translation>Le certificat de %1 ne peut pas être vérifié, adIRC ne s&apos;est donc pas connecté : reconnectez-vous pour l&apos;examiner.</translation>
+        <translation>Le certificat de %1 ne peut pas être vérifié, adIRC ne s'est donc pas connecté : reconnectez-vous pour l'examiner.</translation>
     </message>
     <message>
         <source>%1 is online</source>
@@ -2370,7 +2488,7 @@
     </message>
     <message>
         <source>No friends yet: /notify nick adds someone, and adIRC tells you when they come online.</source>
-        <translation>Pas encore d&apos;amis : /notify pseudo ajoute quelqu&apos;un, et adIRC vous prévient quand cette personne arrive en ligne.</translation>
+        <translation>Pas encore d'amis : /notify pseudo ajoute quelqu'un, et adIRC vous prévient quand cette personne arrive en ligne.</translation>
     </message>
     <message>
         <source>%1 (online)</source>
@@ -2386,7 +2504,7 @@
     </message>
     <message>
         <source>%1 is not a nick.</source>
-        <translation>%1 n&apos;est pas un pseudo.</translation>
+        <translation>%1 n'est pas un pseudo.</translation>
     </message>
     <message>
         <source>%1 is not one of your friends.</source>
@@ -2446,7 +2564,7 @@
     </message>
     <message>
         <source>%1 is now known as %2</source>
-        <translation>%1 s&apos;appelle maintenant %2</translation>
+        <translation>%1 s'appelle maintenant %2</translation>
     </message>
     <message>
         <source>You were kicked from %1 by %2 (%3)</source>
@@ -2514,7 +2632,7 @@
     </message>
     <message>
         <source>Invite exception</source>
-        <translation>Exception à l&apos;invitation</translation>
+        <translation>Exception à l'invitation</translation>
     </message>
     <message>
         <source>Quiet: can join but not speak</source>
@@ -2550,7 +2668,7 @@
     </message>
     <message>
         <source>No messages from outside</source>
-        <translation>Pas de messages de l&apos;extérieur</translation>
+        <translation>Pas de messages de l'extérieur</translation>
     </message>
     <message>
         <source>Only operators change the topic</source>
@@ -2614,7 +2732,7 @@
     </message>
     <message>
         <source>No forwarding, or no kicks</source>
-        <translation>Pas de redirection, ou pas d&apos;exclusion</translation>
+        <translation>Pas de redirection, ou pas d'exclusion</translation>
     </message>
     <message>
         <source>Mode %1</source>
@@ -2630,7 +2748,7 @@
     </message>
     <message>
         <source>Nobody is ignored on %1.</source>
-        <translation>Personne n&apos;est ignoré sur %1.</translation>
+        <translation>Personne n'est ignoré sur %1.</translation>
     </message>
     <message>
         <source>Ignored on %1:</source>
@@ -2638,7 +2756,7 @@
     </message>
     <message>
         <source>Unknown type: %1. What can be ignored: %2 (all of it if none is given).</source>
-        <translation>Type inconnu : %1. Ce qui peut être ignoré : %2 (tout, si rien n&apos;est précisé).</translation>
+        <translation>Type inconnu : %1. Ce qui peut être ignoré : %2 (tout, si rien n'est précisé).</translation>
     </message>
     <message>
         <source>%1 is already ignored (%2).</source>
@@ -2650,11 +2768,11 @@
     </message>
     <message>
         <source>%1 is not ignored.</source>
-        <translation>%1 n&apos;est pas ignoré.</translation>
+        <translation>%1 n'est pas ignoré.</translation>
     </message>
     <message>
         <source>No longer ignoring %1.</source>
-        <translation>%1 n&apos;est plus ignoré.</translation>
+        <translation>%1 n'est plus ignoré.</translation>
     </message>
     <message>
         <source>This is the server console: use /quote to send raw commands, or /join a channel.</source>
@@ -2666,7 +2784,7 @@
     </message>
     <message>
         <source>There is no direct chat with %1: /dcc chat %1 offers one.</source>
-        <translation>Il n&apos;y a pas de discussion en direct avec %1 : /dcc chat %1 en propose une.</translation>
+        <translation>Il n'y a pas de discussion en direct avec %1 : /dcc chat %1 en propose une.</translation>
     </message>
     <message>
         <source>/me only works in a channel or a query.</source>
@@ -2821,12 +2939,12 @@
         <translation>Le canal a un mot de passe (+k) : /join %1 &lt;mot de passe&gt;</translation>
     </message>
     <message>
-        <source>Only open to people logged in to the network&apos;s services (NickServ, Q, X…): adIRC joins it as soon as you are.</source>
-        <translation>Réservé aux personnes connectées aux services du réseau (NickServ, Q, X…) : adIRC le rejoint dès que vous l&apos;êtes.</translation>
+        <source>Only open to people logged in to the network's services (NickServ, Q, X…): adIRC joins it as soon as you are.</source>
+        <translation>Réservé aux personnes connectées aux services du réseau (NickServ, Q, X…) : adIRC le rejoint dès que vous l'êtes.</translation>
     </message>
     <message>
         <source>The channel only takes secure connections (TLS).</source>
-        <translation>Le canal n&apos;accepte que les connexions sécurisées (TLS).</translation>
+        <translation>Le canal n'accepte que les connexions sécurisées (TLS).</translation>
     </message>
     <message>
         <source>You are in too many channels.</source>
@@ -2850,11 +2968,11 @@
     </message>
     <message>
         <source>The bouncer shows its networks one by one only to an account signed in with SASL (a password, or a certificate).</source>
-        <translation>Le bouncer ne montre ses réseaux un par un qu&apos;à un compte identifié avec SASL (un mot de passe, ou un certificat).</translation>
+        <translation>Le bouncer ne montre ses réseaux un par un qu'à un compte identifié avec SASL (un mot de passe, ou un certificat).</translation>
     </message>
     <message>
         <source>This network is no longer on the bouncer.</source>
-        <translation>Ce réseau n&apos;est plus sur le bouncer.</translation>
+        <translation>Ce réseau n'est plus sur le bouncer.</translation>
     </message>
     <message>
         <source>The bouncer refused: %1</source>
@@ -2862,22 +2980,26 @@
     </message>
     <message>
         <source>Shortcuts: Ctrl+K quick switcher · Alt+↑/↓ previous/next buffer · Alt+A next unread · Ctrl+F search this buffer · Ctrl+Shift+F search all logs · Ctrl+J join a channel · Ctrl+L channel list · Ctrl+T transfers · Ctrl+Shift+M mentions · Ctrl+Shift+L links · Ctrl+, servers and channels · Ctrl+P preferences · Ctrl+N new server · Ctrl+W close buffer · F6 next part of the window · Tab nick completion</source>
-        <translation>Raccourcis : Ctrl+K aller à… · Alt+↑/↓ fenêtre précédente/suivante · Alt+A prochaine non lue · Ctrl+F chercher dans cette fenêtre · Ctrl+Maj+F chercher dans tout l&apos;historique · Ctrl+J rejoindre un canal · Ctrl+L liste des canaux · Ctrl+T transferts · Ctrl+Maj+M mentions · Ctrl+Maj+L liens · Ctrl+, serveurs et canaux · Ctrl+P préférences · Ctrl+N nouveau serveur · Ctrl+W fermer la fenêtre · F6 partie suivante de la fenêtre · Tab compléter un pseudo</translation>
+        <translation>Raccourcis : Ctrl+K aller à… · Alt+↑/↓ fenêtre précédente/suivante · Alt+A prochaine non lue · Ctrl+F chercher dans cette fenêtre · Ctrl+Maj+F chercher dans tout l'historique · Ctrl+J rejoindre un canal · Ctrl+L liste des canaux · Ctrl+T transferts · Ctrl+Maj+M mentions · Ctrl+Maj+L liens · Ctrl+, serveurs et canaux · Ctrl+P préférences · Ctrl+N nouveau serveur · Ctrl+W fermer la fenêtre · F6 partie suivante de la fenêtre · Tab compléter un pseudo</translation>
     </message>
     <message>
         <source>%1, the encoding of this network, does not have some of these characters: they went as ?. It can be changed in Servers and channels (Ctrl+,).</source>
-        <translation>%1, l&apos;encodage de ce réseau, n&apos;a pas certains de ces caractères : ils sont partis en « ? ». Il se change dans Serveurs et canaux (Ctrl+,).</translation>
+        <translation>%1, l'encodage de ce réseau, n'a pas certains de ces caractères : ils sont partis en « ? ». Il se change dans Serveurs et canaux (Ctrl+,).</translation>
     </message>
     <message>
         <source>The certificate of %1 cannot be verified, and the server requires a secure connection (STS): adIRC did not connect. Try again later; if it lasts, the network can say why.</source>
-        <translation>Le certificat de %1 ne peut pas être vérifié, et le serveur exige une connexion sécurisée (STS) : adIRC ne s&apos;est pas connecté. Réessayez plus tard ; si cela dure, le réseau peut dire pourquoi.</translation>
+        <translation>Le certificat de %1 ne peut pas être vérifié, et le serveur exige une connexion sécurisée (STS) : adIRC ne s'est pas connecté. Réessayez plus tard ; si cela dure, le réseau peut dire pourquoi.</translation>
+    </message>
+    <message>
+        <source>Account %1 created: you are signed in to it.</source>
+        <translation>Compte %1 créé : adIRC y est connecté.</translation>
     </message>
 </context>
 <context>
     <name>LinkPreview</name>
     <message>
         <source>Loading the preview…</source>
-        <translation>Chargement de l&apos;aperçu…</translation>
+        <translation>Chargement de l'aperçu…</translation>
     </message>
     <message>
         <source>Unknown type</source>
@@ -2892,7 +3014,7 @@
     </message>
     <message>
         <source>The server did not answer</source>
-        <translation>Le serveur n&apos;a pas répondu</translation>
+        <translation>Le serveur n'a pas répondu</translation>
     </message>
     <message>
         <source>Redirected to an unsafe address</source>
@@ -2904,15 +3026,15 @@
     </message>
     <message>
         <source>The preview could not be loaded</source>
-        <translation>L&apos;aperçu n&apos;a pas pu être chargé</translation>
+        <translation>L'aperçu n'a pas pu être chargé</translation>
     </message>
     <message>
         <source>The server was not found</source>
         <translation>Le serveur est introuvable</translation>
     </message>
     <message>
-        <source>The server&apos;s certificate is not valid</source>
-        <translation>Le certificat du serveur n&apos;est pas valide</translation>
+        <source>The server's certificate is not valid</source>
+        <translation>Le certificat du serveur n'est pas valide</translation>
     </message>
     <message>
         <source>Too many redirections</source>
@@ -2939,15 +3061,15 @@
     </message>
     <message>
         <source>No link posted in %1 yet.</source>
-        <translation>Aucun lien publié dans %1 pour l&apos;instant.</translation>
+        <translation>Aucun lien publié dans %1 pour l'instant.</translation>
     </message>
     <message>
         <source>The links posted in %1, newest first. Click one to open it.</source>
-        <translation>Les liens publiés dans %1, du plus récent au plus ancien. Cliquez sur l&apos;un d&apos;eux pour l&apos;ouvrir.</translation>
+        <translation>Les liens publiés dans %1, du plus récent au plus ancien. Cliquez sur l'un d'eux pour l'ouvrir.</translation>
     </message>
     <message>
         <source>Logs are disabled: only those of the lines here.</source>
-        <translation>L&apos;historique est désactivé : seulement ceux des lignes présentes ici.</translation>
+        <translation>L'historique est désactivé : seulement ceux des lignes présentes ici.</translation>
     </message>
     <message>
         <source>Filter: a site, a nick, a word</source>
@@ -3045,7 +3167,7 @@
     </message>
     <message>
         <source>Bounce the Dock icon</source>
-        <translation>Faire rebondir l&apos;icône du Dock</translation>
+        <translation>Faire rebondir l'icône du Dock</translation>
     </message>
     <message>
         <source>Flash the taskbar</source>
@@ -3169,7 +3291,7 @@
     </message>
     <message>
         <source>Search all the logs</source>
-        <translation>Chercher dans tout l&apos;historique</translation>
+        <translation>Chercher dans tout l'historique</translation>
     </message>
     <message>
         <source>Jump to…</source>
@@ -3185,7 +3307,7 @@
     </message>
     <message>
         <source>About adIRC</source>
-        <translation>À propos d&apos;adIRC</translation>
+        <translation>À propos d'adIRC</translation>
     </message>
     <message>
         <source>Send a file to %1</source>
@@ -3200,8 +3322,8 @@
         <translation>Afficher adIRC</translation>
     </message>
     <message>
-        <source>Their number on adIRC&apos;s icon</source>
-        <translation>Leur nombre sur l&apos;icône d&apos;adIRC</translation>
+        <source>Their number on adIRC's icon</source>
+        <translation>Leur nombre sur l'icône d'adIRC</translation>
     </message>
     <message>
         <source>adIRC: 1 mention or private message</source>
@@ -3233,7 +3355,7 @@
     </message>
     <message>
         <source>Present first</source>
-        <translation>Présents d&apos;abord</translation>
+        <translation>Présents d'abord</translation>
     </message>
     <message>
         <source>Import from another client…</source>
@@ -3257,7 +3379,7 @@
     </message>
     <message>
         <source>%1 will leave this network and forget it, for all its clients. Its logs are kept.</source>
-        <translation>%1 quittera ce réseau et l&apos;oubliera, pour tous ses clients. Son historique est conservé.</translation>
+        <translation>%1 quittera ce réseau et l'oubliera, pour tous ses clients. Son historique est conservé.</translation>
     </message>
     <message>
         <source>Edit this network…</source>
@@ -3281,7 +3403,7 @@
     </message>
     <message>
         <source>It disappears for those who see it, if their client can delete messages; the server or others may have kept a copy.</source>
-        <translation>Il disparaît pour ceux qui le voient, si leur client sait supprimer les messages ; le serveur ou d&apos;autres en ont peut-être gardé une copie.</translation>
+        <translation>Il disparaît pour ceux qui le voient, si leur client sait supprimer les messages ; le serveur ou d'autres en ont peut-être gardé une copie.</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -3403,7 +3525,7 @@
     </message>
     <message>
         <source>Logs are disabled: only those received since adIRC started.</source>
-        <translation>Les logs sont désactivés : seulement ceux reçus depuis le démarrage d&apos;adIRC.</translation>
+        <translation>Les logs sont désactivés : seulement ceux reçus depuis le démarrage d'adIRC.</translation>
     </message>
     <message>
         <source>‹ Mentions</source>
@@ -3465,7 +3587,7 @@
     </message>
     <message>
         <source>Hide preview</source>
-        <translation>Masquer l&apos;aperçu</translation>
+        <translation>Masquer l'aperçu</translation>
     </message>
     <message>
         <source>Preview</source>
@@ -3473,7 +3595,7 @@
     </message>
     <message>
         <source>In reply to a message not shown here</source>
-        <translation>En réponse à un message qui n&apos;est pas affiché ici</translation>
+        <translation>En réponse à un message qui n'est pas affiché ici</translation>
     </message>
     <message>
         <source>%1 reacted with %2</source>
@@ -3597,7 +3719,7 @@
     </message>
     <message>
         <source>Present first</source>
-        <translation>Présents d&apos;abord</translation>
+        <translation>Présents d'abord</translation>
     </message>
 </context>
 <context>
@@ -3690,7 +3812,7 @@
     </message>
     <message>
         <source>This system has no notification area: the close button quits adIRC.</source>
-        <translation>Ce système n&apos;a pas de zone de notification : le bouton de fermeture quitte adIRC.</translation>
+        <translation>Ce système n'a pas de zone de notification : le bouton de fermeture quitte adIRC.</translation>
     </message>
     <message>
         <source>adIRC stays connected: click its icon in the Dock or in the menu bar to bring the window back.</source>
@@ -3762,7 +3884,7 @@
     </message>
     <message>
         <source>Has anyone tried the new client?</source>
-        <translation>Quelqu&apos;un a essayé le nouveau client ?</translation>
+        <translation>Quelqu'un a essayé le nouveau client ?</translation>
     </message>
     <message>
         <source>Joins and departures</source>
@@ -3778,15 +3900,15 @@
     </message>
     <message>
         <source>Arrivals, departures, disconnections and nick changes. Yours are always shown, and the history follows the same choice.</source>
-        <translation>Arrivées, départs, déconnexions et changements de pseudo. Les vôtres sont toujours affichés, et l&apos;historique suit le même choix.</translation>
+        <translation>Arrivées, départs, déconnexions et changements de pseudo. Les vôtres sont toujours affichés, et l'historique suit le même choix.</translation>
     </message>
     <message>
         <source>Ignored people</source>
         <translation>Personnes ignorées</translation>
     </message>
     <message>
-        <source>Each network has its own list: /ignore nick, Ignore in a member&apos;s menu, or the Ignored section of Servers and channels.</source>
-        <translation>Chaque réseau a sa propre liste : /ignore pseudo, Ignorer dans le menu d&apos;un membre, ou la section Ignorés de Serveurs et canaux.</translation>
+        <source>Each network has its own list: /ignore nick, Ignore in a member's menu, or the Ignored section of Servers and channels.</source>
+        <translation>Chaque réseau a sa propre liste : /ignore pseudo, Ignorer dans le menu d'un membre, ou la section Ignorés de Serveurs et canaux.</translation>
     </message>
     <message>
         <source>Servers and channels…</source>
@@ -3850,7 +3972,7 @@
     </message>
     <message>
         <source>Bounce the Dock icon</source>
-        <translation>Faire rebondir l&apos;icône du Dock</translation>
+        <translation>Faire rebondir l'icône du Dock</translation>
     </message>
     <message>
         <source>Flash the taskbar button</source>
@@ -3866,11 +3988,11 @@
     </message>
     <message>
         <source>Windows plays its own sound with each notification: change it or turn it off in Settings › System › Notifications › adIRC. The sound of adIRC is the “Instant Message Notification” of the Windows sound scheme.</source>
-        <translation>Windows joue son propre son à chaque notification : changez-le ou coupez-le dans Paramètres › Système › Notifications › adIRC. Le son d&apos;adIRC est la « Notification de message instantané » du modèle de sons de Windows.</translation>
+        <translation>Windows joue son propre son à chaque notification : changez-le ou coupez-le dans Paramètres › Système › Notifications › adIRC. Le son d'adIRC est la « Notification de message instantané » du modèle de sons de Windows.</translation>
     </message>
     <message>
         <source>The notifications go through the icon in the notification area (StatusNotifierItem): on GNOME, the AppIndicator extension is needed.</source>
-        <translation>Les notifications passent par l&apos;icône de la zone de notification (StatusNotifierItem) : sous GNOME, l&apos;extension AppIndicator est nécessaire.</translation>
+        <translation>Les notifications passent par l'icône de la zone de notification (StatusNotifierItem) : sous GNOME, l'extension AppIndicator est nécessaire.</translation>
     </message>
     <message>
         <source>Files received</source>
@@ -3886,7 +4008,7 @@
     </message>
     <message>
         <source>Nothing comes in unless you accept it: each file and each direct chat offered waits for your answer, in Transfers (Ctrl+T). A file whose name is taken is saved as “name (2)”; one that stops midway stays as .part, and resumes when it is offered again.</source>
-        <translation>Rien n&apos;arrive sans votre accord : chaque fichier et chaque discussion en direct proposés attendent votre réponse, dans Transferts (Ctrl+T). Un fichier dont le nom est pris est enregistré sous « nom (2) » ; un fichier interrompu reste en .part, et reprend quand il est proposé à nouveau.</translation>
+        <translation>Rien n'arrive sans votre accord : chaque fichier et chaque discussion en direct proposés attendent votre réponse, dans Transferts (Ctrl+T). Un fichier dont le nom est pris est enregistré sous « nom (2) » ; un fichier interrompu reste en .part, et reprend quand il est proposé à nouveau.</translation>
     </message>
     <message>
         <source>Connection</source>
@@ -3894,7 +4016,7 @@
     </message>
     <message>
         <source>The other side connects to you when you send a file, or when it offers one passively. Behind a router, it can only if the ports below are forwarded to this computer.</source>
-        <translation>L&apos;autre côté se connecte à vous quand vous envoyez un fichier, ou quand il en propose un en mode passif. Derrière un routeur, il ne le peut que si les ports ci-dessous sont redirigés vers cet ordinateur.</translation>
+        <translation>L'autre côté se connecte à vous quand vous envoyez un fichier, ou quand il en propose un en mode passif. Derrière un routeur, il ne le peut que si les ports ci-dessous sont redirigés vers cet ordinateur.</translation>
     </message>
     <message>
         <source>Your address</source>
@@ -3906,7 +4028,7 @@
     </message>
     <message>
         <source>Found out: that of this computer, or, behind a router, the one the server sees. Set it (an IP address or a host name) when the other side cannot reach you.</source>
-        <translation>Détectée : celle de cet ordinateur ou, derrière un routeur, celle que voit le serveur. Indiquez-la (une adresse IP ou un nom d&apos;hôte) quand l&apos;autre côté ne peut pas vous joindre.</translation>
+        <translation>Détectée : celle de cet ordinateur ou, derrière un routeur, celle que voit le serveur. Indiquez-la (une adresse IP ou un nom d'hôte) quand l'autre côté ne peut pas vous joindre.</translation>
     </message>
     <message>
         <source>Ports</source>
@@ -3918,11 +4040,11 @@
     </message>
     <message>
         <source>Ask the other side to connect to me (passive DCC)</source>
-        <translation>Demander à l&apos;autre côté de se connecter à moi (DCC passif)</translation>
+        <translation>Demander à l'autre côté de se connecter à moi (DCC passif)</translation>
     </message>
     <message>
         <source>For when nobody can connect to you: the other side opens the connection, if its client knows how and it can receive connections itself.</source>
-        <translation>Pour quand personne ne peut se connecter à vous : l&apos;autre côté ouvre la connexion, si son client sait le faire et s&apos;il peut lui-même recevoir des connexions.</translation>
+        <translation>Pour quand personne ne peut se connecter à vous : l'autre côté ouvre la connexion, si son client sait le faire et s'il peut lui-même recevoir des connexions.</translation>
     </message>
     <message>
         <source>Refusing offers</source>
@@ -3930,19 +4052,19 @@
     </message>
     <message>
         <source>To never see the offers of someone: /ignore nick dcc.</source>
-        <translation>Pour ne jamais voir les propositions de quelqu&apos;un : /ignore pseudo dcc.</translation>
+        <translation>Pour ne jamais voir les propositions de quelqu'un : /ignore pseudo dcc.</translation>
     </message>
     <message>
         <source>Keep a log of the conversations</source>
-        <translation>Garder l&apos;historique des conversations</translation>
+        <translation>Garder l'historique des conversations</translation>
     </message>
     <message>
         <source>Applied the next time adIRC starts.</source>
-        <translation>Appliqué au prochain démarrage d&apos;adIRC.</translation>
+        <translation>Appliqué au prochain démarrage d'adIRC.</translation>
     </message>
     <message>
-        <source>Each channel shows its last 200 lines when adIRC starts, and Ctrl+F and Ctrl+Shift+F search the logs. Not logged: information messages, the server&apos;s notices, the commands sent at connection, and identification messages.</source>
-        <translation>Chaque canal affiche ses 200 dernières lignes au démarrage d&apos;adIRC, et Ctrl+F et Ctrl+Maj+F cherchent dans l&apos;historique. Ne sont pas gardés : les messages d&apos;information, les notices du serveur, les commandes envoyées à la connexion et les messages d&apos;identification.</translation>
+        <source>Each channel shows its last 200 lines when adIRC starts, and Ctrl+F and Ctrl+Shift+F search the logs. Not logged: information messages, the server's notices, the commands sent at connection, and identification messages.</source>
+        <translation>Chaque canal affiche ses 200 dernières lignes au démarrage d'adIRC, et Ctrl+F et Ctrl+Maj+F cherchent dans l'historique. Ne sont pas gardés : les messages d'information, les notices du serveur, les commandes envoyées à la connexion et les messages d'identification.</translation>
     </message>
     <message>
         <source>Profile folder</source>
@@ -3953,8 +4075,8 @@
         <translation>Ouvrir le dossier</translation>
     </message>
     <message>
-        <source>The settings (adIRC.ini) and the logs (logs.sqlite). adIRC --profile &lt;folder&gt; uses another folder; adIRC --import-hexchat adds HexChat&apos;s logs.</source>
-        <translation>Les réglages (adIRC.ini) et l&apos;historique (logs.sqlite). adIRC --profile &lt;dossier&gt; utilise un autre dossier ; adIRC --import-hexchat ajoute l&apos;historique du client HexChat.</translation>
+        <source>The settings (adIRC.ini) and the logs (logs.sqlite). adIRC --profile &lt;folder&gt; uses another folder; adIRC --import-hexchat adds HexChat's logs.</source>
+        <translation>Les réglages (adIRC.ini) et l'historique (logs.sqlite). adIRC --profile &lt;dossier&gt; utilise un autre dossier ; adIRC --import-hexchat ajoute l'historique du client HexChat.</translation>
     </message>
     <message>
         <source>Where to save the files received</source>
@@ -3978,20 +4100,20 @@
         <translation>Aucune</translation>
     </message>
     <message>
-        <source>Show their number on adIRC&apos;s icon</source>
-        <translation>Afficher leur nombre sur l&apos;icône d&apos;adIRC</translation>
+        <source>Show their number on adIRC's icon</source>
+        <translation>Afficher leur nombre sur l'icône d'adIRC</translation>
     </message>
     <message>
         <source>The mentions and private messages not read yet, on the Dock icon.</source>
-        <translation>Les mentions et les messages privés pas encore lus, sur l&apos;icône du Dock.</translation>
+        <translation>Les mentions et les messages privés pas encore lus, sur l'icône du Dock.</translation>
     </message>
     <message>
         <source>The mentions and private messages not read yet, on the taskbar button and on the icon in the notification area.</source>
-        <translation>Les mentions et les messages privés pas encore lus, sur le bouton de la barre des tâches et sur l&apos;icône de la zone de notification.</translation>
+        <translation>Les mentions et les messages privés pas encore lus, sur le bouton de la barre des tâches et sur l'icône de la zone de notification.</translation>
     </message>
     <message>
         <source>The mentions and private messages not read yet, on the icon in the notification area, and on the launcher where the desktop shows it (KDE, Dash to Dock).</source>
-        <translation>Les mentions et les messages privés pas encore lus, sur l&apos;icône de la zone de notification, et sur le lanceur là où le bureau l&apos;affiche (KDE, Dash to Dock).</translation>
+        <translation>Les mentions et les messages privés pas encore lus, sur l'icône de la zone de notification, et sur le lanceur là où le bureau l'affiche (KDE, Dash to Dock).</translation>
     </message>
     <message>
         <source>Links</source>
@@ -4003,7 +4125,7 @@
     </message>
     <message>
         <source>A Preview button on the messages with a link shows the title, description and picture of the page, or the image. Nothing is loaded before you click it: the site then sees your IP address, as when you open the link.</source>
-        <translation>Un bouton Aperçu sur les messages qui contiennent un lien affiche le titre, la description et l&apos;image de la page, ou l&apos;image elle-même. Rien n&apos;est chargé avant que vous cliquiez dessus : le site voit alors votre adresse IP, comme lorsque vous ouvrez le lien.</translation>
+        <translation>Un bouton Aperçu sur les messages qui contiennent un lien affiche le titre, la description et l'image de la page, ou l'image elle-même. Rien n'est chargé avant que vous cliquiez dessus : le site voit alors votre adresse IP, comme lorsque vous ouvrez le lien.</translation>
     </message>
     <message>
         <source>A channel or a private conversation can have its own: all its messages, its mentions only, or nothing at all. Right-click it, then Notifications.</source>
@@ -4027,11 +4149,11 @@
     </message>
     <message>
         <source>Present first</source>
-        <translation>Présents d&apos;abord</translation>
+        <translation>Présents d'abord</translation>
     </message>
     <message>
         <source>By status: operators, voiced, then the others. In sections: each under its title. Present first: those who are away at the end.</source>
-        <translation>Par statut : les opérateurs, les voix, puis les autres. En sections : chacun sous son titre. Présents d&apos;abord : les absents à la fin.</translation>
+        <translation>Par statut : les opérateurs, les voix, puis les autres. En sections : chacun sous son titre. Présents d'abord : les absents à la fin.</translation>
     </message>
     <message>
         <source>Scripts</source>
@@ -4039,7 +4161,7 @@
     </message>
     <message>
         <source>JavaScript files (.js) of the scripts folder, loaded when adIRC starts: they hear the messages and the events of the networks, add commands, answer and show things. Each one runs on its own; none can open files or other connections, nor see a password.</source>
-        <translation>Des fichiers JavaScript (.js) du dossier des scripts, chargés au démarrage d&apos;adIRC : ils reçoivent les messages et les événements des réseaux, ajoutent des commandes, répondent et affichent des informations. Chacun tourne à part ; aucun ne peut ouvrir de fichiers ni d&apos;autres connexions, ni voir un mot de passe.</translation>
+        <translation>Des fichiers JavaScript (.js) du dossier des scripts, chargés au démarrage d'adIRC : ils reçoivent les messages et les événements des réseaux, ajoutent des commandes, répondent et affichent des informations. Chacun tourne à part ; aucun ne peut ouvrir de fichiers ni d'autres connexions, ni voir un mot de passe.</translation>
     </message>
     <message>
         <source>Off</source>
@@ -4063,7 +4185,7 @@
     </message>
     <message>
         <source>None yet: put .js files in the folder below, then reload the scripts.</source>
-        <translation>Aucun pour l&apos;instant : placez des fichiers .js dans le dossier ci-dessous, puis rechargez les scripts.</translation>
+        <translation>Aucun pour l'instant : placez des fichiers .js dans le dossier ci-dessous, puis rechargez les scripts.</translation>
     </message>
     <message>
         <source>Reload the scripts</source>
@@ -4074,16 +4196,16 @@
         <translation>Dossier des scripts</translation>
     </message>
     <message>
-        <source>/scripts lists them in a window, /scripts reload loads them again. What they can do: &lt;a href=&quot;%1&quot;&gt;the Scripts section of the README&lt;/a&gt;.</source>
-        <translation>/scripts les liste dans une fenêtre, /scripts reload les recharge. Ce qu&apos;ils peuvent faire : &lt;a href=&quot;%1&quot;&gt;la section Scripts du README&lt;/a&gt;.</translation>
+        <source>/scripts lists them in a window, /scripts reload loads them again. What they can do: &lt;a href="%1"&gt;the Scripts section of the README&lt;/a&gt;.</source>
+        <translation>/scripts les liste dans une fenêtre, /scripts reload les recharge. Ce qu'ils peuvent faire : &lt;a href="%1"&gt;la section Scripts du README&lt;/a&gt;.</translation>
     </message>
     <message>
         <source>Several lines at once</source>
-        <translation>Plusieurs lignes d&apos;un coup</translation>
+        <translation>Plusieurs lignes d'un coup</translation>
     </message>
     <message>
         <source>Ask before sending more than %1 lines at once</source>
-        <translation>Demander avant d&apos;envoyer plus de %1 lignes d&apos;un coup</translation>
+        <translation>Demander avant d'envoyer plus de %1 lignes d'un coup</translation>
     </message>
     <message>
         <source>Where the server takes messages of several lines (IRCv3 multiline), they go as one message. Elsewhere each line is a message of its own.</source>
@@ -4095,15 +4217,15 @@
     </message>
     <message>
         <source>Show who is typing</source>
-        <translation>Montrer qui est en train d&apos;écrire</translation>
+        <translation>Montrer qui est en train d'écrire</translation>
     </message>
     <message>
         <source>Let the others know when I am typing</source>
-        <translation>Montrer aux autres quand j&apos;écris</translation>
+        <translation>Montrer aux autres quand j'écris</translation>
     </message>
     <message>
         <source>Where the server passes it on (IRCv3 typing): the others see that you are writing to them, never what. Nothing is told for a command.</source>
-        <translation>Là où le serveur le transmet (IRCv3 typing) : les autres voient que vous leur écrivez, jamais quoi. Rien n&apos;est signalé pour une commande.</translation>
+        <translation>Là où le serveur le transmet (IRCv3 typing) : les autres voient que vous leur écrivez, jamais quoi. Rien n'est signalé pour une commande.</translation>
     </message>
     <message>
         <source>Away</source>
@@ -4111,7 +4233,7 @@
     </message>
     <message>
         <source>Away from the computer</source>
-        <translation>Loin de l&apos;ordinateur</translation>
+        <translation>Loin de l'ordinateur</translation>
     </message>
     <message>
         <source>Tell the servers when I am away</source>
@@ -4123,7 +4245,7 @@
     </message>
     <message>
         <source>minutes without using the computer</source>
-        <translation>minutes sans utiliser l&apos;ordinateur</translation>
+        <translation>minutes sans utiliser l'ordinateur</translation>
     </message>
     <message>
         <source>Message</source>
@@ -4143,7 +4265,7 @@
     </message>
     <message>
         <source>After this time without keyboard or mouse, the servers are told that you are away, with this message (the others see it), and that you are back as soon as you use the computer again. An away you set yourself (/away) stays until /back. On Linux, except with GNOME or with KDE on X11, only the time without using adIRC counts.</source>
-        <translation>Après ce délai sans clavier ni souris, les serveurs sont informés de votre absence, avec ce message (les autres le voient), puis de votre retour dès que vous utilisez de nouveau l&apos;ordinateur. Une absence que vous signalez vous-même (/away) dure jusqu&apos;à /back. Sous Linux, sauf avec GNOME ou avec KDE sous X11, seul le temps sans utiliser adIRC compte.</translation>
+        <translation>Après ce délai sans clavier ni souris, les serveurs sont informés de votre absence, avec ce message (les autres le voient), puis de votre retour dès que vous utilisez de nouveau l'ordinateur. Une absence que vous signalez vous-même (/away) dure jusqu'à /back. Sous Linux, sauf avec GNOME ou avec KDE sous X11, seul le temps sans utiliser adIRC compte.</translation>
     </message>
     <message>
         <source>Export a conversation…</source>
@@ -4155,7 +4277,7 @@
     </message>
     <message>
         <source>Check the spelling of what I write</source>
-        <translation>Vérifier l&apos;orthographe de ce que j&apos;écris</translation>
+        <translation>Vérifier l'orthographe de ce que j'écris</translation>
     </message>
     <message>
         <source>Dictionary</source>
@@ -4163,19 +4285,19 @@
     </message>
     <message>
         <source>That of the interface: %1</source>
-        <translation>Celui de l&apos;interface : %1</translation>
+        <translation>Celui de l'interface : %1</translation>
     </message>
     <message>
         <source>No dictionary was found on this system.</source>
-        <translation>Aucun dictionnaire n&apos;a été trouvé sur ce système.</translation>
+        <translation>Aucun dictionnaire n'a été trouvé sur ce système.</translation>
     </message>
     <message>
         <source>No dictionary was found: install those of Hunspell for your languages (hunspell-fr, hunspell-en-us…).</source>
-        <translation>Aucun dictionnaire n&apos;a été trouvé : installez ceux de Hunspell pour vos langues (hunspell-fr, hunspell-en-us…).</translation>
+        <translation>Aucun dictionnaire n'a été trouvé : installez ceux de Hunspell pour vos langues (hunspell-fr, hunspell-en-us…).</translation>
     </message>
     <message>
         <source>A wavy line under a word that is not in the dictionary: right-click it to see what it could be, or to add it. Nicks, links, channels, and words with digits or capitals inside are left alone.</source>
-        <translation>Une ligne ondulée sous un mot qui n&apos;est pas dans le dictionnaire : faites un clic droit dessus pour voir ce qu&apos;il pourrait être, ou pour l&apos;ajouter. Les pseudos, les liens, les canaux et les mots avec des chiffres ou des majuscules à l&apos;intérieur sont laissés de côté.</translation>
+        <translation>Une ligne ondulée sous un mot qui n'est pas dans le dictionnaire : faites un clic droit dessus pour voir ce qu'il pourrait être, ou pour l'ajouter. Les pseudos, les liens, les canaux et les mots avec des chiffres ou des majuscules à l'intérieur sont laissés de côté.</translation>
     </message>
     <message>
         <source>The dictionaries are those of the languages added to Windows.</source>
@@ -4195,7 +4317,7 @@
     </message>
     <message>
         <source>Screen reader</source>
-        <translation>Lecteur d&apos;écran</translation>
+        <translation>Lecteur d'écran</translation>
     </message>
     <message>
         <source>Read the new messages of the conversation shown, and those for me elsewhere</source>
@@ -4219,7 +4341,7 @@
     </message>
     <message>
         <source>The links to IRC channels (irc://, ircs://) clicked in the browser or another program open in adIRC, with this profile. Those of the conversations always do.</source>
-        <translation>Les liens vers des canaux IRC (irc://, ircs://) cliqués dans le navigateur ou un autre programme s&apos;ouvrent dans adIRC, avec ce profil. Ceux des conversations s&apos;y ouvrent toujours.</translation>
+        <translation>Les liens vers des canaux IRC (irc://, ircs://) cliqués dans le navigateur ou un autre programme s'ouvrent dans adIRC, avec ce profil. Ceux des conversations s'y ouvrent toujours.</translation>
     </message>
 </context>
 <context>
@@ -4246,7 +4368,7 @@
     </message>
     <message>
         <source>If it asks for one</source>
-        <translation>S&apos;il en demande un</translation>
+        <translation>S'il en demande un</translation>
     </message>
     <message>
         <source>adIRC connects to the server directly.</source>
@@ -4254,10 +4376,10 @@
     </message>
     <message>
         <source>The proxy finds the server by its name: adIRC asks no DNS server of its own. For Tor: 127.0.0.1, port 9050.</source>
-        <translation>Le proxy trouve le serveur par son nom : adIRC n&apos;interroge lui-même aucun serveur DNS. Pour Tor : 127.0.0.1, port 9050.</translation>
+        <translation>Le proxy trouve le serveur par son nom : adIRC n'interroge lui-même aucun serveur DNS. Pour Tor : 127.0.0.1, port 9050.</translation>
     </message>
     <message>
-        <source>The proxy must let adIRC through to the server&apos;s port (CONNECT).</source>
+        <source>The proxy must let adIRC through to the server's port (CONNECT).</source>
         <translation>Le proxy doit laisser adIRC joindre le port du serveur (CONNECT).</translation>
     </message>
     <message>
@@ -4276,11 +4398,11 @@
     <name>Scram</name>
     <message>
         <source>the server asks for an extension of SCRAM that adIRC does not know</source>
-        <translation>le serveur demande une extension de SCRAM qu&apos;adIRC ne connaît pas</translation>
+        <translation>le serveur demande une extension de SCRAM qu'adIRC ne connaît pas</translation>
     </message>
     <message>
-        <source>the server&apos;s nonce does not continue adIRC&apos;s</source>
-        <translation>le nonce du serveur ne prolonge pas celui d&apos;adIRC</translation>
+        <source>the server's nonce does not continue adIRC's</source>
+        <translation>le nonce du serveur ne prolonge pas celui d'adIRC</translation>
     </message>
     <message>
         <source>the server asks for %1 rounds, more than %2</source>
@@ -4288,15 +4410,15 @@
     </message>
     <message>
         <source>the server refuses it (%1)</source>
-        <translation>le serveur refuse l&apos;authentification (%1)</translation>
+        <translation>le serveur refuse l'authentification (%1)</translation>
     </message>
     <message>
         <source>the server could not prove that it knows the password</source>
-        <translation>le serveur n&apos;a pas pu prouver qu&apos;il connaît le mot de passe</translation>
+        <translation>le serveur n'a pas pu prouver qu'il connaît le mot de passe</translation>
     </message>
     <message>
-        <source>the server&apos;s message is not understood</source>
-        <translation>le message du serveur n&apos;est pas compris</translation>
+        <source>the server's message is not understood</source>
+        <translation>le message du serveur n'est pas compris</translation>
     </message>
 </context>
 <context>
@@ -4310,12 +4432,12 @@
         <translation>Trop gros pour un script (plus de 1 Mo).</translation>
     </message>
     <message>
-        <source>adIRC&apos;s API could not be loaded: %1</source>
-        <translation>L&apos;API d&apos;adIRC n&apos;a pas pu être chargée : %1</translation>
+        <source>adIRC's API could not be loaded: %1</source>
+        <translation>L'API d'adIRC n'a pas pu être chargée : %1</translation>
     </message>
     <message>
-        <source>adIRC&apos;s API could not be loaded.</source>
-        <translation>L&apos;API d&apos;adIRC n&apos;a pas pu être chargée.</translation>
+        <source>adIRC's API could not be loaded.</source>
+        <translation>L'API d'adIRC n'a pas pu être chargée.</translation>
     </message>
     <message>
         <source>Too many commands of scripts run one inside another (%1 at most).</source>
@@ -4379,11 +4501,11 @@
     </message>
     <message>
         <source>What it keeps cannot be read (%1): %2</source>
-        <translation>Ce qu&apos;il garde ne peut pas être lu (%1) : %2</translation>
+        <translation>Ce qu'il garde ne peut pas être lu (%1) : %2</translation>
     </message>
     <message>
         <source>What it keeps cannot be saved (%1): %2</source>
-        <translation>Ce qu&apos;il garde ne peut pas être enregistré (%1) : %2</translation>
+        <translation>Ce qu'il garde ne peut pas être enregistré (%1) : %2</translation>
     </message>
     <message>
         <source>The script is stopped.</source>
@@ -4391,7 +4513,7 @@
     </message>
     <message>
         <source>/%1 is a command of adIRC.</source>
-        <translation>/%1 est une commande d&apos;adIRC.</translation>
+        <translation>/%1 est une commande d'adIRC.</translation>
     </message>
     <message>
         <source>/%1 is already a command of %2.</source>
@@ -4399,7 +4521,7 @@
     </message>
     <message>
         <source>Stopped: it ran for more than %1 s at once.</source>
-        <translation>Arrêté : il a tourné plus de %1 s d&apos;affilée.</translation>
+        <translation>Arrêté : il a tourné plus de %1 s d'affilée.</translation>
     </message>
     <message>
         <source>Scripts loaded again: %1 running.</source>
@@ -4410,15 +4532,15 @@
     <name>SearchPanel</name>
     <message>
         <source>SEARCH THE LOGS</source>
-        <translation>CHERCHER DANS L&apos;HISTORIQUE</translation>
+        <translation>CHERCHER DANS L'HISTORIQUE</translation>
     </message>
     <message>
         <source>Close (Esc)</source>
         <translation>Fermer (Échap)</translation>
     </message>
     <message>
-        <source>Words, &quot;exact phrase&quot;, from:nick</source>
-        <translation>Mots, &quot;phrase exacte&quot;, from:pseudo</translation>
+        <source>Words, "exact phrase", from:nick</source>
+        <translation>Mots, "phrase exacte", from:pseudo</translation>
     </message>
     <message>
         <source>Everywhere</source>
@@ -4426,7 +4548,7 @@
     </message>
     <message>
         <source>Logs are disabled (logging/enabled in the settings).</source>
-        <translation>L&apos;historique est désactivé (logging/enabled dans les réglages).</translation>
+        <translation>L'historique est désactivé (logging/enabled dans les réglages).</translation>
     </message>
     <message>
         <source>Searching…</source>
@@ -4438,7 +4560,7 @@
     </message>
     <message>
         <source>Type to search the logs.</source>
-        <translation>Tapez pour chercher dans l&apos;historique.</translation>
+        <translation>Tapez pour chercher dans l'historique.</translation>
     </message>
     <message>
         <source>No results.</source>
@@ -4485,7 +4607,7 @@
     </message>
     <message>
         <source>Windows Credential Manager</source>
-        <translation>le Gestionnaire d&apos;identification Windows</translation>
+        <translation>le Gestionnaire d'identification Windows</translation>
     </message>
     <message>
         <source>the macOS Keychain</source>
@@ -4508,7 +4630,7 @@
     </message>
     <message>
         <source>They go to %1 as %2 messages, one after the other.</source>
-        <translation>Elles partent vers %1 en %2 messages, l&apos;un après l&apos;autre.</translation>
+        <translation>Elles partent vers %1 en %2 messages, l'un après l'autre.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -4535,15 +4657,15 @@
     </message>
     <message>
         <source>%1, valid until %2.</source>
-        <translation>%1, valide jusqu&apos;au %2.</translation>
+        <translation>%1, valide jusqu'au %2.</translation>
     </message>
     <message>
         <source>It is only used with a secure connection (TLS).</source>
-        <translation>Il ne sert qu&apos;avec une connexion sécurisée (TLS).</translation>
+        <translation>Il ne sert qu'avec une connexion sécurisée (TLS).</translation>
     </message>
     <message>
         <source>adIRC shows it to the server, and signs in with it (SASL EXTERNAL) where the network allows it. Once connected, /msg NickServ CERT ADD links it to your account.</source>
-        <translation>adIRC le présente au serveur, et s&apos;identifie avec (SASL EXTERNAL) là où le réseau le permet. Une fois connecté, /msg NickServ CERT ADD le lie à votre compte.</translation>
+        <translation>adIRC le présente au serveur, et s'identifie avec (SASL EXTERNAL) là où le réseau le permet. Une fois connecté, /msg NickServ CERT ADD le lie à votre compte.</translation>
     </message>
     <message>
         <source>Client certificate</source>
@@ -4567,7 +4689,7 @@
     </message>
     <message>
         <source>The passwords and commands on connect of this server could not be read from %1 (%2). Enter them again, or forget them.</source>
-        <translation>Les mots de passe et les commandes de connexion de ce serveur n&apos;ont pas pu être lus depuis %1 (%2). Saisissez-les à nouveau, ou oubliez-les.</translation>
+        <translation>Les mots de passe et les commandes de connexion de ce serveur n'ont pas pu être lus depuis %1 (%2). Saisissez-les à nouveau, ou oubliez-les.</translation>
     </message>
     <message>
         <source>the keychain</source>
@@ -4582,7 +4704,7 @@
         <translation>Nom</translation>
     </message>
     <message>
-        <source>Automatic (the network&apos;s name)</source>
+        <source>Automatic (the network's name)</source>
         <translation>Automatique (le nom du réseau)</translation>
     </message>
     <message>
@@ -4603,11 +4725,11 @@
     </message>
     <message>
         <source>You trusted the certificate of this server, which could not be verified.</source>
-        <translation>Vous avez approuvé le certificat de ce serveur, qui n&apos;a pas pu être vérifié.</translation>
+        <translation>Vous avez approuvé le certificat de ce serveur, qui n'a pas pu être vérifié.</translation>
     </message>
     <message>
         <source>You trusted %1 certificates of this server, which could not be verified.</source>
-        <translation>Vous avez approuvé %1 certificats de ce serveur, qui n&apos;ont pas pu être vérifiés.</translation>
+        <translation>Vous avez approuvé %1 certificats de ce serveur, qui n'ont pas pu être vérifiés.</translation>
     </message>
     <message>
         <source>Forget</source>
@@ -4619,7 +4741,7 @@
     </message>
     <message>
         <source>Username</source>
-        <translation>Nom d&apos;utilisateur</translation>
+        <translation>Nom d'utilisateur</translation>
     </message>
     <message>
         <source>Real name</source>
@@ -4671,7 +4793,7 @@
     </message>
     <message>
         <source>There is no keychain on this system: passwords and commands on connect are kept in adIRC.ini, which anyone who can open the file can read.</source>
-        <translation>Ce système n&apos;a pas de trousseau : les mots de passe et les commandes de connexion sont gardés dans adIRC.ini, que peut lire quiconque ouvre le fichier.</translation>
+        <translation>Ce système n'a pas de trousseau : les mots de passe et les commandes de connexion sont gardés dans adIRC.ini, que peut lire quiconque ouvre le fichier.</translation>
     </message>
     <message>
         <source>Ignored</source>
@@ -4679,7 +4801,7 @@
     </message>
     <message>
         <source>One per line: a nick or a mask (nick!user@host, with * and ? as wildcards), then what to ignore if not all of it: channel private notice ctcp invite dcc. /ignore and /unignore change the list too.</source>
-        <translation>Un par ligne : un pseudo ou un masque (pseudo!user@hôte, avec * et ? comme jokers), puis ce qu&apos;il faut ignorer, si ce n&apos;est pas tout : channel private notice ctcp invite dcc. /ignore et /unignore changent aussi la liste.</translation>
+        <translation>Un par ligne : un pseudo ou un masque (pseudo!user@hôte, avec * et ? comme jokers), puis ce qu'il faut ignorer, si ce n'est pas tout : channel private notice ctcp invite dcc. /ignore et /unignore changent aussi la liste.</translation>
     </message>
     <message>
         <source>No server yet: add one to start.</source>
@@ -4731,7 +4853,7 @@
     </message>
     <message>
         <source>One per line, run before joining the channels, e.g. to identify; $me stands for your nick. Messages sent here are neither shown nor logged.</source>
-        <translation>Une par ligne, lancées avant de rejoindre les canaux, par exemple pour s&apos;identifier ; $me désigne votre pseudo. Les messages envoyés ici ne sont ni affichés ni gardés dans l&apos;historique.</translation>
+        <translation>Une par ligne, lancées avant de rejoindre les canaux, par exemple pour s'identifier ; $me désigne votre pseudo. Les messages envoyés ici ne sont ni affichés ni gardés dans l'historique.</translation>
     </message>
     <message>
         <source>A bouncer: each of its networks shows on its own in the list of channels, and connects with the settings of this server.</source>
@@ -4751,7 +4873,7 @@
     </message>
     <message>
         <source>Windows-1252 (Western Europe)</source>
-        <translation>Windows-1252 (Europe de l&apos;Ouest)</translation>
+        <translation>Windows-1252 (Europe de l'Ouest)</translation>
     </message>
     <message>
         <source>ISO-8859-1 (Latin-1)</source>
@@ -4763,11 +4885,11 @@
     </message>
     <message>
         <source>For an older network whose users still write in Windows-1252 or Latin-1. A line in UTF-8 is read as such whatever the choice, another one in this encoding; what you write goes in it, with ? for a character it does not have. It changes at once, without reconnecting.</source>
-        <translation>Pour un réseau ancien dont les utilisateurs écrivent encore en Windows-1252 ou en Latin-1. Une ligne en UTF-8 est lue comme telle quel que soit le choix, une autre dans cet encodage ; ce que vous écrivez part dans cet encodage, avec « ? » pour un caractère qu&apos;il n&apos;a pas. Le changement s&apos;applique tout de suite, sans se reconnecter.</translation>
+        <translation>Pour un réseau ancien dont les utilisateurs écrivent encore en Windows-1252 ou en Latin-1. Une ligne en UTF-8 est lue comme telle quel que soit le choix, une autre dans cet encodage ; ce que vous écrivez part dans cet encodage, avec « ? » pour un caractère qu'il n'a pas. Le changement s'applique tout de suite, sans se reconnecter.</translation>
     </message>
     <message>
         <source>The server requires a secure connection (STS) until %1: adIRC connects to it with TLS, on port %2, whatever is set here.</source>
-        <translation>Le serveur exige une connexion sécurisée (STS) jusqu&apos;au %1 : adIRC s&apos;y connecte en TLS, sur le port %2, quels que soient les réglages ci-dessus.</translation>
+        <translation>Le serveur exige une connexion sécurisée (STS) jusqu'au %1 : adIRC s'y connecte en TLS, sur le port %2, quels que soient les réglages ci-dessus.</translation>
     </message>
 </context>
 <context>
@@ -4797,7 +4919,7 @@
     </message>
     <message>
         <source>Ctrl+K to jump anywhere</source>
-        <translation>Ctrl+K pour aller n&apos;importe où</translation>
+        <translation>Ctrl+K pour aller n'importe où</translation>
     </message>
     <message>
         <source>Conversations</source>
@@ -4808,7 +4930,7 @@
     <name>Theme</name>
     <message>
         <source>Today</source>
-        <translation>Aujourd&apos;hui</translation>
+        <translation>Aujourd'hui</translation>
     </message>
     <message>
         <source>Yesterday</source>
@@ -4825,11 +4947,11 @@
     </message>
     <message>
         <source>The bouncer is not connected to this network: %1</source>
-        <translation>Le bouncer n&apos;est pas connecté à ce réseau : %1</translation>
+        <translation>Le bouncer n'est pas connecté à ce réseau : %1</translation>
     </message>
     <message>
         <source>The bouncer is not connected to this network.</source>
-        <translation>Le bouncer n&apos;est pas connecté à ce réseau.</translation>
+        <translation>Le bouncer n'est pas connecté à ce réseau.</translation>
     </message>
     <message>
         <source>mentions you</source>
@@ -4892,7 +5014,7 @@
     </message>
     <message>
         <source>Search the logs (Ctrl+F)</source>
-        <translation>Chercher dans l&apos;historique (Ctrl+F)</translation>
+        <translation>Chercher dans l'historique (Ctrl+F)</translation>
     </message>
     <message>
         <source>Show or hide the members</source>
@@ -4985,7 +5107,7 @@ Clic droit sur la conversation, puis Notifications, pour changer cela.</translat
     </message>
     <message>
         <source>Waiting for %1 to accept…</source>
-        <translation>En attente de l&apos;accord de %1…</translation>
+        <translation>En attente de l'accord de %1…</translation>
     </message>
     <message>
         <source>Connecting to %1…</source>
@@ -5077,7 +5199,7 @@ Clic droit sur la conversation, puis Notifications, pour changer cela.</translat
     </message>
     <message>
         <source>To send someone a file: right-click their nick › Send a file…, drop it on your conversation with them, or /dcc send nick. Files offered to you show here, and nothing comes in unless you accept it.</source>
-        <translation>Pour envoyer un fichier à quelqu&apos;un : clic droit sur son pseudo › Envoyer un fichier…, déposez-le sur votre conversation avec cette personne, ou /dcc send pseudo. Les fichiers qu&apos;on vous propose s&apos;affichent ici, et rien n&apos;arrive sans votre accord.</translation>
+        <translation>Pour envoyer un fichier à quelqu'un : clic droit sur son pseudo › Envoyer un fichier…, déposez-le sur votre conversation avec cette personne, ou /dcc send pseudo. Les fichiers qu'on vous propose s'affichent ici, et rien n'arrive sans votre accord.</translation>
     </message>
     <message>
         <source>Files received go to</source>
@@ -5148,11 +5270,11 @@ Clic droit sur la conversation, puis Notifications, pour changer cela.</translat
     </message>
     <message>
         <source>Nobody uses this nick on %1 now. adIRC tells you when your friends come online.</source>
-        <translation>Personne n&apos;utilise ce pseudo sur %1 en ce moment. adIRC vous prévient quand vos amis arrivent en ligne.</translation>
+        <translation>Personne n'utilise ce pseudo sur %1 en ce moment. adIRC vous prévient quand vos amis arrivent en ligne.</translation>
     </message>
     <message>
         <source>Nobody uses this nick on %1 now. Add them to your friends to know when they come online.</source>
-        <translation>Personne n&apos;utilise ce pseudo sur %1 en ce moment. Ajoutez-le à vos amis pour savoir quand il revient en ligne.</translation>
+        <translation>Personne n'utilise ce pseudo sur %1 en ce moment. Ajoutez-le à vos amis pour savoir quand il revient en ligne.</translation>
     </message>
     <message>
         <source>Address</source>

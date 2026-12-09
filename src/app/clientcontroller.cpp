@@ -929,6 +929,16 @@ bool ClientController::updateServer(IrcSession *session, const QVariantMap &map)
     return reconnectNeeded;
 }
 
+void ClientController::useAccount(IrcSession *session, const QString &account, const QString &password)
+{
+    if (!session || !m_sessions.contains(session) || account.trimmed().isEmpty() || password.isEmpty())
+        return;
+    QVariantMap map = serverConfig(session);
+    map.insert(QStringLiteral("saslUser"), account.trimmed());
+    map.insert(QStringLiteral("saslPassword"), password);
+    updateServer(session, map);
+}
+
 IrcSession *ClientController::createSession(const ServerConfig &config, bool connectNow, int position)
 {
     if (config.connection.host.isEmpty() || config.connection.nick.isEmpty())

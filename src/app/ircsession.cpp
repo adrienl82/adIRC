@@ -2257,6 +2257,94 @@ void IrcSession::openLinkTarget(const QString &target, bool user, const QString 
     m_conn->send(IrcMessage::make(QStringLiteral("JOIN"), params));
 }
 
+QVariantMap IrcSession::accountRegistration() const
+{
+    static const QString cap = QStringLiteral("draft/account-registration");
+    QVariantMap result{{QStringLiteral("connected"), isConnected()},
+                       {QStringLiteral("cap"), m_conn->hasCap(cap)},
+                       {QStringLiteral("nick"), nick()}};
+    for (const QString &token : m_conn->capValue(cap).split(u',', Qt::SkipEmptyParts)) {
+        const QString key = token.section(u'=', 0, 0).trimmed().toLower();
+        const int number = token.section(u'=', 1).toInt();
+        if (key == QLatin1String("email-required"))
+            result.insert(QStringLiteral("emailRequired"), true);
+        else if (key == QLatin1String("custom-account-name"))
+            result.insert(QStringLiteral("customAccountName"), true);
+        else if (key == QLatin1String("min-password-length") && number > 0)
+            result.insert(QStringLiteral("minPassword"), number);
+        else if (key == QLatin1String("max-password-length") && number > 0)
+            result.insert(QStringLiteral("maxPassword"), number);
+    }
+    return result;
+}
+
+void IrcSession::registerAccount(const QString &account, const QString &email, const QString &password)
+{
+    if (!isConnected() || password.isEmpty())
+        return;
+    m_registeringSince.start();
+    if (m_conn->hasCap(QStringLiteral("draft/account-registration"))) {
+        m_registeringByService = false;
+        m_registering = account.isEmpty() ? nick() : account;
+        m_conn->send(IrcMessage::make(QStringLiteral("REGISTER"),
+                                      {account.isEmpty() ? QStringLiteral("*") : account,
+                                       email.isEmpty() ? QStringLiteral("*") : email, password}));
+    } else {
+        // NickServ (Atheme, as Libera.Chat has it): REGISTER <password> <email>,
+        // for the current nick
+        m_registeringByService = true;
+        m_registering = nick();
+        QString text = QStringLiteral("REGISTER ") + password;
+        if (!email.isEmpty())
+            text += u' ' + email;
+        m_conn->send(IrcMessage::make(QStringLiteral("PRIVMSG"), {QStringLiteral("NickServ"), text}));
+    }
+}
+
+void IrcSession::verifyAccount(const QString &account, const QString &code)
+{
+    if (!isConnected() || code.trimmed().isEmpty())
+        return;
+    m_registeringSince.start();
+    m_conn->send(IrcMessage::make(QStringLiteral("VERIFY"),
+                                  {account.isEmpty() ? QStringLiteral("*") : account, code.trimmed()}));
+}
+
+// The answers to REGISTER and VERIFY; NickServ's for a minute after its
+// REGISTER (shown as usual too). False to let the message go its way.
+bool IrcSession::handleRegistration(const IrcMessage &m)
+{
+    const QString &cmd = m.command;
+    const QString text = m.params.isEmpty() ? QString() : m.params.constLast();
+    if ((cmd == QLatin1String("REGISTER") || cmd == QLatin1String("VERIFY")) && m.params.size() >= 2) {
+        const QString result = m.param(0).toUpper();
+        const QString account = m.param(1);
+        if (result == QLatin1String("SUCCESS")) {
+            info(m_server, tr("Account %1 created: you are signed in to it.").arg(account));
+            emit registrationAnswered(QStringLiteral("success"), account, {}, text);
+        } else if (result == QLatin1String("VERIFICATION_REQUIRED")) {
+            info(m_server, text);
+            emit registrationAnswered(QStringLiteral("verify"), account, {}, text);
+        }
+        m_registering.clear();
+        return true;
+    }
+    if (cmd == QLatin1String("FAIL") && m.params.size() >= 3
+        && (m.param(0).compare(QLatin1String("REGISTER"), Qt::CaseInsensitive) == 0
+            || m.param(0).compare(QLatin1String("VERIFY"), Qt::CaseInsensitive) == 0)) {
+        // FAIL REGISTER <code> [<account>] <text>: shown as the other
+        // standard replies
+        const QString account = m.params.size() >= 4 ? m.param(2) : m_registering;
+        emit registrationAnswered(QStringLiteral("failed"), account, m.param(1).toUpper(), text);
+        return false;
+    }
+    if (m_registeringByService && cmd == QLatin1String("NOTICE") && m.nick().compare(u"NickServ", Qt::CaseInsensitive) == 0
+        && m_registeringSince.isValid() && m_registeringSince.elapsed() < 60000) {
+        emit registrationAnswered(QStringLiteral("service"), m_registering, {}, IrcFormatter::strip(text));
+    }
+    return false;
+}
+
 void IrcSession::joinChannels(const QStringList &channels)
 {
     // Batch to stay well under the 512 bytes line limit
@@ -2631,6 +2719,8 @@ void IrcSession::processMessage(const IrcMessage &m)
         return;
     }
     if (cmd == QLatin1String("FAIL") && m.param(0).compare(QLatin1String("MARKREAD"), Qt::CaseInsensitive) == 0)
+        return;
+    if (handleRegistration(m))
         return;
     if (handleStandardReply(m, time))
         return;

@@ -263,6 +263,16 @@ public:
 
     // Asks the server who someone is: whoisReceived() with the answer
     Q_INVOKABLE void whois(const QString &nick);
+
+    // Creating an account on the network (IRCv3 draft/account-registration,
+    // else NickServ REGISTER): what the server offers (connected, cap,
+    // emailRequired, customAccountName, minPassword, maxPassword, nick)
+    Q_INVOKABLE QVariantMap accountRegistration() const;
+    // REGISTER, or NickServ REGISTER <password> <email>; the answers come
+    // as registrationAnswered. The password is never shown nor logged.
+    Q_INVOKABLE void registerAccount(const QString &account, const QString &email, const QString &password);
+    // VERIFY, with the code the network sent (by e-mail...)
+    Q_INVOKABLE void verifyAccount(const QString &account, const QString &code);
     // The channel or the nick of an irc:// link: the channel joined (with its
     // key) and shown, at once when registered, else once it is; the nick's
     // conversation opened; the server's console for none
@@ -337,6 +347,10 @@ public:
     static QString serverLogName() { return QStringLiteral("*"); }
 
 signals:
+    // An answer to registerAccount or verifyAccount: "success" (signed in to
+    // the account), "verify" (a code to give), "failed" (code: why), or
+    // "service" (what NickServ said)
+    void registrationAnswered(const QString &state, const QString &account, const QString &code, const QString &text);
     void nameChanged();
     void nickChanged();
     void stateChanged();
@@ -643,6 +657,11 @@ private:
     // The channel of a link opened before the registration, and its key
     QString m_linkChannel;
     QString m_linkKey;
+    // An account being created: by NickServ (its answers for a minute)
+    bool handleRegistration(const IrcMessage &m);
+    QString m_registering;
+    bool m_registeringByService = false;
+    QElapsedTimer m_registeringSince;
     // The service whose answer to a login is awaited (lower-case nick, ""
     // for none), and the channels to join once it answered. After
     // kLoginWaitMs they are joined anyway. Its answers are heard a while

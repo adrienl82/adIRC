@@ -1826,6 +1826,59 @@ private slots:
         QVERIFY(server->lines.isEmpty());
     }
 
+    // An account created (IRCv3 draft/account-registration), verified
+    void accountRegistration()
+    {
+        join(true, "draft/account-registration=email-required,min-password-length=10");
+        const QVariantMap offer = session->accountRegistration();
+        QVERIFY(offer.value(u"cap"_s).toBool());
+        QVERIFY(offer.value(u"emailRequired"_s).toBool());
+        QVERIFY(!offer.value(u"customAccountName"_s).toBool());
+        QCOMPARE(offer.value(u"minPassword"_s).toInt(), 10);
+        QSignalSpy answered(session, &IrcSession::registrationAnswered);
+
+        session->registerAccount(QString(), u"maya@example.org"_s, u"correct horse"_s);
+        QTRY_VERIFY(server->sent("REGISTER * maya@example.org :correct horse"));
+        server->send("FAIL REGISTER WEAK_PASSWORD adrien :Too easy to guess");
+        QTRY_COMPARE(answered.size(), 1);
+        QCOMPARE(answered.at(0).at(0).toString(), u"failed"_s);
+        QCOMPARE(answered.at(0).at(2).toString(), u"WEAK_PASSWORD"_s);
+        session->registerAccount(QString(), u"maya@example.org"_s, u"correct horse battery"_s);
+        server->send(":srv REGISTER VERIFICATION_REQUIRED adrien :A code was sent to maya@example.org");
+        QTRY_COMPARE(answered.size(), 2);
+        QCOMPARE(answered.at(1).at(0).toString(), u"verify"_s);
+        QCOMPARE(answered.at(1).at(1).toString(), u"adrien"_s);
+        session->verifyAccount(u"adrien"_s, u" 39gvcdg4 "_s);
+        QTRY_VERIFY(server->sent("VERIFY adrien 39gvcdg4"));
+        server->send(":srv VERIFY SUCCESS adrien :Account successfully registered");
+        QTRY_COMPARE(answered.size(), 3);
+        QCOMPARE(answered.at(2).at(0).toString(), u"success"_s);
+        // The password never shown
+        const QString console = texts(session->serverBuffer()).join(u' ');
+        QVERIFY(!console.contains(u"horse"_s));
+        QVERIFY(console.contains(u"Account adrien created"_s));
+    }
+
+    // Without the capability: NickServ, its answers given back
+    void accountByNickServ()
+    {
+        join();
+        QVERIFY(!session->accountRegistration().value(u"cap"_s).toBool());
+        QSignalSpy answered(session, &IrcSession::registrationAnswered);
+        session->registerAccount(QString(), u"maya@example.org"_s, u"correct-horse"_s);
+        QTRY_VERIFY(server->sent("PRIVMSG NickServ :REGISTER correct-horse maya@example.org"));
+        server->send(":NickServ!NickServ@services. NOTICE adrien :\x02" "adrien\x02 is now registered to \x02maya@example.org\x02.");
+        QTRY_COMPARE(answered.size(), 1);
+        QCOMPARE(answered.at(0).at(0).toString(), u"service"_s);
+        QCOMPARE(answered.at(0).at(3).toString(), u"adrien is now registered to maya@example.org."_s);
+        // Someone else's notice: not an answer
+        server->send(":alice!a@alice.example NOTICE adrien :hello");
+        sync("a1");
+        QCOMPARE(answered.size(), 1);
+        for (const Buffer *b : session->buffers())
+            QVERIFY(!texts(b).join(u' ').contains(u"horse"_s));
+    }
+
     // The channel or the nick of an irc:// link
     void linkTarget()
     {

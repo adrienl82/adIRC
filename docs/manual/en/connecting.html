@@ -23,6 +23,7 @@
           <li><a href="#connect">Connect to a network</a></li>
           <li><a href="#servers">Servers and channels</a></li>
           <li><a href="#authentication">Identifying</a></li>
+          <li><a href="#create-account">Creating an account</a></li>
           <li><a href="#passwords">Passwords</a></li>
           <li><a href="#certificates">TLS certificates</a></li>
           <li><a href="#sts">Secure connection required (STS)</a></li>
@@ -130,6 +131,21 @@ identified, with <code>/msg NickServ CERT ADD</code>:</p>
 passphrase cannot be used.</p>
 <p>Some channels only let identified accounts in (mode <code>+r</code>, common on QuakeNet and
 Undernet): adIRC joins them as soon as you are identified.</p>
+
+<h2 id="create-account">Creating an account</h2>
+<p>An account keeps your nickname for you, and lets you in the channels that want one. Connected to the
+network, right-click it and choose <span class="path">Create an account…</span>:</p>
+<ul>
+  <li>Where the network creates accounts itself (IRCv3 <code>draft/account-registration</code>, as Ergo
+    does), give an e-mail address if it asks for one and a password. When it sends a code (by e-mail),
+    the window asks for it.</li>
+  <li>Elsewhere, NickServ creates it for your nickname (<code>REGISTER</code> with the password and the
+    address), and the window shows its answers. If it sends you an e-mail, run the command it gives,
+    then click <span class="path">Sign in to it from now on</span>.</li>
+</ul>
+<p>Once created, adIRC signs in to the account at each connection (SASL, see
+<a href="#authentication">Identifying</a>), its password in the keychain. The password is never shown
+in the conversations nor kept in the logs.</p>
 
 <h2 id="passwords">Passwords</h2>
 <p>The passwords (server, SASL, proxy) and the commands on connect, which often hold one, are kept

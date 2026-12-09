@@ -23,6 +23,7 @@
           <li><a href="#connect">Se connecter à un réseau</a></li>
           <li><a href="#servers">Serveurs et canaux</a></li>
           <li><a href="#authentication">S&#x27;identifier</a></li>
+          <li><a href="#create-account">Créer un compte</a></li>
           <li><a href="#passwords">Mots de passe</a></li>
           <li><a href="#certificates">Certificats TLS</a></li>
           <li><a href="#sts">Connexion sécurisée exigée (STS)</a></li>
@@ -134,6 +135,21 @@ et identifié, avec <code>/msg NickServ CERT ADD</code> :</p>
 protégée par une phrase de passe ne peut pas servir.</p>
 <p>Certains canaux ne laissent entrer que les comptes identifiés (mode <code>+r</code>, courant sur
 QuakeNet et Undernet) : adIRC les rejoint dès que vous êtes identifié.</p>
+
+<h2 id="create-account">Créer un compte</h2>
+<p>Un compte vous réserve votre pseudo, et vous ouvre les canaux qui en demandent un. Connecté au réseau,
+faites un clic droit dessus et choisissez <span class="path">Créer un compte…</span> :</p>
+<ul>
+  <li>Là où le réseau crée lui-même les comptes (IRCv3 <code>draft/account-registration</code>, comme
+    Ergo), donnez une adresse e-mail s'il en demande une et un mot de passe. S'il envoie un code (par
+    e-mail), la fenêtre le demande.</li>
+  <li>Ailleurs, NickServ le crée pour votre pseudo (<code>REGISTER</code> avec le mot de passe et
+    l'adresse), et la fenêtre affiche ses réponses. S'il vous envoie un e-mail, lancez la commande qu'il
+    donne, puis cliquez sur <span class="path">S'y connecter désormais</span>.</li>
+</ul>
+<p>Une fois le compte créé, adIRC s'y connecte à chaque connexion (SASL, voir
+<a href="#authentication">S'identifier</a>), son mot de passe dans le trousseau. Le mot de passe n'est
+jamais affiché dans les conversations ni gardé dans l'historique.</p>
 
 <h2 id="passwords">Mots de passe</h2>
 <p>Les mots de passe (serveur, SASL, proxy) et les commandes à la connexion, qui en contiennent

@@ -37,6 +37,7 @@ AppMenu {
     signal joinRequested(Buffer buffer)
     signal searchRequested(Buffer buffer)
     signal channelListRequested(IrcSession session)
+    signal accountRequested(IrcSession session)
     signal channelSettingsRequested(Buffer buffer)
     signal exportRequested(Buffer buffer)
 
@@ -96,6 +97,12 @@ AppMenu {
         visible: menu.isServer && !menu.isBouncer
         text: qsTr("Channel list…")
         onTriggered: menu.channelListRequested(menu.session)
+    }
+    AppMenuItem {
+        visible: menu.isServer && !menu.isBouncer && !menu.isNetwork
+        enabled: menu.online
+        text: qsTr("Create an account…")
+        onTriggered: menu.accountRequested(menu.session)
     }
     AppMenuItem {
         visible: menu.isServer && menu.isBouncer

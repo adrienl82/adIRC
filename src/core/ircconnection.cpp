@@ -74,6 +74,7 @@ const QSet<QString> kWantedCaps = {
     // The history kept by the server or a bouncer (soju, Ergo): what was
     // said while we were away, asked for by IrcSession
     QStringLiteral("chathistory"),
+    QStringLiteral("draft/account-registration"),
     QStringLiteral("draft/chathistory"),
     QStringLiteral("chghost"),
     // How far each conversation was read, shared by the user's clients

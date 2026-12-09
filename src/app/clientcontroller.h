@@ -209,6 +209,9 @@ public:
     Q_INVOKABLE bool updateServer(IrcSession *session, const QVariantMap &config);
     // A bouncer goes with its networks (their logs stay)
     Q_INVOKABLE void removeServer(IrcSession *session);
+    // An account created on the network: adIRC signs in to it from now on
+    // (SASL), its password in the keychain as the others
+    Q_INVOKABLE void useAccount(IrcSession *session, const QString &account, const QString &password);
     // The bouncer's server of one of its networks, null for a server
     Q_INVOKABLE IrcSession *bouncerOf(IrcSession *session) const;
     // Gives up the passwords and commands that could not be read
